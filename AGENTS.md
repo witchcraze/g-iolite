@@ -20,16 +20,25 @@ Skills are step-by-step procedures. `.agents/skills/` is their single source of 
 
 Use the matching skill whenever the task is one of these, even if your tool did not load it automatically.
 
-## Improving skills and rules
+## Changing skills and rules
 
-Skills and rules may be improved when real work shows a problem. This is optional, not a duty: nobody is required to produce improvement proposals.
+Here, rules are `AGENTS.md`, `.agents/rules/`, and the templates in `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`; skills are `.agents/skills/` and their tool-specific entries such as `.claude/skills/`. Every agent and contributor relies on them to know what is allowed and how to do it. Their requirements (what is allowed, what MUST or MUST NOT happen) therefore change only in a PR of their own, never inside the work that wants the change, because:
 
-- Anyone who notices a skill or rule that was wrong, missing a step, or caused rework may propose a change, either as a `chore` Issue titled `[Chore] skills: <skill>: <problem>` (or `[Chore] rules: ...`) or directly as a PR titled `docs(skills): <skill>: <change>` (or `docs(rules): ...`). Say what happened and where.
-- Never change a skill or rule inside an unrelated PR or without a PR. The only exception is the one named in [rule 02 §1](.agents/rules/02-simulation-core.md#1-module-boundary).
-- A maintainer accepts or rejects the proposal. Agents never merge PRs ([rule 01 §1](.agents/rules/01-development-workflow.md#1-branches-and-commits)).
-- PR titles and `git log -- .agents/skills .agents/rules` are the history of accepted changes.
+- a rule change inside a work PR is easy to miss in review;
+- the work would be judged by a rule it rewrote for itself;
+- an agent trying to make its checks pass is tempted to loosen the rule instead of fixing the work.
 
-When a skill and a rule disagree, the rule wins. If a tool-specific entry needs a new `description`, update it in the same PR as the skill.
+Facts that a rule states about the repository (a directory list, a command, the name of a check) are not requirements: the PR that changes the fact updates them in the same PR. Such an update only records what that PR added or renamed. Removing or narrowing a check, a command, or the code a rule covers is a requirement change.
+
+Anyone may propose a change when real work shows that a rule or skill is wrong, missing a step, or caused rework. Proposing is optional, not a duty. The process:
+
+1. When work conflicts with a rule, or a rule is wrong or missing, do not break or edit it in that work. Finish what the rules allow and say in the work PR what waits.
+2. Propose the change as a `chore` Issue titled `[Chore] rules: <problem>` (or `[Chore] skills: <skill>: <problem>`), or directly as a PR titled `docs(rules): <change>` (or `docs(skills): <skill>: <change>`). Say what happened, where, and why the change is better. Where a rule asks for an Issue first (for example rule 02 §2), open the Issue.
+3. That PR holds only the rule or skill change and the matching updates in every place that refers to it: other rules, skills, tool-specific entries such as `.claude/skills/` (including their `description`), and templates. It changes no code.
+4. A maintainer accepts or rejects it. Agents never merge PRs ([rule 01 §1](.agents/rules/01-development-workflow.md#1-branches-and-commits)).
+5. Work that waits for the change says so in its Issue or PR and resumes after the change merges. When the change has an Issue, link it as a native blocker. If the change is rejected, the work continues under the current rules, or its Issue is revised.
+
+PR titles and `git log -- AGENTS.md .agents .claude .github/ISSUE_TEMPLATE .github/PULL_REQUEST_TEMPLATE.md` are the history of accepted changes. When a skill and a rule disagree, the rule wins.
 
 ## Document hierarchy
 

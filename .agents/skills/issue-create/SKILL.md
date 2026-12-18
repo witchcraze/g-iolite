@@ -57,4 +57,4 @@ Use `gh api` (REST).
 
 Report URLs, titles, sizes, and the relationships actually linked. Distinguish completed operations from prepared drafts and from failed or pending links.
 
-Do not edit this skill during the task. If it was wrong or missing a step, AGENTS.md "Improving skills and rules" says how a change can be proposed.
+Do not edit this skill during the task. If it was wrong or missing a step, AGENTS.md "Changing skills and rules" says how a change can be proposed.

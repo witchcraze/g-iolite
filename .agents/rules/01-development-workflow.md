@@ -6,7 +6,7 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 # Development Workflow
 
 ## 1. Branches and commits
-- `main` is the only integration branch. Feature branches are short-lived and named `<type>/<issue-number>-<short-desc>` (`feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`).
+- `main` is the only integration branch. Feature branches are short-lived and named `<type>/<issue-number>-<short-desc>` (`feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`). A rule or skill PR without an Issue uses `docs/rules-<short-desc>` or `docs/skills-<short-desc>` ([AGENTS.md](../../AGENTS.md#changing-skills-and-rules)).
 - Before branching, keep the working tree clean (never a blind `reset --hard`) and update from `origin/main` with `--ff-only`.
 - PR titles follow Conventional Commits. PRs are squash-merged by a maintainer.
 - Agents MUST NOT merge PRs, push to `main`, or rewrite history on a branch they did not create.
@@ -33,7 +33,8 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 - An Issue is one reviewable, independently verifiable objective. Do not bundle unrelated objectives.
 - Split when objectives are independent, impact is broad, or a prerequisite is separable.
 - Defects found during the work are filed as their own Issues first. A PR MAY close them too when they touch the same code and their specification is resolved; it closes each with its own `Closes #<n>` and says why they were combined. Never combine `status/needs-spec` Issues.
-- Skill and rule changes are always separate PRs ([AGENTS.md](../../AGENTS.md#improving-skills-and-rules)), except the single edit allowed by [rule 02 §1](02-simulation-core.md#1-module-boundary).
+- Skill and rule changes are always separate PRs, following [AGENTS.md "Changing skills and rules"](../../AGENTS.md#changing-skills-and-rules). A work PR never changes what a skill or rule requires; it only updates facts it changes, such as a directory list or a command.
+- A work Issue's acceptance criteria never include a change to what a rule or skill requires. If the work needs one, file a `[Chore] rules:` (or `skills:`) Issue and link it as a native blocker.
 
 ## 4. Verification
 - Write or update tests with the code. Run focused tests while iterating, then the affected modules; do not run the full suite on every edit.

@@ -30,7 +30,7 @@ Report findings to whoever asked for the review. Post a review, comment, or appr
 - **Specification and acceptance.** Compare the implementation with the specification section (in `docs/design/prototype-spec.md`, as ranked by `docs/README.md`) and the simulation acceptance named in the Issue. Read the section itself, not only the Issue's summary of it. Point out each difference. Re-run or re-derive the bot numbers where you can; flag results reported without seeds or thresholds.
 - **No strict upgrades.** For a new or rebalanced job, ability, or unlock, check that a test shows each option still has a situation where it wins (rule 02 §3).
 - **Simple game.** Flag player-facing rules, resources, or screens that the Issue did not ask for.
-- **Scope.** The PR stays within its Issues (rule 01 §3); skill or rule edits inside a feature PR are a finding, except the one allowed by rule 02 §1.
+- **Scope.** The PR stays within its Issues (rule 01 §3); a work PR that changes what a skill or rule requires, including removing or narrowing a check, command, or covered code, is a finding; a fact update must match what the PR added or renamed (AGENTS.md "Changing skills and rules").
 
 ### Fixes you propose
 - Only for defects that can actually happen: say the input or sequence that triggers it and what goes wrong.
@@ -45,4 +45,4 @@ Write concisely in the requester's language. Separate what you verified from wha
 3. **Specification gaps**: ambiguities that need an Issue or a human decision. Omit if none.
 4. **Checks run**: CI checks cited, local commands and bot runs with seeds, and checks not run.
 
-If the review shows that this skill or a rule caused a problem, you may mention it; proposing a change is optional (AGENTS.md "Improving skills and rules").
+If the review shows that this skill or a rule caused a problem, you may mention it; proposing a change is optional (AGENTS.md "Changing skills and rules").
