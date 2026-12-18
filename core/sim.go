@@ -23,6 +23,9 @@ type adventurer struct {
 	cooldown int32
 	downed   bool
 	reviveAt int32
+	// arrived is set when the adventurer reaches its squad's destination;
+	// a new order, a revival, and a recruit clear it. Only a run uses it.
+	arrived bool
 }
 
 type enemy struct {
@@ -108,7 +111,8 @@ type Sim struct {
 }
 
 // New starts a run: the guild, the small nest and three ring nests open,
-// two warriors in squad 1, and every squad on gather (prototype-spec §5.1).
+// two warriors in squad 1, and every squad moving, with fighting, to the
+// guild centre (prototype-spec §5.1).
 func New(cfg Config) *Sim {
 	s := &Sim{
 		cfg:        cfg,
@@ -132,6 +136,9 @@ func New(cfg Config) *Sim {
 	}
 	for i := range s.nests {
 		s.openNest(&s.nests[i])
+	}
+	for q := range s.squads {
+		s.squads[q] = Order{Kind: OrderMove, Point: s.guild}
 	}
 	for range startAdventurers {
 		s.addAdventurer(1)
@@ -457,24 +464,10 @@ func (s *Sim) move() {
 			continue
 		}
 		o := s.squads[a.squad-1]
-		if o.Kind != OrderRetreat && s.enemyInRange(a.pos) {
+		if s.fights(a) && s.enemyInRange(a.pos) {
 			continue
 		}
-		switch o.Kind {
-		case OrderGather, OrderRetreat:
-			s.moves[i], reached[i] = stepToward(a.pos, s.guild, adventurerSpeed)
-		case OrderHold:
-			s.moves[i], _ = stepToward(a.pos, o.Point, adventurerSpeed)
-		case OrderAdvance:
-			if o.Nest != 0 {
-				t := s.nestByID(o.Nest).pos
-				if !within(a.pos, t, nestAttackRange) {
-					s.moves[i], _ = stepToward(a.pos, t, adventurerSpeed)
-				}
-			} else {
-				s.moves[i], reached[i] = stepToward(a.pos, o.Point, adventurerSpeed)
-			}
-		}
+		s.moves[i], reached[i] = stepToward(a.pos, o.Point, adventurerSpeed)
 	}
 	for i := range s.enemies {
 		e := &s.enemies[i]
@@ -501,39 +494,18 @@ func (s *Sim) move() {
 		s.enemies[i].pos = s.moves[na+i]
 	}
 
-	// An advance on a point becomes a hold there when a member arrives. A
-	// retreat becomes a gather when every member on the map is at the guild.
-	for q := range s.squads {
-		o := &s.squads[q]
-		switch o.Kind {
-		case OrderAdvance:
-			if o.Nest != 0 {
-				continue
-			}
-			for i := range s.advs {
-				if s.advs[i].squad == int32(q+1) && reached[i] && !s.advs[i].downed {
-					*o = Order{Kind: OrderHold, Point: o.Point}
-					break
-				}
-			}
-		case OrderRetreat:
-			all, any := true, false
-			for i := range s.advs {
-				a := &s.advs[i]
-				if a.squad != int32(q+1) || a.downed {
-					continue
-				}
-				any = true
-				if a.pos != s.guild {
-					all = false
-					break
-				}
-			}
-			if any && all {
-				*o = Order{Kind: OrderGather}
-			}
+	for i := range s.advs {
+		if reached[i] {
+			s.advs[i].arrived = true
 		}
 	}
+}
+
+// fights reports whether a standing adventurer stops for and shoots at
+// enemies: always under a move with fighting, and under a run once it has
+// reached the destination (prototype-spec §5.1.2).
+func (s *Sim) fights(a *adventurer) bool {
+	return s.squads[a.squad-1].Kind == OrderMove || a.arrived
 }
 
 func (s *Sim) enemyInRange(p Vec) bool {
@@ -576,7 +548,7 @@ func (s *Sim) attack() {
 
 	for i := range s.advs {
 		a := &s.advs[i]
-		if a.downed || a.cooldown > 0 || s.squads[a.squad-1].Kind == OrderRetreat {
+		if a.downed || a.cooldown > 0 || !s.fights(a) {
 			continue
 		}
 		if t := s.pickEnemy(a.pos, enemyDmg); t >= 0 {
@@ -708,7 +680,7 @@ func (s *Sim) pickNest(p Vec) int {
 }
 
 // destroyNest triggers exactly one escalation and the loot bonus, drops the
-// nest's undelivered spawns, and turns advances on it into holds
+// nest's undelivered spawns; squad orders stay as they are
 // (prototype-spec §5.1.8, §5.1.10).
 func (s *Sim) destroyNest(n *nest) {
 	n.destroyed = true
@@ -736,11 +708,6 @@ func (s *Sim) destroyNest(n *nest) {
 	s.event(evNestDestroy, int64(n.id), int64(esc))
 
 	s.pending = slices.DeleteFunc(s.pending, func(sp spawn) bool { return sp.nest == n.id })
-	for q := range s.squads {
-		if o := s.squads[q]; o.Kind == OrderAdvance && o.Nest == n.id {
-			s.squads[q] = Order{Kind: OrderHold, Point: n.pos}
-		}
-	}
 }
 
 // arrive removes enemies that reach the guild and reports whether the guild
@@ -774,6 +741,7 @@ func (s *Sim) revive() {
 			a.hp = a.maxHP
 			a.pos = s.guild
 			a.cooldown = 0
+			a.arrived = false
 			s.event(evRevive, int64(a.id))
 		}
 	}

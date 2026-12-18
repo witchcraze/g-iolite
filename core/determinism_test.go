@@ -45,25 +45,30 @@ func inputLogs(t *testing.T) map[string][]core.Command {
 // escalations after 5:00, and the sixth nest. It is a test fixture, not one
 // of the bots of prototype-spec §6.1 (those come with #19).
 // With attack false the rule only gathers and buys, which keeps the guild
-// until about 12 minutes; with attack true half the squad raids nests from
-// 3:00.
+// until about 12 minutes; with attack true it also recruits into squad 2
+// and, from 3:00, runs squad 2 to the weakest open nest whenever its
+// destination is not an open nest.
 func policyInputs(seed uint64, attack bool) []core.Command {
 	s := core.New(core.Config{Seed: seed})
 	for !s.Over() {
 		v := s.View()
 		var cmds []core.Command
-		if attack && v.Tick == 3*600 && v.Squads[0].Members > 1 {
-			cmds = append(cmds, core.Command{Type: core.CmdReassign, Squad: 1, To: 2, Count: v.Squads[0].Members / 2})
-		}
-		if attack && v.Tick > 3*600 && v.Squads[1].Order != core.OrderAdvance {
+		if attack && v.Tick >= 3*600 && v.Squads[1].Members > 0 {
 			var best core.NestView
+			onTarget := false
 			for _, n := range v.Nests {
-				if n.Open && (best.ID == 0 || n.HP < best.HP) {
+				if !n.Open {
+					continue
+				}
+				if n.Pos == v.Squads[1].Point {
+					onTarget = true
+				}
+				if best.ID == 0 || n.HP < best.HP {
 					best = n
 				}
 			}
-			if best.ID != 0 {
-				cmds = append(cmds, core.Command{Type: core.CmdAdvance, Squad: 2, Nest: best.ID})
+			if !onTarget && best.ID != 0 {
+				cmds = append(cmds, core.Command{Type: core.CmdRun, Squad: 2, Point: &best.Pos})
 			}
 		}
 		q := int32(1)
@@ -162,7 +167,8 @@ func TestReplayOfInteractiveRun(t *testing.T) {
 			v := s.View()
 			var cmds []core.Command
 			if v.Tick%600 == 100 && len(v.Nests) > 0 {
-				cmds = append(cmds, core.Command{Type: core.CmdAdvance, Squad: 2, Nest: v.Nests[0].ID})
+				p := v.Nests[0].Pos
+				cmds = append(cmds, core.Command{Type: core.CmdMove, Squad: 2, Point: &p})
 			}
 			if v.RecruitCost > 0 && v.Loot >= v.RecruitCost {
 				cmds = append(cmds, core.Command{Type: core.CmdRecruit, Squad: int32(1 + v.Tick%2)})
@@ -185,8 +191,8 @@ func TestReplayOfInteractiveRun(t *testing.T) {
 
 func TestRunRejectsUnorderedLog(t *testing.T) {
 	for _, log := range [][]core.Command{
-		{{Tick: 5, Type: core.CmdGather, Squad: 1}, {Tick: 4, Type: core.CmdGather, Squad: 1}},
-		{{Tick: -1, Type: core.CmdGather, Squad: 1}},
+		{{Tick: 5, Type: core.CmdUpgrade, Squad: 1}, {Tick: 4, Type: core.CmdUpgrade, Squad: 1}},
+		{{Tick: -1, Type: core.CmdUpgrade, Squad: 1}},
 	} {
 		if _, err := core.Run(core.Config{Seed: 1}, log); err != core.ErrInputOrder {
 			t.Errorf("Run(%v) error = %v, want ErrInputOrder", log, err)

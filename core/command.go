@@ -8,34 +8,32 @@ type Vec struct {
 }
 
 // CommandType names a command of the single command interface
-// (prototype-spec §5.1.11).
+// (prototype-spec §4.3, §5.1.11).
 type CommandType string
 
 const (
-	CmdAdvance  CommandType = "advance"  // squad, and nest or point
-	CmdHold     CommandType = "hold"     // squad, point
-	CmdGather   CommandType = "gather"   // squad
-	CmdRetreat  CommandType = "retreat"  // squad
-	CmdReassign CommandType = "reassign" // squad (from), to, count
-	CmdRecruit  CommandType = "recruit"  // squad
-	CmdUpgrade  CommandType = "upgrade"  // squad
+	// CmdMove is the move with fighting: squad, point. The squad stops to
+	// fight enemies in range on the way and stays to fight at the point.
+	CmdMove CommandType = "move"
+	// CmdRun is the move without fighting: squad, point. Each adventurer
+	// walks without stopping or shooting until it reaches the point, then
+	// behaves as in a move with fighting.
+	CmdRun CommandType = "run"
+	// CmdRecruit and CmdUpgrade are nodes of the squad's in-run upgrade
+	// tree (prototype-spec §4.1).
+	CmdRecruit CommandType = "recruit" // squad
+	CmdUpgrade CommandType = "upgrade" // squad
 )
 
 // Command is one entry of the input log. It is the only way anything
-// outside the core changes the state. Squads are numbered 1..4 and nests by
-// the ids the view shows.
+// outside the core changes the state. Squads are numbered 1..4. A nest is
+// attacked by moving to its centre.
 type Command struct {
 	Tick  int32       `json:"tick"`
 	Type  CommandType `json:"type"`
 	Squad int32       `json:"squad"`
-	// Nest is the target of an advance; 0 means the advance goes to Point.
-	Nest int32 `json:"nest,omitempty"`
-	// Point is the target of an advance to a point or of a hold.
+	// Point is the destination of a move or a run.
 	Point *Vec `json:"point,omitempty"`
-	// To and Count are the destination squad and the number of adventurers
-	// of a reassign.
-	To    int32 `json:"to,omitempty"`
-	Count int32 `json:"count,omitempty"`
 }
 
 // RejectReason says why a command was discarded.
@@ -45,12 +43,8 @@ const (
 	RejectUnknownType  RejectReason = "unknown_type"
 	RejectUnknownSquad RejectReason = "unknown_squad"
 	RejectEmptySquad   RejectReason = "empty_squad"
-	RejectUnknownNest  RejectReason = "unknown_nest"
-	RejectNestGone     RejectReason = "nest_destroyed"
 	RejectMissingPoint RejectReason = "missing_point"
 	RejectOutsideMap   RejectReason = "outside_map"
-	RejectBadCount     RejectReason = "bad_count"
-	RejectSameSquad    RejectReason = "same_squad"
 	RejectNoLoot       RejectReason = "not_enough_loot"
 	RejectMaxAdventure RejectReason = "adventurer_limit"
 	// RejectCommandCap is the 30-per-minute cap. Unlike the reasons above,
@@ -62,33 +56,28 @@ const (
 type OrderKind uint8
 
 const (
-	OrderGather  OrderKind = iota // 集結
-	OrderHold                     // 確保
-	OrderAdvance                  // 前進
-	OrderRetreat                  // 後退
+	OrderMove OrderKind = iota // 戦闘あり移動
+	OrderRun                   // 戦闘なし移動
 )
 
 // String returns the order's name, as in the command types.
 func (o OrderKind) String() string {
 	switch o {
-	case OrderGather:
-		return string(CmdGather)
-	case OrderHold:
-		return string(CmdHold)
-	case OrderAdvance:
-		return string(CmdAdvance)
-	case OrderRetreat:
-		return string(CmdRetreat)
+	case OrderMove:
+		return string(CmdMove)
+	case OrderRun:
+		return string(CmdRun)
 	}
 	return "unknown"
 }
 
-// Order is a squad's standing order. Nest is set for an advance on a nest;
-// otherwise Point is the destination of an advance or a hold.
+// MarshalText writes the order by name.
+func (o OrderKind) MarshalText() ([]byte, error) { return []byte(o.String()), nil }
+
+// Order is a squad's standing order: how to move and where.
 type Order struct {
 	Kind  OrderKind
 	Point Vec
-	Nest  int32
 }
 
 func onMap(p Vec) bool {
@@ -99,7 +88,7 @@ func onMap(p Vec) bool {
 // it can. It never changes state.
 func (s *Sim) validate(c Command) RejectReason {
 	switch c.Type {
-	case CmdAdvance, CmdHold, CmdGather, CmdRetreat, CmdReassign, CmdRecruit, CmdUpgrade:
+	case CmdMove, CmdRun, CmdRecruit, CmdUpgrade:
 	default:
 		return RejectUnknownType
 	}
@@ -107,30 +96,8 @@ func (s *Sim) validate(c Command) RejectReason {
 		return RejectUnknownSquad
 	}
 	switch c.Type {
-	case CmdAdvance:
-		if c.Nest != 0 {
-			n := s.nestByID(c.Nest)
-			if n == nil {
-				return RejectUnknownNest
-			}
-			if n.destroyed {
-				return RejectNestGone
-			}
-			return ""
-		}
+	case CmdMove, CmdRun:
 		return pointReason(c.Point)
-	case CmdHold:
-		return pointReason(c.Point)
-	case CmdReassign:
-		if c.To < 1 || c.To > SquadCount {
-			return RejectUnknownSquad
-		}
-		if c.To == c.Squad {
-			return RejectSameSquad
-		}
-		if c.Count < 1 || int(c.Count) > s.squadSize(c.Squad) {
-			return RejectBadCount
-		}
 	case CmdRecruit:
 		if len(s.advs) >= maxAdventurers {
 			return RejectMaxAdventure
@@ -182,27 +149,15 @@ func (s *Sim) command(index int, c Command) {
 	s.rec.CommandsAccepted++
 	q := c.Squad - 1
 	switch c.Type {
-	case CmdAdvance:
-		if c.Nest != 0 {
-			s.squads[q] = Order{Kind: OrderAdvance, Nest: c.Nest}
-		} else {
-			s.squads[q] = Order{Kind: OrderAdvance, Point: *c.Point}
+	case CmdMove, CmdRun:
+		kind := OrderMove
+		if c.Type == CmdRun {
+			kind = OrderRun
 		}
-	case CmdHold:
-		s.squads[q] = Order{Kind: OrderHold, Point: *c.Point}
-	case CmdGather:
-		s.squads[q] = Order{Kind: OrderGather}
-	case CmdRetreat:
-		s.squads[q] = Order{Kind: OrderRetreat}
-	case CmdReassign:
-		moved := int32(0)
+		s.squads[q] = Order{Kind: kind, Point: *c.Point}
 		for i := range s.advs {
-			if moved == c.Count {
-				break
-			}
 			if s.advs[i].squad == c.Squad {
-				s.advs[i].squad = c.To
-				moved++
+				s.advs[i].arrived = false
 			}
 		}
 	case CmdRecruit:

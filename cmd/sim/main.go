@@ -5,7 +5,7 @@
 //	sim -seed 1 -inputs log.json # input log: a JSON array of commands
 //
 // The input log is the core's Command list, for example
-// [{"tick":300,"type":"advance","squad":1,"nest":1}]. Bots and the batch
+// [{"tick":300,"type":"run","squad":1,"point":{"x":0,"y":0}}]. Bots and the batch
 // runner come with a later Issue.
 package main
 

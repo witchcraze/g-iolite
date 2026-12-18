@@ -3,8 +3,10 @@
 //
 // It plays the first slice of docs/design/prototype-spec.md (Issue #18): the
 // guild, nests, enemies that spawn and grow stronger, one job (warrior, no
-// abilities) in up to four squads, loot with recruit and upgrade, the spawn
-// forecasts, and the command interface. The values are those of §5.1.
+// abilities) in up to four squads, the two moves (with and without
+// fighting), loot spent in each squad's in-run upgrade tree (recruit and
+// upgrade), the spawn forecasts, and the command interface. The values are
+// those of §5.1.
 //
 // # Using the core
 //

@@ -76,7 +76,6 @@ type AdventurerView struct {
 type SquadView struct {
 	Order       OrderKind `json:"order"`
 	Point       Vec       `json:"point"`
-	Nest        int32     `json:"nest,omitempty"`
 	Members     int32     `json:"members"`
 	UpgradeCost int64     `json:"upgrade_cost"`
 }
@@ -126,7 +125,7 @@ func (s *Sim) View() View {
 	}
 	for q := range s.squads {
 		o := s.squads[q]
-		v.Squads[q] = SquadView{Order: o.Kind, Point: o.Point, Nest: o.Nest, Members: int32(s.squadSize(int32(q + 1))), UpgradeCost: s.upgradeCost(int32(q + 1))}
+		v.Squads[q] = SquadView{Order: o.Kind, Point: o.Point, Members: int32(s.squadSize(int32(q + 1))), UpgradeCost: s.upgradeCost(int32(q + 1))}
 	}
 	return v
 }

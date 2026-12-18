@@ -260,7 +260,7 @@ func TestStageRisesEveryMinute(t *testing.T) {
 // lowers the nest to hp.
 func standAtNest(s *Sim, n *nest, hp int64) {
 	n.hp = hp
-	s.squads[0] = Order{Kind: OrderAdvance, Nest: n.id}
+	s.squads[0] = Order{Kind: OrderMove, Point: n.pos}
 	for i := range s.advs {
 		s.advs[i].pos = n.pos
 		s.advs[i].cooldown = 0
@@ -271,7 +271,7 @@ func standAtNest(s *Sim, n *nest, hp int64) {
 
 // TestNestDestroyEscalation checks §3.3, §5.1.8, and §5.1.9: each destroyed
 // nest triggers exactly one escalation, raises the loot per kill by 15 %
-// (added), and turns the advance on it into a hold at its position.
+// (added), and leaves the squad's order as it was (§5.1.10).
 func TestNestDestroyEscalation(t *testing.T) {
 	for seed := uint64(1); seed <= 30; seed++ {
 		s := New(Config{Seed: seed})
@@ -289,7 +289,7 @@ func TestNestDestroyEscalation(t *testing.T) {
 		if esc := s.rec.Nests[0].Escalation; esc == EscalationStrong {
 			t.Fatalf("seed %d: strong escalation before 5:00", seed)
 		}
-		if o := s.squads[0]; o.Kind != OrderHold || o.Point != n.pos {
+		if o := s.squads[0]; o.Kind != OrderMove || o.Point != n.pos {
 			t.Fatalf("seed %d: squad order %+v after its target fell", seed, o)
 		}
 	}
@@ -312,7 +312,7 @@ func TestTwoNestsSameTick(t *testing.T) {
 	standAtNest(s, a, 1)
 	b.hp = 1
 	s.advs[1].pos = b.pos
-	s.squads[0] = Order{Kind: OrderHold, Point: a.pos}
+	s.squads[0] = Order{Kind: OrderMove, Point: a.pos}
 	s.Step(nil)
 	if len(s.rec.Nests) != 2 || s.rec.Nests[0].Nest != 2 || s.rec.Nests[1].Nest != 3 {
 		t.Fatalf("records %+v", s.rec.Nests)
@@ -332,7 +332,7 @@ func TestNoNestShotWhileEnemyInRange(t *testing.T) {
 	s := New(Config{Seed: 3})
 	n := s.nestByID(2)
 	standAtNest(s, n, 5000)
-	s.squads[0] = Order{Kind: OrderHold, Point: n.pos}
+	s.squads[0] = Order{Kind: OrderMove, Point: n.pos}
 	s.enemies = []enemy{{id: 1, kind: EnemyNormal, pos: n.pos, hp: 1, maxHP: 1, attack: 1, cooldown: attackInterval}}
 	s.nextEnemyID = 1
 	s.Step(nil)
@@ -449,9 +449,9 @@ func TestCosts(t *testing.T) {
 func TestCommandCap(t *testing.T) {
 	s := New(Config{Seed: 1})
 	var cmds []Command
-	cmds = append(cmds, Command{Type: CmdGather, Squad: 9}) // invalid, not counted
+	cmds = append(cmds, Command{Type: CmdUpgrade, Squad: 9}) // invalid, not counted
 	for i := 0; i < 31; i++ {
-		cmds = append(cmds, Command{Type: CmdGather, Squad: 2})
+		cmds = append(cmds, Command{Type: CmdMove, Squad: 2, Point: &s.guild})
 	}
 	s.Step(cmds)
 	if s.rec.CommandsAccepted != 30 || len(s.rec.Rejected) != 2 {
@@ -466,11 +466,11 @@ func TestCommandCap(t *testing.T) {
 	for s.tick < ticksPerMinute-1 {
 		s.Step(nil)
 	}
-	s.Step([]Command{{Type: CmdGather, Squad: 2}})
+	s.Step([]Command{{Type: CmdMove, Squad: 2, Point: &s.guild}})
 	if len(s.rec.Rejected) != 3 {
 		t.Fatalf("0:59 still in the first minute: %+v", s.rec.Rejected)
 	}
-	s.Step([]Command{{Type: CmdGather, Squad: 2}})
+	s.Step([]Command{{Type: CmdMove, Squad: 2, Point: &s.guild}})
 	if len(s.rec.Rejected) != 3 || s.rec.CommandsAccepted != 31 {
 		t.Fatalf("1:00 starts a new minute: accepted %d, rejected %d", s.rec.CommandsAccepted, len(s.rec.Rejected))
 	}
@@ -490,19 +490,15 @@ func TestInvalidCommandsChangeNothing(t *testing.T) {
 		want RejectReason
 	}{
 		{Command{Type: "dance", Squad: 1}, RejectUnknownType},
-		{Command{Type: CmdGather, Squad: 0}, RejectUnknownSquad},
-		{Command{Type: CmdGather, Squad: 5}, RejectUnknownSquad},
-		{Command{Type: CmdAdvance, Squad: 1, Nest: 99}, RejectUnknownNest},
-		{Command{Type: CmdAdvance, Squad: 1, Nest: -1}, RejectUnknownNest},
-		{Command{Type: CmdAdvance, Squad: 1}, RejectMissingPoint},
-		{Command{Type: CmdHold, Squad: 1, Point: &out}, RejectOutsideMap},
+		{Command{Type: CmdMove, Squad: 0, Point: &s.guild}, RejectUnknownSquad},
+		{Command{Type: CmdRun, Squad: 5, Point: &s.guild}, RejectUnknownSquad},
+		{Command{Type: CmdMove, Squad: 1}, RejectMissingPoint},
+		{Command{Type: CmdRun, Squad: 1}, RejectMissingPoint},
+		{Command{Type: CmdMove, Squad: 1, Point: &out}, RejectOutsideMap},
+		{Command{Type: CmdRun, Squad: 1, Point: &out}, RejectOutsideMap},
 		{Command{Type: CmdRecruit, Squad: 1}, RejectNoLoot},
 		{Command{Type: CmdUpgrade, Squad: 1}, RejectNoLoot},
 		{Command{Type: CmdUpgrade, Squad: 2}, RejectEmptySquad},
-		{Command{Type: CmdReassign, Squad: 1, To: 1, Count: 1}, RejectSameSquad},
-		{Command{Type: CmdReassign, Squad: 1, To: 2, Count: 0}, RejectBadCount},
-		{Command{Type: CmdReassign, Squad: 1, To: 2, Count: 3}, RejectBadCount},
-		{Command{Type: CmdReassign, Squad: 1, To: 7, Count: 1}, RejectUnknownSquad},
 	}
 	for i, tc := range cases {
 		before := s.View()
@@ -518,13 +514,6 @@ func TestInvalidCommandsChangeNothing(t *testing.T) {
 		t.Errorf("invalid commands were counted: %d", s.cmdUsed)
 	}
 
-	n := s.nestByID(2)
-	s.destroyNest(n)
-	s.command(0, Command{Type: CmdAdvance, Squad: 1, Nest: n.id})
-	if got := s.rec.Rejected[len(s.rec.Rejected)-1].Reason; got != RejectNestGone {
-		t.Errorf("advance on a destroyed nest rejected as %q", got)
-	}
-
 	s.loot = 1 << 40
 	for len(s.advs) < maxAdventurers {
 		s.addAdventurer(1)
@@ -535,17 +524,6 @@ func TestInvalidCommandsChangeNothing(t *testing.T) {
 	}
 }
 
-// TestReassign checks §5.1.10: the smallest ids move first, downed
-// adventurers move too, and they follow the new squad's order.
-func TestReassign(t *testing.T) {
-	s := New(Config{Seed: 1})
-	s.advs[0].downed = true
-	s.command(0, Command{Type: CmdReassign, Squad: 1, To: 3, Count: 1})
-	if s.advs[0].squad != 3 || s.advs[1].squad != 1 {
-		t.Fatalf("squads after reassign: %d %d", s.advs[0].squad, s.advs[1].squad)
-	}
-}
-
 // TestDownedReturnsAfter20s checks §4.1: a downed adventurer returns at the
 // guild with full hit points 20 s after falling.
 func TestDownedReturnsAfter20s(t *testing.T) {
@@ -553,7 +531,7 @@ func TestDownedReturnsAfter20s(t *testing.T) {
 	s.guildHP = 1 << 40
 	a := &s.advs[0]
 	a.pos = Vec{X: s.guild.X + 500, Y: s.guild.Y}
-	s.squads[0] = Order{Kind: OrderHold, Point: a.pos}
+	s.squads[0] = Order{Kind: OrderMove, Point: a.pos}
 	s.advs[1].squad = 2
 	s.enemies = []enemy{{id: 1000, pos: a.pos, hp: 1 << 40, maxHP: 1 << 40, attack: 1 << 20}}
 	s.pending = nil
@@ -590,7 +568,7 @@ func TestGuildDestroyedAt15Minutes(t *testing.T) {
 	if r.FellTick != RunTicks || !r.Record.DestroyedByTime || r.Won || s.tick != RunTicks {
 		t.Fatalf("result %+v at tick %d", r, s.tick)
 	}
-	s.Step([]Command{{Type: CmdGather, Squad: 1}})
+	s.Step([]Command{{Type: CmdMove, Squad: 1, Point: &s.guild}})
 	if len(s.inputs) != 0 {
 		t.Fatal("a finished run accepted input")
 	}
@@ -602,7 +580,7 @@ func TestGuildFalls(t *testing.T) {
 	s := New(Config{Seed: 1})
 	s.pending = nil
 	s.advs[0].squad, s.advs[1].squad = 2, 2
-	s.squads[1] = Order{Kind: OrderHold, Point: Vec{X: s.guild.X + 3000, Y: s.guild.Y}}
+	s.squads[1] = Order{Kind: OrderMove, Point: Vec{X: s.guild.X + 3000, Y: s.guild.Y}}
 	for i := range s.advs {
 		s.advs[i].pos = s.squads[1].Point
 	}
@@ -645,46 +623,73 @@ func TestViewHidesUnseen(t *testing.T) {
 	}
 	v := s.View()
 	v.Adventurers[0].HP = -1
-	v.Squads[0].Order = OrderRetreat
-	if s.advs[0].hp == -1 || s.squads[0].Kind == OrderRetreat {
+	v.Squads[0].Order = OrderRun
+	if s.advs[0].hp == -1 || s.squads[0].Kind == OrderRun {
 		t.Fatal("changing the view changed the run")
 	}
 }
 
-// TestRetreatThenGather checks §4.3 and §5.1.2: a retreating squad does not
-// fight, walks to the guild, and becomes a gather there.
-func TestRetreatThenGather(t *testing.T) {
+// TestRunThenFight checks §4.3 and §5.1.2: under a run, adventurers neither
+// stop for nor shoot enemies in range; each one fights from where it
+// arrives, while those still on the way keep walking without fighting.
+func TestRunThenFight(t *testing.T) {
 	s := New(Config{Seed: 2})
 	s.pending = nil
-	for i := range s.advs {
-		s.advs[i].pos = Vec{X: s.guild.X + 70, Y: s.guild.Y}
-	}
-	s.enemies = []enemy{{id: 1000, pos: Vec{X: s.guild.X + 100, Y: s.guild.Y}, hp: 1 << 30, maxHP: 1 << 30, attack: 1}}
-	s.command(0, Command{Type: CmdRetreat, Squad: 1})
+	p := Vec{X: s.guild.X + 1000, Y: s.guild.Y}
+	s.advs[0].pos = Vec{X: s.guild.X + 900, Y: s.guild.Y}
+	s.advs[1].pos = s.guild
+	s.enemies = []enemy{{id: 1000, pos: Vec{X: s.guild.X + 45, Y: s.guild.Y}, hp: 1 << 30, maxHP: 1 << 30, attack: 1}}
+	s.command(0, Command{Type: CmdRun, Squad: 1, Point: &p})
+	start := s.advs[1].pos
 	s.Step(nil)
 	if s.enemies[0].hp != 1<<30 {
-		t.Fatal("a retreating adventurer attacked")
+		t.Fatal("an adventurer on a run attacked")
 	}
-	for i := 0; i < 10 && s.squads[0].Kind == OrderRetreat; i++ {
+	if s.advs[1].pos == start {
+		t.Fatal("an adventurer on a run stopped for an enemy in range")
+	}
+	for i := 0; i < 8; i++ {
+		s.pending = nil
 		s.Step(nil)
 	}
-	if s.squads[0].Kind != OrderGather {
-		t.Fatalf("order %v after reaching the guild", s.squads[0].Kind)
+	if !s.advs[0].arrived || s.advs[1].arrived {
+		t.Fatalf("arrived: %v %v", s.advs[0].arrived, s.advs[1].arrived)
+	}
+	// The first adventurer fights at the point; the second is still on its
+	// way and does not.
+	s.enemies = []enemy{
+		{id: 1001, pos: p, hp: 1 << 30, maxHP: 1 << 30, attack: 1},
+		{id: 1002, pos: s.advs[1].pos, hp: 1 << 30, maxHP: 1 << 30, attack: 1},
+	}
+	s.advs[0].cooldown, s.advs[1].cooldown = 0, 0
+	s.pending = nil
+	s.Step(nil)
+	if s.enemies[0].hp == 1<<30 {
+		t.Fatal("an adventurer that arrived did not fight")
+	}
+	if s.enemies[1].hp != 1<<30 {
+		t.Fatal("an adventurer still on its way fought")
+	}
+	// A new order clears the arrival.
+	s.command(0, Command{Type: CmdRun, Squad: 1, Point: &s.guild})
+	if s.advs[0].arrived {
+		t.Fatal("a new order kept the arrival")
 	}
 }
 
-// TestAdvanceToPointBecomesHold checks §5.1.2.
-func TestAdvanceToPointBecomesHold(t *testing.T) {
+// TestMoveStaysAtPoint checks §5.1.2: a move walks to the point and stays
+// there, and the order does not change on arrival.
+func TestMoveStaysAtPoint(t *testing.T) {
 	s := New(Config{Seed: 2})
 	s.pending = nil
 	s.enemies = nil
 	p := Vec{X: s.guild.X + 140, Y: s.guild.Y}
-	s.command(0, Command{Type: CmdAdvance, Squad: 1, Point: &p})
-	for i := 0; i < 20 && s.squads[0].Kind == OrderAdvance; i++ {
+	s.command(0, Command{Type: CmdMove, Squad: 1, Point: &p})
+	for i := 0; i < 20; i++ {
 		s.pending = nil
 		s.Step(nil)
 	}
-	if o := s.squads[0]; o.Kind != OrderHold || o.Point != p || s.advs[0].pos != p {
+	if o := s.squads[0]; o.Kind != OrderMove || o.Point != p || s.advs[0].pos != p {
 		t.Fatalf("order %+v, position %v", o, s.advs[0].pos)
 	}
 }

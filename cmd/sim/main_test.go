@@ -30,7 +30,7 @@ func TestRunEmptyLog(t *testing.T) {
 
 func TestRunInputLog(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "log.json")
-	if err := os.WriteFile(path, []byte(`[{"tick":0,"type":"gather","squad":9}]`), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(`[{"tick":0,"type":"move","squad":9,"point":{"x":0,"y":0}}]`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer

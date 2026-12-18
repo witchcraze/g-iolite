@@ -156,11 +156,14 @@ func (s *Sim) StateHash() uint64 {
 		h = fnvInt(h, int64(o.Kind))
 		h = fnvInt(h, int64(o.Point.X))
 		h = fnvInt(h, int64(o.Point.Y))
-		h = fnvInt(h, int64(o.Nest))
 	}
 	for i := range s.advs {
 		a := &s.advs[i]
-		for _, v := range []int64{int64(a.id), int64(a.squad), int64(a.stage), int64(a.pos.X), int64(a.pos.Y), a.hp, int64(a.cooldown), int64(a.reviveAt)} {
+		arrived := int64(0)
+		if a.arrived {
+			arrived = 1
+		}
+		for _, v := range []int64{int64(a.id), int64(a.squad), int64(a.stage), int64(a.pos.X), int64(a.pos.Y), a.hp, int64(a.cooldown), int64(a.reviveAt), arrived} {
 			h = fnvInt(h, v)
 		}
 	}
