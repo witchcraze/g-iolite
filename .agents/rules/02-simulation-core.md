@@ -12,8 +12,8 @@ The game is a deterministic simulation. The same version, seed, and input sequen
 - The core MUST NOT know about rendering, network, storage, wall-clock time, or the process environment. Its non-test code MUST NOT depend on network, file system, OS, rendering or UI, or database libraries.
 - Everything else (browser client, server, bots, CLI tools) depends on the core through its public API. The core never depends on them.
 - Bots act only through the same input API a player uses. A bot MUST NOT read or modify core internals.
-- Dependencies between the top-level packages MUST follow the direction table in [docs/architecture/0002](../../docs/architecture/0002-implementation-architecture.md) §2: a package imports only the packages its row allows, and never one that depends on it. A PR that adds a top-level package adds its row to that table in the same PR.
-- A bot (code under `bots/`, including the in-game adjutant) receives only the run setup that a player can see, its own bot seed, and the views the core shows a player. It MUST NOT receive the run seed, so that it cannot know what has not been announced.
+- Imports between the packages listed in the table in [docs/architecture/0002](../../docs/architecture/0002-implementation-architecture.md) §2 MUST follow it: a package imports only what its row allows, and never a package that depends on it. A PR that adds a package that no row covers adds its row in the same PR. Changing what an existing row allows is a rule change (AGENTS.md "Changing skills and rules").
+- The run seed stays inside the core. A bot (code under `bots/`, including the in-game adjutant) receives only the bot's kind and settings, the run setup (0002 §3.1), its own bot seed, and the views the core shows a player. Bot constructors and interfaces MUST NOT take the run seed, and code that drives a bot MUST NOT pass it, directly or inside another value, so that a bot cannot know what has not been announced.
 
 ## 2. Determinism
 - **Calculation priority**: keep computation load and storage cost low; coarse precision is acceptable. The same input MUST always produce the same result. Integer or fixed-point arithmetic is one way to get this across environments; any approach that keeps results identical is acceptable. In the Go core, integers or fixed-point are required (see Go specifics below).
@@ -30,15 +30,21 @@ The core is written in Go and runs natively (bots, server) and as WebAssembly (b
 - **Sized integers** (`int32`, `int64`, `uint32`, ...) for anything stored, serialized, or hashed, so that its range does not depend on the platform's `int`.
 - **Maps**: Go randomizes map iteration order. Never let `range` over a map affect state, events, or output; collect and sort the keys, or use slices.
 - **No goroutines, channels, or `select`** in the simulation step.
-- **Bots** under `bots/` run in the browser as the adjutant and are rebuilt by replay when a run resumes. Their commands MUST depend only on their setup, their bot seed, and the views they have received, with the same result natively and in WebAssembly. Bot code MUST build for `js/wasm`.
 - **Random numbers** come from a generator implemented in the core and seeded explicitly. Do not use `math/rand` or `math/rand/v2` in the core: a generator the project owns can be reimplemented exactly if the language changes, and recorded replays stay valid.
 - **Sorting**: `sort.Slice` and `slices.SortFunc` are not stable, and the order of equal elements can change between Go versions. When order affects state, events, or output, use `slices.SortStableFunc` or a comparator that never reports two different elements as equal.
-- **Forbidden standard packages.** Non-test core code MUST NOT directly import these packages or any package under them, so a test can check it. The list is what the test checks; §1 still forbids any other environment access. This applies to the simulation core and to non-test code under `bots/`; `cmd/`, the batch runner, the server, and the web client may use them.
+- **Forbidden standard packages.** Non-test code in the core and under `bots/` (see Bots below) MUST NOT directly import these packages or any package under them, so a test can check it. The list is what the test checks; §1 still forbids any other environment access. All other packages (`cmd/`, `batch/`, `session/`, `server/`, the web client) may use them.
   - wall clock and timers: `time`;
   - unseeded or global random: `math/rand`, `math/rand/v2`, `crypto/rand`, `hash/maphash`;
   - process environment, files, and logging: `os`, `io/ioutil`, `syscall` (including `syscall/js`), `runtime`, `log`;
   - network and storage: `net`, `database/sql`;
   - concurrency: `sync`.
+
+### Bots
+Bots under `bots/` also run in the browser as the adjutant, and the adjutant is rebuilt by replay when a run resumes (0002 §4.1). So:
+- A bot's commands MUST depend only on the bot's kind and settings, the run setup, its bot seed, and the views it has received, and MUST be the same natively and in WebAssembly. Bot code MUST build for `js/wasm`.
+- In bot code that decides commands, the Go specifics above on floating point, maps, sorting, and goroutines, channels, and `select` apply as in the core.
+- Randomness in a bot comes only from a project-owned generator seeded from the bot seed (exported from the core, or under `bots/`).
+- Non-test bot code follows the forbidden standard packages list above.
 
 ## 3. Verification by bots
 - Every simulation change keeps a determinism test: running the same seed and input log twice (or against a recorded hash) gives identical state or event-log hashes.
