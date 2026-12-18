@@ -21,7 +21,7 @@ labels: ["feature"]
 
 ## Affected components
 
-- **Packages / files**: 
+- **Modules / files**: 
 
 ## Scope
 

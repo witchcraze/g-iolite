@@ -33,11 +33,11 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 - An Issue is one reviewable, independently verifiable objective. Do not bundle unrelated objectives.
 - Split when objectives are independent, impact is broad, or a prerequisite is separable.
 - Defects found during the work are filed as their own Issues first. A PR MAY close them too when they touch the same code and their specification is resolved; it closes each with its own `Closes #<n>` and says why they were combined. Never combine `status/needs-spec` Issues.
-- Skill and rule changes are always separate PRs ([AGENTS.md](../../AGENTS.md#improving-skills-and-rules)), except the single edit allowed by [rule 02 §1](02-simulation-core.md#1-package-boundary).
+- Skill and rule changes are always separate PRs ([AGENTS.md](../../AGENTS.md#improving-skills-and-rules)), except the single edit allowed by [rule 02 §1](02-simulation-core.md#1-module-boundary).
 
 ## 4. Verification
-- Write or update tests with the code. Run focused tests while iterating (`go test -count=1 ./<pkg> -run '<Test>'`), then the affected packages; do not run the full suite on every edit.
-- Before opening a PR: `gofmt`, `go vet ./...`, and the affected tests pass locally. Report exactly which commands you ran; never present local runs as CI results.
+- Write or update tests with the code. Run focused tests while iterating, then the affected modules; do not run the full suite on every edit.
+- Before opening a PR: the formatter, static checks, and affected tests pass locally. The concrete commands are added here once the language is decided (#2). Report exactly which commands you ran; never present local runs as CI results.
 - Game-behavior changes also report the bot runs required by the Issue: bot, seeds, metric values, and the threshold they were compared with.
 - Documentation-only changes: check every changed claim and link against its source.
 - Before committing, re-read every Issue the PR closes and verify each acceptance criterion against code, tests, and bot output.

@@ -1,25 +1,25 @@
 ---
 name: Simulation Core and Determinism
-description: Package boundary of the simulation core, determinism rules, and verification by bots.
+description: Module boundary of the simulation core, determinism rules, and verification by bots.
 ---
 
 # Simulation Core and Determinism
 
 The game is a deterministic simulation. The same version, seed, and input sequence MUST always produce the same result. Browser play, server-side replay verification, and bot balance testing all depend on this.
 
-## 1. Package boundary
-- The **simulation core** is the set of packages that hold game state and advance it. The first PR that adds simulation code names these packages here; that one edit to this rule is allowed inside that feature PR.
-- The core MUST NOT know about rendering, HTTP, WebSocket, storage, wall-clock time, or the process environment. Its non-test files MUST NOT import `net/...`, `os`, `syscall`, rendering or UI packages, or database drivers.
-- Everything else (browser client, server, bots, CLI tools) depends on the core through its public API. The core never imports them.
+## 1. Module boundary
+- The **simulation core** is the set of modules that hold game state and advance it. The first PR that adds simulation code names these modules here; that one edit to this rule is allowed inside that feature PR.
+- The core MUST NOT know about rendering, network, storage, wall-clock time, or the process environment. Its non-test code MUST NOT depend on network, file system, OS, rendering or UI, or database libraries.
+- Everything else (browser client, server, bots, CLI tools) depends on the core through its public API. The core never depends on them.
 - Bots act only through the same input API a player uses. A bot MUST NOT read or modify core internals.
 
 ## 2. Determinism
-- **Time** is a simulation tick count. The core MUST NOT call `time.Now`, timers, or sleep.
-- **Randomness** comes only from a seeded generator passed into the core. No global `math/rand`, `crypto/rand`, or unseeded sources in the core. Derive independent streams from the seed explicitly; do not share one stream between unrelated systems if that makes results depend on call order elsewhere.
+- **Calculation priority**: keep computation load and storage cost low; coarse precision is acceptable. The same input MUST always produce the same result. Integer or fixed-point arithmetic is one way to get this across environments; any approach that keeps results identical is acceptable.
+- **Time** is a simulation tick count. The core MUST NOT read the wall clock, use timers, or sleep.
+- **Randomness** comes only from a seeded generator passed into the core. No global or unseeded random sources in the core. Derive independent streams from the seed explicitly; do not share one stream between unrelated systems if that makes results depend on call order elsewhere.
 - **Inputs** are an ordered, serializable log applied at specific ticks. Nothing else may change state.
-- **Iteration order**: results MUST NOT depend on Go map iteration order. Sort keys or use ordered structures wherever iteration affects state, events, or output.
-- **Concurrency**: the core advances state on one goroutine. Results MUST NOT depend on scheduling.
-- **Numbers**: state that affects outcomes uses integers (fixed-point where fractions are needed). Floating point is allowed only for presentation.
+- **Iteration order**: results MUST NOT depend on hash-map or set iteration order. Sort keys or use ordered structures wherever iteration affects state, events, or output.
+- **Concurrency**: the core advances state on a single thread of control. Results MUST NOT depend on thread, task, or event-loop scheduling.
 - Adding a new source of nondeterminism, or loosening one of these rules, requires a `status/needs-spec` Issue first.
 
 ## 3. Verification by bots

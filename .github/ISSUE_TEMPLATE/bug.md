@@ -18,7 +18,7 @@ labels: ["bug"]
 
 ## Affected components
 
-- **Packages / files**: 
+- **Modules / files**: 
 
 ## Acceptance criteria
 

@@ -12,7 +12,7 @@ Use this skill whenever creating, drafting, splitting, or updating `witchcraze/g
 From the repository root, read `AGENTS.md` and:
 
 - `.agents/rules/01-development-workflow.md`: Issue format, titles, labels and sizes, scope and decomposition, de-duplication, native relationships. Authoritative.
-- `.agents/rules/02-simulation-core.md` when the Issue touches game logic, bots, or simulation output: package boundary, determinism, acceptance by bots.
+- `.agents/rules/02-simulation-core.md` when the Issue touches game logic, bots, or simulation output: module boundary, determinism, acceptance by bots.
 
 Read the selected `.github/ISSUE_TEMPLATE/` file. Its structure and the rules take precedence over this skill. Do not invent size rules, line limits, or dependency policies.
 
@@ -28,7 +28,7 @@ Read the selected `.github/ISSUE_TEMPLATE/` file. Its structure and the rules ta
 Fill in the template with what a future implementer needs:
 
 - Problem and expected observable behavior. For bugs: the seed, input log or steps, and what happens instead.
-- Primary area and code targets (packages, files, symbols).
+- Primary area and code targets (modules, files, symbols).
 - **For game behavior:**
   - **Specification reference**: the section of the game specification this implements. Until `docs/` is published, use the section name the requester gave; never copy private design text into the Issue beyond what the implementer needs.
   - **Simulation acceptance**: bot(s), seeds (fixed list or range and count), metric(s), and the threshold or baseline that means "pass". If the needed bot or metric does not exist yet, say so, state that determinism and unit tests stand in (rule 02 §3), and link the prerequisite Issue natively when there is one.
@@ -57,4 +57,4 @@ Use `gh api` (REST).
 
 Report URLs, titles, sizes, and the relationships actually linked. Distinguish completed operations from prepared drafts and from failed or pending links.
 
-If this skill was wrong or missing a step, follow AGENTS.md "Improving skills and rules" instead of editing it during the task.
+Do not edit this skill during the task. If it was wrong or missing a step, AGENTS.md "Improving skills and rules" says how a change can be proposed.

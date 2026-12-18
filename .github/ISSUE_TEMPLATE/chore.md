@@ -11,7 +11,7 @@ labels: ["chore"]
 
 ## Affected components
 
-- **Packages / files**: 
+- **Modules / files**: 
 
 ## Scope
 
