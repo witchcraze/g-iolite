@@ -144,7 +144,8 @@ func New(cfg Config) *Sim {
 var ErrInputOrder = errors.New("core: input log ticks must be non-negative and non-decreasing")
 
 // Run plays a whole run from an input log and returns its result. Commands
-// at or after the tick the run ends are ignored.
+// on the tick the guild falls are still applied, because commands come
+// first in a step; commands after the run ends are ignored.
 func Run(cfg Config, inputs []Command) (Result, error) {
 	for i, c := range inputs {
 		if c.Tick < 0 || (i > 0 && c.Tick < inputs[i-1].Tick) {
@@ -581,6 +582,11 @@ func (s *Sim) attack() {
 		if t := s.pickEnemy(a.pos, enemyDmg); t >= 0 {
 			enemyDmg[t] += a.attack
 			a.cooldown = attackInterval
+			continue
+		}
+		// §5.1.2: a nest is hit only when no enemy is in range, even if
+		// every enemy in range already takes lethal damage this tick.
+		if s.enemyInRange(a.pos) {
 			continue
 		}
 		if t := s.pickNest(a.pos); t >= 0 {

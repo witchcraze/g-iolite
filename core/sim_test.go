@@ -317,6 +317,72 @@ func TestTwoNestsSameTick(t *testing.T) {
 	if len(s.rec.Nests) != 2 || s.rec.Nests[0].Nest != 2 || s.rec.Nests[1].Nest != 3 {
 		t.Fatalf("records %+v", s.rec.Nests)
 	}
+	if s.destroyed != 2 {
+		t.Fatalf("destroyed = %d, want 2", s.destroyed)
+	}
+	if got, want := killLoot(EnemyNormal, 0, s.destroyed), int64(130); got != want {
+		t.Errorf("kill loot after two nests = %d, want %d", got, want)
+	}
+}
+
+// TestNoNestShotWhileEnemyInRange checks §5.1.2: an adventurer hits a nest
+// only when no enemy is in range, even when the enemy in range already
+// takes lethal damage from someone else this tick.
+func TestNoNestShotWhileEnemyInRange(t *testing.T) {
+	s := New(Config{Seed: 3})
+	n := s.nestByID(2)
+	standAtNest(s, n, 5000)
+	s.squads[0] = Order{Kind: OrderHold, Point: n.pos}
+	s.enemies = []enemy{{id: 1, kind: EnemyNormal, pos: n.pos, hp: 1, maxHP: 1, attack: 1, cooldown: attackInterval}}
+	s.nextEnemyID = 1
+	s.Step(nil)
+	if len(s.enemies) != 0 {
+		t.Fatalf("enemy survived: %+v", s.enemies)
+	}
+	if n.hp != 5000 {
+		t.Fatalf("nest hp %d, want 5000: the second adventurer shot the nest", n.hp)
+	}
+	s.Step(nil)
+	for range attackInterval {
+		s.Step(nil)
+	}
+	if n.hp >= 5000 {
+		t.Fatalf("nest hp %d: nobody shot the nest once no enemy was in range", n.hp)
+	}
+}
+
+// TestEscalationsApplyToLaterWindows checks §5.1.7 and §5.1.8: "数が増える"
+// adds 15 % per step to the amount of each window decided afterwards, and
+// "間隔が縮む" changes the length of the next window decided, not one that
+// is already decided.
+func TestEscalationsApplyToLaterWindows(t *testing.T) {
+	s := New(Config{Seed: 5})
+	s.countEsc = 2
+	s.tick = s.nextWindow - windowDecideAhead
+	first := s.nextWindow
+	s.decideWindow()
+	// 3000 milli-enemies × 130 % = 3900: 3 now, 900 carried.
+	if s.rec.SpawnDecided != 3 || s.carry != 900 {
+		t.Fatalf("decided %d carry %d, want 3 and 900", s.rec.SpawnDecided, s.carry)
+	}
+	if s.nextWindow != first+startWindowTicks {
+		t.Fatalf("next window at %d, want %d", s.nextWindow, first+startWindowTicks)
+	}
+	s.windowLen = startWindowTicks - windowStepTicks
+	second := s.nextWindow
+	s.tick = second - windowDecideAhead
+	s.decideWindow()
+	if s.rec.SpawnDecided != 3+4 || s.carry != 800 {
+		t.Fatalf("decided %d carry %d, want 7 and 800", s.rec.SpawnDecided, s.carry)
+	}
+	if s.nextWindow != second+startWindowTicks-windowStepTicks {
+		t.Fatalf("next window at %d, want %d", s.nextWindow, second+startWindowTicks-windowStepTicks)
+	}
+	for _, p := range s.pending {
+		if p.tick >= second && p.tick >= s.nextWindow {
+			t.Fatalf("spawn at %d outside the shortened window [%d, %d)", p.tick, second, s.nextWindow)
+		}
+	}
 }
 
 // TestEscalationCaps checks that capped escalations are no longer chosen.
