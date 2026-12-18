@@ -74,7 +74,7 @@ func TestAllowedCoreImport(t *testing.T) {
 	const corePath = "github.com/witchcraze/g-iolite/core"
 
 	coreDir := t.TempDir()
-	for _, dir := range []string{"state", "state/inner", "othermod"} {
+	for _, dir := range []string{"state", "state/inner", "othermod", "_x", "testdata/y", ".hidden"} {
 		if err := os.MkdirAll(filepath.Join(coreDir, dir), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -101,6 +101,9 @@ func TestAllowedCoreImport(t *testing.T) {
 		{corePath + "/file", false},
 		{corePath + "/othermod", false},
 		{corePath + "/state/../othermod", false},
+		{corePath + "/_x", false},
+		{corePath + "/testdata/y", false},
+		{corePath + "/.hidden", false},
 		{corePath + "x", false},
 		{"github.com/witchcraze/g-iolite/bots", false},
 		{"golang.org/x/exp/constraints", false},
@@ -154,12 +157,14 @@ func allowedCoreImport(path, corePath, coreDir, goroot string) bool {
 
 // isCoreSubpackage reports whether rest names a directory inside coreDir that
 // belongs to this module: every element is a plain directory (not a symbolic
-// link) without its own go.mod. A path under core/ that another module or a
-// replace directive provides is therefore rejected.
+// link) without its own go.mod, and none is one of the directories that
+// TestCoreImportsOnlyStandardLibrary skips. A path under core/ that another
+// module or a replace directive provides is therefore rejected.
 func isCoreSubpackage(coreDir, rest string) bool {
 	dir := coreDir
 	for _, elem := range strings.Split(rest, "/") {
-		if elem == "" || elem == "." || elem == ".." {
+		// Directories the walk above skips would hold unchecked code.
+		if elem == "" || elem == "testdata" || strings.HasPrefix(elem, ".") || strings.HasPrefix(elem, "_") {
 			return false
 		}
 		dir = filepath.Join(dir, elem)
