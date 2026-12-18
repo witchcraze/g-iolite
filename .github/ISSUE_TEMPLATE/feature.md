@@ -1,6 +1,6 @@
 ---
 name: Feature
-about: Add or change game behavior, bots, or tooling
+about: Add or change game behavior or bots
 title: "[Feature] <Area>: "
 labels: ["feature"]
 ---

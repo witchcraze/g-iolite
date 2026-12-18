@@ -31,7 +31,7 @@ Fill in the template with what a future implementer needs:
 - Primary area and code targets (packages, files, symbols).
 - **For game behavior:**
   - **Specification reference**: the section of the game specification this implements. Until `docs/` is published, use the section name the requester gave; never copy private design text into the Issue beyond what the implementer needs.
-  - **Simulation acceptance**: bot(s), seeds (fixed list or range and count), metric(s), and the threshold or baseline that means "pass". If the needed bot or metric does not exist yet, say so and link the prerequisite Issue natively.
+  - **Simulation acceptance**: bot(s), seeds (fixed list or range and count), metric(s), and the threshold or baseline that means "pass". If the needed bot or metric does not exist yet, say so, state that determinism and unit tests stand in (rule 02 §3), and link the prerequisite Issue natively when there is one.
   - Whether the change could make an option a strict upgrade of another (rule 02 §3), and which test will show it does not.
 - Testable acceptance criteria, scope boundaries (in / out), and why each prerequisite is needed.
 - Documentation impact: which owner documents may become outdated and why. Do not prescribe prose.
@@ -48,7 +48,7 @@ Use `gh api` (REST).
 
 1. **Temp files**: write each reviewed body to its own file created with `mktemp`, and check it is nonempty. Every fetch or transform step must succeed before its output is used in a write.
 2. **Update an existing Issue**: fetch the latest body first (`gh api repos/witchcraze/g-iolite/issues/<n> --jq '{body, updated_at}'`), confirm the fetch succeeded, reconcile any edits made since you read it, inspect the final draft file, then `gh api -X PATCH repos/witchcraze/g-iolite/issues/<n> -F body=@<file>`.
-3. **Create**: `gh api -X POST repos/witchcraze/g-iolite/issues -f title='...' -F body=@<file> -f 'labels[]=<label1>' -f 'labels[]=<label2>'`. If a label is missing in the repository, report it.
+3. **Create**: `gh api -X POST repos/witchcraze/g-iolite/issues -f title='...' -F body=@<file> -f 'labels[]=<label1>' -f 'labels[]=<label2>'`. Check the labels exist first (`gh api 'repos/witchcraze/g-iolite/labels?per_page=100' --jq '.[].name'`); report a missing one instead of dropping it.
 4. **Native relationships** (never substitute labels or body text):
    - Sub-issue: get the child's numeric id (`gh api repos/witchcraze/g-iolite/issues/<child> --jq .id`), then `gh api -X POST repos/witchcraze/g-iolite/issues/<parent>/sub_issues -F sub_issue_id=<child_id>`.
    - Blocked by: get the blocker's numeric id (`gh api repos/witchcraze/g-iolite/issues/<blocker> --jq .id`), then `gh api -X POST repos/witchcraze/g-iolite/issues/<blocked>/dependencies/blocked_by -F issue_id=<blocker_id>`.

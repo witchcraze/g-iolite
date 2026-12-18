@@ -8,8 +8,8 @@ description: Package boundary of the simulation core, determinism rules, and ver
 The game is a deterministic simulation. The same version, seed, and input sequence MUST always produce the same result. Browser play, server-side replay verification, and bot balance testing all depend on this.
 
 ## 1. Package boundary
-- The **simulation core** is the set of packages that hold game state and advance it. The first PR that adds simulation code names these packages here.
-- The core MUST NOT know about rendering, HTTP, WebSocket, storage, wall-clock time, or the process environment. It MUST NOT import `net/...`, `os`, `syscall`, rendering or UI packages, or database drivers.
+- The **simulation core** is the set of packages that hold game state and advance it. The first PR that adds simulation code names these packages here; that one edit to this rule is allowed inside that feature PR.
+- The core MUST NOT know about rendering, HTTP, WebSocket, storage, wall-clock time, or the process environment. Its non-test files MUST NOT import `net/...`, `os`, `syscall`, rendering or UI packages, or database drivers.
 - Everything else (browser client, server, bots, CLI tools) depends on the core through its public API. The core never imports them.
 - Bots act only through the same input API a player uses. A bot MUST NOT read or modify core internals.
 
@@ -25,5 +25,6 @@ The game is a deterministic simulation. The same version, seed, and input sequen
 ## 3. Verification by bots
 - Every simulation change keeps a determinism test: running the same seed and input log twice (or against a recorded hash) gives identical state or event-log hashes.
 - Game-behavior acceptance is expressed as bot results: which bot(s), which seeds (fixed list or range), which metric, and the threshold or comparison baseline. Record seeds so any failure can be replayed.
+- Until the bot needed for a metric exists (for example in the Issues that build the first simulation skeleton and bots), determinism and unit tests stand in, and the Issue says so.
 - New jobs, abilities, or unlocks MUST NOT become a strict upgrade of an existing option. A change that adds or rebalances them updates a test that shows each option still has a situation where it is the better choice.
 - Do not tune production values to make one bot run pass; state the metric across the seed set.

@@ -21,6 +21,7 @@ Closes #
 <!-- Commands you ran locally. Do not present local runs as CI results. -->
 
 - [ ] `gofmt`, `go vet ./...`, and affected tests pass
+- [ ] Documentation only: changed claims and links checked against their sources instead
 - [ ] Every acceptance criterion of every closed Issue re-checked
 
 ## Simulation

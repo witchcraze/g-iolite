@@ -27,10 +27,10 @@ Report findings to whoever asked for the review. Post a review, comment, or appr
 ### g-iolite specific
 - **Determinism (highest priority).** Look for anything that can make the same seed and inputs give a different result (rule 02 §2): `time.Now` or timers in the core, global or unseeded random, map iteration feeding state or output, goroutines inside the simulation step, floating point in outcome-affecting state, a shared random stream whose call order changed, unsorted output used for hashes or comparisons. For each suspicion, show the path from the source of nondeterminism to a visible difference. Check that a determinism test covers the changed code.
 - **Core boundary.** The simulation core must not import rendering, network, storage, OS, or wall-clock code (rule 02 §1). Bots must use only the player input API.
-- **Specification and acceptance.** Compare the implementation with the specification section and the simulation acceptance named in the Issue. Point out each difference. Re-run or re-derive the bot numbers where you can; flag results reported without seeds or thresholds.
+- **Specification and acceptance.** Compare the implementation with the specification section and the simulation acceptance named in the Issue. Until `docs/` is published, the Issue body is the specification. Point out each difference. Re-run or re-derive the bot numbers where you can; flag results reported without seeds or thresholds.
 - **No strict upgrades.** For a new or rebalanced job, ability, or unlock, check that a test shows each option still has a situation where it wins (rule 02 §3).
 - **Simple game.** Flag player-facing rules, resources, or screens that the Issue did not ask for.
-- **Scope.** The PR stays within its Issues (rule 01 §3); skill or rule edits inside a feature PR are a finding.
+- **Scope.** The PR stays within its Issues (rule 01 §3); skill or rule edits inside a feature PR are a finding, except the one allowed by rule 02 §1.
 
 ### Fixes you propose
 - Only for defects that can actually happen: say the input or sequence that triggers it and what goes wrong.
@@ -44,4 +44,4 @@ Write concisely in the requester's language. Separate what you verified from wha
 2. **Findings** (`Critical` / `High` / `Medium` / `Low` / `Question`): `file:line`, the triggering input or sequence, the impact, and a concrete minimal fix. Omit empty levels.
 3. **Specification gaps**: ambiguities that need an Issue or a human decision. Omit if none.
 4. **Checks run**: CI checks cited, local commands and bot runs with seeds, and checks not run.
-5. **Skill feedback** (optional): if this skill or `issue-create` missed something that caused a finding, or a finding repeats across PRs, describe it in one or two lines with the evidence. Do not edit the skill; AGENTS.md "Improving skills and rules" covers the proposal.
+5. **Skill feedback** (optional): if this skill or `issue-create` missed something that caused a finding, or a finding repeats across PRs, describe it in one or two lines with the evidence, ready to be filed as a `[Chore] skills: ...` Issue. Do not edit the skill; AGENTS.md "Improving skills and rules" covers who files it and how the change is proposed.
