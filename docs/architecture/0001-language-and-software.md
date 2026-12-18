@@ -7,8 +7,9 @@
 
 1. **言語は Go**。シミュの中核（core）・ボット・サーバは Go で書き、ブラウザでは同じ core を WebAssembly で動かす。描画と画面は TypeScript。本人の言葉：「途中で変更する可能性があることも考慮しつつ、いま見えている範囲のおすすめで進めてしまいましょう。さいあく言語の変更があるかもしれませんが許容しましょう。」
 2. **データベースは M1 に入れない**。MariaDB はログインと開放チャートを作るときに、Valkey はルームか複数のサーバプロセスで状態を共有するときに入れる。
-3. **Valkey は最新版**（本人の言葉「最終バージョンでいいよ」）。2026-12-18 時点の最新は 9.2 系（9.2.2）。
+3. **Valkey は 9.2**（本人の言葉「最終バージョンでいいよ」「9.2でいいよ」）。2026-12-18 時点の最新は 9.2.2。
 4. **プロジェクトのライセンスは暫定で MIT**。使うソフトウェアがそろった時点で最終決定する（本人案）。
+5. **すべて Docker で動かす**。ビルド・テスト・ボットの実行・サーバ・MariaDB・Valkey は Docker のコンテナで動かし、設定は docker compose の形式で書く（本人の言葉「すべてdocker で動作させること前提のプロジェクトにしてください。設定例はdocker compose形式で。」）。開発者の手元に要るのは Docker だけにする。ブラウザだけはコンテナの外、手元で動く。
 
 ## 理由（要約）
 
@@ -31,13 +32,55 @@
 
 リポジトリは1つ。Go のモジュール1つと、`web/` の npm パッケージ1つにする。
 
+## Docker での動かし方
+
+- ルートの `compose.yaml` にサービスを書く。M1 は Go のビルド・テスト用の `go` サービスだけを置く。例：`docker compose run --rm go go test ./...`。
+- イメージは公式のものを使い、タグは版まで固定する（`latest` や `lts` のような動くタグは使わない）。版を上げるときは PR で `compose.yaml` とこの文書の表を一緒に変える。
+- CI（GitHub Actions）も同じ `compose.yaml` を使い、手元と同じコンテナで確かめる。
+- 第2段以降：クライアントのビルドは Node.js のコンテナで行い、できたファイルを手元のブラウザで開く。ブラウザで動く試験（Playwright）は Playwright の公式イメージを使う。
+- MariaDB と Valkey は、初めて使うマイルストーンで `compose.yaml` に足す。そのときの設定例：
+
+```yaml
+services:
+  mariadb:
+    image: mariadb:12.3.4
+    environment:
+      MARIADB_DATABASE: giolite
+      MARIADB_USER: giolite
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in .env}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  valkey:
+    image: valkey/valkey:9.2.2
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mariadb-data:
+  valkey-data:
+```
+
+  パスワードはリポジトリに入れず、`.env`（git の対象外）に書く。ポートは手元に公開せず、同じ compose の中のサービスからだけつなぐ。
+
 ## 使うソフトウェア
 
 版は 2026-12-18 時点。「採用時の最新」としたものは、入れる PR で版を決めて記録する（[規則 01 §6](../../.agents/rules/01-development-workflow.md#6-dependencies-and-licenses)）。
 
 | 用途 | ソフトウェア | 版 | ライセンス | 入れる時期 |
 |---|---|---|---|---|
-| 言語 | Go | 1.27（1.27.5）。Go は最新2系統を保守するので、1.29 が出るまで保守される | BSD-3-Clause | M1 |
+| 言語 | Go（公式イメージ `golang:1.27.5`） | 1.27（1.27.5）。Go は最新2系統を保守するので、1.29 が出るまで保守される | BSD-3-Clause | M1 |
 | 整形・検査・テスト | gofmt、go vet、go test | Go に同梱 | BSD-3-Clause | M1 |
 | 追加の静的検査 | staticcheck | 採用時の最新 | MIT | M1 以降 |
 | CI | GitHub Actions | ― | 公開リポジトリは無料 | M1 |
@@ -46,11 +89,11 @@
 | 2D 描画 | PixiJS v8（代わり：Phaser） | 採用時の最新 | MIT | 第2段で小さな試作をして選ぶ |
 | ブラウザの試験 | Playwright | 採用時の最新 | Apache-2.0 | 第2段 |
 | サーバ | Go の `net/http`（フレームワークなし） | Go に同梱 | BSD-3-Clause | 第2段以降 |
-| RDB | MariaDB | 12.3 LTS（12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | ログイン・開放チャート |
+| RDB | MariaDB（公式イメージ `mariadb:12.3.4`） | 12.3 LTS（12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | ログイン・開放チャート |
 | RDB の接続 | go-sql-driver/mysql | 採用時の最新 | MPL-2.0 | MariaDB と同時 |
-| 共有状態 | Valkey | 9.2（9.2.2）。保守 2029-11-19 まで | BSD-3-Clause | ルームか複数サーバ |
+| 共有状態 | Valkey（公式イメージ `valkey/valkey:9.2.2`） | 9.2（9.2.2）。保守 2029-11-19 まで | BSD-3-Clause | ルームか複数サーバ |
 | Valkey の接続 | valkey-go | 採用時の最新 | Apache-2.0 | Valkey と同時 |
-| コンテナ | Docker Engine と Compose、または Podman | 採用時の最新 | Apache-2.0 | MariaDB と同時 |
+| コンテナ | Docker Engine と Compose プラグイン（Podman と podman-compose でも可） | 手元の最新 | Apache-2.0 | M1 |
 
 ### 版の決め方
 
@@ -66,7 +109,7 @@
 - **避けたもの**：
   - Redis：7.4〜7.x は RSALv2/SSPLv1（オープンソースではない）。Redis 8 で AGPLv3 も選べるようになったが、2024年以降ライセンスが2回変わっている。BSD-3-Clause で Linux Foundation が運営する Valkey にした。
   - MongoDB（SSPL）、HashiCorp の Terraform・Vault（BSL 1.1。必要なら MPL-2.0 の OpenTofu・OpenBao）、MinIO・Grafana（AGPL。監視が要るなら Apache-2.0 の Prometheus）。いずれもいまは不要。
-  - Docker Desktop は必須にしない（大きな会社では有料の契約が要る）。Linux の Docker Engine か Podman で足りる。
+  - Docker Desktop は必須にしない（大きな会社では有料の契約が要る）。Linux では Docker Engine か Podman、Windows・Mac では Docker Desktop、Podman Desktop、Rancher Desktop など、compose が動くものならよい。
 - **プロジェクト自身**は暫定で MIT（ルートの `LICENSE`）。最終決定のときに Apache-2.0（特許の扱いを明記する）なども比べる。絵や音のライセンスは別に決める。
 
 ## 見直し

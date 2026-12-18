@@ -6,6 +6,16 @@
 
 開発は AI エージェントと人が Issue と PR を中心に進めます。エージェント向けの規則は [AGENTS.md](AGENTS.md) にあります。
 
+## 動かし方
+
+すべて Docker で動かします。手元に要るのは Docker（Compose プラグインつき）だけです。
+
+```sh
+docker compose run --rm go go test ./...
+```
+
+ブラウザで遊ぶ版ができたら、ブラウザだけは手元で動かします。
+
 ## ライセンス
 
 暫定で [MIT](LICENSE) です。使うソフトウェアがそろった時点で最終決定します。
