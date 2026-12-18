@@ -39,8 +39,9 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 - Write or update tests with the code. Run focused tests while iterating, then the affected modules; do not run the full suite on every edit.
 - Before opening a PR: the formatter, static checks, and affected tests pass locally. Report exactly which commands you ran; never present local runs as CI results.
 - Everything runs in containers defined in `compose.yaml` ([docs/architecture/0001](../../docs/architecture/0001-language-and-software.md)). Do not require tools on the host other than Docker with the Compose plugin; only the browser runs on the host. A new tool or service is added to `compose.yaml` with an official image and a pinned version tag, never `latest` or another moving tag.
+- On Linux, write your user and group ids to `.env` once (`printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env`) so the containers write files as you. CI does the same.
 - Go commands, run through the `go` service:
-  - Format: `docker compose run --rm go gofmt -l .` prints nothing. Fix with `docker compose run --rm go gofmt -w <files>`.
+  - Format: `docker compose run --rm go gofmt -l core bots cmd` prints nothing. List every top-level directory that holds Go code; never pass `.`, because `.cache/` holds third-party code. Fix with `docker compose run --rm go gofmt -w <files>`.
   - Static checks: `docker compose run --rm go go vet ./...`.
   - Tests: `docker compose run --rm go go test ./<package>/...` for the packages you changed and those that import them, then `docker compose run --rm go go test ./...` before opening the PR. Add `-count=1` when a cached result could hide a change.
   - Packages that run in the browser (the core): `docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/...` succeeds.

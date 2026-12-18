@@ -14,7 +14,7 @@ The game is a deterministic simulation. The same version, seed, and input sequen
 - Bots act only through the same input API a player uses. A bot MUST NOT read or modify core internals.
 
 ## 2. Determinism
-- **Calculation priority**: keep computation load and storage cost low; coarse precision is acceptable. The same input MUST always produce the same result. Integer or fixed-point arithmetic is one way to get this across environments; any approach that keeps results identical is acceptable.
+- **Calculation priority**: keep computation load and storage cost low; coarse precision is acceptable. The same input MUST always produce the same result. Integer or fixed-point arithmetic is one way to get this across environments; any approach that keeps results identical is acceptable. In Go code, integers or fixed-point are required (see Go specifics below).
 - **Time** is a simulation tick count. The core MUST NOT read the wall clock, use timers, or sleep.
 - **Randomness** comes only from a seeded generator passed into the core. No global or unseeded random sources in the core. Derive independent streams from the seed explicitly; do not share one stream between unrelated systems if that makes results depend on call order elsewhere.
 - **Inputs** are an ordered, serializable log applied at specific ticks. Nothing else may change state.
@@ -28,7 +28,8 @@ The core is written in Go and runs natively (bots, server) and as WebAssembly (b
 - **Sized integers** (`int32`, `int64`, `uint32`, ...) for anything stored, serialized, or hashed, so that its range does not depend on the platform's `int`.
 - **Maps**: Go randomizes map iteration order. Never let `range` over a map affect state, events, or output; collect and sort the keys, or use slices.
 - **No goroutines, channels, `select`, or `sync`** in the simulation step.
-- **Random numbers** come from a generator implemented in the core and seeded explicitly. Do not use `math/rand` or `math/rand/v2` in the core, so that results do not change when the Go version changes.
+- **Random numbers** come from a generator implemented in the core and seeded explicitly. Do not use `math/rand` or `math/rand/v2` in the core: a generator the project owns can be reimplemented exactly if the language changes, and recorded replays stay valid.
+- **Sorting**: `sort.Slice` and `slices.SortFunc` are not stable, and the order of equal elements can change between Go versions. When order affects state, events, or output, use `slices.SortStableFunc` or a comparator that never reports two different elements as equal.
 - **No** `time.Now`, `time.Since`, timers, `os`, `net`, `syscall/js`, or other environment access in core code.
 
 ## 3. Verification by bots
