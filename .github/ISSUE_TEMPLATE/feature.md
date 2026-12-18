@@ -1,6 +1,6 @@
 ---
 name: Feature
-about: Add or change game behavior or bots
+about: Add or change behavior visible to players or agents (game, bots, screens, API)
 title: "[Feature] <Area>: "
 labels: ["feature"]
 ---

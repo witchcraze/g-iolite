@@ -20,7 +20,7 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 - A game-behavior Issue MUST name the specification section it implements and state its acceptance as bot results (bot, seeds, metric, threshold). Until the bot needed for a metric exists, the Issue states that determinism and unit tests stand in for it. See [rule 02 §3](02-simulation-core.md#3-verification-by-bots).
 
 ### Labels
-- Type, exactly one: `feature` (game behavior and bots), `bug`, `chore` (tooling, CI, refactoring, documentation, skills and rules).
+- Type, exactly one: `feature` (behavior visible to players or agents: game, bots, screens, API), `bug`, `chore` (architecture decisions, tooling, CI, refactoring, documentation, skills and rules).
 - Size, exactly one, revisable as investigation clarifies (explain material changes):
   - `size/small`: localized work on established contracts and patterns;
   - `size/medium`: investigation, implementation, and verification across several cases with a clear target;
