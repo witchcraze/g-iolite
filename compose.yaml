@@ -1,0 +1,37 @@
+# Everything in this project runs in containers. The host needs only Docker
+# (Docker Engine with the Compose plugin, or Docker Desktop).
+#
+# On Linux, first write your user and group ids to .env (ignored by git) so the
+# container can write the repository as you (if .env exists, add the lines):
+#   printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
+#
+# Usage examples:
+#   docker compose run --rm go go test ./...
+#   docker compose run --rm go gofmt -l core bots cmd
+# Never run gofmt on "." : .cache/ holds third-party code.
+#
+# Services for later milestones (MariaDB, Valkey, the server) are added when
+# they are first needed; see docs/architecture/0001-language-and-software.md.
+
+services:
+  # Go toolchain for building, testing, and running the headless simulation
+  # and bots. The version matches the one in docs/architecture/0001.
+  go:
+    image: golang:1.27.5
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    # Run as the host user so files written by gofmt -w and go mod tidy are
+    # not owned by root. UID and GID come from .env (see the top of this file).
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      # Keep caches inside the repository (ignored by git) so the host user
+      # can write them and they survive between runs. The module cache is
+      # read-only; remove it with: docker compose run --rm go go clean -modcache
+      GOPATH: /workspace/.cache/go
+      GOCACHE: /workspace/.cache/go-build
+      GOMODCACHE: /workspace/.cache/go/pkg/mod
+      # The image's HOME (/root) is not writable for the host user.
+      HOME: /tmp
+      # Use the Go version of the image; never download another toolchain.
+      GOTOOLCHAIN: local
