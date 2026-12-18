@@ -16,7 +16,7 @@ labels: ["feature"]
 ## Specification reference
 
 <!-- Game behavior only: the specification section this implements.
-     Until docs/ is published, use the section name given by the requester.
+     Example: docs/design/prototype-spec.md §4.1. Check docs/README.md for later decisions.
      Write "Not game behavior" otherwise. -->
 
 ## Affected components
