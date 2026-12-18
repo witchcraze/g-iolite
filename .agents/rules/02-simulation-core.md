@@ -8,7 +8,7 @@ description: Module boundary of the simulation core, determinism rules, and veri
 The game is a deterministic simulation. The same version, seed, and input sequence MUST always produce the same result. Browser play, server-side replay verification, and bot balance testing all depend on this.
 
 ## 1. Module boundary
-- The **simulation core** is the set of modules that hold game state and advance it: the Go package `core/` (`github.com/witchcraze/g-iolite/core`) and every package under it. `core/imports_test.go` fails when non-test code under `core/` imports anything other than the Go standard library and `core/` itself. The first code PR (#8) named these modules here, the one edit to this rule allowed inside a code PR; later changes to this list need their own PR.
+- The **simulation core** is the set of modules that hold game state and advance it: the Go package `core/` (`github.com/witchcraze/g-iolite/core`) and every package under it. `core/imports_test.go` fails when non-test code under `core/` imports anything other than the Go standard library and `core/` itself.
 - The core MUST NOT know about rendering, network, storage, wall-clock time, or the process environment. Its non-test code MUST NOT depend on network, file system, OS, rendering or UI, or database libraries.
 - Everything else (browser client, server, bots, CLI tools) depends on the core through its public API. The core never depends on them.
 - Bots act only through the same input API a player uses. A bot MUST NOT read or modify core internals.

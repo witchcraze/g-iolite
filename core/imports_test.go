@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -16,13 +17,11 @@ import (
 // TestCoreImportsOnlyStandardLibrary enforces the module boundary of
 // .agents/rules/02-simulation-core.md §1: non-test code under core/ may
 // import only the Go standard library and other packages under core/.
-// Files are parsed directly, so files for every build target (js/wasm
-// included) are checked, whatever the platform running the test.
+// Every non-test .go file is parsed, whatever its build constraints, so files
+// for js/wasm are checked on any platform (and files tagged "ignore" are
+// checked too).
 func TestCoreImportsOnlyStandardLibrary(t *testing.T) {
-	goroot := build.Default.GOROOT
-	if goroot == "" {
-		t.Fatal("cannot find GOROOT")
-	}
+	goroot := findGOROOT(t)
 	corePath := readModulePath(t, filepath.Join("..", "go.mod")) + "/core"
 
 	checked := 0
@@ -31,6 +30,11 @@ func TestCoreImportsOnlyStandardLibrary(t *testing.T) {
 			return err
 		}
 		name := d.Name()
+		if d.Type()&fs.ModeSymlink != 0 {
+			// WalkDir does not follow links, so code behind one would go unchecked.
+			t.Errorf("core/%s is a symbolic link; keep core code in plain files and directories", filepath.ToSlash(path))
+			return nil
+		}
 		if d.IsDir() {
 			// The go command ignores these directories.
 			if path != "." && (name == "testdata" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
@@ -51,7 +55,7 @@ func TestCoreImportsOnlyStandardLibrary(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if !allowedCoreImport(imp, corePath, goroot) {
+			if !allowedCoreImport(imp, corePath, ".", goroot) {
 				t.Errorf("core/%s imports %q, which is outside the standard library and core/", filepath.ToSlash(path), imp)
 			}
 		}
@@ -66,11 +70,23 @@ func TestCoreImportsOnlyStandardLibrary(t *testing.T) {
 }
 
 func TestAllowedCoreImport(t *testing.T) {
-	goroot := build.Default.GOROOT
-	if goroot == "" {
-		t.Fatal("cannot find GOROOT")
-	}
+	goroot := findGOROOT(t)
 	const corePath = "github.com/witchcraze/g-iolite/core"
+
+	coreDir := t.TempDir()
+	for _, dir := range []string{"state", "state/inner", "othermod"} {
+		if err := os.MkdirAll(filepath.Join(coreDir, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(coreDir, "othermod", "go.mod"), []byte("module "+corePath+"/othermod\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(coreDir, "file"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	symlinks := os.Symlink(filepath.Join(coreDir, "state"), filepath.Join(coreDir, "linked")) == nil
+
 	tests := []struct {
 		path string
 		want bool
@@ -80,6 +96,11 @@ func TestAllowedCoreImport(t *testing.T) {
 		{"slices", true},
 		{corePath, true},
 		{corePath + "/state", true},
+		{corePath + "/state/inner", true},
+		{corePath + "/missing", false},
+		{corePath + "/file", false},
+		{corePath + "/othermod", false},
+		{corePath + "/state/../othermod", false},
 		{corePath + "x", false},
 		{"github.com/witchcraze/g-iolite/bots", false},
 		{"golang.org/x/exp/constraints", false},
@@ -89,19 +110,68 @@ func TestAllowedCoreImport(t *testing.T) {
 		{"vendor/golang.org/x/crypto/cryptobyte", false},
 		{"cmd/internal/obj", false},
 	}
+	if symlinks {
+		tests = append(tests, struct {
+			path string
+			want bool
+		}{corePath + "/linked", false})
+	}
 	for _, tt := range tests {
-		if got := allowedCoreImport(tt.path, corePath, goroot); got != tt.want {
+		if got := allowedCoreImport(tt.path, corePath, coreDir, goroot); got != tt.want {
 			t.Errorf("allowedCoreImport(%q) = %v, want %v", tt.path, got, tt.want)
 		}
 	}
 }
 
+func TestReadModulePath(t *testing.T) {
+	tests := []struct{ goMod, want string }{
+		{"module github.com/witchcraze/g-iolite\n\ngo 1.27\n", "github.com/witchcraze/g-iolite"},
+		{"// comment\nmodule github.com/witchcraze/g-iolite // game\n", "github.com/witchcraze/g-iolite"},
+		{"module \"github.com/witchcraze/g-iolite\"\n", "github.com/witchcraze/g-iolite"},
+	}
+	for _, tt := range tests {
+		p := filepath.Join(t.TempDir(), "go.mod")
+		if err := os.WriteFile(p, []byte(tt.goMod), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := readModulePath(t, p); got != tt.want {
+			t.Errorf("readModulePath(%q) = %q, want %q", tt.goMod, got, tt.want)
+		}
+	}
+}
+
 // allowedCoreImport reports whether non-test core code may import path.
-func allowedCoreImport(path, corePath, goroot string) bool {
-	if path == corePath || strings.HasPrefix(path, corePath+"/") {
+// coreDir is the directory that holds the package corePath.
+func allowedCoreImport(path, corePath, coreDir, goroot string) bool {
+	if path == corePath {
 		return true
 	}
+	if rest, ok := strings.CutPrefix(path, corePath+"/"); ok {
+		return isCoreSubpackage(coreDir, rest)
+	}
 	return isStandardPackage(path, goroot)
+}
+
+// isCoreSubpackage reports whether rest names a directory inside coreDir that
+// belongs to this module: every element is a plain directory (not a symbolic
+// link) without its own go.mod. A path under core/ that another module or a
+// replace directive provides is therefore rejected.
+func isCoreSubpackage(coreDir, rest string) bool {
+	dir := coreDir
+	for _, elem := range strings.Split(rest, "/") {
+		if elem == "" || elem == "." || elem == ".." {
+			return false
+		}
+		dir = filepath.Join(dir, elem)
+		info, err := os.Lstat(dir)
+		if err != nil || !info.IsDir() {
+			return false
+		}
+		if _, err := os.Lstat(filepath.Join(dir, "go.mod")); err == nil {
+			return false
+		}
+	}
+	return true
 }
 
 // isStandardPackage reports whether path names a package of the Go standard
@@ -116,6 +186,25 @@ func isStandardPackage(path, goroot string) bool {
 	return err == nil && info.IsDir()
 }
 
+// findGOROOT returns the root of the Go installation. build.Default.GOROOT
+// is empty when the test binary is built with -trimpath, so it falls back to
+// the GOROOT variable and then to "go env GOROOT".
+func findGOROOT(t *testing.T) string {
+	t.Helper()
+	if goroot := build.Default.GOROOT; goroot != "" {
+		return goroot
+	}
+	if goroot := os.Getenv("GOROOT"); goroot != "" {
+		return goroot
+	}
+	out, err := exec.Command("go", "env", "GOROOT").Output()
+	if goroot := strings.TrimSpace(string(out)); err == nil && goroot != "" {
+		return goroot
+	}
+	t.Fatalf("cannot find GOROOT (go env GOROOT: %v)", err)
+	return ""
+}
+
 func readModulePath(t *testing.T, goMod string) string {
 	t.Helper()
 	f, err := os.Open(goMod)
@@ -125,9 +214,14 @@ func readModulePath(t *testing.T, goMod string) string {
 	defer f.Close()
 	s := bufio.NewScanner(f)
 	for s.Scan() {
-		if rest, ok := strings.CutPrefix(strings.TrimSpace(s.Text()), "module "); ok {
-			return strings.Trim(strings.TrimSpace(rest), `"`)
+		rest, ok := strings.CutPrefix(strings.TrimSpace(s.Text()), "module ")
+		if !ok {
+			continue
 		}
+		if i := strings.Index(rest, "//"); i >= 0 {
+			rest = rest[:i]
+		}
+		return strings.Trim(strings.TrimSpace(rest), `"`)
 	}
 	if err := s.Err(); err != nil {
 		t.Fatal(err)
