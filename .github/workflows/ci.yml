@@ -49,7 +49,8 @@ jobs:
         run: docker compose run --rm go go vet ./...
 
       # Includes core/imports_test.go, which fails when core/ imports anything
-      # outside the standard library.
+      # outside the standard library, or a standard package that rule 02 §2
+      # forbids in the core.
       - name: Tests
         run: docker compose run --rm go go test -count=1 ./...
 
