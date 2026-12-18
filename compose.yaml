@@ -2,7 +2,7 @@
 # (Docker Engine with the Compose plugin, or Docker Desktop).
 #
 # On Linux, first write your user and group ids to .env (ignored by git) so the
-# container can write the repository as you:
+# container can write the repository as you (if .env exists, add the lines):
 #   printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
 #
 # Usage examples:
