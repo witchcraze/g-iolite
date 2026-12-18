@@ -26,7 +26,7 @@ docker compose run --rm go go test ./...
 docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/...   # ブラウザ向けに中核が作れるか
 ```
 
-画面なしの実行ツールは `docker compose run --rm go go run ./cmd/sim` で動きます（いまはシミュがまだないことを表示するだけです）。
+画面なしの実行ツールは `docker compose run --rm go go run ./cmd/sim -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。
 
 ブラウザで遊ぶ版ができたら、ブラウザだけは手元で動かします。
 
