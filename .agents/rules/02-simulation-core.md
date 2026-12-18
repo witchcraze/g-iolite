@@ -30,7 +30,7 @@ The core is written in Go and runs natively (bots, server) and as WebAssembly (b
 - **No goroutines, channels, or `select`** in the simulation step.
 - **Random numbers** come from a generator implemented in the core and seeded explicitly. Do not use `math/rand` or `math/rand/v2` in the core: a generator the project owns can be reimplemented exactly if the language changes, and recorded replays stay valid.
 - **Sorting**: `sort.Slice` and `slices.SortFunc` are not stable, and the order of equal elements can change between Go versions. When order affects state, events, or output, use `slices.SortStableFunc` or a comparator that never reports two different elements as equal.
-- **Forbidden standard packages.** Non-test core code does not import these packages or any package under them, so a test can check it. This applies to the simulation core only; bots, `cmd/`, the server, and the web client may use them.
+- **Forbidden standard packages.** Non-test core code MUST NOT directly import these packages or any package under them, so a test can check it. The list is what the test checks; §1 still forbids any other environment access. This applies to the simulation core only; bots, `cmd/`, the server, and the web client may use them.
   - wall clock and timers: `time`;
   - unseeded or global random: `math/rand`, `math/rand/v2`, `crypto/rand`, `hash/maphash`;
   - process environment, files, and logging: `os`, `io/ioutil`, `syscall` (including `syscall/js`), `runtime`, `log`;
