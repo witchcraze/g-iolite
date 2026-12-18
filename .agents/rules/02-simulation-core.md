@@ -22,6 +22,15 @@ The game is a deterministic simulation. The same version, seed, and input sequen
 - **Concurrency**: the core advances state on a single thread of control. Results MUST NOT depend on thread, task, or event-loop scheduling.
 - Adding a new source of nondeterminism, or loosening one of these rules, requires a `status/needs-spec` Issue first.
 
+### Go specifics
+The core is written in Go and runs natively (bots, server) and as WebAssembly (browser). In core code:
+- **No floating point** in state or in any calculation that affects state, events, or output. The Go compiler may fuse `x*y+z` into one instruction on some architectures and not others, so float results can differ between machines. Use integers or fixed-point.
+- **Sized integers** (`int32`, `int64`, `uint32`, ...) for anything stored, serialized, or hashed, so that its range does not depend on the platform's `int`.
+- **Maps**: Go randomizes map iteration order. Never let `range` over a map affect state, events, or output; collect and sort the keys, or use slices.
+- **No goroutines, channels, `select`, or `sync`** in the simulation step.
+- **Random numbers** come from a generator implemented in the core and seeded explicitly. Do not use `math/rand` or `math/rand/v2` in the core, so that results do not change when the Go version changes.
+- **No** `time.Now`, `time.Since`, timers, `os`, `net`, `syscall/js`, or other environment access in core code.
+
 ## 3. Verification by bots
 - Every simulation change keeps a determinism test: running the same seed and input log twice (or against a recorded hash) gives identical state or event-log hashes.
 - Game-behavior acceptance is expressed as bot results: which bot(s), which seeds (fixed list or range), which metric, and the threshold or comparison baseline. Record seeds so any failure can be replayed.

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Root index for AI coding agents (Claude Code, Codex, Gemini, and others) and human contributors working on g-iolite, a browser-based, time-limited incremental game. The implementation language and structure are not decided yet; they are chosen in Issue #2. Until then, rules and skills stay language-neutral.
+Root index for AI coding agents (Claude Code, Codex, Gemini, and others) and human contributors working on g-iolite, a browser-based, time-limited incremental game. The simulation core, bots, and server are written in Go, and the browser runs the core as WebAssembly. Everything except the browser runs in Docker containers defined in `compose.yaml`. See [docs/architecture/0001](docs/architecture/0001-language-and-software.md). The language may change later, so keep rules about the game itself language-neutral and put Go-specific rules in clearly marked sections.
 
 Project principle: **the architecture and mechanisms may be complex; the game itself stays simple.** Do not add player-facing rules, resources, or screens that the Issue does not ask for.
 
