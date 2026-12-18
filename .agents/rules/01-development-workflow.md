@@ -48,7 +48,7 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
   - Format: `docker compose run --rm go gofmt -l core bots cmd` prints nothing. List every top-level directory that holds Go code; never pass `.`, because `.cache/` holds third-party code. Fix with `docker compose run --rm go gofmt -w <files>`.
   - Static checks: `docker compose run --rm go go vet ./...`.
   - Tests: `docker compose run --rm go go test ./<package>/...` for the packages you changed and those that import them, then `docker compose run --rm go go test ./...` before opening the PR. Add `-count=1` when a cached result could hide a change.
-  - Packages that run in the browser (the core): `docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/...` succeeds.
+  - Packages that run in the browser (the core and `bots/`): `docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/... ./bots/...` succeeds.
   - Other linters are added here when the repository adopts them; do not require tools the repository does not pin.
 - If you cannot run containers in your environment, say so in the PR and list what you ran instead; CI runs the same commands in the same containers.
 - Client commands (TypeScript) are added here when the web client is created.
