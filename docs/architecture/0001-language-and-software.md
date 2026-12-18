@@ -15,7 +15,10 @@
 
 比較の全文は #2 のコメントにある。
 
-- **Go を選んだ理由**：同じ入力から同じ結果を出すことが最優先で、Go は整数型があるので整数で計算する決まり（[規則 02 §2](../../.agents/rules/02-simulation-core.md#2-determinism)）を守りやすい。ボットを大量に回すのも、サーバでの再実行も、ネイティブなので安い。
+- **Go を選んだ理由**：同じ入力から同じ結果を出すことが最優先で、Go は整数型があるので、整数か固定小数点で計算する（[規則 02 §2](../../.agents/rules/02-simulation-core.md#2-determinism) の計算の決まりを守る方法の1つ）のが自然に書ける。ボットを大量に回すのも、サーバでの再実行も、ネイティブなので安い。
+- **保存**：リプレイ（シードと入力の列）と進み具合の大きさは、どの言語でも同じ形式にできるので差がない。
+- **書く人の効率**：Go はコーディングエージェントがよく書け、本人も別の Go のプロジェクトを持っている。ウェブ側の貢献者は TypeScript のほうが多い。
+- **周辺のソフトウェア**：サーバは Go の標準ライブラリで足りる。描画と画面はどの案でも TypeScript になる。
 - **Go の弱み**：ブラウザ用の WASM は約2MB（gzip で約500KB）で、JavaScript との受け渡しにも手間がかかる。受け渡しは1ティックに1回、まとまったスナップショットかイベントの列にする。
 - **小さな試作（スパイク）はしていない**。ブラウザ（WASM）とネイティブで結果が一致するかと速さは、第2段の前に確かめる。
 - **次点は TypeScript で統一する案**。ブラウザ側の弱みが第2段で大きいと分かったら、これに切り替える。Rust は試行錯誤が遅くなるので見送り、二重実装は保守の負担が続くので不採用。
@@ -27,7 +30,8 @@
 |---|---|---|
 | `core/` | シミュの中核。Go の標準ライブラリだけを使う | M1 |
 | `bots/`、`cmd/sim/` | ボットと、画面なしでまとめて回す実行ツール。結果は JSON Lines か CSV | M1 |
-| `web/` | TypeScript のクライアント。`core` の WASM を読む | 第2段 |
+| `cmd/wasm/` | ブラウザ向けの入口。`core` を包み、`syscall/js` で JavaScript とやりとりする（`core` 自身は `syscall/js` を使わない） | 第2段 |
+| `web/` | TypeScript のクライアント。`cmd/wasm/` から作った WASM を読む | 第2段 |
 | `server/` | Go の HTTP サーバ。再実行の検証とエージェント用 API | 第2段以降 |
 
 リポジトリは1つ。Go のモジュール1つと、`web/` の npm パッケージ1つにする。
@@ -35,6 +39,7 @@
 ## Docker での動かし方
 
 - ルートの `compose.yaml` にサービスを書く。M1 は Go のビルド・テスト用の `go` サービスだけを置く。例：`docker compose run --rm go go test ./...`。
+- `go` サービスは手元の利用者と同じ uid・gid で動かし、書いたファイルが root のものにならないようにする。Linux では最初に `.env` に `UID` と `GID` を書く（`compose.yaml` の先頭に手順）。Go のキャッシュはリポジトリ内の `.cache/`（git の対象外）に置く。
 - イメージは公式のものを使い、タグは版まで固定する（`latest` や `lts` のような動くタグは使わない）。版を上げるときは PR で `compose.yaml` とこの文書の表を一緒に変える。
 - CI（GitHub Actions）も同じ `compose.yaml` を使い、手元と同じコンテナで確かめる。
 - 第2段以降：クライアントのビルドは Node.js のコンテナで行い、できたファイルを手元のブラウザで開く。ブラウザで動く試験（Playwright）は Playwright の公式イメージを使う。
@@ -47,12 +52,13 @@ services:
     environment:
       MARIADB_DATABASE: giolite
       MARIADB_USER: giolite
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in .env}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-giolite-dev}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-giolite-dev-root}
     volumes:
       - mariadb-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
       interval: 10s
       timeout: 5s
       retries: 5
@@ -72,7 +78,7 @@ volumes:
   valkey-data:
 ```
 
-  パスワードはリポジトリに入れず、`.env`（git の対象外）に書く。ポートは手元に公開せず、同じ compose の中のサービスからだけつなぐ。
+  既定のパスワードは手元の開発用で、ポートは手元に公開せず同じ compose の中のサービスからだけつなぐ。本番の値は `.env`（git の対象外）で上書きする。`${VAR:?}` のように値を必須にすると、`.env` のない人は `go` サービスも動かせなくなる（compose はファイル全体の変数を先に展開する）ので使わない。
 
 ## 使うソフトウェア
 
@@ -93,7 +99,7 @@ volumes:
 | RDB の接続 | go-sql-driver/mysql | 採用時の最新 | MPL-2.0 | MariaDB と同時 |
 | 共有状態 | Valkey（公式イメージ `valkey/valkey:9.2.2`） | 9.2（9.2.2）。保守 2029-11-19 まで | BSD-3-Clause | ルームか複数サーバ |
 | Valkey の接続 | valkey-go | 採用時の最新 | Apache-2.0 | Valkey と同時 |
-| コンテナ | Docker Engine と Compose プラグイン（Podman と podman-compose でも可） | 手元の最新 | Apache-2.0 | M1 |
+| コンテナ | Docker Engine と Compose プラグイン、または Docker Desktop | 手元の最新 | Apache-2.0（Docker Engine） | M1 |
 
 ### 版の決め方
 
@@ -109,7 +115,7 @@ volumes:
 - **避けたもの**：
   - Redis：7.4〜7.x は RSALv2/SSPLv1（オープンソースではない）。Redis 8 で AGPLv3 も選べるようになったが、2024年以降ライセンスが2回変わっている。BSD-3-Clause で Linux Foundation が運営する Valkey にした。
   - MongoDB（SSPL）、HashiCorp の Terraform・Vault（BSL 1.1。必要なら MPL-2.0 の OpenTofu・OpenBao）、MinIO・Grafana（AGPL。監視が要るなら Apache-2.0 の Prometheus）。いずれもいまは不要。
-  - Docker Desktop は必須にしない（大きな会社では有料の契約が要る）。Linux では Docker Engine か Podman、Windows・Mac では Docker Desktop、Podman Desktop、Rancher Desktop など、compose が動くものならよい。
+  - Docker Desktop は必須にしない（大きな会社では有料の契約が要る）。Linux では Docker Engine、Windows・Mac では Docker Desktop など、compose が動くものならよい。Podman は確かめていない（rootless では uid の対応づけに追加の設定が要る）。
 - **プロジェクト自身**は暫定で MIT（ルートの `LICENSE`）。最終決定のときに Apache-2.0（特許の扱いを明記する）なども比べる。絵や音のライセンスは別に決める。
 
 ## 見直し

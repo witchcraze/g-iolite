@@ -11,6 +11,9 @@
 すべて Docker で動かします。手元に要るのは Docker（Compose プラグインつき）だけです。
 
 ```sh
+# Linux では最初に一度だけ（コンテナが自分の uid でファイルを書けるようにする）
+printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
+
 docker compose run --rm go go test ./...
 ```
 
