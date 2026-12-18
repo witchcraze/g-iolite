@@ -8,10 +8,10 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 ## 1. Branches and commits
 - `main` is the only integration branch. Feature branches are short-lived and named `<type>/<issue-number>-<short-desc>` (`feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`). A rule or skill PR without an Issue uses `docs/rules-<short-desc>` or `docs/skills-<short-desc>` ([AGENTS.md](../../AGENTS.md#changing-skills-and-rules)).
 - Before branching, keep the working tree clean (never a blind `reset --hard`) and update from `origin/main` with `--ff-only`.
-- PR titles follow Conventional Commits. PRs are squash-merged by a maintainer.
+- PR titles follow Conventional Commits. PRs are squash-merged.
 - Agents MUST NOT push to `main` or rewrite history on a branch they did not create.
 - Agents MUST NOT merge PRs, create Issues, or post comments or reviews on GitHub without permission from the person who asked for the work. Two things need no permission:
-  - Issues the requested work itself needs: its own Issue, splitting it, or a prerequisite it must wait on. Other Issues, such as an unrelated defect found along the way or a rule change proposal, are asked about first.
+  - Issues the requested work itself needs: its own Issue, splitting it, or a prerequisite it must wait on. A rule or skill change proposal, or a defect the work does not need, is not one of these.
   - Opening or updating a PR for the requested work.
 
 ## 2. Issues
@@ -35,9 +35,9 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 ## 3. Scope: 1 Issue = 1 PR = 1 mergeable unit
 - An Issue is one reviewable, independently verifiable objective. Do not bundle unrelated objectives.
 - Split when objectives are independent, impact is broad, or a prerequisite is separable.
-- Defects found during the work are filed as their own Issues first (asking first when §1 says so). A PR MAY close them too when they touch the same code and their specification is resolved; it closes each with its own `Closes #<n>` and says why they were combined. Never combine `status/needs-spec` Issues.
+- Defects found during the work get their own Issues; §1 says when to ask first. A PR MAY close them too when they touch the same code and their specification is resolved; it closes each with its own `Closes #<n>` and says why they were combined. Never combine `status/needs-spec` Issues.
 - Skill and rule changes are always separate PRs, following [AGENTS.md "Changing skills and rules"](../../AGENTS.md#changing-skills-and-rules). A work PR never changes what a skill or rule requires; it only updates facts it changes, such as a directory list or a command.
-- A work Issue's acceptance criteria never include a change to what a rule or skill requires. If the work needs one, file a `[Chore] rules:` (or `skills:`) Issue and link it as a native blocker.
+- A work Issue's acceptance criteria never include a change to what a rule or skill requires. If the work needs one, propose a `[Chore] rules:` (or `skills:`) Issue (asking first, §1) and link it as a native blocker.
 
 ## 4. Verification
 - Write or update tests with the code. Run focused tests while iterating, then the affected modules; do not run the full suite on every edit.
