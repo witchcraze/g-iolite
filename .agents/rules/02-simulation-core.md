@@ -14,13 +14,23 @@ The game is a deterministic simulation. The same version, seed, and input sequen
 - Bots act only through the same input API a player uses. A bot MUST NOT read or modify core internals.
 
 ## 2. Determinism
-- **Calculation priority**: keep computation load and storage cost low; coarse precision is acceptable. The same input MUST always produce the same result. Integer or fixed-point arithmetic is one way to get this across environments; any approach that keeps results identical is acceptable.
+- **Calculation priority**: keep computation load and storage cost low; coarse precision is acceptable. The same input MUST always produce the same result. Integer or fixed-point arithmetic is one way to get this across environments; any approach that keeps results identical is acceptable. In the Go core, integers or fixed-point are required (see Go specifics below).
 - **Time** is a simulation tick count. The core MUST NOT read the wall clock, use timers, or sleep.
 - **Randomness** comes only from a seeded generator passed into the core. No global or unseeded random sources in the core. Derive independent streams from the seed explicitly; do not share one stream between unrelated systems if that makes results depend on call order elsewhere.
 - **Inputs** are an ordered, serializable log applied at specific ticks. Nothing else may change state.
 - **Iteration order**: results MUST NOT depend on hash-map or set iteration order. Sort keys or use ordered structures wherever iteration affects state, events, or output.
 - **Concurrency**: the core advances state on a single thread of control. Results MUST NOT depend on thread, task, or event-loop scheduling.
 - Adding a new source of nondeterminism, or loosening one of these rules, requires a `status/needs-spec` Issue first.
+
+### Go specifics
+The core is written in Go and runs natively (bots, server) and as WebAssembly (browser). In core code:
+- **No floating point** in state or in any calculation that affects state, events, or output. The Go compiler may fuse `x*y+z` into one instruction on some architectures and not others, so float results can differ between machines. Use integers or fixed-point.
+- **Sized integers** (`int32`, `int64`, `uint32`, ...) for anything stored, serialized, or hashed, so that its range does not depend on the platform's `int`.
+- **Maps**: Go randomizes map iteration order. Never let `range` over a map affect state, events, or output; collect and sort the keys, or use slices.
+- **No goroutines, channels, `select`, or `sync`** in the simulation step.
+- **Random numbers** come from a generator implemented in the core and seeded explicitly. Do not use `math/rand` or `math/rand/v2` in the core: a generator the project owns can be reimplemented exactly if the language changes, and recorded replays stay valid.
+- **Sorting**: `sort.Slice` and `slices.SortFunc` are not stable, and the order of equal elements can change between Go versions. When order affects state, events, or output, use `slices.SortStableFunc` or a comparator that never reports two different elements as equal.
+- **No** `time.Now`, `time.Since`, timers, `os`, `net`, `syscall/js`, or other environment access in core code.
 
 ## 3. Verification by bots
 - Every simulation change keeps a determinism test: running the same seed and input log twice (or against a recorded hash) gives identical state or event-log hashes.

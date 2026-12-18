@@ -37,7 +37,17 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 
 ## 4. Verification
 - Write or update tests with the code. Run focused tests while iterating, then the affected modules; do not run the full suite on every edit.
-- Before opening a PR: the formatter, static checks, and affected tests pass locally. The concrete commands are added here once the language is decided (#2). Report exactly which commands you ran; never present local runs as CI results.
+- Before opening a PR: the formatter, static checks, and affected tests pass locally. Report exactly which commands you ran; never present local runs as CI results.
+- Everything runs in containers defined in `compose.yaml` ([docs/architecture/0001](../../docs/architecture/0001-language-and-software.md)). Do not require tools on the host other than Docker with the Compose plugin; only the browser runs on the host. A new tool or service is added to `compose.yaml` with an official image and a pinned version tag, never `latest` or another moving tag.
+- On Linux, write your user and group ids to `.env` once (`printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env`; if `.env` exists, add the two lines instead) so the containers write files as you. CI does the same.
+- Go commands, run through the `go` service:
+  - Format: `docker compose run --rm go gofmt -l core bots cmd` prints nothing. List every top-level directory that holds Go code; never pass `.`, because `.cache/` holds third-party code. Fix with `docker compose run --rm go gofmt -w <files>`.
+  - Static checks: `docker compose run --rm go go vet ./...`.
+  - Tests: `docker compose run --rm go go test ./<package>/...` for the packages you changed and those that import them, then `docker compose run --rm go go test ./...` before opening the PR. Add `-count=1` when a cached result could hide a change.
+  - Packages that run in the browser (the core): `docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/...` succeeds.
+  - Other linters are added here when the repository adopts them; do not require tools the repository does not pin.
+- If you cannot run containers in your environment, say so in the PR and list what you ran instead; CI runs the same commands in the same containers.
+- Client commands (TypeScript) are added here when the web client is created.
 - Game-behavior changes also report the bot runs required by the Issue: bot, seeds, metric values, and the threshold they were compared with.
 - Documentation-only changes: check every changed claim and link against its source.
 - Before committing, re-read every Issue the PR closes and verify each acceptance criterion against code, tests, and bot output.
@@ -51,6 +61,10 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 
 ## 6. Dependencies and licenses
 Before adding a dependency or asset, state why it is needed, confirm the standard library and existing dependencies are insufficient, and record its license and provenance in the PR.
+
+- Dependencies compiled or bundled into our code (Go modules, npm packages shipped to the browser) MUST be under MIT, BSD, Apache-2.0, ISC, or MPL-2.0. MPL-2.0 files are used unchanged, or changed files stay MPL-2.0.
+- Do not add dependencies under GPL, LGPL, AGPL, SSPL, BSL, RSAL, or other source-available or non-commercial licenses to our code. Servers under such licenses (for example MariaDB, GPL-2.0) are acceptable only as separate containers reached over the network, using the official upstream images.
+- The software already chosen, with versions and reasons, is in [docs/architecture/0001](../../docs/architecture/0001-language-and-software.md). Adding a server, database, or framework not listed there needs a `chore` decision Issue first.
 
 ## 7. Working practice
 - Reuse existing code and patterns before writing new logic.
