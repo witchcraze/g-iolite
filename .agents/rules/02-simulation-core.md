@@ -14,7 +14,7 @@ The game is a deterministic simulation. The same version, seed, and input sequen
 - Bots act only through the same input API a player uses. A bot MUST NOT read or modify core internals.
 
 ## 2. Determinism
-- **Calculation priority**: keep computation load and storage cost low; coarse precision is acceptable. The same input MUST always produce the same result. Integer or fixed-point arithmetic is one way to get this across environments; any approach that keeps results identical is acceptable. In Go code, integers or fixed-point are required (see Go specifics below).
+- **Calculation priority**: keep computation load and storage cost low; coarse precision is acceptable. The same input MUST always produce the same result. Integer or fixed-point arithmetic is one way to get this across environments; any approach that keeps results identical is acceptable. In the Go core, integers or fixed-point are required (see Go specifics below).
 - **Time** is a simulation tick count. The core MUST NOT read the wall clock, use timers, or sleep.
 - **Randomness** comes only from a seeded generator passed into the core. No global or unseeded random sources in the core. Derive independent streams from the seed explicitly; do not share one stream between unrelated systems if that makes results depend on call order elsewhere.
 - **Inputs** are an ordered, serializable log applied at specific ticks. Nothing else may change state.
