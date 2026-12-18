@@ -42,7 +42,7 @@ Keep requirements independent of who implements them. Pick the title and exactly
 
 ## 3. Register, update, and verify
 
-A draft-only request ends with the reviewable draft. For a create, update, or split request, use the existing authorization; do not add an extra confirmation when scope is clear. If a real design or scope decision remains, present the completed proposals before asking.
+A draft-only request ends with the reviewable draft. For a create, update, or split request, use the existing authorization; do not add an extra confirmation when scope is clear. When another task needs an Issue, create it only if [rule 01 §1](../../rules/01-development-workflow.md#1-branches-and-commits) allows it without permission; otherwise present the draft and ask. If a real design or scope decision remains, present the completed proposals before asking.
 
 Use `gh api` (REST).
 

@@ -33,9 +33,9 @@ Facts that a rule states about the repository (a directory list, a command, the 
 Anyone may propose a change when real work shows that a rule or skill is wrong, missing a step, or caused rework. Proposing is optional, not a duty. The process:
 
 1. When work conflicts with a rule, or a rule is wrong or missing, do not break or edit it in that work. Finish what the rules allow and say in the work PR what waits.
-2. Propose the change as a `chore` Issue titled `[Chore] rules: <problem>` (or `[Chore] skills: <skill>: <problem>`), or directly as a PR titled `docs(rules): <change>` (or `docs(skills): <skill>: <change>`). Say what happened, where, and why the change is better. Where a rule asks for an Issue first (for example rule 02 §2), open the Issue.
+2. Propose the change as a `chore` Issue titled `[Chore] rules: <problem>` (or `[Chore] skills: <skill>: <problem>`), or directly as a PR titled `docs(rules): <change>` (or `docs(skills): <skill>: <change>`). Say what happened, where, and why the change is better. Where a rule asks for an Issue first (for example rule 02 §2), open the Issue. An agent asks before creating either Issue ([rule 01 §1](.agents/rules/01-development-workflow.md#1-branches-and-commits)).
 3. That PR holds only the rule or skill change and the matching updates in every place that refers to it: other rules, skills, tool-specific entries such as `.claude/skills/` (including their `description`), and templates. It changes no code.
-4. A maintainer accepts or rejects it. Agents never merge PRs ([rule 01 §1](.agents/rules/01-development-workflow.md#1-branches-and-commits)).
+4. A maintainer accepts or rejects it. Agents merge only with permission ([rule 01 §1](.agents/rules/01-development-workflow.md#1-branches-and-commits)).
 5. Work that waits for the change says so in its Issue or PR and resumes after the change merges. When the change has an Issue, link it as a native blocker. If the change is rejected, the work continues under the current rules, or its Issue is revised.
 
 PR titles and `git log -- AGENTS.md .agents .claude .github/ISSUE_TEMPLATE .github/PULL_REQUEST_TEMPLATE.md` are the history of accepted changes. When a skill and a rule disagree, the rule wins.
