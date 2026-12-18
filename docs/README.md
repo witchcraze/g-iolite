@@ -1,6 +1,6 @@
 # ゲーム設計
 
-この下にあるのは、ゲームの設計です。リポジトリの規則は [AGENTS.md](../AGENTS.md) と `.agents/rules/` にあります。
+この下にあるのは、ゲームの設計と構成の決定です。リポジトリの規則は [AGENTS.md](../AGENTS.md) と `.agents/rules/` にあります。
 
 ## 文書と優先順位
 
@@ -10,11 +10,17 @@
 2. [design/prototype-spec.md](design/prototype-spec.md)：試作仕様。実装の基準
 3. [design/concept.md](design/concept.md)：企画書第4版の要約。狙いと長期の方向を知るための背景
 
+構成の決定は [architecture/](architecture/) に番号つきで置きます。
+
+- [architecture/0001-language-and-software.md](architecture/0001-language-and-software.md)：言語・構成・使うソフトウェア・ライセンスの方針
+
 ゲームの振る舞いを扱う Issue は、試作仕様の節を「`docs/design/prototype-spec.md` §4.1」のように指します。試作仕様にない振る舞いが要るときは、`status/needs-spec` の Issue にして本人の判断を待ちます。
 
 ## 試作仕様のあとに決まったこと
 
-- **言語と構成**：まだ決まっていません。[#2](https://github.com/witchcraze/g-iolite/issues/2) で決めます。企画書第4版にある Go＋WASM の記述は候補の1つです。
+- **言語と構成**：Go に決まりました（ブラウザでは WebAssembly）。途中で変えることもあります。[architecture/0001](architecture/0001-language-and-software.md) にあります。
+- **データベース**：M1 には入れません。MariaDB はログインと開放チャートのとき、Valkey はルームか複数サーバのときに入れます。版と理由は [architecture/0001](architecture/0001-language-and-software.md) にあります。
+- **ライセンス**：暫定で MIT です（[LICENSE](../LICENSE)）。使うソフトウェアがそろった時点で最終決定します。企画書第4版の「ライセンスは【未決】」より、こちらが優先します。
 - **計算**：「計算は負荷と保存コストを優先し、精度は粗くてよい。ただし同じ入力から同じ結果が出ることは守る」（本人の言葉）。規則としては [規則 02 §2](../.agents/rules/02-simulation-core.md#2-determinism) にあります。
 - **復活**：倒れた冒険者は一定時間後にギルドで復活し、資源を払えばその場ですぐ復活できます。試作仕様の §2 と §4.1 に反映済みです。
 

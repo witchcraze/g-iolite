@@ -1,0 +1,84 @@
+# 0001 言語・構成・使うソフトウェア
+
+- 状態：決定（2026-12-18、本人）。言語と LICENSE は暫定を含む（下の「見直し」）。
+- 経緯：[#2](https://github.com/witchcraze/g-iolite/issues/2) と、その[比較コメント](https://github.com/witchcraze/g-iolite/issues/2#issuecomment-7839669917)。
+
+## 決めたこと
+
+1. **言語は Go**。シミュの中核（core）・ボット・サーバは Go で書き、ブラウザでは同じ core を WebAssembly で動かす。描画と画面は TypeScript。本人の言葉：「途中で変更する可能性があることも考慮しつつ、いま見えている範囲のおすすめで進めてしまいましょう。さいあく言語の変更があるかもしれませんが許容しましょう。」
+2. **データベースは M1 に入れない**。MariaDB はログインと開放チャートを作るときに、Valkey はルームか複数のサーバプロセスで状態を共有するときに入れる。
+3. **Valkey は最新版**（本人の言葉「最終バージョンでいいよ」）。2026-12-18 時点の最新は 9.2 系（9.2.2）。
+4. **プロジェクトのライセンスは暫定で MIT**。使うソフトウェアがそろった時点で最終決定する（本人案）。
+
+## 理由（要約）
+
+比較の全文は #2 のコメントにある。
+
+- **Go を選んだ理由**：同じ入力から同じ結果を出すことが最優先で、Go は整数型があるので整数で計算する決まり（[規則 02 §2](../../.agents/rules/02-simulation-core.md#2-determinism)）を守りやすい。ボットを大量に回すのも、サーバでの再実行も、ネイティブなので安い。
+- **Go の弱み**：ブラウザ用の WASM は約2MB（gzip で約500KB）で、JavaScript との受け渡しにも手間がかかる。受け渡しは1ティックに1回、まとまったスナップショットかイベントの列にする。
+- **次点は TypeScript で統一する案**。ブラウザ側の弱みが第2段で大きいと分かったら、これに切り替える。Rust は試行錯誤が遅くなるので見送り、二重実装は保守の負担が続くので不採用。
+- **M1 に DB が要らない理由**：M1 は画面なしのシミュとボットで、結果はファイルに出せば足りる。最初のブラウザ版も、再実行の検証は状態を持たず（シードと入力の列から結果を出すだけ）、ゲストの進み具合はブラウザに残るので、DB なしで作れる見込み。
+
+## 構成
+
+| 場所 | 中身 | 必要になる時期 |
+|---|---|---|
+| `core/` | シミュの中核。Go の標準ライブラリだけを使う | M1 |
+| `bots/`、`cmd/sim/` | ボットと、画面なしでまとめて回す実行ツール。結果は JSON Lines か CSV | M1 |
+| `web/` | TypeScript のクライアント。`core` の WASM を読む | 第2段 |
+| `server/` | Go の HTTP サーバ。再実行の検証とエージェント用 API | 第2段以降 |
+
+リポジトリは1つ。Go のモジュール1つと、`web/` の npm パッケージ1つにする。
+
+## 使うソフトウェア
+
+版は 2026-12-18 時点。「採用時の最新」としたものは、入れる PR で版を決めて記録する（[規則 01 §6](../../.agents/rules/01-development-workflow.md#6-dependencies-and-licenses)）。
+
+| 用途 | ソフトウェア | 版 | ライセンス | 入れる時期 |
+|---|---|---|---|---|
+| 言語 | Go | 1.27（1.27.5）。Go は最新2系統を保守するので、1.29 が出るまで保守される | BSD-3-Clause | M1 |
+| 整形・検査・テスト | gofmt、go vet、go test | Go に同梱 | BSD-3-Clause | M1 |
+| 追加の静的検査 | staticcheck | 採用時の最新 | MIT | M1 以降 |
+| CI | GitHub Actions | ― | 公開リポジトリは無料 | M1 |
+| クライアントのビルド | Node.js | 26 LTS（積極サポート 2027-10-27、セキュリティ 2029-04-30 まで） | MIT | 第2段 |
+| クライアント | TypeScript、Vite、Vitest、ESLint、Prettier | 採用時の最新 | Apache-2.0、MIT、MIT、MIT、MIT | 第2段 |
+| 2D 描画 | PixiJS v8（代わり：Phaser） | 採用時の最新 | MIT | 第2段で小さな試作をして選ぶ |
+| ブラウザの試験 | Playwright | 採用時の最新 | Apache-2.0 | 第2段 |
+| サーバ | Go の `net/http`（フレームワークなし） | Go に同梱 | BSD-3-Clause | 第2段以降 |
+| RDB | MariaDB | 12.3 LTS（12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | ログイン・開放チャート |
+| RDB の接続 | go-sql-driver/mysql | 採用時の最新 | MPL-2.0 | MariaDB と同時 |
+| 共有状態 | Valkey | 9.2（9.2.2）。保守 2029-11-19 まで | BSD-3-Clause | ルームか複数サーバ |
+| Valkey の接続 | valkey-go | 採用時の最新 | Apache-2.0 | Valkey と同時 |
+| コンテナ | Docker Engine と Compose、または Podman | 採用時の最新 | Apache-2.0 | MariaDB と同時 |
+
+### 版の決め方
+
+- MariaDB は最新の LTS 系列に固定し、サポート期間内に次の LTS へ上げる。
+- Valkey には LTS がない。各マイナー版は最初の公開から3年間バグとセキュリティの修正を受け、メジャーごとの最後のマイナー版だけがセキュリティ修正を5年間受ける。そのため「その時点の最新マイナー版」を使い、保守期間内に上げる。9.3 が出れば 9.2 のセキュリティ修正は3年で終わる。
+- DB は、それを初めて使うマイルストーンで入れる。そのときにサポート期限を確かめ直し、新しい LTS（Valkey なら新しいマイナー版）が出ていればそちらにする。
+
+## ライセンスの方針
+
+- **私たちのコードに組み込むもの**（Go のモジュール、クライアントに同梱する npm パッケージ）は MIT、BSD、Apache-2.0、ISC、MPL-2.0 に限る。クライアントのコードはすべてのブラウザへ配られるので、GPL・LGPL・AGPL のコードが入るとその条件が配布物にかかる。
+- **MPL-2.0** はファイル単位の条件。そのまま使う限り私たちのコードに条件はかからず、MPL のファイルを変えたときはそのファイルを MPL で公開する。
+- **別プロセスの GPL サーバ**（MariaDB）は、ネットワーク越しに使う限り私たちのコードのライセンスに影響しない。MariaDB を同梱したイメージを自分たちで作って配ると、ソースを提供する義務が生じるので、公式イメージを使う。LGPL の MariaDB Connector/C は使わず、純粋な Go のドライバを使う。
+- **避けたもの**：
+  - Redis：7.4〜7.x は RSALv2/SSPLv1（オープンソースではない）。Redis 8 で AGPLv3 も選べるようになったが、2024年以降ライセンスが2回変わっている。BSD-3-Clause で Linux Foundation が運営する Valkey にした。
+  - MongoDB（SSPL）、HashiCorp の Terraform・Vault（BSL 1.1。必要なら MPL-2.0 の OpenTofu・OpenBao）、MinIO・Grafana（AGPL。監視が要るなら Apache-2.0 の Prometheus）。いずれもいまは不要。
+  - Docker Desktop は必須にしない（大きな会社では有料の契約が要る）。Linux の Docker Engine か Podman で足りる。
+- **プロジェクト自身**は暫定で MIT（ルートの `LICENSE`）。最終決定のときに Apache-2.0（特許の扱いを明記する）なども比べる。絵や音のライセンスは別に決める。
+
+## 見直し
+
+- 言語は途中で変えることがある。第2段で、WASM の大きさや JavaScript との受け渡しの重さが遊びに響くと分かったら、TypeScript で統一する案を検討する。
+- 変える費用を小さくするため、入力の列・リプレイ・ボットの結果は言語に依存しない形式（JSON など）にし、決定性テストに使う記録済みのリプレイを残す。新しい実装は同じ記録から同じ結果を出せば移行できる。
+- LICENSE は、使うソフトウェアがそろった時点で最終決定する。
+
+## 出典（2026-12-18 確認）
+
+- MariaDB：[endoflife.date/mariadb](https://endoflife.date/mariadb)、[MariaDB の 2026年第3四半期保守リリース](https://mariadb.org/?p=41784)
+- Valkey：[Releases and versioning schema](https://valkey.io/topics/releases/)、[endoflife.date/valkey](https://www.endoflife.date/valkey)
+- Go：[endoflife.date/go](https://endoflife.date/go)。Node.js：[endoflife.date/nodejs](https://endoflife.date/nodejs)
+- [go-sql-driver/mysql](https://pkg.go.dev/github.com/go-sql-driver/mysql@v1.10.1)、[valkey-go](https://pkg.go.dev/github.com/valkey-io/valkey-go)
+- Redis のライセンス：[redis.io/legal/licenses](https://redis.io/legal/licenses/)
+- Go の WASM の大きさ：[Go Wiki: WebAssembly](https://go.dev/wiki/WebAssembly)
