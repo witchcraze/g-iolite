@@ -1,0 +1,55 @@
+# Runs the Go checks of .agents/rules/01-development-workflow.md §4 through the
+# same compose.yaml "go" service that contributors use locally.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # GitHub-hosted runners do not use uid 1000, so the container must run as
+      # the runner's user to write .cache/ in the checkout.
+      - name: Write uid and gid to .env
+        run: printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
+
+      - name: Pull the Go image
+        run: docker compose pull go
+
+      - name: Format (gofmt -l core bots cmd prints nothing)
+        run: |
+          out="$(docker compose run --rm go gofmt -l core bots cmd)"
+          if [ -n "$out" ]; then
+            echo "These files need gofmt:"
+            echo "$out"
+            exit 1
+          fi
+
+      - name: Build
+        run: docker compose run --rm go go build ./...
+
+      - name: Static checks
+        run: docker compose run --rm go go vet ./...
+
+      # Includes core/imports_test.go, which fails when core/ imports anything
+      # outside the standard library.
+      - name: Tests
+        run: docker compose run --rm go go test -count=1 ./...
+
+      - name: Build the core for the browser (js/wasm)
+        run: docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/...

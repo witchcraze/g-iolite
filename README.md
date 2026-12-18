@@ -17,6 +17,17 @@ printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
 docker compose run --rm go go test ./...
 ```
 
+コードを変えたら、PR の前に次を通します（CI も同じコマンドを同じコンテナで動かします）。
+
+```sh
+docker compose run --rm go gofmt -l core bots cmd   # 何も出なければよい
+docker compose run --rm go go vet ./...
+docker compose run --rm go go test ./...
+docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/...   # ブラウザ向けに中核が作れるか
+```
+
+画面なしの実行ツールは `docker compose run --rm go go run ./cmd/sim` で動きます（いまはシミュがまだないことを表示するだけです）。
+
 ブラウザで遊ぶ版ができたら、ブラウザだけは手元で動かします。
 
 ## ライセンス
