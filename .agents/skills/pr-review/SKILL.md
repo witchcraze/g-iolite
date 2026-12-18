@@ -7,7 +7,7 @@ description: Review a witchcraze/g-iolite PR, branch diff, or commit for real de
 
 Judge from the actual code, the linked Issues and PRs, `AGENTS.md`, and `.agents/rules/`. The goal is to find what would really break, not to agree. Prefer a grounded criticism over a polite approval, and verify the harm before reporting it.
 
-Report findings to whoever asked for the review. Post a review, comment, or approval on GitHub only when the requester explicitly asks for that. Never merge.
+Report findings to whoever asked for the review. Post a review, comment, or approval on GitHub, or merge, only with the requester's permission ([rule 01 §1](../../rules/01-development-workflow.md#1-branches-and-commits)).
 
 ## 1. Context
 
