@@ -28,7 +28,7 @@ Here, rules are `AGENTS.md`, `.agents/rules/`, and the templates in `.github/ISS
 - the work would be judged by a rule it rewrote for itself;
 - an agent trying to make its checks pass is tempted to loosen the rule instead of fixing the work.
 
-Facts that a rule states about the repository (a directory list, a command, the name of a check) are not requirements: the PR that changes the fact updates them in the same PR.
+Facts that a rule states about the repository (a directory list, a command, the name of a check) are not requirements: the PR that changes the fact updates them in the same PR. Such an update only records what that PR added or renamed. Removing or narrowing a check, a command, or the code a rule covers is a requirement change.
 
 Anyone may propose a change when real work shows that a rule or skill is wrong, missing a step, or caused rework. Proposing is optional, not a duty. The process:
 
