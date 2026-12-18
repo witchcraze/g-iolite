@@ -37,7 +37,7 @@ When a skill and a rule disagree, the rule wins. If a tool-specific entry needs 
 - `.agents/skills/*/SKILL.md`: procedures that apply the rules; they link to rules instead of copying them.
 - `README.md`: human-facing introduction.
 - `CLAUDE.md`: Claude Code entry point that only imports this file.
-- `docs/`: enduring architecture and game design. Not published yet; it will be added later. Until then, a game-behavior Issue cites the specification section named by the human who requested it, and the Issue body is the specification for review.
+- `docs/`: enduring architecture and game design, written in Japanese. Start at `docs/README.md`, which says which document wins on conflict. `docs/design/prototype-spec.md` is the game specification; game-behavior Issues cite its numbered sections.
 - GitHub Issues, labels, and milestones: current gaps and planned work. Do not use them as a substitute for permanent design documents, and do not create status or roadmap files in the repository.
 - GitHub PRs and Git history: detailed change history.
 - `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`: mandatory formats.

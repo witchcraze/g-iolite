@@ -30,7 +30,7 @@ Fill in the template with what a future implementer needs:
 - Problem and expected observable behavior. For bugs: the seed, input log or steps, and what happens instead.
 - Primary area and code targets (modules, files, symbols).
 - **For game behavior:**
-  - **Specification reference**: the section of the game specification this implements. Until `docs/` is published, use the section name the requester gave; never copy private design text into the Issue beyond what the implementer needs.
+  - **Specification reference**: the numbered section of `docs/design/prototype-spec.md` this implements, after checking `docs/README.md` for later decisions. Link the section instead of copying it. If no section covers the behavior, the Issue is `status/needs-spec`.
   - **Simulation acceptance**: bot(s), seeds (fixed list or range and count), metric(s), and the threshold or baseline that means "pass". If the needed bot or metric does not exist yet, say so, state that determinism and unit tests stand in (rule 02 §3), and link the prerequisite Issue natively when there is one.
   - Whether the change could make an option a strict upgrade of another (rule 02 §3), and which test will show it does not.
 - Testable acceptance criteria, scope boundaries (in / out), and why each prerequisite is needed.
