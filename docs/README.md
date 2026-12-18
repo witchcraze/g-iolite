@@ -13,6 +13,7 @@
 構成の決定は [architecture/](architecture/) に番号つきで置きます。
 
 - [architecture/0001-language-and-software.md](architecture/0001-language-and-software.md)：言語・構成・使うソフトウェア・ライセンスの方針
+- [architecture/0002-implementation-architecture.md](architecture/0002-implementation-architecture.md)：パッケージと依存の向き、中核の入力と出力と版、記録と保存、コンテンツをデータで足す形、検証の時間予算、ブラウザ・サーバとの継ぎ目
 
 ゲームの振る舞いを扱う Issue は、試作仕様の節を「`docs/design/prototype-spec.md` §4.1」のように指します。試作仕様にない振る舞いが要るときは、`status/needs-spec` の Issue にして本人の判断を待ちます。
 
