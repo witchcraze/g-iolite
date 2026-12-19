@@ -56,7 +56,9 @@ type JobAbility struct {
 // with the default loadout of prototype-spec §5.2: every job and ability
 // unlocked; squads 1 to 4 recruit warriors, archers, mages, and priests;
 // one warrior and one archer start in squad 1; warriors brace, archers
-// snipe, mages throw fireballs, and priests heal.
+// snipe, mages throw fireballs, and priests bless (a priest heals by its
+// job, and heals do not add up, so the heal ability would give it
+// nothing).
 func DefaultSetup() Setup {
 	var u Unlocked
 	for _, j := range tables.Jobs {
@@ -73,7 +75,7 @@ func DefaultSetup() Setup {
 			{Job: "warrior", Ability: "brace"},
 			{Job: "archer", Ability: "snipe"},
 			{Job: "mage", Ability: "fireball"},
-			{Job: "priest", Ability: "heal"},
+			{Job: "priest", Ability: "blessing"},
 		},
 	}
 }

@@ -75,6 +75,7 @@ const (
 	orderStartTicks = 5 * TicksPerSecond
 	healInterval    = 2 * TicksPerSecond
 	quickCastCap    = 50 // percent: an attack interval at most halves
+	maxRevivePrices = 60 // revival prices computed; at 20 % growth the last is about 56000 times the first
 
 	// Squads and commands (§5.1.10, §5.1.11).
 	SquadCount      = 4
@@ -170,9 +171,10 @@ var (
 	statMult    = compound(statStepPercent, maxStage)    // strength step
 	spawnMult   = compound(spawnGrowthPercent, maxStage) // spawn per minute
 	recruitMult = compound(int64(recruitNode().Growth), int(recruitNode().Limit))
-	// reviveMult grows per revival bought in the run; more than this many
-	// keep the last value.
-	reviveMult = compound(int64(tables.Nodes[nodeRevive].Growth), 200)
+	// reviveMult grows per revival bought in the run; more revivals than
+	// this keep the last value, which no run can afford, so the price
+	// never overflows.
+	reviveMult = compound(int64(tables.Nodes[nodeRevive].Growth), maxRevivePrices)
 )
 
 // stageAt is the enemy strength step at a tick: the elapsed minute, 0..14.

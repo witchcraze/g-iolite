@@ -112,6 +112,7 @@ func checkEffects(add func(string, ...any), where string, effs []Effect) {
 		t Tag
 	}
 	seen := map[key]bool{}
+	vsTag := 0
 	for i, e := range effs {
 		w := fmt.Sprintf("%s effect %d", where, i)
 		if e.Kind == 0 || e.Kind >= effectEnd {
@@ -143,6 +144,11 @@ func checkEffects(add func(string, ...any), where string, effs []Effect) {
 			a = lim{1, 1000}
 		case EffDamageVsTag:
 			a, needTag = lim{1, 1000}, true
+			// The core keeps two per adventurer: one from the job and one
+			// from the ability.
+			if vsTag++; vsTag > 1 {
+				add("%s: a second damage-against-tag effect in one row", w)
+			}
 		case EffSlowOnHit:
 			a, t = lim{1, 90}, lim{1, 600}
 		case EffSplash:

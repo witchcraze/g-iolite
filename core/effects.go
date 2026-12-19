@@ -102,8 +102,10 @@ func (s *Sim) statsOf(a *adventurer) stats {
 		case content.EffTaunt:
 			st.tauntR = max(st.tauntR, int64(e.Radius))
 		case content.EffHeal:
-			st.healPct += amt
-			st.healR = max(st.healR, int64(e.Radius))
+			// Heals do not add up: the largest counts (§5.2.1).
+			if amt > st.healPct {
+				st.healPct, st.healR = amt, int64(e.Radius)
+			}
 		case content.EffGuardAura:
 			if amt > st.auraPct {
 				st.auraPct, st.auraR, st.auraTag = amt, int64(e.Radius), e.Tag

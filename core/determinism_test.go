@@ -53,11 +53,15 @@ func inputLogs(t *testing.T) map[string][]core.Command {
 // "assault" plays like "attack", but its squad 2 goes for the weakest
 // target among open nests and mid-bosses, it changes one member of squad 1
 // to a priest at 2:00 and revives squad 2 when it can, and once the boss is
-// on the map every squad runs to it.
+// on the map every squad runs to it. "mixed" plays like "attack" with the
+// loadouts of configFor, recruits into all four squads in turn, sends
+// squad 3 with fighting to the nearest open nest from 4:00, and runs
+// squad 4 out and back every minute.
 func policyInputs(seed uint64, mode string) []core.Command {
 	attack := mode != "gather"
 	assault := mode == "assault"
-	s := core.New(core.Config{Seed: seed})
+	mixed := mode == "mixed"
+	s := core.New(configFor(seed, mode))
 	for !s.Over() {
 		v := s.View()
 		var cmds []core.Command
@@ -111,8 +115,32 @@ func policyInputs(seed uint64, mode string) []core.Command {
 		if assault && v.Squads[1].Downed > 0 && v.Loot >= v.ReviveCost {
 			cmds = append(cmds, core.Command{Type: core.CmdBuy, Squad: 2, Node: core.NodeRevive})
 		}
+		if mixed && v.Tick >= 4*600 && v.Squads[2].Members > 0 {
+			// Squad 3 moves, with fighting, to the nearest open nest; squad
+			// 4 runs between the guild and a point 20 s out every minute.
+			best, bestD := core.Vec{}, int64(-1)
+			for _, n := range v.Nests {
+				dx, dy := int64(n.Pos.X-v.Guild.X), int64(n.Pos.Y-v.Guild.Y)
+				if d := dx*dx + dy*dy; n.Open && (bestD < 0 || d < bestD) {
+					best, bestD = n.Pos, d
+				}
+			}
+			if bestD >= 0 && v.Squads[2].Point != best {
+				cmds = append(cmds, core.Command{Type: core.CmdMove, Squad: 3, Point: &best})
+			}
+		}
+		if mixed && v.Tick%600 == 300 && v.Squads[3].Members > 0 {
+			p := v.Guild
+			if v.Tick/600%2 == 0 {
+				p = core.Vec{X: v.Guild.X + 2000, Y: v.Guild.Y}
+			}
+			cmds = append(cmds, core.Command{Type: core.CmdRun, Squad: 4, Point: &p})
+		}
 		q := int32(1)
-		if attack {
+		switch {
+		case mixed:
+			q = int32(1 + (v.Tick/300)%4)
+		case attack:
 			q = int32(1 + (v.Tick/600)%2)
 		}
 		up := v.Squads[q-1].UpgradeCost
@@ -126,19 +154,40 @@ func policyInputs(seed uint64, mode string) []core.Command {
 	return s.Inputs()
 }
 
+// configFor is the config a golden run plays. The "mixed" log uses
+// loadouts that give every ability not in the default loadout to some job,
+// one loadout on odd seeds and the other on even seeds, so that the golden
+// runs cover every ability and job.
+func configFor(seed uint64, mode string) core.Config {
+	if mode != "mixed" {
+		return core.Config{Seed: seed}
+	}
+	st := core.DefaultSetup()
+	if seed%2 == 1 {
+		st.Abilities = []core.JobAbility{{Job: "warrior", Ability: "taunt"}, {Job: "archer", Ability: "high_ground"},
+			{Job: "mage", Ability: "quick_cast"}, {Job: "priest", Ability: "heal"}}
+	} else {
+		// Squad 3 (mages) gets move orders and squad 4 (priests) runs, so
+		// charge and retreat go to those jobs.
+		st.Abilities = []core.JobAbility{{Job: "warrior", Ability: "burst"}, {Job: "archer", Ability: "pin"},
+			{Job: "mage", Ability: "charge"}, {Job: "priest", Ability: "retreat"}}
+	}
+	return core.Config{Seed: seed, Setup: &st}
+}
+
 // TestDeterminism plays every golden seed with the empty log, the recorded
-// scripted log, and the three logs of policyInputs, each twice, and compares both runs with each other and with the recorded
+// scripted log, and the four logs of policyInputs, each twice, and compares both runs with each other and with the recorded
 // result. A PR that changes the results on purpose reruns the test with
 // -update and says why in the PR (prototype-spec §6.3).
 func TestDeterminism(t *testing.T) {
 	logs := inputLogs(t)
 	var got []golden
-	for _, name := range []string{"empty", "scripted", "gather", "attack", "assault"} {
+	for _, name := range []string{"empty", "scripted", "gather", "attack", "assault", "mixed"} {
 		for _, seed := range goldenSeeds {
-			cfg := core.Config{Seed: seed}
+			cfg := configFor(seed, name)
 			log := logs[name]
 			switch name {
-			case "gather", "attack", "assault":
+			case "gather", "attack", "assault", "mixed":
 				log = policyInputs(seed, name)
 			}
 			a, err := core.Run(cfg, log)

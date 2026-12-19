@@ -62,7 +62,8 @@ const (
 	// EffTaunt: enemies within Radius pick this adventurer first.
 	EffTaunt
 	// EffHeal: every heal interval, heals Amount % of its attack to the
-	// most injured ally within Radius.
+	// most injured ally within Radius. Several heals of one adventurer do
+	// not add up; the largest counts.
 	EffHeal
 	// EffGuardAura: allies with any tag of Tag within Radius take Amount %
 	// less damage. Several auras do not add up; the largest counts.

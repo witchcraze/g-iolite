@@ -12,7 +12,7 @@ var defaultSet = Set{
 			{Kind: EffSplash, Amount: 50, Radius: 50},
 		}},
 		{Name: "priest", Tag: TagPriest, HP: 700, Attack: 40, Range: 50, Interval: 10, Effects: []Effect{
-			{Kind: EffHeal, Amount: 150, Radius: 150},
+			{Kind: EffHeal, Amount: 100, Radius: 150},
 		}},
 	},
 	Abilities: []Ability{
@@ -26,7 +26,7 @@ var defaultSet = Set{
 		{Name: "burst", Effects: []Effect{{Kind: EffKillBurst, Amount: 50, Radius: 60}}},
 		{Name: "quick_cast", Effects: []Effect{{Kind: EffQuickCast, Amount: 5}}},
 		{Name: "heal", Effects: []Effect{{Kind: EffHeal, Amount: 100, Radius: 150}}},
-		{Name: "blessing", Effects: []Effect{{Kind: EffGuardAura, Tag: TagWarrior, Amount: 30, Radius: 150}}},
+		{Name: "blessing", Effects: []Effect{{Kind: EffGuardAura, Tag: TagWarrior, Amount: 20, Radius: 150}}},
 		{Name: "retreat", Effects: []Effect{{Kind: EffSpeed, Cond: CondRunning, Amount: 50}}},
 	},
 	Nodes: []Node{
@@ -40,7 +40,7 @@ var defaultSet = Set{
 		{Name: "strong", Role: RoleNormal, HP: 600, Attack: 80, Range: 50, Interval: 10, Speed: 10, Loot: 3, Scales: true},
 		{Name: "fortress", Tag: TagMidBoss, Role: RoleFortress, HP: 60000, Loot: 50,
 			EscortKind: "normal", EscortEvery: 200, EscortCount: 3, EscortMax: 9, Leash: 600},
-		{Name: "heavy", Tag: TagMidBoss, Role: RoleHeavy, HP: 30000, Attack: 300, Range: 60, Interval: 15, Speed: 8, Loot: 50,
+		{Name: "heavy", Tag: TagMidBoss, Role: RoleHeavy, HP: 30000, Attack: 300, Range: 50, Interval: 15, Speed: 8, Loot: 50,
 			Patrol: 800, Chase: 300, Leash: 1500},
 		{Name: "boss", Tag: TagBoss, Role: RoleBoss, HP: BossHP, Attack: 800, Range: 100, Interval: 20,
 			EscortKind: "normal", EscortEvery: 150, EscortCount: 4, EscortMax: 12, Leash: 800},

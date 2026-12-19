@@ -51,6 +51,10 @@ func TestCheckFindsProblems(t *testing.T) {
 		{"aura without tag", func(s *Set) { s.Abilities[s.AbilityIndex("blessing")].Effects[0].Tag = 0 }, "needs a tag"},
 		{"unknown effect kind", func(s *Set) { s.Abilities[0].Effects[0].Kind = effectEnd }, "kind"},
 		{"ability without effect", func(s *Set) { s.Abilities[0].Effects = nil }, "no effect"},
+		{"two damage-against-tag effects", func(s *Set) {
+			a := &s.Abilities[s.AbilityIndex("snipe")]
+			a.Effects = append(a.Effects, Effect{Kind: EffDamageVsTag, Tag: TagBoss, Amount: 10})
+		}, "second damage-against-tag"},
 		{"missing node kind", func(s *Set) { s.Nodes = s.Nodes[:3] }, "no node of kind"},
 		{"fortress that attacks", func(s *Set) { s.Enemies[s.EnemyIndex("fortress")].Attack = 5 }, "attack must be 0"},
 		{"boss that grows", func(s *Set) { s.Enemies[s.EnemyIndex("boss")].Scales = true }, "only normal enemies grow"},

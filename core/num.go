@@ -74,13 +74,18 @@ func isqrt(x int64) int64 {
 	}
 }
 
+// compoundCap bounds the multipliers of compound, so that a multiplier
+// times any price or stat the core uses stays far inside int64.
+const compoundCap = 1_000_000_000_000
+
 // compound returns the per-mille multipliers 1000, 1000×(100+p)/100, ...
-// for 0..n steps, each step rounded down (prototype-spec §5.1.1).
+// for 0..n steps, each step rounded down (prototype-spec §5.1.1), and
+// stopping at compoundCap.
 func compound(p int64, n int) []int64 {
 	m := make([]int64, n+1)
 	m[0] = 1000
 	for i := 1; i <= n; i++ {
-		m[i] = m[i-1] * (100 + p) / 100
+		m[i] = min(m[i-1]*(100+p)/100, compoundCap)
 	}
 	return m
 }
