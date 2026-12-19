@@ -7,7 +7,7 @@
 #
 # Usage examples:
 #   docker compose run --rm go go test ./...
-#   docker compose run --rm go gofmt -l core bots cmd
+#   docker compose run --rm go gofmt -l core bots batch cmd
 # Never run gofmt on "." : .cache/ holds third-party code.
 #
 # Services for later milestones (MariaDB, Valkey, the server) are added when

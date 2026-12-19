@@ -1,0 +1,228 @@
+package batch
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"sync"
+
+	"github.com/witchcraze/g-iolite/bots"
+	"github.com/witchcraze/g-iolite/core"
+)
+
+// Config is what to run.
+type Config struct {
+	Bots      []bots.Kind `json:"bots"`
+	SeedStart uint64      `json:"seed_start"`
+	SeedCount int         `json:"seed_count"`
+	// BotSeed is the base of every bot seed (see BotSeed), so the same seed
+	// range can be played with other bot random numbers.
+	BotSeed uint64       `json:"bot_seed"`
+	Loadout bots.Loadout `json:"loadout"`
+}
+
+// ReadConfig reads a Config from JSON. Unknown fields are an error, so a
+// misspelled field cannot silently fall back to a default.
+func ReadConfig(r io.Reader) (Config, error) {
+	var c Config
+	d := json.NewDecoder(r)
+	d.DisallowUnknownFields()
+	if err := d.Decode(&c); err != nil {
+		return Config{}, fmt.Errorf("batch: config: %w", err)
+	}
+	if d.More() {
+		return Config{}, errors.New("batch: config: more than one JSON value")
+	}
+	return c, c.Validate()
+}
+
+// Validate reports a Config that cannot be run.
+func (c Config) Validate() error {
+	if len(c.Bots) == 0 {
+		return errors.New("batch: config: no bots")
+	}
+	for i, k := range c.Bots {
+		if _, err := bots.New(k, c.Loadout, 0); err != nil {
+			return fmt.Errorf("batch: config: bot %q: %w", k, err)
+		}
+		for _, o := range c.Bots[:i] {
+			if o == k {
+				return fmt.Errorf("batch: config: bot %q listed twice", k)
+			}
+		}
+	}
+	if c.SeedCount <= 0 {
+		return errors.New("batch: config: seed_count must be positive")
+	}
+	if c.SeedStart+uint64(c.SeedCount)-1 < c.SeedStart {
+		return errors.New("batch: config: seed range overflows")
+	}
+	return nil
+}
+
+// BotSeed derives a bot's seed from the config's bot seed base and the
+// bot's kind: FNV-1a over the two, finished with SplitMix64. It does not
+// depend on the run seed, so a bot seed tells nothing about the run seed
+// (rule 02 §1, #19 "so it cannot predict the simulation's random numbers").
+// Every run of one bot in a batch uses the same bot seed; its random
+// numbers still differ between runs because the bot draws them in answer
+// to what it sees. Another base plays the same seeds with other bot random
+// numbers.
+func BotSeed(base uint64, kind bots.Kind) uint64 {
+	const (
+		offset = 14695981039346656037
+		prime  = 1099511628211
+	)
+	h := uint64(offset)
+	for v, i := base, 0; i < 8; i++ {
+		h ^= v & 0xff
+		h *= prime
+		v >>= 8
+	}
+	for i := 0; i < len(kind); i++ {
+		h ^= uint64(kind[i])
+		h *= prime
+	}
+	h += 0x9E3779B97F4A7C15
+	h = (h ^ (h >> 30)) * 0xBF58476D1CE4E5B9
+	h = (h ^ (h >> 27)) * 0x94D049BB133111EB
+	return h ^ (h >> 31)
+}
+
+// Run is one played run.
+type Run struct {
+	Bot     bots.Kind `json:"bot"`
+	Seed    uint64    `json:"seed"`
+	BotSeed uint64    `json:"bot_seed"`
+	// CommandsPerMinute counts the commands the core accepted in each
+	// calendar minute of the run (the minutes of the cap, prototype-spec
+	// §5.1.11), from minute 0 to the minute the run ended.
+	CommandsPerMinute    []int32 `json:"commands_per_minute"`
+	MaxCommandsPerMinute int32   `json:"max_commands_per_minute"`
+	// CapRejections counts commands discarded because the cap was used up.
+	CapRejections int32 `json:"cap_rejections"`
+	// Result holds the score, the tick the guild fell, and the minimal
+	// record of #18 (loot by use, nest destroy times).
+	Result core.Result `json:"result"`
+}
+
+// Play plays one run of a bot and returns it with the input log the core
+// recorded.
+func Play(kind bots.Kind, loadout bots.Loadout, runSeed, botSeed uint64) (Run, []core.Command, error) {
+	b, err := bots.New(kind, loadout, botSeed)
+	if err != nil {
+		return Run{}, nil, err
+	}
+	s := core.New(core.Config{Seed: runSeed})
+	for !s.Over() {
+		v := s.View()
+		s.Step(b.Act(&v))
+	}
+	res := s.Result()
+	inputs := s.Inputs()
+	run := Run{Bot: kind, Seed: runSeed, BotSeed: botSeed, Result: res}
+	run.CommandsPerMinute, run.CapRejections = commandsPerMinute(inputs, res)
+	for _, n := range run.CommandsPerMinute {
+		run.MaxCommandsPerMinute = max(run.MaxCommandsPerMinute, n)
+	}
+	return run, inputs, nil
+}
+
+// commandsPerMinute counts accepted commands per calendar minute: the
+// commands given minus those the core discarded.
+func commandsPerMinute(inputs []core.Command, res core.Result) ([]int32, int32) {
+	const tpm = 60 * core.TicksPerSecond
+	end := res.FellTick
+	if end < 0 || end >= core.RunTicks {
+		end = core.RunTicks - 1
+	}
+	per := make([]int32, end/tpm+1)
+	for _, c := range inputs {
+		if m := int(c.Tick / tpm); m < len(per) {
+			per[m]++
+		}
+	}
+	var capped int32
+	for _, r := range res.Record.Rejected {
+		if m := int(r.Tick / tpm); m < len(per) {
+			per[m]--
+		}
+		if r.Reason == core.RejectCommandCap {
+			capped++
+		}
+	}
+	return per, capped
+}
+
+// Execute plays every seed of the range with every bot, using up to
+// workers goroutines, and returns the runs ordered by seed and then by the
+// bots' order in the config.
+func Execute(cfg Config, workers int) ([]Run, error) {
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
+	n := cfg.SeedCount * len(cfg.Bots)
+	runs := make([]Run, n)
+	errs := make([]error, n)
+	workers = max(1, min(workers, n))
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs {
+				kind := cfg.Bots[i%len(cfg.Bots)]
+				seed := cfg.SeedStart + uint64(i/len(cfg.Bots))
+				runs[i], _, errs[i] = Play(kind, cfg.Loadout, seed, BotSeed(cfg.BotSeed, kind))
+			}
+		}()
+	}
+	for i := range n {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+	return runs, nil
+}
+
+// Header is the first line of the runs output and part of the summary: what
+// was run and with which code, so any run can be replayed.
+type Header struct {
+	Config Config `json:"config"`
+	// CodeVersion is the commit the caller passes in; empty when not given.
+	CodeVersion string `json:"code_version"`
+}
+
+type runsLine struct {
+	Type   string  `json:"type"`
+	Header *Header `json:"header,omitempty"`
+	*Run
+}
+
+// WriteRuns writes the header and then one run per line as JSON Lines.
+// Every line has a "type": "header" for the first, "run" for the rest.
+func WriteRuns(w io.Writer, h Header, runs []Run) error {
+	enc := json.NewEncoder(w)
+	if err := enc.Encode(runsLine{Type: "header", Header: &h}); err != nil {
+		return err
+	}
+	for i := range runs {
+		if err := enc.Encode(runsLine{Type: "run", Run: &runs[i]}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// MarshalRun encodes one run as a line of the runs output, without the
+// trailing newline. A single replayed run prints the same line.
+func MarshalRun(r Run) ([]byte, error) {
+	return json.Marshal(runsLine{Type: "run", Run: &r})
+}

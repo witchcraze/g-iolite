@@ -1,7 +1,364 @@
 package bots
 
-import "testing"
+import (
+	"reflect"
+	"testing"
 
-// TestPlaceholder gives go test something to run in this package until the
-// first bot is added.
-func TestPlaceholder(t *testing.T) {}
+	"github.com/witchcraze/g-iolite/core"
+)
+
+// play drives one run with a bot the way the batch runner does.
+func play(t *testing.T, kind Kind, runSeed, botSeed uint64) (core.Result, []core.Command) {
+	t.Helper()
+	b, err := New(kind, Loadout{}, botSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := core.New(core.Config{Seed: runSeed})
+	for !s.Over() {
+		v := s.View()
+		s.Step(b.Act(&v))
+	}
+	return s.Result(), s.Inputs()
+}
+
+func TestNewUnknownKind(t *testing.T) {
+	if _, err := New("nope", Loadout{}, 1); err != ErrUnknownKind {
+		t.Errorf("New(nope) error = %v, want ErrUnknownKind", err)
+	}
+	for _, k := range Kinds() {
+		if _, err := New(k, Loadout{}, 1); err != nil {
+			t.Errorf("New(%s) error = %v", k, err)
+		}
+	}
+}
+
+// TestBotsFinishWithValidCommands plays both bots on ordinary and extreme
+// seeds: every run ends, and the core discards none of their commands, so
+// they act only through valid commands of the command interface.
+func TestBotsFinishWithValidCommands(t *testing.T) {
+	seeds := []uint64{0, 1, 2, 3, 17, 999, 1 << 32, ^uint64(0)}
+	for _, k := range Kinds() {
+		for _, seed := range seeds {
+			res, inputs := play(t, k, seed, seed^0xabcdef)
+			if res.FellTick <= 0 || res.FellTick > core.RunTicks {
+				t.Errorf("%s seed %d: fell tick %d", k, seed, res.FellTick)
+			}
+			if len(res.Record.Rejected) != 0 {
+				t.Errorf("%s seed %d: %d commands rejected, first %+v", k, seed, len(res.Record.Rejected), res.Record.Rejected[0])
+			}
+			if len(inputs) == 0 {
+				t.Errorf("%s seed %d: no commands", k, seed)
+			}
+		}
+	}
+}
+
+// TestBotsAreDeterministic checks that the same run seed and bot seed give
+// the same commands, and that the reactive bot's delays come from its bot
+// seed.
+func TestBotsAreDeterministic(t *testing.T) {
+	for _, k := range Kinds() {
+		a, ia := play(t, k, 5, 11)
+		b, ib := play(t, k, 5, 11)
+		if !reflect.DeepEqual(a, b) || !reflect.DeepEqual(ia, ib) {
+			t.Errorf("%s: two runs differ", k)
+		}
+	}
+	differs := false
+	_, base := play(t, KindReactive, 5, 11)
+	for bs := uint64(12); bs < 20 && !differs; bs++ {
+		_, other := play(t, KindReactive, 5, bs)
+		differs = !reflect.DeepEqual(base, other)
+	}
+	if !differs {
+		t.Error("reactive: other bot seeds never changed the commands")
+	}
+}
+
+func TestGatherBuysCheapestFirst(t *testing.T) {
+	g, _ := New(KindGather, Loadout{}, 0)
+	view := func(loot, recruit, upgrade int64, used int32) *core.View {
+		v := &core.View{Loot: loot, RecruitCost: recruit, CommandCap: 30, CommandsUsed: used}
+		v.Squads[0] = core.SquadView{Members: 2, UpgradeCost: upgrade}
+		return v
+	}
+	tests := []struct {
+		name string
+		v    *core.View
+		want []core.Command
+	}{
+		{"upgrade cheaper", view(10, 30, 6, 0), []core.Command{{Type: core.CmdUpgrade, Squad: 1}}},
+		{"recruit cheaper", view(40, 30, 33, 0), []core.Command{{Type: core.CmdRecruit, Squad: 1}}},
+		{"tie recruits", view(40, 30, 30, 0), []core.Command{{Type: core.CmdRecruit, Squad: 1}}},
+		{"waits for the cheaper", view(20, 30, 21, 0), nil},
+		{"recruit limit", view(100, 0, 90, 0), []core.Command{{Type: core.CmdUpgrade, Squad: 1}}},
+		{"cap used", view(100, 30, 6, 30), nil},
+	}
+	for _, tt := range tests {
+		if got := g.Act(tt.v); !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("%s: Act = %+v, want %+v", tt.name, got, tt.want)
+		}
+	}
+}
+
+// raidView is a quiet map: the guild at the centre, one open nest that two
+// raiders can destroy, two guards, and two raiders at the guild.
+func raidView(tick int32) *core.View {
+	v := &core.View{Tick: tick, CommandCap: 30}
+	v.Nests = []core.NestView{{ID: 3, Pos: core.Vec{X: 4000}, Open: true, HP: 5000, MaxHP: 5000}}
+	for i := int32(1); i <= 4; i++ {
+		sq := int32(1)
+		if i > 2 {
+			sq = 2
+		}
+		v.Adventurers = append(v.Adventurers, core.AdventurerView{ID: i, Squad: sq, Stage: 1, HP: 900, MaxHP: 900, Attack: 90})
+	}
+	v.Squads[0] = core.SquadView{Members: 2, UpgradeCost: 6}
+	v.Squads[1] = core.SquadView{Members: 2, UpgradeCost: 6}
+	return v
+}
+
+func runsIn(cmds []core.Command) []core.Command {
+	var out []core.Command
+	for _, c := range cmds {
+		if c.Type == core.CmdRun {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// TestReactiveDelay checks that squad 2 leaves for the nest 1–2 s after the
+// decision, for many bot seeds, and that both delays occur.
+func TestReactiveDelay(t *testing.T) {
+	seen := map[int32]bool{}
+	for seed := uint64(0); seed < 200; seed++ {
+		b, _ := New(KindReactive, Loadout{}, seed)
+		sent := int32(-1)
+		for tick := int32(100); tick <= 130 && sent < 0; tick++ {
+			cmds := runsIn(b.Act(raidView(tick)))
+			if len(cmds) == 0 {
+				continue
+			}
+			want := core.Command{Type: core.CmdRun, Squad: 2, Point: &core.Vec{X: 4000}}
+			if !reflect.DeepEqual(cmds, []core.Command{want}) {
+				t.Fatalf("seed %d: run commands %+v", seed, cmds)
+			}
+			sent = tick
+		}
+		d := sent - 100
+		if d < 10 || d > 20 {
+			t.Fatalf("seed %d: sent after %d ticks, want 10..20", seed, d)
+		}
+		seen[d] = true
+	}
+	if !seen[10] || !seen[20] {
+		t.Errorf("delays seen %v, want both 10 and 20", seen)
+	}
+}
+
+// TestReactiveGoesHomeInDanger sends squad 2 out, then crowds the guild with
+// enemies: squad 2 is ordered home after the delay.
+func TestReactiveGoesHomeInDanger(t *testing.T) {
+	b, _ := New(KindReactive, Loadout{}, 1)
+	tick := int32(100)
+	for ; len(runsIn(b.Act(raidView(tick)))) == 0; tick++ {
+		if tick > 200 {
+			t.Fatal("squad 2 never left")
+		}
+	}
+	// Guards' attack 180/s; 10 s worth is 1800 hit points. Put 2000 near
+	// the guild.
+	danger := tick + 1
+	for tick = danger; tick < 300; tick++ {
+		v := raidView(tick)
+		v.Enemies = []core.EnemyView{{ID: 1, Pos: core.Vec{X: 500}, HP: 1000}, {ID: 2, Pos: core.Vec{Y: -500}, HP: 1000}}
+		if cmds := runsIn(b.Act(v)); len(cmds) > 0 {
+			if *cmds[0].Point != v.Guild {
+				t.Fatalf("ordered to %+v, want the guild", *cmds[0].Point)
+			}
+			if d := tick - danger; d < 10 || d > 20 {
+				t.Errorf("sent after %d ticks, want 10..20", d)
+			}
+			return
+		}
+	}
+	t.Fatal("squad 2 never went home")
+}
+
+// TestReactiveAvoidsLargeSwarm checks that a large swarm forecast at the
+// only nest keeps squad 2 home.
+func TestReactiveAvoidsLargeSwarm(t *testing.T) {
+	b, _ := New(KindReactive, Loadout{}, 1)
+	for tick := int32(100); tick < 200; tick++ {
+		v := raidView(tick)
+		v.Markers = []core.MarkerView{{Tick: tick + 30, Nest: 3, Swarm: true, Count: 7}}
+		if cmds := runsIn(b.Act(v)); len(cmds) > 0 {
+			t.Fatalf("tick %d: squad 2 left for a nest with a swarm of 7: %+v", tick, cmds)
+		}
+	}
+}
+
+func TestReactiveRespectsCap(t *testing.T) {
+	b, _ := New(KindReactive, Loadout{}, 1)
+	for tick := int32(100); tick < 200; tick++ {
+		v := raidView(tick)
+		v.Loot = 1000
+		v.CommandsUsed = v.CommandCap
+		if cmds := b.Act(v); len(cmds) != 0 {
+			t.Fatalf("tick %d: %+v with the cap used up", tick, cmds)
+		}
+	}
+	// One command left: the move goes first and nothing is bought.
+	b, _ = New(KindReactive, Loadout{}, 1)
+	for tick := int32(100); tick < 200; tick++ {
+		v := raidView(tick)
+		v.Loot = 1000
+		v.CommandsUsed = v.CommandCap - 1
+		cmds := b.Act(v)
+		if len(cmds) > 1 {
+			t.Fatalf("tick %d: %d commands with one left", tick, len(cmds))
+		}
+		if len(runsIn(cmds)) == 1 {
+			return
+		}
+	}
+	t.Fatal("squad 2 never left")
+}
+
+func TestReactivePurchases(t *testing.T) {
+	b, _ := New(KindReactive, Loadout{}, 1)
+	v := raidView(0)
+	v.Loot = 100
+	v.RecruitCost = 30
+	v.Squads[0].UpgradeCost = 12
+	v.Squads[1].UpgradeCost = 9
+	if got := b.Act(v); !reflect.DeepEqual(got, []core.Command{{Type: core.CmdUpgrade, Squad: 2}}) {
+		t.Errorf("Act = %+v, want upgrade squad 2", got)
+	}
+	v.Squads[1].UpgradeCost = 40
+	v.Squads[0].UpgradeCost = 40
+	v.Squads[1].Members = 3 // squad 1 is smaller: it gets the recruit
+	if got := b.Act(v); !reflect.DeepEqual(got, []core.Command{{Type: core.CmdRecruit, Squad: 1}}) {
+		t.Errorf("Act = %+v, want recruit into squad 1", got)
+	}
+}
+
+// sendOut drives b with views from mk until squad 2 is ordered out, and
+// returns the next tick.
+func sendOut(t *testing.T, b Bot, mk func(int32) *core.View) int32 {
+	t.Helper()
+	for tick := int32(100); tick < 200; tick++ {
+		if len(runsIn(b.Act(mk(tick)))) > 0 {
+			return tick + 1
+		}
+	}
+	t.Fatal("squad 2 never left")
+	return 0
+}
+
+// firstRun drives b from tick from with views from mk and returns the tick
+// and point of the first run command, or -1 when none comes before until.
+func firstRun(b Bot, from, until int32, mk func(int32) *core.View) (int32, core.Vec) {
+	for tick := from; tick < until; tick++ {
+		if cmds := runsIn(b.Act(mk(tick))); len(cmds) > 0 {
+			return tick, *cmds[0].Point
+		}
+	}
+	return -1, core.Vec{}
+}
+
+// near puts enemies with the given total hit points near the guild.
+func near(v *core.View, hp int64) *core.View {
+	v.Enemies = []core.EnemyView{{ID: 1, Pos: core.Vec{X: 500}, HP: hp}}
+	return v
+}
+
+// TestReactiveAfterNestDestroyed checks that squad 2 goes straight on to
+// the next nest when the guild is safe, and home when it is not.
+func TestReactiveAfterNestDestroyed(t *testing.T) {
+	twoNests := func(tick int32) *core.View {
+		v := raidView(tick)
+		v.Nests = append(v.Nests, core.NestView{ID: 4, Pos: core.Vec{Y: 5000}, Open: true, HP: 5000, MaxHP: 5000})
+		return v
+	}
+	destroyed := func(threat int64) func(int32) *core.View {
+		return func(tick int32) *core.View {
+			v := twoNests(tick)
+			v.Nests = v.Nests[1:]
+			if threat > 0 {
+				near(v, threat)
+			}
+			return v
+		}
+	}
+	tests := []struct {
+		name   string
+		threat int64 // guards destroy 180 hit points a second
+		want   core.Vec
+	}{
+		{"safe", 0, core.Vec{Y: 5000}},
+		{"not safe", 1200, core.Vec{}},
+	}
+	for _, tt := range tests {
+		b, _ := New(KindReactive, Loadout{}, 3)
+		start := sendOut(t, b, twoNests)
+		tick, p := firstRun(b, start, start+50, destroyed(tt.threat))
+		if tick < 0 || p != tt.want {
+			t.Errorf("%s: ordered to %+v at %d, want %+v", tt.name, p, tick, tt.want)
+		}
+		if d := tick - start; d < 10 || d > 20 {
+			t.Errorf("%s: sent after %d ticks, want 10..20", tt.name, d)
+		}
+	}
+}
+
+// TestReactiveGoesHomeWhenHalfAreDown checks the losses rule with four
+// raiders: two down keeps squad 2 out, three down sends it home.
+func TestReactiveGoesHomeWhenHalfAreDown(t *testing.T) {
+	fourRaiders := func(down int) func(int32) *core.View {
+		return func(tick int32) *core.View {
+			v := raidView(tick)
+			for i := int32(5); i <= 6; i++ {
+				v.Adventurers = append(v.Adventurers, core.AdventurerView{ID: i, Squad: 2, Stage: 1, HP: 900, MaxHP: 900, Attack: 90})
+			}
+			v.Squads[1].Members = 4
+			n := 0
+			for i := range v.Adventurers {
+				if v.Adventurers[i].Squad == 2 && n < down {
+					v.Adventurers[i].Downed = true
+					n++
+				}
+			}
+			return v
+		}
+	}
+	for _, tt := range []struct {
+		down int
+		home bool
+	}{{2, false}, {3, true}} {
+		b, _ := New(KindReactive, Loadout{}, 5)
+		start := sendOut(t, b, fourRaiders(0))
+		tick, p := firstRun(b, start, start+100, fourRaiders(tt.down))
+		if got := tick >= 0 && p == (core.Vec{}); got != tt.home {
+			t.Errorf("%d of 4 down: run at %d to %+v, want home %v", tt.down, tick, p, tt.home)
+		}
+	}
+}
+
+// TestReactiveKeepsStateBetweenSafeAndDanger checks that a threat between
+// the safe and the danger levels changes nothing: squad 2 stays out when
+// out and stays home when home.
+func TestReactiveKeepsStateBetweenSafeAndDanger(t *testing.T) {
+	middle := func(tick int32) *core.View { return near(raidView(tick), 1200) }
+	b, _ := New(KindReactive, Loadout{}, 7)
+	start := sendOut(t, b, raidView)
+	if tick, p := firstRun(b, start, start+100, middle); tick >= 0 {
+		t.Errorf("out: ordered to %+v at %d", p, tick)
+	}
+	b, _ = New(KindReactive, Loadout{}, 7)
+	if tick, p := firstRun(b, 100, 300, middle); tick >= 0 {
+		t.Errorf("home: ordered to %+v at %d", p, tick)
+	}
+}

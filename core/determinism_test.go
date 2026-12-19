@@ -43,7 +43,9 @@ func inputLogs(t *testing.T) map[string][]core.Command {
 // policyInputs drives a run with a fixed reactive rule and returns the input
 // log it produced, so that the golden runs also reach the late minutes,
 // escalations after 5:00, and the sixth nest. It is a test fixture, not one
-// of the bots of prototype-spec §6.1 (those come with #19).
+// of the bots of prototype-spec §6.1, which live in bots/. Its gather rule is
+// the same as the gather bot's, so batch/testdata/golden.json repeats these
+// gather results.
 // With attack false the rule only gathers and buys, which keeps the guild
 // until about 12 minutes; with attack true it also recruits into squad 2
 // and, from 3:00, runs squad 2 to the weakest open nest whenever its

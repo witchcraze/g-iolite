@@ -33,9 +33,9 @@ jobs:
       - name: Pull the Go image
         run: docker compose pull go
 
-      - name: Format (gofmt -l core bots cmd prints nothing)
+      - name: Format (gofmt -l core bots batch cmd prints nothing)
         run: |
-          out="$(docker compose run --rm go gofmt -l core bots cmd)"
+          out="$(docker compose run --rm go gofmt -l core bots batch cmd)"
           if [ -n "$out" ]; then
             echo "These files need gofmt:"
             echo "$out"
