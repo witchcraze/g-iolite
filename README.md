@@ -20,13 +20,20 @@ docker compose run --rm go go test ./...
 コードを変えたら、PR の前に次を通します（CI も同じコマンドを同じコンテナで動かします）。
 
 ```sh
-docker compose run --rm go gofmt -l core bots cmd   # 何も出なければよい
+docker compose run --rm go gofmt -l core bots batch cmd   # 何も出なければよい
 docker compose run --rm go go vet ./...
 docker compose run --rm go go test ./...
-docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/...   # ブラウザ向けに中核が作れるか
+docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/... ./bots/...   # ブラウザ向けに中核とボットが作れるか
 ```
 
-画面なしの実行ツールは `docker compose run --rm go go run ./cmd/sim -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。
+画面なしの実行ツールは `docker compose run --rm go go run ./cmd/sim -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。`-bot reactive -bot-seed <数>` ならボットが遊びます。
+
+ボットを多くのシードでまとめて回すときは `batch` を使います。ボットごとの中央値とぶれの表を出し、`-runs` にランごとの結果（JSON Lines）、`-summary` に集計（JSON）を書きます。設定は `batch/configs/` のファイルか、`-bots`・`-seed-start`・`-seeds`・`-bot-seed` で渡します。
+
+```sh
+docker compose run --rm go go run ./cmd/sim batch -config batch/configs/m1-two-bots.json \
+  -runs runs.jsonl -summary summary.json -code-version "$(git rev-parse HEAD)"
+```
 
 ブラウザで遊ぶ版ができたら、ブラウザだけは手元で動かします。
 

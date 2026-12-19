@@ -1,0 +1,22 @@
+[
+  {"bot":"gather","seed":1,"bot_seed":4869866733174963297,"fell_tick":7447,"score":879,"hash":"00d378b463a0abc6"},
+  {"bot":"reactive","seed":1,"bot_seed":4133562707055402632,"fell_tick":6757,"score":728,"hash":"95b87f1a71cb6067"},
+  {"bot":"gather","seed":2,"bot_seed":13200186860594889445,"fell_tick":7342,"score":842,"hash":"d4f76aeceadc2a07"},
+  {"bot":"reactive","seed":2,"bot_seed":12772146965438270011,"fell_tick":7558,"score":1011,"hash":"385203a462e90705"},
+  {"bot":"gather","seed":3,"bot_seed":11150922111554716734,"fell_tick":7180,"score":790,"hash":"2fa93f8842403b05"},
+  {"bot":"reactive","seed":3,"bot_seed":468654404101182357,"fell_tick":7928,"score":1285,"hash":"37fd3ace8cffd2df"},
+  {"bot":"gather","seed":4,"bot_seed":226931181247824664,"fell_tick":7112,"score":755,"hash":"e3c86d0e24a3a65d"},
+  {"bot":"reactive","seed":4,"bot_seed":14010500302973562604,"fell_tick":7839,"score":1235,"hash":"39e94e95536bedd3"},
+  {"bot":"gather","seed":5,"bot_seed":14230973103201437263,"fell_tick":7684,"score":951,"hash":"d1ef0f95c30bb447"},
+  {"bot":"reactive","seed":5,"bot_seed":11936559477814086263,"fell_tick":7781,"score":1358,"hash":"abcbd4bf403d58b5"},
+  {"bot":"gather","seed":6,"bot_seed":18329212655993592442,"fell_tick":7208,"score":789,"hash":"fdf12d23d2c393b0"},
+  {"bot":"reactive","seed":6,"bot_seed":6407703660281973277,"fell_tick":8278,"score":1681,"hash":"d26a47d1fa756978"},
+  {"bot":"gather","seed":7,"bot_seed":12658512858668978753,"fell_tick":7262,"score":815,"hash":"2ef51ee53c0f2030"},
+  {"bot":"reactive","seed":7,"bot_seed":8629582160813572926,"fell_tick":7864,"score":1295,"hash":"6f8c1925c9d1d620"},
+  {"bot":"gather","seed":8,"bot_seed":11579885906004317714,"fell_tick":7274,"score":818,"hash":"8498f0d1629037e8"},
+  {"bot":"reactive","seed":8,"bot_seed":2701672369622824658,"fell_tick":7549,"score":1113,"hash":"7ba4a2fcde716376"},
+  {"bot":"gather","seed":9,"bot_seed":5584489582286882239,"fell_tick":6864,"score":696,"hash":"30caefcc4ded5dc0"},
+  {"bot":"reactive","seed":9,"bot_seed":10581577663989810179,"fell_tick":7753,"score":1390,"hash":"671c4a0e8de610dc"},
+  {"bot":"gather","seed":10,"bot_seed":1098632132420243091,"fell_tick":7174,"score":790,"hash":"432d0b29929a7e3e"},
+  {"bot":"reactive","seed":10,"bot_seed":7721725365100237724,"fell_tick":7913,"score":1282,"hash":"92c96974096063cf"}
+]
