@@ -35,6 +35,8 @@ docker compose run --rm go go run ./cmd/sim batch -config batch/configs/m1-two-b
   -runs runs.jsonl -summary summary.json -code-version "$(git describe --always --dirty)"
 ```
 
+`-judge` を付けると、表のあとに第1段の最初の判定（「守るだけでは負ける」と「判断の差」、Issue #20）を、条件ごとの値・目安・合否で出します。判定は上の設定ファイル（シード1〜2,000）で回します。
+
 ブラウザで遊ぶ版ができたら、ブラウザだけは手元で動かします。
 
 ## ライセンス

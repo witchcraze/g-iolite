@@ -25,6 +25,15 @@
 // -code-version records the code version in the output, for example
 // -code-version "$(git describe --always --dirty)". -workers sets how many runs play
 // at once; it never changes the output.
+//
+// -judge adds the first judgment of the stage 1 conditions (#20) after the
+// table: each condition, its value, the threshold, and pass or fail. The
+// batch must play both the gather and the reactive bot. The judgment of
+// record runs the checked-in configuration:
+//
+//	sim batch -config batch/configs/m1-two-bots.json -judge -code-version "$(git describe --always --dirty)"
+//
+// A failed condition is a result, not an error: the exit status stays 0.
 package main
 
 import (
@@ -128,6 +137,7 @@ func runBatch(args []string, stdout, stderr io.Writer) int {
 	summaryPath := fs.String("summary", "", "write the summary here as JSON")
 	codeVersion := fs.String("code-version", "", "code version (commit) to record in the output")
 	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "runs played at once (does not change the output)")
+	judge := fs.Bool("judge", false, "also print the first judgment of the stage 1 conditions (#20)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -186,6 +196,17 @@ func runBatch(args []string, stdout, stderr io.Writer) int {
 	}
 	if err := batch.WriteTable(stdout, sum); err != nil {
 		return 1
+	}
+	if *judge {
+		j, err := batch.Judge(cfg, runs)
+		if err != nil {
+			fmt.Fprintln(stderr, "sim batch:", err)
+			return 1
+		}
+		fmt.Fprintln(stdout)
+		if err := batch.WriteJudgment(stdout, j); err != nil {
+			return 1
+		}
 	}
 	return 0
 }

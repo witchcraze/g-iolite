@@ -9,6 +9,8 @@
 // Config, so the number of workers cannot change the output. WriteRuns
 // writes them as JSON Lines, Summarize and WriteSummary give the median and
 // spread per bot, and WriteTable prints the same summary for people.
+// Judge and WriteJudgment give the first judgment of the stage 1 conditions
+// (#20) from a batch of the gather and reactive bots over the same seeds.
 //
 // Play plays one run. The run seed goes to the core only; the bot gets the
 // loadout and its own bot seed (BotSeed, which does not depend on the run

@@ -139,3 +139,19 @@ func TestRunBadBotArgs(t *testing.T) {
 		t.Errorf("no seeds: run() = %d, want 2", code)
 	}
 }
+
+func TestRunBatchJudge(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := run([]string{"batch", "-seeds", "4", "-judge"}, &out, &errOut); code != 0 {
+		t.Fatalf("run() = %d, stderr %q", code, errOut.String())
+	}
+	for _, want := range []string{"seeds 1..4", "median fall", "over spread", "judgment (#20"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output lacks %q:\n%s", want, out.String())
+		}
+	}
+	out.Reset()
+	if code := run([]string{"batch", "-bots", "gather", "-seeds", "2", "-judge"}, &out, &errOut); code != 1 {
+		t.Errorf("-judge without the reactive bot: run() = %d, want 1", code)
+	}
+}
