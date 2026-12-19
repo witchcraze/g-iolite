@@ -1,14 +1,16 @@
 // Command sim is the headless simulation tool (docs/architecture/0001,
 // 0002 §2). It plays one run, or a batch of bots over many seeds.
 //
-// One run prints its result as one JSON line:
+// One run plays the full-unlock setup (core.DefaultSetup) and prints its
+// result as one JSON line:
 //
 //	sim -seed 1                       # empty input log
 //	sim -seed 1 -inputs log.json      # input log: a JSON array of commands
 //	sim -seed 1 -bot reactive -bot-seed 123
 //
 // The input log is the core's Command list, for example
-// [{"tick":300,"type":"run","squad":1,"point":{"x":0,"y":0}}]. With -bot, a
+// [{"tick":300,"type":"run","squad":1,"point":{"x":0,"y":0}},
+// {"tick":310,"type":"buy","squad":1,"node":"recruit"}]. With -bot, a
 // bot plays the run and the line is the same as that run's line in a batch's
 // runs output, so a run of a batch can be replayed from its seed, bot, and
 // bot seed.
@@ -26,8 +28,14 @@
 // -code-version "$(git describe --always --dirty)". -workers sets how many runs play
 // at once; it never changes the output.
 //
-// -judge adds the first judgment of the stage 1 conditions (#20) after the
-// table: each condition, its value, the threshold, and pass or fail. The
+// A batch configuration may give a run setup ("setup"); without one it plays
+// core.DefaultSetup. batch/configs/m1-first-play.json plays the first-play
+// state and m1-boss-target.json measures the boss strength (prototype-spec
+// §5.2, §7.1).
+//
+// -judge adds the first judgment of the stage 1 conditions (#20, with the
+// win check of #21) after the table: each condition, its value, the
+// threshold, and pass or fail. The
 // batch must play both the gather and the reactive bot. The judgment of
 // record runs the checked-in configuration:
 //
@@ -77,7 +85,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "sim: -bot and -inputs cannot be used together")
 			return 2
 		}
-		r, _, err := batch.Play(bots.Kind(*bot), bots.Loadout{}, *seed, *botSeed)
+		r, _, err := batch.Play(bots.Kind(*bot), core.DefaultSetup(), *seed, *botSeed)
 		if err != nil {
 			fmt.Fprintln(stderr, "sim:", err)
 			return 1

@@ -18,6 +18,8 @@ const (
 	streamPlacement  uint64 = 1 // guild position and nest angles
 	streamSpawn      uint64 = 2 // spawn split, swarm, detour, kind, single ticks
 	streamEscalation uint64 = 3 // which escalation a destroyed nest triggers
+	streamMidBoss    uint64 = 4 // mid-boss directions and kinds
+	streamBoss       uint64 = 5 // the boss's direction
 )
 
 func newStream(seed, stream uint64) rng {
@@ -122,6 +124,18 @@ func dist2(a, b Vec) int64 {
 
 // dist is the distance rounded down (prototype-spec §5.1.1).
 func dist(a, b Vec) int64 { return isqrt(dist2(a, b)) }
+
+// nearer reports whether a point at squared distance d2 is nearer, in
+// rounded-down distance, than the best so far at bestD (any point is nearer
+// when there is no best yet), and returns its distance. It takes the square
+// root only when the point can win.
+func nearer(d2 int64, have bool, bestD int64) (int64, bool) {
+	if have && d2 >= (bestD+1)*(bestD+1) {
+		return 0, false // its distance is at least bestD+1
+	}
+	d := isqrt(d2)
+	return d, !have || d < bestD
+}
 
 // within reports dist(a, b) <= r without a square root: the rounded-down
 // root is at most r exactly when the squared distance is below (r+1)².

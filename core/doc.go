@@ -1,12 +1,17 @@
 // Package core is the simulation core of g-iolite: the code that holds game
 // state and advances it.
 //
-// It plays the first slice of docs/design/prototype-spec.md (Issue #18): the
-// guild, nests, enemies that spawn and grow stronger, one job (warrior, no
-// abilities) in up to four squads, the two moves (with and without
-// fighting), loot spent in each squad's in-run upgrade tree (recruit and
-// upgrade), the spawn forecasts, and the command interface. The values are
-// those of §5.1.
+// It plays stage 1 of docs/design/prototype-spec.md (Issues #18 and #21):
+// the guild, nests, enemies that spawn and grow stronger, two kinds of
+// mid-boss, the boss with its forecast, four jobs and twelve abilities in
+// up to four squads, the two moves (with and without fighting), loot spent
+// in each squad's in-run upgrade tree (recruit, upgrade, job change, and
+// instant revival) through one buy command, the spawn forecasts, and the
+// command interface. The values are those of §5.1 and §5.2.
+//
+// A run is given a Config: the run seed, which only the core sees, and the
+// run setup (Setup: the loadout and what is unlocked), which bots and the
+// screen see too (docs/architecture/0002 §3.1).
 //
 // # Using the core
 //
@@ -19,11 +24,12 @@
 //
 // # Extending
 //
-// Jobs, enemy kinds, and escalations are rows of tables (jobDefs, enemyDefs,
-// and the Escalation choices) rather than branches spread through the code,
-// so later Issues add jobs, abilities, and the loadout as data and as fields
-// of Config. Every random draw comes from one of the streams in num.go;
-// adding a system adds a stream instead of drawing from an existing one.
+// Jobs, abilities, the nodes of the upgrade tree, and enemy kinds are rows
+// of the tables in core/content, built from a closed set of effect and
+// condition kinds (0002 §5.1). effects.go gives the kinds their meaning; a
+// new row needs no code, a new kind needs code here and tests. Every random
+// draw comes from one of the streams in num.go; adding a system adds a
+// stream instead of drawing from an existing one.
 //
 // # Rules
 //

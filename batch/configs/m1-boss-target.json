@@ -1,0 +1,21 @@
+{
+  "bots": ["reactive"],
+  "seed_start": 100001,
+  "seed_count": 200,
+  "bot_seed": 1,
+  "setup": {
+    "unlocked": {
+      "jobs": ["warrior", "archer", "mage", "priest"],
+      "abilities": ["taunt", "brace", "charge", "snipe", "pin", "high_ground", "fireball", "burst", "quick_cast", "heal", "blessing", "retreat"]
+    },
+    "squad_jobs": ["warrior", "archer", "mage", "priest"],
+    "start": [{"squad": 1, "job": "warrior"}, {"squad": 1, "job": "archer"}],
+    "abilities": [
+      {"job": "warrior", "ability": "brace"},
+      {"job": "archer", "ability": "snipe"},
+      {"job": "mage", "ability": "fireball"},
+      {"job": "priest", "ability": "heal"}
+    ],
+    "no_boss": true
+  }
+}

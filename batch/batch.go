@@ -18,8 +18,18 @@ type Config struct {
 	SeedCount int         `json:"seed_count"`
 	// BotSeed is the base of every bot seed (see BotSeed), so the same seed
 	// range can be played with other bot random numbers.
-	BotSeed uint64       `json:"bot_seed"`
-	Loadout bots.Loadout `json:"loadout"`
+	BotSeed uint64 `json:"bot_seed"`
+	// Setup is the run setup every run plays, given to the core and to the
+	// bots; nil plays core.DefaultSetup (the prototype's full unlock).
+	Setup *core.Setup `json:"setup,omitempty"`
+}
+
+// RunSetup returns the setup the config plays.
+func (c Config) RunSetup() core.Setup {
+	if c.Setup != nil {
+		return *c.Setup
+	}
+	return core.DefaultSetup()
 }
 
 // ReadConfig reads a Config from JSON. Unknown fields are an error, so a
@@ -42,8 +52,11 @@ func (c Config) Validate() error {
 	if len(c.Bots) == 0 {
 		return errors.New("batch: config: no bots")
 	}
+	if err := c.RunSetup().Validate(); err != nil {
+		return fmt.Errorf("batch: config: %w", err)
+	}
 	for i, k := range c.Bots {
-		if _, err := bots.New(k, c.Loadout, 0); err != nil {
+		if _, err := bots.New(k, c.RunSetup(), 0); err != nil {
 			return fmt.Errorf("batch: config: bot %q: %w", k, err)
 		}
 		for _, o := range c.Bots[:i] {
@@ -102,26 +115,42 @@ type Run struct {
 	MaxCommandsPerMinute int32   `json:"max_commands_per_minute"`
 	// CapRejections counts commands discarded because the cap was used up.
 	CapRejections int32 `json:"cap_rejections"`
+	// AttackPerSecondAt12 is the summed attack per second (attack × 10 /
+	// interval, as the view shows it) of every adventurer, downed ones
+	// included, at 12:00; -1 when the run ended earlier. The boss's hit
+	// points are 60 times its median in the boss-strength measurement
+	// (prototype-spec §7.1, §5.2).
+	AttackPerSecondAt12 int64 `json:"attack_per_second_at_12"`
 	// Result holds the score, the tick the guild fell, and the minimal
 	// record of #18 (loot by use, nest destroy times).
 	Result core.Result `json:"result"`
 }
 
-// Play plays one run of a bot and returns it with the input log the core
-// recorded.
-func Play(kind bots.Kind, loadout bots.Loadout, runSeed, botSeed uint64) (Run, []core.Command, error) {
-	b, err := bots.New(kind, loadout, botSeed)
+// measureTick is the tick of AttackPerSecondAt12.
+const measureTick = 12 * 60 * core.TicksPerSecond
+
+// Play plays one run of a bot with a run setup and returns it with the
+// input log the core recorded.
+func Play(kind bots.Kind, setup core.Setup, runSeed, botSeed uint64) (Run, []core.Command, error) {
+	if err := setup.Validate(); err != nil {
+		return Run{}, nil, err
+	}
+	b, err := bots.New(kind, setup, botSeed)
 	if err != nil {
 		return Run{}, nil, err
 	}
-	s := core.New(core.Config{Seed: runSeed})
+	s := core.New(core.Config{Seed: runSeed, Setup: &setup})
+	perSecond := int64(-1)
 	for !s.Over() {
 		v := s.View()
+		if v.Tick == measureTick {
+			perSecond = attackPerSecond(&v)
+		}
 		s.Step(b.Act(&v))
 	}
 	res := s.Result()
 	inputs := s.Inputs()
-	run := Run{Bot: kind, Seed: runSeed, BotSeed: botSeed, Result: res}
+	run := Run{Bot: kind, Seed: runSeed, BotSeed: botSeed, Result: res, AttackPerSecondAt12: perSecond}
 	run.CommandsPerMinute, run.CapRejections = commandsPerMinute(inputs, res)
 	for _, n := range run.CommandsPerMinute {
 		run.MaxCommandsPerMinute = max(run.MaxCommandsPerMinute, n)
@@ -129,11 +158,21 @@ func Play(kind bots.Kind, loadout bots.Loadout, runSeed, botSeed uint64) (Run, [
 	return run, inputs, nil
 }
 
+// attackPerSecond sums attack × 10 / interval over every adventurer.
+func attackPerSecond(v *core.View) int64 {
+	var sum int64
+	for i := range v.Adventurers {
+		a := &v.Adventurers[i]
+		sum += a.Attack * core.TicksPerSecond / int64(max(a.Interval, 1))
+	}
+	return sum
+}
+
 // commandsPerMinute counts accepted commands per calendar minute: the
 // commands given minus those the core discarded.
 func commandsPerMinute(inputs []core.Command, res core.Result) ([]int32, int32) {
 	const tpm = 60 * core.TicksPerSecond
-	end := res.FellTick
+	end := res.EndTick
 	if end < 0 || end >= core.RunTicks {
 		end = core.RunTicks - 1
 	}
@@ -175,7 +214,7 @@ func Execute(cfg Config, workers int) ([]Run, error) {
 			for i := range jobs {
 				kind := cfg.Bots[i%len(cfg.Bots)]
 				seed := cfg.SeedStart + uint64(i/len(cfg.Bots))
-				runs[i], _, errs[i] = Play(kind, cfg.Loadout, seed, BotSeed(cfg.BotSeed, kind))
+				runs[i], _, errs[i] = Play(kind, cfg.RunSetup(), seed, BotSeed(cfg.BotSeed, kind))
 			}
 		}()
 	}

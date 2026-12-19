@@ -2,6 +2,5 @@
   "bots": ["gather", "reactive"],
   "seed_start": 1,
   "seed_count": 2000,
-  "bot_seed": 1,
-  "loadout": {}
+  "bot_seed": 1
 }
