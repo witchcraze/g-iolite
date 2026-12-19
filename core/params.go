@@ -74,7 +74,7 @@ const (
 	atGuildRadius    = 100
 	orderStartTicks  = 5 * TicksPerSecond
 	healInterval     = 2 * TicksPerSecond
-	quickCastCap     = 25 // percent: an attack interval at most halves
+	quickCastCap     = 25 // percent: attack interval reduction cap (at most 25% faster)
 	splashMaxTargets = 4  // max extra enemies hit by one splash (nearest first)
 	burstMaxTargets  = 3  // max enemies hit by one kill burst (nearest first)
 	maxRevivePrices  = 60 // revival prices computed; at 20 % growth the last is about 56000 times the first

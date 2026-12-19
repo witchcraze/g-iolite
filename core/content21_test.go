@@ -459,4 +459,37 @@ func TestSplashAndBurstTargetCap(t *testing.T) {
 	if burstHits != burstMaxTargets {
 		t.Fatalf("kill burst hit %d enemies, want %d", burstHits, burstMaxTargets)
 	}
+
+	// Displacement & equal-dist2 tie-break: closer enemies placed later in s.enemies
+	// displace farther ones, and equal-dist2 ties keep earlier (lower-ID) enemies.
+	// Use stationary fortresses so positions remain exact when the mage fires.
+	s3 := quiet(t, withAbility("mage", "fireball"))
+	s3.put("mage", 1, s3.guild, 1)
+	placeStill := func(p Vec) {
+		i := s3.addEnemy(EnemyFortress, 0, p)
+		e := &s3.enemies[i]
+		e.hp, e.maxHP, e.nextEscort = bigHP, bigHP, 1<<30
+	}
+	primary := Vec{X: s3.guild.X + 40, Y: s3.guild.Y}
+	placeStill(primary) // index 0: primary (closest to mage at guild)
+	// Indices 1, 2: farther enemies (dx=+20, +18) placed before closer ones.
+	placeStill(Vec{X: primary.X + 20, Y: primary.Y}) // index 1: dist2=400 (should NOT be hit)
+	placeStill(Vec{X: primary.X + 18, Y: primary.Y}) // index 2: dist2=324 (should NOT be hit)
+	// Indices 3, 4, 5: three equal-dist2 enemies (dist2=100) at (dx=+10), (dy=+10), (dy=-10).
+	placeStill(Vec{X: primary.X + 10, Y: primary.Y}) // index 3: dist2=100 (tie winner #1)
+	placeStill(Vec{X: primary.X, Y: primary.Y + 10}) // index 4: dist2=100 (tie winner #2)
+	placeStill(Vec{X: primary.X, Y: primary.Y - 10}) // index 5: dist2=100 (tie loser, 5th overall)
+	// Indices 6, 7: two closest enemies (dist2=25, 16) placed last to test displacement.
+	placeStill(Vec{X: primary.X + 5, Y: primary.Y}) // index 6: dist2=25 (displaces farther)
+	placeStill(Vec{X: primary.X + 4, Y: primary.Y}) // index 7: dist2=16 (displaces farther)
+	s3.quietStep()
+	// Expect splashMaxTargets=4 extra hits: indices 7 (16), 6 (25), 3 (100), 4 (100).
+	// Indices 1 (400), 2 (324), and 5 (100, later ID) must remain untouched.
+	wantHit := map[int]bool{3: true, 4: true, 6: true, 7: true}
+	for k := 1; k < len(s3.enemies); k++ {
+		gotHit := s3.enemies[k].hp < bigHP
+		if gotHit != wantHit[k] {
+			t.Errorf("enemy %d hit=%v, want %v (hp=%d)", k, gotHit, wantHit[k], s3.enemies[k].hp)
+		}
+	}
 }
