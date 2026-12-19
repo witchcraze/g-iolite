@@ -832,10 +832,39 @@ func (s *Sim) attack() {
 			enemyDmg[t] += dmg
 			s.hitOf[i] = e.id
 			if st.splashPct > 0 {
+				var picked [splashMaxTargets]int
+				var pickedD2 [splashMaxTargets]int64
+				pickedN := 0
+				lim := (st.splashR + 1) * (st.splashR + 1)
 				for k := range s.enemies {
-					if k != t && within(e.pos, s.enemies[k].pos, st.splashR) {
-						enemyDmg[k] += dmg * st.splashPct / 100
+					if k == t {
+						continue
 					}
+					d2 := dist2(e.pos, s.enemies[k].pos)
+					if d2 >= lim {
+						continue
+					}
+					pos := pickedN
+					for pos > 0 && d2 < pickedD2[pos-1] {
+						pos--
+					}
+					if pos >= splashMaxTargets {
+						continue
+					}
+					end := min(pickedN, splashMaxTargets-1)
+					for j := end; j > pos; j-- {
+						picked[j] = picked[j-1]
+						pickedD2[j] = pickedD2[j-1]
+					}
+					picked[pos] = k
+					pickedD2[pos] = d2
+					if pickedN < splashMaxTargets {
+						pickedN++
+					}
+				}
+				splashDmg := dmg * st.splashPct / 100
+				for j := 0; j < pickedN; j++ {
+					enemyDmg[picked[j]] += splashDmg
 				}
 			}
 			if st.slowPct > 0 {
@@ -926,10 +955,35 @@ func (s *Sim) resolveKills(enemyDmg []int64) {
 		return
 	}
 	for _, b := range s.bursts {
+		var picked [burstMaxTargets]int
+		var pickedD2 [burstMaxTargets]int64
+		pickedN := 0
+		lim := (b.radius + 1) * (b.radius + 1)
 		for i := range s.enemies {
-			if e := &s.enemies[i]; within(b.pos, e.pos, b.radius) {
-				e.hp -= b.dmg
+			d2 := dist2(b.pos, s.enemies[i].pos)
+			if d2 >= lim {
+				continue
 			}
+			pos := pickedN
+			for pos > 0 && d2 < pickedD2[pos-1] {
+				pos--
+			}
+			if pos >= burstMaxTargets {
+				continue
+			}
+			end := min(pickedN, burstMaxTargets-1)
+			for j := end; j > pos; j-- {
+				picked[j] = picked[j-1]
+				pickedD2[j] = pickedD2[j-1]
+			}
+			picked[pos] = i
+			pickedD2[pos] = d2
+			if pickedN < burstMaxTargets {
+				pickedN++
+			}
+		}
+		for j := 0; j < pickedN; j++ {
+			s.enemies[picked[j]].hp -= b.dmg
 		}
 	}
 	s.removeDead()

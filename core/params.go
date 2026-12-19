@@ -22,7 +22,7 @@ const (
 	nestMinAngleGap   = 30 // nests closer than this many degrees are excluded
 	nestForecastTicks = 15 * TicksPerSecond
 	startOpenNests    = 4
-	nestBaseHP        = 25000
+	nestBaseHP        = 12000
 	smallNestHP       = 5400
 
 	// Combat (§5.1.2).
@@ -44,7 +44,7 @@ const (
 	minWindowTicks     = 6 * TicksPerSecond
 	windowStepTicks    = 1 * TicksPerSecond
 	spawnPerWindow     = 3000 // in 1/1000 enemy at minute 0
-	spawnGrowthPercent = 25   // per minute, compounded
+	spawnGrowthPercent = 27   // per minute, compounded
 	countEscPercent    = 15   // per "数が増える", added
 	strongEscPoints    = 10
 	strongMaxPercent   = 50
@@ -56,7 +56,7 @@ const (
 	// Loot, in 1/100 loot (§5.1.1, §5.1.9, §5.1.3). The prices of the
 	// upgrade tree are rows of the node table (core/content).
 	lootPerTick        = 100 / TicksPerSecond
-	nestLootBonus      = 15 // percent per destroyed nest, added
+	nestLootBonus      = 65 // percent per destroyed nest, added
 	recruitBaseCount   = 2  // the recruit price is the node's cost at this many adventurers
 	upgradeStepPercent = 50 // of the base value per stage above 1
 
@@ -71,11 +71,13 @@ const (
 	bossScorePerSecond = 2                   // per second left when the boss falls
 
 	// Effect conditions and heals (core/effects.go, §5.2).
-	atGuildRadius   = 100
-	orderStartTicks = 5 * TicksPerSecond
-	healInterval    = 2 * TicksPerSecond
-	quickCastCap    = 50 // percent: an attack interval at most halves
-	maxRevivePrices = 60 // revival prices computed; at 20 % growth the last is about 56000 times the first
+	atGuildRadius    = 100
+	orderStartTicks  = 5 * TicksPerSecond
+	healInterval     = 2 * TicksPerSecond
+	quickCastCap     = 25 // percent: attack interval reduction cap (at most 25% faster)
+	splashMaxTargets = 4  // max extra enemies hit by one splash (nearest first)
+	burstMaxTargets  = 3  // max enemies hit by one kill burst (nearest first)
+	maxRevivePrices  = 60 // revival prices computed; at 20 % growth the last is about 56000 times the first
 
 	// Squads and commands (§5.1.10, §5.1.11).
 	SquadCount      = 4

@@ -262,8 +262,8 @@ func TestHeavyPatrolsAndChases(t *testing.T) {
 	}
 }
 
-// TestJobChange checks §4.1 and §4.2: a job change costs 25, stops the
-// adventurer 5 s, keeps its share of hit points, and the adventurer then
+// TestJobChange checks §4.1 and §4.2: a job change costs 20, stops the
+// adventurer 3 s, keeps its share of hit points, and the adventurer then
 // uses the ability its new job has in the loadout.
 func TestJobChange(t *testing.T) {
 	st := DefaultSetup()
@@ -275,20 +275,20 @@ func TestJobChange(t *testing.T) {
 	tick := s.tick
 	s.quietStep(Command{Type: CmdBuy, Squad: 1, Node: NodeJobChange, Job: "mage"})
 	a := &s.advs[w]
-	if a.job.String() != "mage" || s.loot != (100-25)*100+lootPerTick {
+	if a.job.String() != "mage" || s.loot != (100-20)*100+lootPerTick {
 		t.Fatalf("job %s, loot %d", a.job, s.loot)
 	}
 	mhp, matk := adventurerStats(a.job, 3)
 	if a.maxHP != mhp || a.attack != matk || a.hp != mhp/2 {
 		t.Fatalf("after change: hp %d/%d attack %d", a.hp, a.maxHP, a.attack)
 	}
-	if a.stopUntil != tick+50 {
-		t.Fatalf("stopped until %d, want %d", a.stopUntil, tick+50)
+	if a.stopUntil != tick+30 {
+		t.Fatalf("stopped until %d, want %d", a.stopUntil, tick+30)
 	}
 	// It does not move or attack while stopped.
 	far := Vec{X: s.guild.X + 1000, Y: s.guild.Y}
 	s.command(0, Command{Type: CmdMove, Squad: 1, Point: &far})
-	for s.tick < tick+50 {
+	for s.tick < tick+30 {
 		s.quietStep()
 		if s.advs[w].pos != s.guild {
 			t.Fatalf("moved while stopped at tick %d", s.tick)
@@ -299,12 +299,12 @@ func TestJobChange(t *testing.T) {
 		t.Fatal("did not move after the stop")
 	}
 	// The new job's ability: quick cast at step 3 shortens the mage's
-	// interval by 10 %; brace no longer applies.
+	// interval by 6 %; brace no longer applies.
 	st2 := s.statsOf(&s.advs[w])
-	if want := int32(15 * 90 / 100); st2.interval != want || st2.takenPM != 1000 {
+	if want := int32(11 * 94 / 100); st2.interval != want || st2.takenPM != 1000 {
 		t.Fatalf("interval %d (want %d), taken %d", st2.interval, want, st2.takenPM)
 	}
-	if v := s.View(); v.Adventurers[0].Interval != 13 {
+	if v := s.View(); v.Adventurers[0].Interval != 10 {
 		t.Fatalf("view interval %d", v.Adventurers[0].Interval)
 	}
 	// Nobody left to change: the only member already is a mage.
@@ -403,5 +403,93 @@ func TestSetupValidate(t *testing.T) {
 	v := s.View()
 	if len(v.Adventurers) != 3 || v.Adventurers[0].Job.String() != "priest" || v.Squads[3].Members != 2 || v.Squads[1].Job.String() != "archer" {
 		t.Fatalf("view %+v %+v", v.Adventurers, v.Squads)
+	}
+}
+
+// TestSplashAndBurstTargetCap checks that splash and kill-burst each hit at
+// most their capped number of nearest enemies (prototype-spec §5.2).
+func TestSplashAndBurstTargetCap(t *testing.T) {
+	// Splash cap: mage + fireball (85%) hits primary + at most splashMaxTargets nearest extras.
+	st := withAbility("mage", "fireball")
+	s := quiet(t, st)
+	s.put("mage", 1, s.guild, 1)
+	const bigHP = int64(1 << 30)
+	// Place 8 enemies at increasing distance from the primary (x = guild.X + 40).
+	for k := range int32(8) {
+		s.foe(Vec{X: s.guild.X + 40 + 4*k, Y: s.guild.Y}, bigHP, 0)
+	}
+	s.quietStep()
+	hitExtras := 0
+	for k := 1; k < len(s.enemies); k++ {
+		if s.enemies[k].hp < bigHP {
+			hitExtras++
+		}
+	}
+	if hitExtras != splashMaxTargets {
+		t.Fatalf("splash hit %d extra enemies, want %d", hitExtras, splashMaxTargets)
+	}
+	// Nearest enemies (1..splashMaxTargets) took damage; farther ones did not.
+	for k := 1; k <= splashMaxTargets; k++ {
+		if s.enemies[k].hp == bigHP {
+			t.Errorf("nearest extra enemy %d took no splash damage", k)
+		}
+	}
+	for k := splashMaxTargets + 1; k < len(s.enemies); k++ {
+		if s.enemies[k].hp != bigHP {
+			t.Errorf("farther enemy %d unexpectedly took splash damage", k)
+		}
+	}
+
+	// Kill-burst cap: warrior kills one enemy; at most burstMaxTargets nearest bystanders take damage.
+	s2 := quiet(t, withAbility("warrior", "burst"))
+	s2.put("warrior", 1, s2.guild, 1)
+	s2.foe(Vec{X: s2.guild.X + 40, Y: s2.guild.Y}, 90, 0)
+	for k := range int32(6) {
+		i := s2.addEnemy(EnemyFortress, 0, Vec{X: s2.guild.X + 45 + 5*k, Y: s2.guild.Y})
+		e := &s2.enemies[i]
+		e.hp, e.maxHP, e.nextEscort = bigHP, bigHP, 1<<30
+	}
+	s2.quietStep()
+	burstHits := 0
+	for i := range s2.enemies {
+		if s2.enemies[i].hp < bigHP {
+			burstHits++
+		}
+	}
+	if burstHits != burstMaxTargets {
+		t.Fatalf("kill burst hit %d enemies, want %d", burstHits, burstMaxTargets)
+	}
+
+	// Displacement & equal-dist2 tie-break: closer enemies placed later in s.enemies
+	// displace farther ones, and equal-dist2 ties keep earlier (lower-ID) enemies.
+	// Use stationary fortresses so positions remain exact when the mage fires.
+	s3 := quiet(t, withAbility("mage", "fireball"))
+	s3.put("mage", 1, s3.guild, 1)
+	placeStill := func(p Vec) {
+		i := s3.addEnemy(EnemyFortress, 0, p)
+		e := &s3.enemies[i]
+		e.hp, e.maxHP, e.nextEscort = bigHP, bigHP, 1<<30
+	}
+	primary := Vec{X: s3.guild.X + 40, Y: s3.guild.Y}
+	placeStill(primary) // index 0: primary (closest to mage at guild)
+	// Indices 1, 2: farther enemies (dx=+20, +18) placed before closer ones.
+	placeStill(Vec{X: primary.X + 20, Y: primary.Y}) // index 1: dist2=400 (should NOT be hit)
+	placeStill(Vec{X: primary.X + 18, Y: primary.Y}) // index 2: dist2=324 (should NOT be hit)
+	// Indices 3, 4, 5: three equal-dist2 enemies (dist2=100) at (dx=+10), (dy=+10), (dy=-10).
+	placeStill(Vec{X: primary.X + 10, Y: primary.Y}) // index 3: dist2=100 (tie winner #1)
+	placeStill(Vec{X: primary.X, Y: primary.Y + 10}) // index 4: dist2=100 (tie winner #2)
+	placeStill(Vec{X: primary.X, Y: primary.Y - 10}) // index 5: dist2=100 (tie loser, 5th overall)
+	// Indices 6, 7: two closest enemies (dist2=25, 16) placed last to test displacement.
+	placeStill(Vec{X: primary.X + 5, Y: primary.Y}) // index 6: dist2=25 (displaces farther)
+	placeStill(Vec{X: primary.X + 4, Y: primary.Y}) // index 7: dist2=16 (displaces farther)
+	s3.quietStep()
+	// Expect splashMaxTargets=4 extra hits: indices 7 (16), 6 (25), 3 (100), 4 (100).
+	// Indices 1 (400), 2 (324), and 5 (100, later ID) must remain untouched.
+	wantHit := map[int]bool{3: true, 4: true, 6: true, 7: true}
+	for k := 1; k < len(s3.enemies); k++ {
+		gotHit := s3.enemies[k].hp < bigHP
+		if gotHit != wantHit[k] {
+			t.Errorf("enemy %d hit=%v, want %v (hp=%d)", k, gotHit, wantHit[k], s3.enemies[k].hp)
+		}
 	}
 }
