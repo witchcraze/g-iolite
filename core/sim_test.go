@@ -299,10 +299,10 @@ func TestNestDestroyEscalation(t *testing.T) {
 	if got, want := killLoot(EnemyNormal, 0, 0), int64(100); got != want {
 		t.Errorf("kill loot at step 0 = %d, want %d", got, want)
 	}
-	if got, want := killLoot(EnemyNormal, 0, 1), int64(115); got != want {
+	if got, want := killLoot(EnemyNormal, 0, 1), int64(165); got != want {
 		t.Errorf("kill loot after one nest = %d, want %d", got, want)
 	}
-	if got, want := killLoot(EnemyStrong, 12, 8), int64(5*3*220); got != want {
+	if got, want := killLoot(EnemyStrong, 12, 8), int64(5*3*620); got != want {
 		t.Errorf("strong kill loot at step 12 after 8 nests = %d, want %d", got, want)
 	}
 }
@@ -323,7 +323,7 @@ func TestTwoNestsSameTick(t *testing.T) {
 	if s.destroyed != 2 {
 		t.Fatalf("destroyed = %d, want 2", s.destroyed)
 	}
-	if got, want := killLoot(EnemyNormal, 0, s.destroyed), int64(130); got != want {
+	if got, want := killLoot(EnemyNormal, 0, s.destroyed), int64(230); got != want {
 		t.Errorf("kill loot after two nests = %d, want %d", got, want)
 	}
 }
@@ -418,11 +418,11 @@ func TestCosts(t *testing.T) {
 	}
 	s := New(Config{Seed: 1})
 	s.loot = 1000 * 100
-	if got := s.upgradeCost(1); got != 6 {
-		t.Errorf("upgrade cost of two at step 1 = %d, want 6", got)
+	if got := s.upgradeCost(1); got != 4 {
+		t.Errorf("upgrade cost of two at step 1 = %d, want 4", got)
 	}
 	s.command(0, Command{Type: CmdBuy, Squad: 1, Node: NodeUpgrade})
-	if s.loot != (1000-6)*100 {
+	if s.loot != (1000-4)*100 {
 		t.Errorf("loot after upgrade = %d", s.loot)
 	}
 	for _, a := range s.advs {
@@ -435,16 +435,20 @@ func TestCosts(t *testing.T) {
 		t.Errorf("upgrade cost of two at step 2 = %d, want 12", got)
 	}
 	s.command(0, Command{Type: CmdBuy, Squad: 2, Node: NodeRecruit})
-	if s.loot != (1000-6-30)*100 || len(s.advs) != 3 || s.advs[2].stage != 1 || s.advs[2].pos != s.guild ||
+	if s.loot != (1000-4-30)*100 || len(s.advs) != 3 || s.advs[2].stage != 1 || s.advs[2].pos != s.guild ||
 		s.advs[2].squad != 2 || s.advs[2].job.String() != "archer" {
 		t.Errorf("after recruit: loot %d, %d adventurers, %+v", s.loot, len(s.advs), s.advs[2])
 	}
-	s.command(0, Command{Type: CmdBuy, Squad: 1, Node: NodeRecruit})
-	// Step 2 + step 2 + step 1, times 3.
-	if got := s.upgradeCost(1); got != 15 {
-		t.Errorf("upgrade cost after recruit = %d, want 15", got)
+	// Squad 2 has 1 member out of 3 total, so the half-roster floor (ceil(3/2)=2) scales its step-1 cost from 2 to 4.
+	if got := s.upgradeCost(2); got != 4 {
+		t.Errorf("upgrade cost of 1-member squad out of 3 = %d, want 4", got)
 	}
-	if sp := s.rec.LootSpent[nodeUpgrade]; sp.Loot != 600 || sp.Count != 1 {
+	s.command(0, Command{Type: CmdBuy, Squad: 1, Node: NodeRecruit})
+	// Progressive step 2 (6) + step 2 (6) + step 1 (2) = 14.
+	if got := s.upgradeCost(1); got != 14 {
+		t.Errorf("upgrade cost after recruit = %d, want 14", got)
+	}
+	if sp := s.rec.LootSpent[nodeUpgrade]; sp.Loot != 400 || sp.Count != 1 {
 		t.Errorf("record: %+v", s.rec.LootSpent)
 	}
 	if sp := s.rec.LootSpent[nodeRecruit]; sp.Loot != 3000+3300 || sp.Count != 2 {
@@ -492,7 +496,7 @@ func TestCommandCap(t *testing.T) {
 // discarded with a reason and leave the state as it was (Issue #18).
 func TestInvalidCommandsChangeNothing(t *testing.T) {
 	s := New(Config{Seed: 2})
-	s.loot = 5 * 100
+	s.loot = 3 * 100
 	out := Vec{X: MapHalfSize + 1, Y: 0}
 	cases := []struct {
 		c    Command

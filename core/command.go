@@ -260,10 +260,17 @@ func (s *Sim) nodeCost(node int, squad int32) int64 {
 	case content.NodeRecruit:
 		return recruitCost(len(s.advs))
 	case content.NodeUpgrade:
-		var c int64
+		var c, count int64
 		for i := range s.advs {
 			if s.advs[i].squad == squad {
-				c += int64(s.advs[i].stage) * n.Cost
+				st := int64(s.advs[i].stage)
+				c += st * (st + 1) / 2 * n.Cost
+				count++
+			}
+		}
+		if count > 0 {
+			if minCount := int64((len(s.advs) + 1) / 2); count < minCount {
+				c = (c*minCount + count - 1) / count
 			}
 		}
 		return c
@@ -312,6 +319,7 @@ func (s *Sim) squadSize(squad int32) int {
 	return n
 }
 
-// upgradeCost is the sum of "stage × 3" over the squad, in whole loot
-// (prototype-spec §5.1.3).
+// upgradeCost is the progressive sum of "stage × (stage + 1) / 2 × Cost" over
+// the squad, scaled up to at least half of all adventurers (rounded up) when
+// the squad is smaller, in whole loot (prototype-spec §5.1.3).
 func (s *Sim) upgradeCost(squad int32) int64 { return s.nodeCost(nodeUpgrade, squad) }
