@@ -12,11 +12,22 @@
 // The bots of this package are:
 //
 //   - KindGather ("gather", 常に集結): keeps every adventurer at the guild
-//     and only buys. See gather.go.
-//   - KindReactive ("reactive", 反応型): keeps squad 1 at the guild and
-//     sends squad 2 to nests, mid-bosses, and the boss and back by simple
-//     rules that read the forecasts and its own state, reacting 1–2 s
-//     late. See reactive.go.
+//     and only buys in squad 1. See gather.go.
+//   - KindGatherMix ("gather_mix"): state-blind defending-alone bot that
+//     mixes jobs evenly across all four squads. See gather.go.
+//   - KindFixed ("fixed", 固定手順): state-blind script of timed absolute-
+//     coordinate moves and ordered purchases; NewFixed plays a searched
+//     FixedScript (batch.SearchFixed). See fixed.go.
+//   - KindReactive ("reactive", 反応型): keeps squad 1 at the guild (with
+//     optional job changes to mage when unlocked) and sends squad 2 to
+//     nests, mid-bosses, and the boss and back by simple rules that read
+//     the forecasts and its own state, reacting 1–2 s late. See reactive.go.
+//   - KindReactiveFull ("reactive_full", 全速の反応型): reactive without the
+//     1–2 s reaction delay, up to the command cap.
+//   - KindReactiveNoNest ("reactive_no_nest"): reactive that never targets
+//     nests or mid-bosses.
+//   - KindReactiveNoJobChange ("reactive_no_job_change"): reactive that
+//     never issues job-change commands.
 //
 // Bots also run in the browser as the adjutant, and are rebuilt by replay
 // when a run resumes, so a bot's commands depend only on its kind, the

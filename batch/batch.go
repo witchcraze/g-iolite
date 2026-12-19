@@ -22,6 +22,11 @@ type Config struct {
 	// Setup is the run setup every run plays, given to the core and to the
 	// bots; nil plays core.DefaultSetup (the prototype's full unlock).
 	Setup *core.Setup `json:"setup,omitempty"`
+	// FixedSetup optionally overrides Setup for KindFixed (the loadout
+	// chosen by SearchFixed, prototype-spec §6.1).
+	FixedSetup *core.Setup `json:"fixed_setup,omitempty"`
+	// FixedScript optionally supplies the searched FixedScript for KindFixed.
+	FixedScript *bots.FixedScript `json:"fixed_script,omitempty"`
 }
 
 // RunSetup returns the setup the config plays.
@@ -30,6 +35,22 @@ func (c Config) RunSetup() core.Setup {
 		return *c.Setup
 	}
 	return core.DefaultSetup()
+}
+
+// FixedRunSetup returns the setup used for KindFixed.
+func (c Config) FixedRunSetup() core.Setup {
+	if c.FixedSetup != nil {
+		return *c.FixedSetup
+	}
+	return c.RunSetup()
+}
+
+// FixedRunScript returns the script used for KindFixed.
+func (c Config) FixedRunScript() bots.FixedScript {
+	if c.FixedScript != nil {
+		return *c.FixedScript
+	}
+	return bots.DefaultFixedScript()
 }
 
 // ReadConfig reads a Config from JSON. Unknown fields are an error, so a
@@ -54,6 +75,11 @@ func (c Config) Validate() error {
 	}
 	if err := c.RunSetup().Validate(); err != nil {
 		return fmt.Errorf("batch: config: %w", err)
+	}
+	if c.FixedSetup != nil {
+		if err := c.FixedSetup.Validate(); err != nil {
+			return fmt.Errorf("batch: config: fixed_setup: %w", err)
+		}
 	}
 	for i, k := range c.Bots {
 		if _, err := bots.New(k, c.RunSetup(), 0); err != nil {
@@ -139,6 +165,22 @@ func Play(kind bots.Kind, setup core.Setup, runSeed, botSeed uint64) (Run, []cor
 	if err != nil {
 		return Run{}, nil, err
 	}
+	run, inputs := playBotWithInputs(kind, setup, b, runSeed, botSeed)
+	return run, inputs, nil
+}
+
+// PlayFixed plays one run of the fixed-script bot with an explicit setup and
+// FixedScript and returns the run and its recorded input log.
+func PlayFixed(setup core.Setup, script bots.FixedScript, runSeed uint64) (Run, []core.Command, error) {
+	if err := setup.Validate(); err != nil {
+		return Run{}, nil, err
+	}
+	b := bots.NewFixed(setup, script)
+	run, inputs := playBotWithInputs(bots.KindFixed, setup, b, runSeed, 0)
+	return run, inputs, nil
+}
+
+func playBotWithInputs(kind bots.Kind, setup core.Setup, b bots.Bot, runSeed, botSeed uint64) (Run, []core.Command) {
 	s := core.New(core.Config{Seed: runSeed, Setup: &setup})
 	perSecond := int64(-1)
 	for !s.Over() {
@@ -155,7 +197,7 @@ func Play(kind bots.Kind, setup core.Setup, runSeed, botSeed uint64) (Run, []cor
 	for _, n := range run.CommandsPerMinute {
 		run.MaxCommandsPerMinute = max(run.MaxCommandsPerMinute, n)
 	}
-	return run, inputs, nil
+	return run, inputs
 }
 
 // attackPerSecond sums attack × 10 / interval over every adventurer.
@@ -214,7 +256,11 @@ func Execute(cfg Config, workers int) ([]Run, error) {
 			for i := range jobs {
 				kind := cfg.Bots[i%len(cfg.Bots)]
 				seed := cfg.SeedStart + uint64(i/len(cfg.Bots))
-				runs[i], _, errs[i] = Play(kind, cfg.RunSetup(), seed, BotSeed(cfg.BotSeed, kind))
+				if kind == bots.KindFixed && (cfg.FixedSetup != nil || cfg.FixedScript != nil) {
+					runs[i], _, errs[i] = PlayFixed(cfg.FixedRunSetup(), cfg.FixedRunScript(), seed)
+				} else {
+					runs[i], _, errs[i] = Play(kind, cfg.RunSetup(), seed, BotSeed(cfg.BotSeed, kind))
+				}
 			}
 		}()
 	}

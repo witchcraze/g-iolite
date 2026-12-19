@@ -1,12 +1,14 @@
 // Command sim is the headless simulation tool (docs/architecture/0001,
-// 0002 §2). It plays one run, or a batch of bots over many seeds.
+// 0002 §2). It plays one run, searches a fixed-script bot, runs a batch of
+// bots over many seeds, or runs the full stage 1 judgment.
 //
 // One run plays the full-unlock setup (core.DefaultSetup) and prints its
-// result as one JSON line:
+// result as one JSON line, or a numerical breakdown with -breakdown:
 //
 //	sim -seed 1                       # empty input log
 //	sim -seed 1 -inputs log.json      # input log: a JSON array of commands
 //	sim -seed 1 -bot reactive -bot-seed 123
+//	sim -seed 1 -bot reactive -bot-seed 123 -breakdown
 //
 // The input log is the core's Command list, for example
 // [{"tick":300,"type":"run","squad":1,"point":{"x":0,"y":0}},
@@ -20,26 +22,16 @@
 //	sim batch -config batch/configs/m1-two-bots.json -runs runs.jsonl -summary summary.json
 //	sim batch -bots gather,reactive -seed-start 1 -seeds 2000 -bot-seed 1
 //
-// It prints a table of each bot's median and spread to standard output,
-// and, when asked, writes every run as JSON Lines (-runs) and the summary
-// as JSON (-summary). -config and the -bots, -seed-start, -seeds, and
-// -bot-seed flags are two ways to give the same configuration; use one.
-// -code-version records the code version in the output, for example
-// -code-version "$(git describe --always --dirty)". -workers sets how many runs play
-// at once; it never changes the output.
+// Fixed-script search optimizes a state-blind script and loadout over a
+// training seed range (prototype-spec §6.1, §6.3):
 //
-// A batch configuration may give a run setup ("setup"); without one it plays
-// core.DefaultSetup. batch/configs/m1-first-play.json plays the first-play
-// state and m1-boss-target.json measures the boss strength (prototype-spec
-// §5.2, §7.1).
+//	sim search -train-seed-start 100001 -train-seeds 10 -search-seed 1 -budget 1000 -out fixed.json
 //
-// -judge adds the first judgment of the stage 1 conditions (#20, with the
-// win check of #21) after the table: each condition, its value, the
-// threshold, and pass or fail. The
-// batch must play both the gather and the reactive bot. The judgment of
-// record runs the checked-in configuration:
+// Full stage 1 judgment runs all seven §7.2 conditions (using a searched
+// fixed script from -search-in or searching on the spot) plus the
+// memorization test and per-bot attack/defend metrics:
 //
-//	sim batch -config batch/configs/m1-two-bots.json -judge -code-version "$(git describe --always --dirty)"
+//	sim stage1 -config batch/configs/m1-stage1.json -search-in fixed.json -code-version "$(git describe --always --dirty)"
 //
 // A failed condition is a result, not an error: the exit status stays 0.
 package main
@@ -64,8 +56,15 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) > 0 && args[0] == "batch" {
-		return runBatch(args[1:], stdout, stderr)
+	if len(args) > 0 {
+		switch args[0] {
+		case "batch":
+			return runBatch(args[1:], stdout, stderr)
+		case "search":
+			return runSearch(args[1:], stdout, stderr)
+		case "stage1":
+			return runStage1(args[1:], stdout, stderr)
+		}
 	}
 	fs := flag.NewFlagSet("sim", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -73,6 +72,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	inputs := fs.String("inputs", "", "path to a JSON input log (empty: no commands)")
 	bot := fs.String("bot", "", "bot that plays the run instead of an input log: "+kindList())
 	botSeed := fs.Uint64("bot-seed", 0, "the bot's own seed (with -bot), as in a batch's runs output")
+	breakdown := fs.Bool("breakdown", false, "print a human-readable numerical breakdown of the run")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -89,6 +89,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			fmt.Fprintln(stderr, "sim:", err)
 			return 1
+		}
+		if *breakdown {
+			if err := batch.WriteBreakdown(stdout, batch.BuildBreakdown(r)); err != nil {
+				fmt.Fprintln(stderr, "sim:", err)
+				return 1
+			}
+			return 0
 		}
 		b, err := batch.MarshalRun(r)
 		return printLine(b, err, stdout, stderr)
@@ -109,6 +116,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(stderr, "sim:", err)
 		return 1
+	}
+	if *breakdown {
+		if err := batch.WriteBreakdown(stdout, batch.BreakdownFromResult(res, log)); err != nil {
+			fmt.Fprintln(stderr, "sim:", err)
+			return 1
+		}
+		return 0
 	}
 	b, err := json.Marshal(res)
 	return printLine(b, err, stdout, stderr)
@@ -215,6 +229,192 @@ func runBatch(args []string, stdout, stderr io.Writer) int {
 		if err := batch.WriteJudgment(stdout, j); err != nil {
 			return 1
 		}
+	}
+	return 0
+}
+
+func runSearch(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("sim search", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	trainStart := fs.Uint64("train-seed-start", 100001, "first training seed")
+	trainCount := fs.Int("train-seeds", 10, "number of training seeds")
+	searchSeed := fs.Uint64("search-seed", 1, "RNG seed for reproducible search")
+	budget := fs.Int("budget", 1000, "number of candidate evaluations")
+	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "runs played at once (does not change the output)")
+	outPath := fs.String("out", "", "write the search result here as JSON")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if fs.NArg() > 0 {
+		fmt.Fprintln(stderr, "sim search: unexpected arguments:", fs.Args())
+		return 2
+	}
+	cfg := batch.SearchConfig{
+		Unlocked:       core.DefaultSetup().Unlocked,
+		TrainSeedStart: *trainStart,
+		TrainSeedCount: *trainCount,
+		SearchSeed:     *searchSeed,
+		Budget:         *budget,
+	}
+	res, err := batch.SearchFixed(cfg, *workers)
+	if err != nil {
+		fmt.Fprintln(stderr, "sim search:", err)
+		return 1
+	}
+	if err := writeFile(*outPath, func(w io.Writer) error {
+		b, err := json.MarshalIndent(res, "", "  ")
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(append(b, '\n'))
+		return err
+	}); err != nil {
+		fmt.Fprintln(stderr, "sim search:", err)
+		return 1
+	}
+	fmt.Fprintf(stdout, "fixed-script search: train seeds %d..%d (%d), search_seed=%d, budget=%d, best_median=%d, last_200_gain=%+d\n",
+		cfg.TrainSeedStart, cfg.TrainSeedStart+uint64(cfg.TrainSeedCount)-1,
+		cfg.TrainSeedCount, cfg.SearchSeed, res.Evaluated, res.BestMedianScore, res.Last200Gain)
+	return 0
+}
+
+func runStage1(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("sim stage1", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	configPath := fs.String("config", "batch/configs/m1-stage1.json", "batch configuration file (JSON)")
+	searchIn := fs.String("search-in", "", "path to a saved sim search JSON file (if empty, runs SearchFixed)")
+	searchOut := fs.String("search-out", "", "optional path to save the search result JSON")
+	trainStart := fs.Uint64("train-seed-start", 100001, "first training seed (when -search-in is empty)")
+	trainCount := fs.Int("train-seeds", 10, "number of training seeds (when -search-in is empty)")
+	searchSeed := fs.Uint64("search-seed", 1, "RNG seed for fixed-script search")
+	budget := fs.Int("budget", 1000, "fixed-script search budget (when -search-in is empty)")
+	memoStart := fs.Uint64("memo-seed-start", 200001, "first source seed for the memorization test")
+	memoSeeds := fs.Int("memo-seeds", 20, "number of source seeds for the memorization test")
+	memoBudget := fs.Int("memo-budget", 0, "optional per-seed search budget for memorization")
+	runsPath := fs.String("runs", "", "write every run here as JSON Lines")
+	summaryPath := fs.String("summary", "", "write the summary here as JSON")
+	judgePath := fs.String("judgment-json", "", "write the stage 1 judgment here as JSON")
+	codeVersion := fs.String("code-version", "", "code version (commit) to record in the output")
+	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "runs played at once (does not change the output)")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if fs.NArg() > 0 {
+		fmt.Fprintln(stderr, "sim stage1: unexpected arguments:", fs.Args())
+		return 2
+	}
+
+	f, err := os.Open(*configPath)
+	if err != nil {
+		fmt.Fprintln(stderr, "sim stage1:", err)
+		return 1
+	}
+	cfg, err := batch.ReadConfig(f)
+	f.Close()
+	if err != nil {
+		fmt.Fprintln(stderr, "sim stage1:", err)
+		return 1
+	}
+
+	var searchRes *batch.SearchResult
+	if *searchIn != "" {
+		b, err := os.ReadFile(*searchIn)
+		if err != nil {
+			fmt.Fprintln(stderr, "sim stage1:", err)
+			return 1
+		}
+		var sr batch.SearchResult
+		if err := json.Unmarshal(b, &sr); err != nil {
+			fmt.Fprintln(stderr, "sim stage1: search-in:", err)
+			return 1
+		}
+		searchRes = &sr
+	} else if cfg.FixedScript == nil {
+		sr, err := batch.SearchFixed(batch.SearchConfig{
+			Unlocked:       cfg.RunSetup().Unlocked,
+			TrainSeedStart: *trainStart,
+			TrainSeedCount: *trainCount,
+			SearchSeed:     *searchSeed,
+			Budget:         *budget,
+		}, *workers)
+		if err != nil {
+			fmt.Fprintln(stderr, "sim stage1:", err)
+			return 1
+		}
+		searchRes = &sr
+		if err := writeFile(*searchOut, func(w io.Writer) error {
+			b, err := json.MarshalIndent(sr, "", "  ")
+			if err != nil {
+				return err
+			}
+			_, err = w.Write(append(b, '\n'))
+			return err
+		}); err != nil {
+			fmt.Fprintln(stderr, "sim stage1:", err)
+			return 1
+		}
+	}
+
+	if searchRes != nil {
+		st := searchRes.BestSetup
+		sc := searchRes.BestScript
+		cfg.FixedSetup = &st
+		cfg.FixedScript = &sc
+	}
+
+	runs, err := batch.Execute(cfg, *workers)
+	if err != nil {
+		fmt.Fprintln(stderr, "sim stage1:", err)
+		return 1
+	}
+
+	st := cfg.RunSetup()
+	memo, err := batch.RunMemorization(batch.MemorizationConfig{
+		SourceSeedStart: *memoStart,
+		SourceSeedCount: *memoSeeds,
+		BotSeed:         cfg.BotSeed,
+		SearchSeed:      *searchSeed,
+		PerSeedBudget:   *memoBudget,
+		Setup:           &st,
+	}, *workers)
+	if err != nil {
+		fmt.Fprintln(stderr, "sim stage1:", err)
+		return 1
+	}
+
+	h := batch.Header{Config: cfg, CodeVersion: *codeVersion}
+	sum := batch.Summarize(h, runs)
+	if err := writeFile(*runsPath, func(w io.Writer) error { return batch.WriteRuns(w, h, runs) }); err != nil {
+		fmt.Fprintln(stderr, "sim stage1:", err)
+		return 1
+	}
+	if err := writeFile(*summaryPath, func(w io.Writer) error { return batch.WriteSummary(w, sum) }); err != nil {
+		fmt.Fprintln(stderr, "sim stage1:", err)
+		return 1
+	}
+	if err := batch.WriteTable(stdout, sum); err != nil {
+		return 1
+	}
+
+	j, err := batch.JudgeStage1(cfg, runs, memo, searchRes)
+	if err != nil {
+		fmt.Fprintln(stderr, "sim stage1:", err)
+		return 1
+	}
+	if err := writeFile(*judgePath, func(w io.Writer) error {
+		b, err := json.MarshalIndent(j, "", "  ")
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(append(b, '\n'))
+		return err
+	}); err != nil {
+		fmt.Fprintln(stderr, "sim stage1:", err)
+		return 1
+	}
+	fmt.Fprintln(stdout)
+	if err := batch.WriteStage1Judgment(stdout, j); err != nil {
+		return 1
 	}
 	return 0
 }

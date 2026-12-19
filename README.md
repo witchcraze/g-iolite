@@ -26,7 +26,7 @@ docker compose run --rm go go test ./...
 docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/... ./bots/...   # ブラウザ向けに中核とボットが作れるか
 ```
 
-画面なしの実行ツールは `docker compose run --rm go go run ./cmd/sim -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。`-bot reactive -bot-seed <数>` ならボットが遊びます。
+画面なしの実行ツールは `docker compose run --rm go go run ./cmd/sim -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。`-bot reactive -bot-seed <数>` ならボットが遊び、`-breakdown` を付けると点数・破壊した巣や中ボス・戦利品の獲得と使い道・毎分の命令数の内訳を表で出します。
 
 ボットを多くのシードでまとめて回すときは `batch` を使います。ボットごとの中央値とぶれの表を出し、`-runs` にランごとの結果（JSON Lines）、`-summary` に集計（JSON）を書きます。設定は `batch/configs/` のファイルか、`-bots`・`-seed-start`・`-seeds`・`-bot-seed` で渡します。
 
@@ -35,7 +35,21 @@ docker compose run --rm go go run ./cmd/sim batch -config batch/configs/m1-two-b
   -runs runs.jsonl -summary summary.json -code-version "$(git describe --always --dirty)"
 ```
 
-`-judge` を付けると、表のあとに第1段の最初の判定（「守るだけでは負ける」と「判断の差」、Issue #20）を、条件ごとの値・目安・合否で出します。判定は上の設定ファイル（シード1〜2,000）で回します。
+`-judge` を付けると、表のあとに第1段の最初の判定（「守るだけでは負ける」と「判断の差」、Issue #20）を、条件ごとの値・目安・合否で出します。
+
+第1段の全7条件の判定（固定手順の探索、暗記テスト、全ボットの攻守メトリクスを含む、Issue #22）は `search` と `stage1` で回します。
+
+```sh
+# 1. 訓練シードで固定手順（編成＋手順）を探索して保存する
+docker compose run --rm go go run ./cmd/sim search \
+  -train-seed-start 100001 -train-seeds 10 -search-seed 1 -budget 1000 -out fixed.json
+
+# 2. テストシード（1〜2,000）で全7条件と攻守メトリクスを判定する
+docker compose run --rm go go run ./cmd/sim stage1 \
+  -config batch/configs/m1-stage1.json -search-in fixed.json \
+  -memo-seed-start 200001 -memo-seeds 20 \
+  -code-version "$(git describe --always --dirty)"
+```
 
 ブラウザで遊ぶ版ができたら、ブラウザだけは手元で動かします。
 
