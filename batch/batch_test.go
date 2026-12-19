@@ -153,17 +153,23 @@ func TestCommandsPerMinute(t *testing.T) {
 
 func TestBotSeed(t *testing.T) {
 	seen := map[uint64]bool{}
-	for _, k := range bots.Kinds() {
-		for run := uint64(1); run <= 100; run++ {
-			s := BotSeed(1, k, run)
-			if s == run || seen[s] {
-				t.Fatalf("BotSeed(1, %s, %d) = %d repeats or equals the run seed", k, run, s)
+	for base := uint64(0); base < 50; base++ {
+		for _, k := range bots.Kinds() {
+			s := BotSeed(base, k)
+			if seen[s] {
+				t.Fatalf("BotSeed(%d, %s) = %d repeats", base, k, s)
 			}
 			seen[s] = true
 		}
 	}
-	if BotSeed(1, bots.KindGather, 5) == BotSeed(2, bots.KindGather, 5) {
-		t.Error("the base does not change the bot seed")
+	runs, err := Execute(smallConfig(3), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range runs {
+		if r.BotSeed != BotSeed(1, r.Bot) {
+			t.Errorf("%s seed %d: bot seed %d depends on the run", r.Bot, r.Seed, r.BotSeed)
+		}
 	}
 }
 

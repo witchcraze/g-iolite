@@ -22,8 +22,8 @@
 // and, when asked, writes every run as JSON Lines (-runs) and the summary
 // as JSON (-summary). -config and the -bots, -seed-start, -seeds, and
 // -bot-seed flags are two ways to give the same configuration; use one.
-// -code-version records the commit in the output, for example
-// -code-version "$(git rev-parse HEAD)". -workers sets how many runs play
+// -code-version records the code version in the output, for example
+// -code-version "$(git describe --always --dirty)". -workers sets how many runs play
 // at once; it never changes the output.
 package main
 

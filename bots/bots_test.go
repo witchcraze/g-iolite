@@ -170,12 +170,16 @@ func TestReactiveGoesHomeInDanger(t *testing.T) {
 	}
 	// Guards' attack 180/s; 10 s worth is 1800 hit points. Put 2000 near
 	// the guild.
-	for tick++; tick < 300; tick++ {
+	danger := tick + 1
+	for tick = danger; tick < 300; tick++ {
 		v := raidView(tick)
 		v.Enemies = []core.EnemyView{{ID: 1, Pos: core.Vec{X: 500}, HP: 1000}, {ID: 2, Pos: core.Vec{Y: -500}, HP: 1000}}
 		if cmds := runsIn(b.Act(v)); len(cmds) > 0 {
 			if *cmds[0].Point != v.Guild {
 				t.Fatalf("ordered to %+v, want the guild", *cmds[0].Point)
+			}
+			if d := tick - danger; d < 10 || d > 20 {
+				t.Errorf("sent after %d ticks, want 10..20", d)
 			}
 			return
 		}
@@ -238,5 +242,123 @@ func TestReactivePurchases(t *testing.T) {
 	v.Squads[1].Members = 3 // squad 1 is smaller: it gets the recruit
 	if got := b.Act(v); !reflect.DeepEqual(got, []core.Command{{Type: core.CmdRecruit, Squad: 1}}) {
 		t.Errorf("Act = %+v, want recruit into squad 1", got)
+	}
+}
+
+// sendOut drives b with views from mk until squad 2 is ordered out, and
+// returns the next tick.
+func sendOut(t *testing.T, b Bot, mk func(int32) *core.View) int32 {
+	t.Helper()
+	for tick := int32(100); tick < 200; tick++ {
+		if len(runsIn(b.Act(mk(tick)))) > 0 {
+			return tick + 1
+		}
+	}
+	t.Fatal("squad 2 never left")
+	return 0
+}
+
+// firstRun drives b from tick from with views from mk and returns the tick
+// and point of the first run command, or -1 when none comes before until.
+func firstRun(b Bot, from, until int32, mk func(int32) *core.View) (int32, core.Vec) {
+	for tick := from; tick < until; tick++ {
+		if cmds := runsIn(b.Act(mk(tick))); len(cmds) > 0 {
+			return tick, *cmds[0].Point
+		}
+	}
+	return -1, core.Vec{}
+}
+
+// near puts enemies with the given total hit points near the guild.
+func near(v *core.View, hp int64) *core.View {
+	v.Enemies = []core.EnemyView{{ID: 1, Pos: core.Vec{X: 500}, HP: hp}}
+	return v
+}
+
+// TestReactiveAfterNestDestroyed checks that squad 2 goes straight on to
+// the next nest when the guild is safe, and home when it is not.
+func TestReactiveAfterNestDestroyed(t *testing.T) {
+	twoNests := func(tick int32) *core.View {
+		v := raidView(tick)
+		v.Nests = append(v.Nests, core.NestView{ID: 4, Pos: core.Vec{Y: 5000}, Open: true, HP: 5000, MaxHP: 5000})
+		return v
+	}
+	destroyed := func(threat int64) func(int32) *core.View {
+		return func(tick int32) *core.View {
+			v := twoNests(tick)
+			v.Nests = v.Nests[1:]
+			if threat > 0 {
+				near(v, threat)
+			}
+			return v
+		}
+	}
+	tests := []struct {
+		name   string
+		threat int64 // guards destroy 180 hit points a second
+		want   core.Vec
+	}{
+		{"safe", 0, core.Vec{Y: 5000}},
+		{"not safe", 1200, core.Vec{}},
+	}
+	for _, tt := range tests {
+		b, _ := New(KindReactive, Loadout{}, 3)
+		start := sendOut(t, b, twoNests)
+		tick, p := firstRun(b, start, start+50, destroyed(tt.threat))
+		if tick < 0 || p != tt.want {
+			t.Errorf("%s: ordered to %+v at %d, want %+v", tt.name, p, tick, tt.want)
+		}
+		if d := tick - start; d < 10 || d > 20 {
+			t.Errorf("%s: sent after %d ticks, want 10..20", tt.name, d)
+		}
+	}
+}
+
+// TestReactiveGoesHomeWhenHalfAreDown checks the losses rule with four
+// raiders: two down keeps squad 2 out, three down sends it home.
+func TestReactiveGoesHomeWhenHalfAreDown(t *testing.T) {
+	fourRaiders := func(down int) func(int32) *core.View {
+		return func(tick int32) *core.View {
+			v := raidView(tick)
+			for i := int32(5); i <= 6; i++ {
+				v.Adventurers = append(v.Adventurers, core.AdventurerView{ID: i, Squad: 2, Stage: 1, HP: 900, MaxHP: 900, Attack: 90})
+			}
+			v.Squads[1].Members = 4
+			n := 0
+			for i := range v.Adventurers {
+				if v.Adventurers[i].Squad == 2 && n < down {
+					v.Adventurers[i].Downed = true
+					n++
+				}
+			}
+			return v
+		}
+	}
+	for _, tt := range []struct {
+		down int
+		home bool
+	}{{2, false}, {3, true}} {
+		b, _ := New(KindReactive, Loadout{}, 5)
+		start := sendOut(t, b, fourRaiders(0))
+		tick, p := firstRun(b, start, start+100, fourRaiders(tt.down))
+		if got := tick >= 0 && p == (core.Vec{}); got != tt.home {
+			t.Errorf("%d of 4 down: run at %d to %+v, want home %v", tt.down, tick, p, tt.home)
+		}
+	}
+}
+
+// TestReactiveKeepsStateBetweenSafeAndDanger checks that a threat between
+// the safe and the danger levels changes nothing: squad 2 stays out when
+// out and stays home when home.
+func TestReactiveKeepsStateBetweenSafeAndDanger(t *testing.T) {
+	middle := func(tick int32) *core.View { return near(raidView(tick), 1200) }
+	b, _ := New(KindReactive, Loadout{}, 7)
+	start := sendOut(t, b, raidView)
+	if tick, p := firstRun(b, start, start+100, middle); tick >= 0 {
+		t.Errorf("out: ordered to %+v at %d", p, tick)
+	}
+	b, _ = New(KindReactive, Loadout{}, 7)
+	if tick, p := firstRun(b, 100, 300, middle); tick >= 0 {
+		t.Errorf("home: ordered to %+v at %d", p, tick)
 	}
 }

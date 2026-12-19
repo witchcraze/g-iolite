@@ -11,7 +11,8 @@
 // spread per bot, and WriteTable prints the same summary for people.
 //
 // Play plays one run. The run seed goes to the core only; the bot gets the
-// loadout and its own bot seed (BotSeed), never the run seed
+// loadout and its own bot seed (BotSeed, which does not depend on the run
+// seed), never the run seed
 // (.agents/rules/02-simulation-core.md §1). Each tick the bot reads the
 // View at the start of the tick, and its commands are applied at that same
 // tick (0002 §7.3). Replaying a run's (bot, seed, bot seed, loadout) with

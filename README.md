@@ -32,7 +32,7 @@ docker compose run --rm -e GOOS=js -e GOARCH=wasm go go build ./core/... ./bots/
 
 ```sh
 docker compose run --rm go go run ./cmd/sim batch -config batch/configs/m1-two-bots.json \
-  -runs runs.jsonl -summary summary.json -code-version "$(git rev-parse HEAD)"
+  -runs runs.jsonl -summary summary.json -code-version "$(git describe --always --dirty)"
 ```
 
 ブラウザで遊ぶ版ができたら、ブラウザだけは手元で動かします。

@@ -16,7 +16,7 @@ type Config struct {
 	Bots      []bots.Kind `json:"bots"`
 	SeedStart uint64      `json:"seed_start"`
 	SeedCount int         `json:"seed_count"`
-	// BotSeed is mixed into every bot seed (see BotSeed), so the same seed
+	// BotSeed is the base of every bot seed (see BotSeed), so the same seed
 	// range can be played with other bot random numbers.
 	BotSeed uint64       `json:"bot_seed"`
 	Loadout bots.Loadout `json:"loadout"`
@@ -61,30 +61,29 @@ func (c Config) Validate() error {
 	return nil
 }
 
-// BotSeed derives a bot's seed from the config's bot seed base, the bot's
-// kind, and the run seed. The bot receives only the result, never the run
-// seed: FNV-1a over the three, finished with SplitMix64, gives every
-// (bot, run) its own stream that does not reveal the run seed to the bot.
-func BotSeed(base uint64, kind bots.Kind, runSeed uint64) uint64 {
+// BotSeed derives a bot's seed from the config's bot seed base and the
+// bot's kind: FNV-1a over the two, finished with SplitMix64. It does not
+// depend on the run seed, so a bot seed tells nothing about the run seed
+// (rule 02 §1, #19 "so it cannot predict the simulation's random numbers").
+// Every run of one bot in a batch uses the same bot seed; its random
+// numbers still differ between runs because the bot draws them in answer
+// to what it sees. Another base plays the same seeds with other bot random
+// numbers.
+func BotSeed(base uint64, kind bots.Kind) uint64 {
 	const (
 		offset = 14695981039346656037
 		prime  = 1099511628211
 	)
 	h := uint64(offset)
-	word := func(v uint64) {
-		for i := 0; i < 8; i++ {
-			h ^= v & 0xff
-			h *= prime
-			v >>= 8
-		}
+	for v, i := base, 0; i < 8; i++ {
+		h ^= v & 0xff
+		h *= prime
+		v >>= 8
 	}
-	word(base)
 	for i := 0; i < len(kind); i++ {
 		h ^= uint64(kind[i])
 		h *= prime
 	}
-	word(uint64(len(kind)))
-	word(runSeed)
 	h += 0x9E3779B97F4A7C15
 	h = (h ^ (h >> 30)) * 0xBF58476D1CE4E5B9
 	h = (h ^ (h >> 27)) * 0x94D049BB133111EB
@@ -176,7 +175,7 @@ func Execute(cfg Config, workers int) ([]Run, error) {
 			for i := range jobs {
 				kind := cfg.Bots[i%len(cfg.Bots)]
 				seed := cfg.SeedStart + uint64(i/len(cfg.Bots))
-				runs[i], _, errs[i] = Play(kind, cfg.Loadout, seed, BotSeed(cfg.BotSeed, kind, seed))
+				runs[i], _, errs[i] = Play(kind, cfg.Loadout, seed, BotSeed(cfg.BotSeed, kind))
 			}
 		}()
 	}
