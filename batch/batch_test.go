@@ -296,3 +296,101 @@ func TestGolden(t *testing.T) {
 		}
 	}
 }
+
+// judgeRuns builds runs over seeds 1..n with the given gather fall ticks
+// and scores and reactive scores.
+func judgeRuns(fell []int32, gather, reactive []int64) (Config, []Run) {
+	cfg := Config{Bots: bots.Kinds(), SeedStart: 1, SeedCount: len(fell), BotSeed: 1}
+	var runs []Run
+	for i := range fell {
+		seed := uint64(i + 1)
+		runs = append(runs,
+			Run{Bot: bots.KindGather, Seed: seed, Result: core.Result{FellTick: fell[i], Score: gather[i]}},
+			Run{Bot: bots.KindReactive, Seed: seed, Result: core.Result{FellTick: core.RunTicks, Score: reactive[i]}, MaxCommandsPerMinute: 7})
+	}
+	return cfg, runs
+}
+
+func TestJudge(t *testing.T) {
+	const m = 60 * core.TicksPerSecond
+	// Ten seeds. Gather falls at 12:00 on most, one stands past 14:00 (the
+	// limit) and one falls at exactly 14:00, which does not count as past.
+	fell := []int32{12 * m, 12 * m, 12 * m, 12 * m, 12 * m, 12 * m, 12 * m, 12 * m, 14 * m, core.RunTicks}
+	gather := []int64{100, 100, 100, 100, 100, 100, 100, 100, 100, 100}
+	reactive := []int64{116, 116, 116, 116, 116, 116, 116, 116, 116, 116}
+	cfg, runs := judgeRuns(fell, gather, reactive)
+	j, err := Judge(cfg, runs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j.GatherFell.P50 != 12*m || j.GatherLong != 1 || !j.DefendMedian || j.DefendLong {
+		t.Errorf("defend: median %d long %d pass %v/%v; want 12:00, 1, pass, fail (1 of 10 is not under 10 %%)", j.GatherFell.P50, j.GatherLong, j.DefendMedian, j.DefendLong)
+	}
+	if !j.GapRatio || j.Spread != 0 || !j.GapSpread || j.ReactiveAhead != 10 || j.Paired.P50 != 16 {
+		t.Errorf("gap: %+v", j)
+	}
+	if j.Pass() {
+		t.Error("Pass with a failed condition")
+	}
+
+	// 1.14 fails the ratio; a wide spread fails the spread.
+	reactive = []int64{114, 114, 114, 114, 114, 114, 114, 114, 114, 114}
+	gather = []int64{0, 0, 100, 100, 100, 100, 100, 300, 300, 300}
+	fell = []int32{11 * m, 11 * m, 11 * m, 11 * m, 11 * m, 11 * m, 11 * m, 11 * m, 11 * m, 11 * m}
+	cfg, runs = judgeRuns(fell, gather, reactive)
+	if j, _ = Judge(cfg, runs); j.GapRatio || j.GapSpread || !j.DefendMedian || !j.DefendLong {
+		t.Errorf("ratio %v spread %v (spread %d), defend %v/%v", j.GapRatio, j.GapSpread, j.Spread, j.DefendMedian, j.DefendLong)
+	}
+	// 13:00.1 is outside the range.
+	for i := range fell {
+		fell[i] = 13*m + 1
+	}
+	cfg, runs = judgeRuns(fell, gather, reactive)
+	if j, _ = Judge(cfg, runs); j.DefendMedian {
+		t.Error("median fall 13:00.1 passes")
+	}
+
+	// Both bots are needed, on every seed.
+	if _, err := Judge(cfg, runs[:len(runs)-1]); err == nil {
+		t.Error("no error with a run missing")
+	}
+	var onlyGather []Run
+	for _, r := range runs {
+		if r.Bot == bots.KindGather {
+			onlyGather = append(onlyGather, r)
+		}
+	}
+	if _, err := Judge(cfg, onlyGather); err == nil {
+		t.Error("no error without the reactive bot")
+	}
+}
+
+// TestJudgmentOutput checks that the judgment of a real batch prints every
+// condition and the same bytes twice.
+func TestJudgmentOutput(t *testing.T) {
+	cfg := smallConfig(8)
+	var outs []string
+	for _, workers := range []int{1, 4} {
+		runs, err := Execute(cfg, workers)
+		if err != nil {
+			t.Fatal(err)
+		}
+		j, err := Judge(cfg, runs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if err := WriteJudgment(&buf, j); err != nil {
+			t.Fatal(err)
+		}
+		outs = append(outs, buf.String())
+	}
+	if outs[0] != outs[1] {
+		t.Errorf("judgment differs:\n%s\n---\n%s", outs[0], outs[1])
+	}
+	for _, want := range []string{"median fall", "standing at 14:00", "reactive/gather", "over spread", "judgment (#20"} {
+		if !strings.Contains(outs[0], want) {
+			t.Errorf("judgment lacks %q:\n%s", want, outs[0])
+		}
+	}
+}

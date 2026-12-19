@@ -38,25 +38,31 @@ import "github.com/witchcraze/g-iolite/core"
 // enemies walking to the guild; on arrival it fights there, which at a
 // nest means attacking the nest when no enemy is in range (§5.1.2).
 //
-// The reaction delay applies to squad 2's moves: when the decision changes,
-// the command is sent reactMinTicks to reactMaxTicks later (uniform, drawn
-// from the bot's own seeded stream for each change, so 1–2 s as §6.1 asks).
-// If the decision changes again before then, the wait starts over; if it
-// returns to the current order, nothing is sent.
+// The reaction delay applies to squad 2's moves and to purchases, since a
+// person hesitates over both (§6.1 "1〜2秒の遅れを入れる", decided for #20).
+// Each delay is reactMinTicks to reactMaxTicks (uniform, drawn from the
+// bot's own seeded stream, so 1–2 s as §6.1 asks).
 //
-// Purchases are not reactions to the map and are not delayed. Each tick it
-// buys the cheapest of recruiting into the squad with fewer members (squad
-// 2 on a tie), upgrading squad 2, and upgrading squad 1, in that order on a
-// tie, when the loot it holds covers it: at most one item a tick.
+//   - Moves: when the decision changes, the command is sent after a delay.
+//     If the decision changes again before then, the wait starts over; if
+//     it returns to the current order, nothing is sent.
+//   - Purchases: the bot wants the cheapest of recruiting into the squad
+//     with fewer members (squad 2 on a tie), upgrading squad 2, and
+//     upgrading squad 1, in that order on a tie. When it can first afford
+//     what it wants, it waits a delay, then buys what it wants at that
+//     tick, if it can still afford it: at most one item per delay. If it
+//     can no longer afford anything, the wait is dropped.
 //
 // It never sends a command when the minute's command cap is used up, so it
 // stays within the cap; the cap of §5.1.11 is never hit in practice.
 //
-// All thresholds are 【仮】. They were picked from a coarse comparison of a
-// few settings over seeds 1–60 (the danger and safe times, and the raid
-// time, each halved or doubled); the bot is judged across the seed set in
-// #20, and its thresholds are never tuned to make one run pass.
+// All thresholds are 【仮】 and sit in defaultReactive. #19 picked them from
+// a coarse comparison over seeds 1–60, which overlap the judgment seeds;
+// #20 re-checked them on selection seeds that do not (the selection test
+// in selection_test.go, seeds 100001–100200), and the judgment runs on
+// seeds 1–2000. They are never tuned to make one run pass.
 type reactive struct {
+	p   reactiveParams
 	rng rng
 
 	// out is the nest squad 2 was last ordered to, 0 when it was ordered
@@ -65,7 +71,20 @@ type reactive struct {
 	// pending is a decided change of squad 2's order that waits for the
 	// reaction delay.
 	pending *pendingMove
+	// buyWaiting is set while a purchase waits for the reaction delay,
+	// which ends at tick buyAt.
+	buyWaiting bool
+	buyAt      int32
 }
+
+// reactiveParams are the reactive bot's thresholds (see reactive).
+type reactiveParams struct {
+	dangerSeconds  int64
+	safeSeconds    int64
+	maxRaidSeconds int64
+}
+
+var defaultReactive = reactiveParams{dangerSeconds: 10, safeSeconds: 5, maxRaidSeconds: 40}
 
 type pendingMove struct {
 	tick int32 // the tick the command is sent at
@@ -77,9 +96,6 @@ const (
 	guardSquad int32 = 1
 
 	threatRadius   = 1500 // 15 s of enemy walking around the guild centre
-	dangerSeconds  = 10
-	safeSeconds    = 5
-	maxRaidSeconds = 40
 	swarmPerRaider = 3
 	minRaiders     = 2
 
@@ -90,7 +106,16 @@ const (
 )
 
 func newReactive(_ Loadout, seed uint64) *reactive {
-	return &reactive{rng: newRNG(seed)}
+	return newReactiveWith(defaultReactive, seed)
+}
+
+func newReactiveWith(p reactiveParams, seed uint64) *reactive {
+	return &reactive{p: p, rng: newRNG(seed)}
+}
+
+// delay draws one reaction delay in ticks.
+func (r *reactive) delay() int32 {
+	return reactMinTicks + r.rng.intn(reactMaxTicks-reactMinTicks+1)
 }
 
 func (r *reactive) Act(v *core.View) []core.Command {
@@ -104,10 +129,28 @@ func (r *reactive) Act(v *core.View) []core.Command {
 		to = guardSquad
 	}
 	left := commandsLeft(v) - int32(len(cmds)) // the move counts against the cap
-	if c, ok := buyCheapest(v, left, []purchase{recruit(v, to), upgrade(v, raidSquad), upgrade(v, guardSquad)}); ok {
+	if c, ok := r.buy(v, left, []purchase{recruit(v, to), upgrade(v, raidSquad), upgrade(v, guardSquad)}); ok {
 		cmds = append(cmds, c)
 	}
 	return cmds
+}
+
+// buy returns the purchase to send now: the cheapest affordable candidate,
+// once the reaction delay since it first became affordable has passed.
+func (r *reactive) buy(v *core.View, left int32, cands []purchase) (core.Command, bool) {
+	c, ok := buyCheapest(v, left, cands)
+	if !ok {
+		r.buyWaiting = false
+		return core.Command{}, false
+	}
+	if !r.buyWaiting {
+		r.buyWaiting, r.buyAt = true, v.Tick+r.delay()
+	}
+	if v.Tick < r.buyAt {
+		return core.Command{}, false
+	}
+	r.buyWaiting = false
+	return c, true
 }
 
 // move decides squad 2's order and returns the command to send now, if
@@ -118,7 +161,7 @@ func (r *reactive) move(v *core.View) (core.Command, bool) {
 	case want == r.out:
 		r.pending = nil
 	case r.pending == nil || r.pending.nest != want:
-		r.pending = &pendingMove{tick: v.Tick + reactMinTicks + r.rng.intn(reactMaxTicks-reactMinTicks+1), nest: want}
+		r.pending = &pendingMove{tick: v.Tick + r.delay(), nest: want}
 	}
 	if r.pending == nil || v.Tick < r.pending.tick || commandsLeft(v) <= 0 {
 		return core.Command{}, false
@@ -166,8 +209,8 @@ func (r *reactive) decide(v *core.View) int32 {
 			threat += v.Enemies[i].HP
 		}
 	}
-	danger := threat > guard*dangerSeconds
-	safe := threat <= guard*safeSeconds
+	danger := threat > guard*r.p.dangerSeconds
+	safe := threat <= guard*r.p.safeSeconds
 
 	if r.out != 0 {
 		n, ok := nestByID(v, r.out)
@@ -187,13 +230,13 @@ func (r *reactive) decide(v *core.View) int32 {
 		return 0
 	}
 	from := core.Vec{X: int32(sx / int64(alive)), Y: int32(sy / int64(alive))}
-	return bestTarget(v, from, alive, attack)
+	return bestTarget(v, from, alive, attack, r.p.maxRaidSeconds)
 }
 
 // bestTarget returns the open nest squad 2 reaches and destroys soonest,
 // among those it can destroy within maxRaidSeconds, or 0 when there is
 // none.
-func bestTarget(v *core.View, from core.Vec, alive int32, attack int64) int32 {
+func bestTarget(v *core.View, from core.Vec, alive int32, attack, maxRaidSeconds int64) int32 {
 	if attack <= 0 {
 		return 0
 	}

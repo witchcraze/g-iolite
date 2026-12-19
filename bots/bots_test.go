@@ -227,21 +227,94 @@ func TestReactiveRespectsCap(t *testing.T) {
 	t.Fatal("squad 2 never left")
 }
 
-func TestReactivePurchases(t *testing.T) {
-	b, _ := New(KindReactive, Loadout{}, 1)
-	v := raidView(0)
-	v.Loot = 100
-	v.RecruitCost = 30
-	v.Squads[0].UpgradeCost = 12
-	v.Squads[1].UpgradeCost = 9
-	if got := b.Act(v); !reflect.DeepEqual(got, []core.Command{{Type: core.CmdUpgrade, Squad: 2}}) {
-		t.Errorf("Act = %+v, want upgrade squad 2", got)
+// firstBuy drives b with views from mk from tick from until it sends a
+// purchase, and returns the tick and the purchases sent then.
+func firstBuy(b Bot, from, until int32, mk func(int32) *core.View) (int32, []core.Command) {
+	for tick := from; tick <= until; tick++ {
+		var buys []core.Command
+		for _, c := range b.Act(mk(tick)) {
+			if c.Type == core.CmdRecruit || c.Type == core.CmdUpgrade {
+				buys = append(buys, c)
+			}
+		}
+		if len(buys) > 0 {
+			return tick, buys
+		}
 	}
-	v.Squads[1].UpgradeCost = 40
-	v.Squads[0].UpgradeCost = 40
-	v.Squads[1].Members = 3 // squad 1 is smaller: it gets the recruit
-	if got := b.Act(v); !reflect.DeepEqual(got, []core.Command{{Type: core.CmdRecruit, Squad: 1}}) {
-		t.Errorf("Act = %+v, want recruit into squad 1", got)
+	return -1, nil
+}
+
+func TestReactivePurchases(t *testing.T) {
+	cheapUpgrade := func(tick int32) *core.View {
+		v := raidView(tick)
+		v.Adventurers, v.Nests = v.Adventurers[:2], nil // squad 2 stays home
+		v.Squads[1] = core.SquadView{}
+		v.Loot = 100
+		v.RecruitCost = 30
+		v.Squads[0].UpgradeCost = 12
+		return v
+	}
+	b, _ := New(KindReactive, Loadout{}, 1)
+	tick, got := firstBuy(b, 0, 100, cheapUpgrade)
+	if !reflect.DeepEqual(got, []core.Command{{Type: core.CmdUpgrade, Squad: 1}}) {
+		t.Errorf("bought %+v at tick %d, want upgrade squad 1", got, tick)
+	}
+	recruitOnly := func(tick int32) *core.View {
+		v := cheapUpgrade(tick)
+		v.Squads[0].UpgradeCost = 40
+		return v
+	}
+	b, _ = New(KindReactive, Loadout{}, 1)
+	// Squad 2 is empty, so it is the smaller squad and gets the recruit.
+	if tick, got := firstBuy(b, 0, 100, recruitOnly); !reflect.DeepEqual(got, []core.Command{{Type: core.CmdRecruit, Squad: 2}}) {
+		t.Errorf("bought %+v at tick %d, want recruit into squad 2", got, tick)
+	}
+}
+
+// TestReactivePurchaseDelay checks that a purchase is sent 1–2 s after the
+// bot can first afford it, for many bot seeds, that both delays occur, and
+// that the wait is dropped when the loot no longer covers anything.
+func TestReactivePurchaseDelay(t *testing.T) {
+	mk := func(loot int64) func(int32) *core.View {
+		return func(tick int32) *core.View {
+			v := raidView(tick)
+			v.Adventurers, v.Nests = v.Adventurers[:2], nil
+			v.Squads[1] = core.SquadView{}
+			v.Loot, v.RecruitCost, v.Squads[0].UpgradeCost = loot, 50, 12
+			return v
+		}
+	}
+	seen := map[int32]bool{}
+	for seed := uint64(0); seed < 200; seed++ {
+		b, _ := New(KindReactive, Loadout{}, seed)
+		if tick, _ := firstBuy(b, 0, 99, mk(5)); tick >= 0 {
+			t.Fatalf("seed %d: bought at tick %d with 5 loot", seed, tick)
+		}
+		tick, _ := firstBuy(b, 100, 130, mk(20))
+		d := tick - 100
+		if d < 10 || d > 20 {
+			t.Fatalf("seed %d: bought after %d ticks, want 10..20", seed, d)
+		}
+		seen[d] = true
+	}
+	if !seen[10] || !seen[20] {
+		t.Errorf("delays seen %v, want both 10 and 20", seen)
+	}
+	// Affordable for 5 ticks, then not: the wait is dropped, and a new
+	// delay starts when it becomes affordable again.
+	b := newReactiveWith(defaultReactive, 7)
+	for tick := int32(0); tick < 5; tick++ {
+		b.Act(mk(20)(tick))
+	}
+	if !b.buyWaiting {
+		t.Fatal("not waiting to buy while it can afford an upgrade")
+	}
+	b.Act(mk(5)(5))
+	if b.buyWaiting {
+		t.Fatal("still waiting to buy when it can no longer afford anything")
+	}
+	if tick, _ := firstBuy(b, 6, 40, mk(20)); tick-6 < 10 || tick-6 > 20 {
+		t.Errorf("bought at tick %d after affording again at 6, want 16..26", tick)
 	}
 }
 
