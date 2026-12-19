@@ -107,6 +107,18 @@ func TestBatchConformance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)
 	}
+	var want batchConformanceFile
+	if err := json.Unmarshal(wantJSON, &want); err != nil {
+		t.Fatalf("unmarshal %s: %v", path, err)
+	}
+	if want.FormatVersion != core.FormatVersion {
+		t.Fatalf("format_version = %d, want %d", want.FormatVersion, core.FormatVersion)
+	}
+	for _, bs := range want.BotSeeds {
+		if gotSeed := strconv.FormatUint(BotSeed(want.Config.BotSeed, bs.Bot), 10); gotSeed != bs.BotSeedStr {
+			t.Errorf("bot_seed_str for %s = %q, want %q", bs.Bot, bs.BotSeedStr, gotSeed)
+		}
+	}
 	if !bytes.Equal(gotJSON, wantJSON) {
 		t.Errorf("%s is out of date (rerun with -update if bots or rules changed intentionally)", path)
 	}

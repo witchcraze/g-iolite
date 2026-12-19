@@ -77,19 +77,23 @@ func buildCoreConformance(t *testing.T) coreConformanceFile {
 func buildCoreSamples(t *testing.T) coreSamplesFile {
 	t.Helper()
 	// "gather" seed 1 reaches boss forecast (5700) and boss spawn (6000),
-	// so the sampled views cover start, mid-game, and BossView.
+	// so the sampled views cover start, mid-game, boss forecast, and boss present.
 	cfg := configFor(1, "gather")
 	inputs := policyInputs(1, "gather")
 
 	sim := core.New(cfg)
 	var views []core.View
 	var checkpoints []tickCheckpoint
+	recordedForecast := false
 	recordedBoss := false
 	idx := 0
 	for !sim.Over() {
 		v := sim.View()
 		if v.Tick == 0 || v.Tick == 3600 {
 			views = append(views, v)
+		} else if !recordedForecast && v.Boss != nil && !v.Boss.Present {
+			views = append(views, v)
+			recordedForecast = true
 		} else if !recordedBoss && v.Boss != nil && v.Boss.Present {
 			views = append(views, v)
 			recordedBoss = true
@@ -199,10 +203,39 @@ func TestCoreConformance(t *testing.T) {
 		t.Errorf("%s is out of date (rerun with -update if rules changed intentionally)", runsPath)
 	}
 
-	// 2. Verify samples.json matches live Go output.
+	// 2. Verify samples.json parses cleanly (EnemyKind/JobID/OrderKind have no
+	// UnmarshalText, so validate the envelope and boss view states via raw JSON)
+	// and matches live Go output byte-for-byte.
 	rawSamples, err := os.ReadFile(samplesPath)
 	if err != nil {
 		t.Fatalf("read %s: %v", samplesPath, err)
+	}
+	var sampleHeader struct {
+		FormatVersion int `json:"format_version"`
+		Views         []struct {
+			Tick int32 `json:"tick"`
+			Boss *struct {
+				Present bool `json:"present"`
+			} `json:"boss"`
+		} `json:"views"`
+	}
+	if err := json.Unmarshal(rawSamples, &sampleHeader); err != nil {
+		t.Fatalf("unmarshal %s: %v", samplesPath, err)
+	}
+	if sampleHeader.FormatVersion != core.FormatVersion {
+		t.Fatalf("samples format_version = %d, want %d", sampleHeader.FormatVersion, core.FormatVersion)
+	}
+	hasForecast, hasPresent := false, false
+	for _, v := range sampleHeader.Views {
+		if v.Boss != nil && !v.Boss.Present {
+			hasForecast = true
+		}
+		if v.Boss != nil && v.Boss.Present {
+			hasPresent = true
+		}
+	}
+	if !hasForecast || !hasPresent {
+		t.Errorf("samples.json views must include both boss forecast (%v) and present (%v)", hasForecast, hasPresent)
 	}
 	if !bytes.Equal(marshalIndented(t, gotSamples), rawSamples) {
 		t.Errorf("%s is out of date (rerun with -update if rules changed intentionally)", samplesPath)
