@@ -341,13 +341,31 @@ func TestJudge(t *testing.T) {
 	if j, _ = Judge(cfg, runs); j.GapRatio || j.GapSpread || !j.DefendMedian || !j.DefendLong {
 		t.Errorf("ratio %v spread %v (spread %d), defend %v/%v", j.GapRatio, j.GapSpread, j.Spread, j.DefendMedian, j.DefendLong)
 	}
-	// 13:00.1 is outside the range.
+	// 13:00.0 is inside the range, 13:00.1 outside.
+	for i := range fell {
+		fell[i] = 13 * m
+	}
+	cfg, runs = judgeRuns(fell, gather, reactive)
+	if j, _ = Judge(cfg, runs); !j.DefendMedian {
+		t.Error("median fall 13:00.0 fails")
+	}
 	for i := range fell {
 		fell[i] = 13*m + 1
 	}
 	cfg, runs = judgeRuns(fell, gather, reactive)
 	if j, _ = Judge(cfg, runs); j.DefendMedian {
 		t.Error("median fall 13:00.1 passes")
+	}
+	// Exactly 1.15 passes; a difference equal to the spread fails.
+	for i := range reactive {
+		gather[i], reactive[i] = 100, 115
+	}
+	gather[0], gather[1], gather[2] = 0, 0, 0 // gather IQR 100 - 0 = 100
+	gather[7], gather[8], gather[9] = 100, 100, 100
+	reactive[0], reactive[1], reactive[2] = 15, 15, 15 // reactive IQR 115 - 15 = 100
+	cfg, runs = judgeRuns(fell, gather, reactive)
+	if j, _ = Judge(cfg, runs); !j.GapRatio || j.Spread != 100 || j.GapSpread {
+		t.Errorf("ratio exactly 1.15: pass %v; difference %d equal to spread %d: pass %v", j.GapRatio, j.ReactiveScore.P50-j.GatherScore.P50, j.Spread, j.GapSpread)
 	}
 
 	// Both bots are needed, on every seed.

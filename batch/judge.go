@@ -17,40 +17,40 @@ const (
 	defendLongTick  = 14 * 60 * core.TicksPerSecond // "past 14 minutes": the guild stands at this tick
 	defendLongPct   = 10                            // fewer than this % of seeds hold past 14:00
 	gapRatioPct     = 115                           // reactive median ≥ 1.15 × always-gather median
-	cmdPerMinuteMax = 15                            // commands per minute, at most (§7.2 手数, #22)
+	cmdPerMinuteMax = core.CommandsPerMin / 2       // commands per minute, at most half the cap (§7.2 手数, #22)
 )
 
 // Judgment is the first judgment (#20) of a batch of the always-gather and
 // reactive bots over the same seeds. The measurement definitions are the
 // ones proposed in #20; the owner confirms them in prototype-spec §7.
 type Judgment struct {
-	Seeds int `json:"seeds"`
+	Seeds int
 
 	// Defending alone loses: the always-gather bot's fall tick, with a run
 	// that reaches the 15-minute limit counted at the limit.
-	GatherFell Dist `json:"gather_fell"`
+	GatherFell Dist
 	// GatherLong counts always-gather runs whose guild still stands at
 	// 14:00 (falls after it, or at the limit).
-	GatherLong   int  `json:"gather_long"`
-	DefendMedian bool `json:"defend_median_pass"`
-	DefendLong   bool `json:"defend_long_pass"`
+	GatherLong   int
+	DefendMedian bool
+	DefendLong   bool
 
 	// Decision gap, against always gather only (#22 adds the fixed-script
 	// bot): the median scores, the larger interquartile range of the two
 	// bots' scores as the seeds' spread, and, for reference, the per-seed
 	// paired difference (reactive − always gather).
-	GatherScore   Dist  `json:"gather_score"`
-	ReactiveScore Dist  `json:"reactive_score"`
-	Spread        int64 `json:"spread"`
-	Paired        Dist  `json:"paired_difference"`
-	ReactiveAhead int   `json:"reactive_ahead"` // seeds where reactive scores higher
-	GapRatio      bool  `json:"gap_ratio_pass"`
-	GapSpread     bool  `json:"gap_spread_pass"`
+	GatherScore   Dist
+	ReactiveScore Dist
+	Spread        int64
+	Paired        Dist
+	ReactiveAhead int // seeds where reactive scores higher
+	GapRatio      bool
+	GapSpread     bool
 
 	// Commands per minute, for reference (#22 judges it): per run, the most
 	// commands the core accepted in one calendar minute; over seeds, the
 	// 90th percentile.
-	ReactiveCommands Dist `json:"reactive_max_commands_per_minute"`
+	ReactiveCommands Dist
 }
 
 // Pass reports whether both conditions of #20 pass.

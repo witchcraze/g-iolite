@@ -50,8 +50,8 @@ func TestReactiveSelection(t *testing.T) {
 	for i, vr := range variants {
 		scores, fell := selectionRuns(vr.p)
 		medians[i] = scores[(len(scores)+1)/2-1]
-		t.Log(fmt.Sprintf("%-9s danger %2d safe %2d raid %2d  median score %5d  median fell %s",
-			vr.name, vr.p.dangerSeconds, vr.p.safeSeconds, vr.p.maxRaidSeconds, medians[i], clockOf(fell[(len(fell)+1)/2-1])))
+		t.Logf("%-9s danger %2d safe %2d raid %2d  median score %5d  median fell %s",
+			vr.name, vr.p.dangerSeconds, vr.p.safeSeconds, vr.p.maxRaidSeconds, medians[i], clockOf(fell[(len(fell)+1)/2-1]))
 	}
 	for i := 1; i < len(variants); i++ {
 		if medians[i]*100 > medians[0]*105 {

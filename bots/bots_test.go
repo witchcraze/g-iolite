@@ -300,6 +300,19 @@ func TestReactivePurchaseDelay(t *testing.T) {
 	if !seen[10] || !seen[20] {
 		t.Errorf("delays seen %v, want both 10 and 20", seen)
 	}
+	// What is bought is the cheapest at the end of the wait, not at its
+	// start: the recruit becomes cheaper than the upgrade while waiting.
+	b0, _ := New(KindReactive, Loadout{}, 3)
+	swap := func(tick int32) *core.View {
+		v := mk(60)(tick)
+		if tick >= 105 {
+			v.RecruitCost = 8
+		}
+		return v
+	}
+	if tick, got := firstBuy(b0, 100, 130, swap); !reflect.DeepEqual(got, []core.Command{{Type: core.CmdRecruit, Squad: 2}}) || tick < 110 {
+		t.Errorf("bought %+v at tick %d, want recruit into squad 2 at 110 or later", got, tick)
+	}
 	// Affordable for 5 ticks, then not: the wait is dropped, and a new
 	// delay starts when it becomes affordable again.
 	b := newReactiveWith(defaultReactive, 7)
