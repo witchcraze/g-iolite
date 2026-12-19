@@ -1,6 +1,9 @@
 package bots
 
-import "github.com/witchcraze/g-iolite/core"
+import (
+	"github.com/witchcraze/g-iolite/core"
+	"github.com/witchcraze/g-iolite/core/content"
+)
 
 // reactive is the reactive bot (反応型, prototype-spec §6.1), the stand-in
 // for a good player. It switches between attacking and defending by the
@@ -56,8 +59,18 @@ import "github.com/witchcraze/g-iolite/core"
 // the guild, because without it the guild falls within seconds late in the
 // run.
 //
-// It never changes jobs or buys an instant revival (#22 measures whether
-// job changes matter, with bots that use them).
+// Job change (#22): when the mage job is unlocked and job changes are
+// enabled, once squad 1 has at least minGuardsForMage members and the guild
+// is not in danger, the bot considers changing squad 1 members to mage up
+// to a third of the squad (splash damage against swarms at the guild).
+// Because only one target job is used in squad 1, the lowest-id rule
+// (prototype-spec §5.2.3) never overwrites an already-changed member.
+//
+// Variants (#22):
+//   - reactive_full (noDelay): removes the 1–2 s reaction delay and issues
+//     decisions immediately up to the command cap.
+//   - reactive_no_nest (noNest): never targets nests or mid-bosses.
+//   - reactive_no_job_change (noJobChange): never issues job-change commands.
 //
 // The reaction delay applies to squad 2's moves and to purchases, since a
 // person hesitates over both (§6.1 "1〜2秒の遅れを入れる", decided for #20).
@@ -68,11 +81,12 @@ import "github.com/witchcraze/g-iolite/core"
 //     If the decision changes again before then, the wait starts over; if
 //     it returns to the current order, nothing is sent.
 //   - Purchases: the bot wants the cheapest of recruiting into the squad
-//     with fewer members (squad 2 on a tie), upgrading squad 2, and
-//     upgrading squad 1, in that order on a tie. When it can first afford
-//     what it wants, it waits a delay, then buys what it wants at that
-//     tick, if it can still afford it: at most one item per delay. If it
-//     can no longer afford anything, the wait is dropped.
+//     with fewer members (squad 2 on a tie), upgrading squad 2, upgrading
+//     squad 1, and (when eligible) changing a squad 1 member to mage, in
+//     that order on a tie. When it can first afford what it wants, it waits
+//     a delay, then buys what it wants at that tick, if it can still afford
+//     it: at most one item per delay. If it can no longer afford anything,
+//     the wait is dropped.
 //
 // It never sends a command when the minute's command cap is used up, so it
 // stays within the cap; the cap of §5.1.11 is never hit in practice.
@@ -83,8 +97,12 @@ import "github.com/witchcraze/g-iolite/core"
 // in selection_test.go, seeds 100001–100200), and the judgment runs on
 // seeds 1–2000. They are never tuned to make one run pass.
 type reactive struct {
-	p   reactiveParams
-	rng rng
+	p    reactiveParams
+	opts reactiveOpts
+	rng  rng
+
+	mageUnlocked bool
+	mageID       core.JobID
 
 	// out is the target squad 2 was last ordered to, home when it was
 	// ordered home; outPos is where it was sent.
@@ -97,6 +115,12 @@ type reactive struct {
 	// which ends at tick buyAt.
 	buyWaiting bool
 	buyAt      int32
+}
+
+type reactiveOpts struct {
+	noDelay     bool
+	noNest      bool
+	noJobChange bool
 }
 
 // target is where squad 2 goes: a nest, a mid-boss or the boss (by enemy
@@ -126,9 +150,10 @@ const (
 	raidSquad  int32 = 2
 	guardSquad int32 = 1
 
-	threatRadius   = 1500 // 15 s of enemy walking around the guild centre
-	swarmPerRaider = 3
-	minRaiders     = 2
+	threatRadius     = 1500 // 15 s of enemy walking around the guild centre
+	swarmPerRaider   = 3
+	minRaiders       = 2
+	minGuardsForMage = 4
 
 	reactMinTicks = 1 * core.TicksPerSecond
 	reactMaxTicks = 2 * core.TicksPerSecond
@@ -138,8 +163,24 @@ const (
 	retargetDist = 300 // 3 s: resend the move to a heavy that walked this far
 )
 
-func newReactive(_ core.Setup, seed uint64) *reactive {
-	return newReactiveWith(defaultReactive, seed)
+func newReactive(setup core.Setup, seed uint64) *reactive {
+	return newReactiveOpts(setup, seed, reactiveOpts{})
+}
+
+func newReactiveOpts(setup core.Setup, seed uint64, opts reactiveOpts) *reactive {
+	r := newReactiveWith(defaultReactive, seed)
+	r.opts = opts
+	tables := content.Default()
+	if idx := tables.JobIndex("mage"); idx >= 0 {
+		for _, name := range setup.Unlocked.Jobs {
+			if name == "mage" {
+				r.mageUnlocked = true
+				r.mageID = core.JobID(idx)
+				break
+			}
+		}
+	}
+	return r
 }
 
 func newReactiveWith(p reactiveParams, seed uint64) *reactive {
@@ -148,6 +189,9 @@ func newReactiveWith(p reactiveParams, seed uint64) *reactive {
 
 // delay draws one reaction delay in ticks.
 func (r *reactive) delay() int32 {
+	if r.opts.noDelay {
+		return 0
+	}
 	return reactMinTicks + r.rng.intn(reactMaxTicks-reactMinTicks+1)
 }
 
@@ -162,10 +206,55 @@ func (r *reactive) Act(v *core.View) []core.Command {
 		to = guardSquad
 	}
 	left := commandsLeft(v) - int32(len(cmds)) // the move counts against the cap
-	if c, ok := r.buy(v, left, []purchase{recruit(v, to), upgrade(v, raidSquad), upgrade(v, guardSquad)}); ok {
+	cands := []purchase{recruit(v, to), upgrade(v, raidSquad), upgrade(v, guardSquad)}
+	if r.shouldChangeToMage(v) {
+		cands = append(cands, jobChange(v, guardSquad, "mage"))
+	}
+	if c, ok := r.buy(v, left, cands); ok {
 		cmds = append(cmds, c)
 	}
 	return cmds
+}
+
+// shouldChangeToMage reports whether squad 1 should add a mage via job change:
+// enabled, mage unlocked, squad 1 has enough members, guild is not in danger,
+// fewer than 1/3 of squad 1 are mages, and a living non-stopped non-mage exists.
+func (r *reactive) shouldChangeToMage(v *core.View) bool {
+	if r.opts.noJobChange || !r.mageUnlocked || v.JobChangeCost <= 0 {
+		return false
+	}
+	members := v.Squads[guardSquad-1].Members
+	if members < minGuardsForMage {
+		return false
+	}
+	var mages int32
+	var guardAtk int64
+	hasCandidate := false
+	for i := range v.Adventurers {
+		a := &v.Adventurers[i]
+		if a.Squad != guardSquad {
+			continue
+		}
+		if a.Job == r.mageID {
+			mages++
+		}
+		if !a.Downed {
+			guardAtk += a.Attack
+			if a.Job != r.mageID && a.StoppedUntil <= v.Tick {
+				hasCandidate = true
+			}
+		}
+	}
+	if !hasCandidate || mages >= members/3 {
+		return false
+	}
+	var threat int64
+	for i := range v.Enemies {
+		if within(v.Enemies[i].Pos, v.Guild, threatRadius) {
+			threat += v.Enemies[i].HP
+		}
+	}
+	return threat <= guardAtk*r.p.dangerSeconds
 }
 
 // buy returns the purchase to send now: the cheapest affordable candidate,
@@ -175,6 +264,10 @@ func (r *reactive) buy(v *core.View, left int32, cands []purchase) (core.Command
 	if !ok {
 		r.buyWaiting = false
 		return core.Command{}, false
+	}
+	if r.opts.noDelay {
+		r.buyWaiting = false
+		return c, true
 	}
 	if !r.buyWaiting {
 		r.buyWaiting, r.buyAt = true, v.Tick+r.delay()
@@ -285,6 +378,9 @@ func (r *reactive) decide(v *core.View) target {
 	from := core.Vec{X: int32(sx / int64(alive)), Y: int32(sy / int64(alive))}
 	if b, ok := bossTarget(v, from, perSecond); ok {
 		return b
+	}
+	if r.opts.noNest {
+		return home
 	}
 	return bestTarget(v, from, alive, attack, r.p.maxRaidSeconds)
 }

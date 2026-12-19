@@ -18,12 +18,27 @@ type Bot interface {
 type Kind string
 
 const (
-	KindGather   Kind = "gather"
-	KindReactive Kind = "reactive"
+	KindGather              Kind = "gather"
+	KindGatherMix           Kind = "gather_mix"
+	KindFixed               Kind = "fixed"
+	KindReactive            Kind = "reactive"
+	KindReactiveFull        Kind = "reactive_full"
+	KindReactiveNoNest      Kind = "reactive_no_nest"
+	KindReactiveNoJobChange Kind = "reactive_no_job_change"
 )
 
 // Kinds lists the bots of this package in a fixed order.
-func Kinds() []Kind { return []Kind{KindGather, KindReactive} }
+func Kinds() []Kind {
+	return []Kind{
+		KindGather,
+		KindGatherMix,
+		KindFixed,
+		KindReactive,
+		KindReactiveFull,
+		KindReactiveNoNest,
+		KindReactiveNoJobChange,
+	}
+}
 
 // ErrUnknownKind is returned by New for a kind this package does not have.
 var ErrUnknownKind = errors.New("bots: unknown bot kind")
@@ -35,8 +50,18 @@ func New(kind Kind, setup core.Setup, seed uint64) (Bot, error) {
 	switch kind {
 	case KindGather:
 		return newGather(setup), nil
+	case KindGatherMix:
+		return newGatherMix(setup), nil
+	case KindFixed:
+		return NewFixed(setup, DefaultFixedScript()), nil
 	case KindReactive:
 		return newReactive(setup, seed), nil
+	case KindReactiveFull:
+		return newReactiveOpts(setup, seed, reactiveOpts{noDelay: true}), nil
+	case KindReactiveNoNest:
+		return newReactiveOpts(setup, seed, reactiveOpts{noNest: true}), nil
+	case KindReactiveNoJobChange:
+		return newReactiveOpts(setup, seed, reactiveOpts{noJobChange: true}), nil
 	}
 	return nil, ErrUnknownKind
 }
@@ -77,4 +102,8 @@ func commandsLeft(v *core.View) int32 { return v.CommandCap - v.CommandsUsed }
 
 func upgrade(v *core.View, squad int32) purchase {
 	return purchase{cmd: core.Command{Type: core.CmdBuy, Squad: squad, Node: core.NodeUpgrade}, cost: v.Squads[squad-1].UpgradeCost}
+}
+
+func jobChange(v *core.View, squad int32, job string) purchase {
+	return purchase{cmd: core.Command{Type: core.CmdBuy, Squad: squad, Node: core.NodeJobChange, Job: job}, cost: v.JobChangeCost}
 }

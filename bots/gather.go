@@ -33,3 +33,36 @@ func (g *gather) Act(v *core.View) []core.Command {
 	}
 	return nil
 }
+
+// gatherMix is a state-blind defending-alone bot that mixes jobs across all
+// squads in the run setup (Issue #22 owner decision #2). Like gather, it
+// never moves any squad, never reads enemies/nests/forecasts, and never
+// changes jobs or revives. Instead of recruiting only into squad 1, it
+// recruits into the squad with the fewest members (lowest squad number on a
+// tie) and buys the cheapest of that recruit and upgrading any non-empty
+// squad. Under DefaultSetup (warrior, archer, mage, priest), this mixes
+// all four jobs evenly (1/4 priests) so holding power such as healing and
+// blessing is measured against the "defending alone loses" condition.
+type gatherMix struct{}
+
+func newGatherMix(core.Setup) *gatherMix { return &gatherMix{} }
+
+func (g *gatherMix) Act(v *core.View) []core.Command {
+	bestSquad := int32(1)
+	for q := int32(2); q <= core.SquadCount; q++ {
+		if v.Squads[q-1].Members < v.Squads[bestSquad-1].Members {
+			bestSquad = q
+		}
+	}
+	cands := make([]purchase, 0, 1+core.SquadCount)
+	cands = append(cands, recruit(v, bestSquad))
+	for q := int32(1); q <= core.SquadCount; q++ {
+		if v.Squads[q-1].Members > 0 {
+			cands = append(cands, upgrade(v, q))
+		}
+	}
+	if c, ok := buyCheapest(v, commandsLeft(v), cands); ok {
+		return []core.Command{c}
+	}
+	return nil
+}
