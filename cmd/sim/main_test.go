@@ -109,7 +109,7 @@ func TestRunBotMatchesBatchLine(t *testing.T) {
 
 func TestRunBatchConfigFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "cfg.json")
-	if err := os.WriteFile(path, []byte(`{"bots":["gather"],"seed_start":1,"seed_count":2,"bot_seed":1,"loadout":{}}`), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(`{"bots":["gather"],"seed_start":1,"seed_count":2,"bot_seed":1}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer

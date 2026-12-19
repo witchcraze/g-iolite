@@ -19,11 +19,13 @@ import "github.com/witchcraze/g-iolite/core"
 // loot it holds covers it, at most one item a tick. This is the rule the
 // estimate of §5.1.12 used ("増員と強化のうち安いほうを先に買う").
 //
-// It ignores the loadout (there is nothing to choose yet) and draws no
-// random numbers.
+// It never changes jobs or buys an instant revival, whatever the setup
+// allows: those are decisions, and this bot stands for not deciding. It
+// plays the run setup it is given as it is (prototype-spec §7.1 uses the
+// reactive bot's loadout for it) and draws no random numbers.
 type gather struct{}
 
-func newGather(Loadout) *gather { return &gather{} }
+func newGather(core.Setup) *gather { return &gather{} }
 
 func (g *gather) Act(v *core.View) []core.Command {
 	if c, ok := buyCheapest(v, commandsLeft(v), []purchase{recruit(v, 1), upgrade(v, 1)}); ok {

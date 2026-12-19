@@ -38,6 +38,27 @@ import "github.com/witchcraze/g-iolite/core"
 // enemies walking to the guild; on arrival it fights there, which at a
 // nest means attacking the nest when no enemy is in range (§5.1.2).
 //
+// Mid-bosses (#21) are targets like nests: a mid-boss counts with its hit
+// points plus those of its living escorts, and never has swarms forecast.
+// A heavy walks its patrol, so while squad 2 is out at one, the bot sends
+// the move again when the heavy is more than retargetDist from where squad
+// 2 was sent (this resend has no reaction delay; it is the same decision).
+//
+// The boss (#21) is a target too, and comes before every other target:
+// squad 2 picks it whenever it would pick a target at all and could bring
+// the boss down before 15:00, that is, when the walk from its living
+// members' centre to the boss plus the boss's hit points over their attack
+// per second (attack × 10 / interval, as the view shows them) ends by
+// 15:00. Otherwise it raids nests and mid-bosses for the score. Out at the
+// boss, the same rules as at any target send it home: the guild in danger,
+// or fewer than half of its members alive. The boss does not heal, so the
+// next sortie picks up where the last one left off. Squad 1 never leaves
+// the guild, because without it the guild falls within seconds late in the
+// run.
+//
+// It never changes jobs or buys an instant revival (#22 measures whether
+// job changes matter, with bots that use them).
+//
 // The reaction delay applies to squad 2's moves and to purchases, since a
 // person hesitates over both (§6.1 "1〜2秒の遅れを入れる", decided for #20).
 // Each delay is reactMinTicks to reactMaxTicks (uniform, drawn from the
@@ -65,9 +86,10 @@ type reactive struct {
 	p   reactiveParams
 	rng rng
 
-	// out is the nest squad 2 was last ordered to, 0 when it was ordered
-	// home.
-	out int32
+	// out is the target squad 2 was last ordered to, home when it was
+	// ordered home; outPos is where it was sent.
+	out    target
+	outPos core.Vec
 	// pending is a decided change of squad 2's order that waits for the
 	// reaction delay.
 	pending *pendingMove
@@ -76,6 +98,15 @@ type reactive struct {
 	buyWaiting bool
 	buyAt      int32
 }
+
+// target is where squad 2 goes: a nest, a mid-boss or the boss (by enemy
+// id), or home when both are 0.
+type target struct {
+	nest  int32
+	enemy int32
+}
+
+var home = target{}
 
 // reactiveParams are the reactive bot's thresholds (see reactive).
 type reactiveParams struct {
@@ -88,7 +119,7 @@ var defaultReactive = reactiveParams{dangerSeconds: 10, safeSeconds: 5, maxRaidS
 
 type pendingMove struct {
 	tick int32 // the tick the command is sent at
-	nest int32 // 0 for home
+	to   target
 }
 
 const (
@@ -103,9 +134,11 @@ const (
 	reactMaxTicks = 2 * core.TicksPerSecond
 
 	adventurerSpeedPerTick = 14 // prototype-spec §5.1.2, for walking time
+
+	retargetDist = 300 // 3 s: resend the move to a heavy that walked this far
 )
 
-func newReactive(_ Loadout, seed uint64) *reactive {
+func newReactive(_ core.Setup, seed uint64) *reactive {
 	return newReactiveWith(defaultReactive, seed)
 }
 
@@ -154,37 +187,56 @@ func (r *reactive) buy(v *core.View, left int32, cands []purchase) (core.Command
 }
 
 // move decides squad 2's order and returns the command to send now, if
-// the reaction delay of a change has passed.
+// the reaction delay of a change has passed, or at once when the target is
+// a heavy that walked away from where squad 2 was sent.
 func (r *reactive) move(v *core.View) (core.Command, bool) {
 	want := r.decide(v)
 	switch {
 	case want == r.out:
 		r.pending = nil
-	case r.pending == nil || r.pending.nest != want:
-		r.pending = &pendingMove{tick: v.Tick + r.delay(), nest: want}
+		if p, ok := targetPos(v, want); ok && want.enemy != 0 && !within(p, r.outPos, retargetDist) && commandsLeft(v) > 0 {
+			r.outPos = p
+			return core.Command{Type: core.CmdRun, Squad: raidSquad, Point: &p}, true
+		}
+	case r.pending == nil || r.pending.to != want:
+		r.pending = &pendingMove{tick: v.Tick + r.delay(), to: want}
 	}
 	if r.pending == nil || v.Tick < r.pending.tick || commandsLeft(v) <= 0 {
 		return core.Command{}, false
 	}
-	p := v.Guild
-	if r.pending.nest != 0 {
-		n, ok := nestByID(v, r.pending.nest)
-		if !ok {
-			// Destroyed while waiting: decide again next tick.
-			r.pending = nil
-			return core.Command{}, false
-		}
-		p = n.Pos
+	p, ok := targetPos(v, r.pending.to)
+	if !ok {
+		// Destroyed while waiting: decide again next tick.
+		r.pending = nil
+		return core.Command{}, false
 	}
-	r.out = r.pending.nest
+	r.out, r.outPos = r.pending.to, p
 	r.pending = nil
 	return core.Command{Type: core.CmdRun, Squad: raidSquad, Point: &p}, true
 }
 
-// decide returns the nest squad 2 should be at, or 0 for home.
-func (r *reactive) decide(v *core.View) int32 {
+// targetPos returns where a target is now: the guild for home; false when
+// the nest or mid-boss is gone.
+func targetPos(v *core.View, t target) (core.Vec, bool) {
+	switch {
+	case t.nest != 0:
+		n, ok := nestByID(v, t.nest)
+		return n.Pos, ok
+	case t.enemy != 0:
+		for i := range v.Enemies {
+			if v.Enemies[i].ID == t.enemy {
+				return v.Enemies[i].Pos, true
+			}
+		}
+		return core.Vec{}, false
+	}
+	return v.Guild, true
+}
+
+// decide returns the target squad 2 should be at, or home.
+func (r *reactive) decide(v *core.View) target {
 	alive, members := int32(0), v.Squads[raidSquad-1].Members
-	var attack, sx, sy int64
+	var attack, perSecond, sx, sy int64
 	var guard int64
 	for i := range v.Adventurers {
 		a := &v.Adventurers[i]
@@ -195,6 +247,7 @@ func (r *reactive) decide(v *core.View) int32 {
 		case raidSquad:
 			alive++
 			attack += a.Attack
+			perSecond += a.Attack * core.TicksPerSecond / int64(max(a.Interval, 1))
 			sx += int64(a.Pos.X)
 			sy += int64(a.Pos.Y)
 		case guardSquad:
@@ -212,44 +265,94 @@ func (r *reactive) decide(v *core.View) int32 {
 	danger := threat > guard*r.p.dangerSeconds
 	safe := threat <= guard*r.p.safeSeconds
 
-	if r.out != 0 {
-		n, ok := nestByID(v, r.out)
+	if r.out != home {
+		_, ok := targetPos(v, r.out)
 		switch {
 		case danger, alive*2 < members:
-			return 0
-		case ok && n.Open && !swarmTooLarge(v, n.ID, alive):
+			return home
+		case ok && !r.tooRisky(v, r.out, alive):
 			return r.out
 		case ok:
-			return 0 // a large swarm is forecast at the nest
+			return home // a large swarm is forecast at the nest
 		}
-		// The nest was destroyed: go on to the next one if the guild is safe.
+		// The target fell: go on to the next one if the guild is safe.
 		if !safe || alive == 0 {
-			return 0
+			return home
 		}
 	} else if alive < minRaiders || alive < members || !safe {
-		return 0
+		return home
 	}
 	from := core.Vec{X: int32(sx / int64(alive)), Y: int32(sy / int64(alive))}
+	if b, ok := bossTarget(v, from, perSecond); ok {
+		return b
+	}
 	return bestTarget(v, from, alive, attack, r.p.maxRaidSeconds)
 }
 
-// bestTarget returns the open nest squad 2 reaches and destroys soonest,
-// among those it can destroy within maxRaidSeconds, or 0 when there is
-// none.
-func bestTarget(v *core.View, from core.Vec, alive int32, attack, maxRaidSeconds int64) int32 {
-	if attack <= 0 {
-		return 0
+// bossTarget returns the boss as a target when it is on the map and squad
+// 2 could walk to it and bring it down before 15:00.
+func bossTarget(v *core.View, from core.Vec, perSecond int64) (target, bool) {
+	if v.Boss == nil || !v.Boss.Present || perSecond <= 0 {
+		return home, false
 	}
-	best, bestTicks := int32(0), int64(0)
+	need := dist(from, v.Boss.Pos)/adventurerSpeedPerTick + v.Boss.HP*core.TicksPerSecond/perSecond
+	if int64(v.Tick)+need > core.RunTicks {
+		return home, false
+	}
+	for i := range v.Enemies {
+		if v.Enemies[i].Kind == core.EnemyBoss {
+			return target{enemy: v.Enemies[i].ID}, true
+		}
+	}
+	return home, false
+}
+
+// tooRisky reports whether squad 2 should not be at a target: a large
+// swarm forecast at a nest. Mid-bosses have no swarms.
+func (r *reactive) tooRisky(v *core.View, t target, alive int32) bool {
+	if t.nest == 0 {
+		return false
+	}
+	n, ok := nestByID(v, t.nest)
+	return !ok || !n.Open || swarmTooLarge(v, t.nest, alive)
+}
+
+// bestTarget returns the open nest or mid-boss squad 2 reaches and destroys
+// soonest, among those it can destroy within maxRaidSeconds, or home when
+// there is none. A mid-boss counts with its living escorts' hit points.
+// Ties go to nests, then to the lower id.
+func bestTarget(v *core.View, from core.Vec, alive int32, attack, maxRaidSeconds int64) target {
+	if attack <= 0 {
+		return home
+	}
+	best, bestTicks := home, int64(0)
+	consider := func(t target, pos core.Vec, hp int64) {
+		if hp > attack*maxRaidSeconds {
+			return
+		}
+		ticks := dist(from, pos)/adventurerSpeedPerTick + hp*core.TicksPerSecond/attack
+		if best == home || ticks < bestTicks {
+			best, bestTicks = t, ticks
+		}
+	}
 	for i := range v.Nests {
 		n := &v.Nests[i]
-		if !n.Open || n.HP > attack*maxRaidSeconds || swarmTooLarge(v, n.ID, alive) {
+		if n.Open && !swarmTooLarge(v, n.ID, alive) {
+			consider(target{nest: n.ID}, n.Pos, n.HP)
+		}
+	}
+	for i := range v.Enemies {
+		e := &v.Enemies[i]
+		if e.Kind != core.EnemyFortress && e.Kind != core.EnemyHeavy {
 			continue
 		}
-		ticks := dist(from, n.Pos)/adventurerSpeedPerTick + n.HP*core.TicksPerSecond/attack
-		if best == 0 || ticks < bestTicks || (ticks == bestTicks && n.ID < best) {
-			best, bestTicks = n.ID, ticks
+		hp := e.HP
+		for k := range v.Enemies {
+			if v.Enemies[k].Owner == e.ID {
+				hp += v.Enemies[k].HP
+			}
 		}
+		consider(target{enemy: e.ID}, e.Pos, hp)
 	}
 	return best
 }

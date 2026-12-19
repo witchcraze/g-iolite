@@ -245,8 +245,11 @@ func TestStageRisesEveryMinute(t *testing.T) {
 			if e.stage != tick/ticksPerMinute {
 				t.Fatalf("enemy %d spawned at %d has step %d", e.id, tick, e.stage)
 			}
-			d := enemyDefs[e.kind]
-			if e.maxHP != d.hp*statMult[e.stage]/1000 || e.attack != d.attack*statMult[e.stage]/1000 {
+			d := tables.Enemies[e.kind]
+			if !d.Scales {
+				continue // mid-bosses and the boss do not grow (§5.2)
+			}
+			if e.maxHP != d.HP*statMult[e.stage]/1000 || e.attack != d.Attack*statMult[e.stage]/1000 {
 				t.Fatalf("enemy %d: hp %d attack %d at step %d", e.id, e.maxHP, e.attack, e.stage)
 			}
 		}
@@ -404,8 +407,8 @@ func TestEscalationCaps(t *testing.T) {
 }
 
 // TestCosts checks §4.1 and §5.1.3: recruit starts at 30 and grows 12 %
-// compounded per adventurer, upgrade costs stage × 3 per member, and an
-// upgrade adds half the base values.
+// compounded per adventurer, upgrade costs stage × 3 per member, an upgrade
+// adds half the base values, and a recruit has its squad's job (§4.3).
 func TestCosts(t *testing.T) {
 	wantRecruit := map[int]int64{2: 30, 3: 33, 4: 37, 5: 42}
 	for n, want := range wantRecruit {
@@ -418,28 +421,34 @@ func TestCosts(t *testing.T) {
 	if got := s.upgradeCost(1); got != 6 {
 		t.Errorf("upgrade cost of two at step 1 = %d, want 6", got)
 	}
-	s.command(0, Command{Type: CmdUpgrade, Squad: 1})
+	s.command(0, Command{Type: CmdBuy, Squad: 1, Node: NodeUpgrade})
 	if s.loot != (1000-6)*100 {
 		t.Errorf("loot after upgrade = %d", s.loot)
 	}
 	for _, a := range s.advs {
-		if a.stage != 2 || a.maxHP != 1350 || a.attack != 135 || a.hp != 1350 {
+		j := tables.Jobs[a.job]
+		if a.stage != 2 || a.maxHP != j.HP*150/100 || a.attack != j.Attack*150/100 || a.hp != a.maxHP {
 			t.Errorf("after upgrade: %+v", a)
 		}
 	}
 	if got := s.upgradeCost(1); got != 12 {
 		t.Errorf("upgrade cost of two at step 2 = %d, want 12", got)
 	}
-	s.command(0, Command{Type: CmdRecruit, Squad: 1})
-	if s.loot != (1000-6-30)*100 || len(s.advs) != 3 || s.advs[2].stage != 1 || s.advs[2].pos != s.guild {
+	s.command(0, Command{Type: CmdBuy, Squad: 2, Node: NodeRecruit})
+	if s.loot != (1000-6-30)*100 || len(s.advs) != 3 || s.advs[2].stage != 1 || s.advs[2].pos != s.guild ||
+		s.advs[2].squad != 2 || s.advs[2].job.String() != "archer" {
 		t.Errorf("after recruit: loot %d, %d adventurers, %+v", s.loot, len(s.advs), s.advs[2])
 	}
+	s.command(0, Command{Type: CmdBuy, Squad: 1, Node: NodeRecruit})
 	// Step 2 + step 2 + step 1, times 3.
 	if got := s.upgradeCost(1); got != 15 {
 		t.Errorf("upgrade cost after recruit = %d, want 15", got)
 	}
-	if s.rec.LootSpentUpgrade != 600 || s.rec.LootSpentRecruit != 3000 {
-		t.Errorf("record: %+v", s.rec)
+	if sp := s.rec.LootSpent[nodeUpgrade]; sp.Loot != 600 || sp.Count != 1 {
+		t.Errorf("record: %+v", s.rec.LootSpent)
+	}
+	if sp := s.rec.LootSpent[nodeRecruit]; sp.Loot != 3000+3300 || sp.Count != 2 {
+		t.Errorf("record: %+v", s.rec.LootSpent)
 	}
 }
 
@@ -449,7 +458,7 @@ func TestCosts(t *testing.T) {
 func TestCommandCap(t *testing.T) {
 	s := New(Config{Seed: 1})
 	var cmds []Command
-	cmds = append(cmds, Command{Type: CmdUpgrade, Squad: 9}) // invalid, not counted
+	cmds = append(cmds, Command{Type: CmdBuy, Squad: 9, Node: NodeUpgrade}) // invalid, not counted
 	for i := 0; i < 31; i++ {
 		cmds = append(cmds, Command{Type: CmdMove, Squad: 2, Point: &s.guild})
 	}
@@ -496,9 +505,15 @@ func TestInvalidCommandsChangeNothing(t *testing.T) {
 		{Command{Type: CmdRun, Squad: 1}, RejectMissingPoint},
 		{Command{Type: CmdMove, Squad: 1, Point: &out}, RejectOutsideMap},
 		{Command{Type: CmdRun, Squad: 1, Point: &out}, RejectOutsideMap},
-		{Command{Type: CmdRecruit, Squad: 1}, RejectNoLoot},
-		{Command{Type: CmdUpgrade, Squad: 1}, RejectNoLoot},
-		{Command{Type: CmdUpgrade, Squad: 2}, RejectEmptySquad},
+		{Command{Type: CmdBuy, Squad: 1, Node: NodeRecruit}, RejectNoLoot},
+		{Command{Type: CmdBuy, Squad: 1, Node: NodeUpgrade}, RejectNoLoot},
+		{Command{Type: CmdBuy, Squad: 2, Node: NodeUpgrade}, RejectEmptySquad},
+		{Command{Type: CmdBuy, Squad: 1, Node: "dance"}, RejectUnknownNode},
+		{Command{Type: CmdBuy, Squad: 1}, RejectUnknownNode},
+		{Command{Type: CmdBuy, Squad: 1, Node: NodeJobChange, Job: "bard"}, RejectUnknownJob},
+		{Command{Type: CmdBuy, Squad: 1, Node: NodeJobChange, Job: "mage"}, RejectNoLoot},
+		{Command{Type: CmdBuy, Squad: 2, Node: NodeJobChange, Job: "mage"}, RejectNoneToChange},
+		{Command{Type: CmdBuy, Squad: 1, Node: NodeRevive}, RejectNoneDowned},
 	}
 	for i, tc := range cases {
 		before := s.View()
@@ -515,10 +530,10 @@ func TestInvalidCommandsChangeNothing(t *testing.T) {
 	}
 
 	s.loot = 1 << 40
-	for len(s.advs) < maxAdventurers {
-		s.addAdventurer(1)
+	for len(s.advs) < int(recruitNode().Limit) {
+		s.addAdventurer(1, 0)
 	}
-	s.command(0, Command{Type: CmdRecruit, Squad: 1})
+	s.command(0, Command{Type: CmdBuy, Squad: 1, Node: NodeRecruit})
 	if got := s.rec.Rejected[len(s.rec.Rejected)-1].Reason; got != RejectMaxAdventure {
 		t.Errorf("recruit at 40 rejected as %q", got)
 	}
@@ -586,8 +601,8 @@ func TestGuildFalls(t *testing.T) {
 	}
 	s.guildHP = 240
 	s.enemies = []enemy{
-		{id: 1000, pos: s.guild, hp: 200, maxHP: 200, attack: 40},
-		{id: 1001, pos: s.guild, hp: 200, maxHP: 200, attack: 40},
+		{id: 1000, nest: 1, pos: s.guild, hp: 200, maxHP: 200, attack: 40},
+		{id: 1001, nest: 1, pos: s.guild, hp: 200, maxHP: 200, attack: 40},
 	}
 	s.Step(nil)
 	if !s.over || s.fellTick != 0 || s.guildHP != 0 || s.rec.Arrivals != 2 {

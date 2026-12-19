@@ -1,5 +1,7 @@
 package core
 
+import "github.com/witchcraze/g-iolite/core/content"
+
 // Vec is a map position. 1 unit is the distance an enemy walks in 1/100 of
 // a second; the map centre is (0, 0) (prototype-spec §5.1.1).
 type Vec struct {
@@ -19,24 +21,37 @@ const (
 	// walks without stopping or shooting until it reaches the point, then
 	// behaves as in a move with fighting.
 	CmdRun CommandType = "run"
-	// CmdRecruit and CmdUpgrade are nodes of the squad's in-run upgrade
-	// tree (prototype-spec §4.1).
-	CmdRecruit CommandType = "recruit" // squad
-	CmdUpgrade CommandType = "upgrade" // squad
+	// CmdBuy buys a node of the squad's in-run upgrade tree: squad, node,
+	// and for a job change the job (prototype-spec §4.1, docs/architecture
+	// 0002 §3.2). The nodes are rows of the node table (core/content).
+	CmdBuy CommandType = "buy"
+)
+
+// The names of the default nodes, for use in commands.
+const (
+	NodeRecruit   = "recruit"
+	NodeUpgrade   = "upgrade"
+	NodeJobChange = "job_change"
+	NodeRevive    = "revive"
 )
 
 // Command is one entry of the input log. It is the only way anything
-// outside the core changes the state. Squads are numbered 1..4. A nest is
-// attacked by moving to its centre.
+// outside the core changes the state. Squads are numbered 1..4. A nest, a
+// mid-boss, or the boss is attacked by moving to it.
 type Command struct {
 	Tick  int32       `json:"tick"`
 	Type  CommandType `json:"type"`
 	Squad int32       `json:"squad"`
 	// Point is the destination of a move or a run.
 	Point *Vec `json:"point,omitempty"`
+	// Node is the node a buy buys.
+	Node string `json:"node,omitempty"`
+	// Job is the new job of a job change.
+	Job string `json:"job,omitempty"`
 }
 
-// RejectReason says why a command was discarded.
+// RejectReason says why a command was discarded. The strings are part of
+// the recorded output; they are never renamed (0002 §3.2).
 type RejectReason string
 
 const (
@@ -47,6 +62,14 @@ const (
 	RejectOutsideMap   RejectReason = "outside_map"
 	RejectNoLoot       RejectReason = "not_enough_loot"
 	RejectMaxAdventure RejectReason = "adventurer_limit"
+	RejectUnknownNode  RejectReason = "unknown_node"
+	RejectUnknownJob   RejectReason = "unknown_job"
+	RejectLockedJob    RejectReason = "job_locked"
+	// RejectNoneToChange: no living member of the squad that is not
+	// stopped has another job than the one asked for.
+	RejectNoneToChange RejectReason = "nobody_to_change"
+	// RejectNoneDowned: no member of the squad is downed.
+	RejectNoneDowned RejectReason = "nobody_downed"
 	// RejectCommandCap is the 30-per-minute cap. Unlike the reasons above,
 	// it applies only to commands that are otherwise valid.
 	RejectCommandCap RejectReason = "command_cap"
@@ -88,30 +111,47 @@ func onMap(p Vec) bool {
 // it can. It never changes state.
 func (s *Sim) validate(c Command) RejectReason {
 	switch c.Type {
-	case CmdMove, CmdRun, CmdRecruit, CmdUpgrade:
+	case CmdMove, CmdRun, CmdBuy:
 	default:
 		return RejectUnknownType
 	}
 	if c.Squad < 1 || c.Squad > SquadCount {
 		return RejectUnknownSquad
 	}
-	switch c.Type {
-	case CmdMove, CmdRun:
+	if c.Type != CmdBuy {
 		return pointReason(c.Point)
-	case CmdRecruit:
-		if len(s.advs) >= maxAdventurers {
+	}
+	node := tables.NodeIndex(c.Node)
+	if node < 0 {
+		return RejectUnknownNode
+	}
+	switch tables.Nodes[node].Kind {
+	case content.NodeRecruit:
+		if len(s.advs) >= int(recruitNode().Limit) {
 			return RejectMaxAdventure
 		}
-		if s.loot < recruitCost(len(s.advs))*100 {
-			return RejectNoLoot
-		}
-	case CmdUpgrade:
+	case content.NodeUpgrade:
 		if s.squadSize(c.Squad) == 0 {
 			return RejectEmptySquad
 		}
-		if s.loot < s.upgradeCost(c.Squad)*100 {
-			return RejectNoLoot
+	case content.NodeJobChange:
+		j := tables.JobIndex(c.Job)
+		if j < 0 {
+			return RejectUnknownJob
 		}
+		if !s.setup.jobUnlocked[j] {
+			return RejectLockedJob
+		}
+		if s.changeCandidate(c.Squad, JobID(j)) < 0 {
+			return RejectNoneToChange
+		}
+	case content.NodeRevive:
+		if s.reviveCandidate(c.Squad) < 0 {
+			return RejectNoneDowned
+		}
+	}
+	if s.loot < s.nodeCost(node, c.Squad)*100 {
+		return RejectNoLoot
 	}
 	return ""
 }
@@ -140,7 +180,7 @@ func (s *Sim) command(index int, c Command) {
 		}
 	}
 	if reason != "" {
-		s.rec.Rejected = append(s.rec.Rejected, Rejection{Tick: s.tick, Index: int32(index), Type: c.Type, Reason: reason})
+		s.rec.Rejected = append(s.rec.Rejected, Rejection{Tick: s.tick, Index: int32(index), Type: c.Type, Node: c.Node, Reason: reason})
 		s.hashString(string(reason))
 		s.event(evReject, int64(index))
 		return
@@ -155,20 +195,29 @@ func (s *Sim) command(index int, c Command) {
 			kind = OrderRun
 		}
 		s.squads[q] = Order{Kind: kind, Point: *c.Point}
+		s.orderTick[q] = s.tick
 		for i := range s.advs {
 			if s.advs[i].squad == c.Squad {
 				s.advs[i].arrived = false
 			}
 		}
-	case CmdRecruit:
-		cost := recruitCost(len(s.advs)) * 100
-		s.loot -= cost
-		s.rec.LootSpentRecruit += cost
-		s.addAdventurer(c.Squad)
-	case CmdUpgrade:
-		cost := s.upgradeCost(c.Squad) * 100
-		s.loot -= cost
-		s.rec.LootSpentUpgrade += cost
+	case CmdBuy:
+		s.buy(tables.NodeIndex(c.Node), c)
+	}
+	s.event(evCommand, int64(index), int64(c.Squad))
+}
+
+// buy applies a validated buy command.
+func (s *Sim) buy(node int, c Command) {
+	cost := s.nodeCost(node, c.Squad) * 100
+	s.loot -= cost
+	sp := &s.rec.LootSpent[node]
+	sp.Count++
+	sp.Loot += cost
+	switch tables.Nodes[node].Kind {
+	case content.NodeRecruit:
+		s.addAdventurer(c.Squad, s.setup.squadJob[c.Squad-1])
+	case content.NodeUpgrade:
 		for i := range s.advs {
 			a := &s.advs[i]
 			if a.squad != c.Squad {
@@ -181,8 +230,76 @@ func (s *Sim) command(index int, c Command) {
 				a.hp += a.maxHP - oldHP
 			}
 		}
+	case content.NodeJobChange:
+		job := JobID(tables.JobIndex(c.Job))
+		a := &s.advs[s.changeCandidate(c.Squad, job)]
+		oldMax := a.maxHP
+		a.job = job
+		a.maxHP, a.attack = adventurerStats(job, a.stage)
+		// Keep the share of hit points; a living adventurer keeps at least 1.
+		a.hp = max(a.hp*a.maxHP/oldMax, 1)
+		a.stopUntil = s.tick + tables.Nodes[node].StopTicks
+		a.cooldown, a.healCD = 0, 0
+		s.event(evJobChange, int64(a.id), int64(job))
+	case content.NodeRevive:
+		a := &s.advs[s.reviveCandidate(c.Squad)]
+		a.downed = false
+		a.hp = a.maxHP
+		a.cooldown, a.healCD = 0, 0
+		a.arrived = false
+		a.reviveAt = 0
+		s.revivals++
+		s.event(evRevive, int64(a.id), 1)
 	}
-	s.event(evCommand, int64(index), int64(c.Squad))
+}
+
+// nodeCost is a node's price for a squad now, in whole loot.
+func (s *Sim) nodeCost(node int, squad int32) int64 {
+	n := &tables.Nodes[node]
+	switch n.Kind {
+	case content.NodeRecruit:
+		return recruitCost(len(s.advs))
+	case content.NodeUpgrade:
+		var c int64
+		for i := range s.advs {
+			if s.advs[i].squad == squad {
+				c += int64(s.advs[i].stage) * n.Cost
+			}
+		}
+		return c
+	case content.NodeJobChange:
+		return n.Cost
+	case content.NodeRevive:
+		return reviveCost(len(s.advs), s.revivals)
+	}
+	return 0
+}
+
+// changeCandidate returns the index of the squad member a job change to job
+// changes: the living member that is not stopped and has another job, with
+// the smallest id; -1 when there is none.
+func (s *Sim) changeCandidate(squad int32, job JobID) int {
+	for i := range s.advs {
+		a := &s.advs[i]
+		if a.squad == squad && !a.downed && a.job != job && a.stopUntil <= s.tick {
+			return i
+		}
+	}
+	return -1
+}
+
+// reviveCandidate returns the index of the squad member a revival brings
+// back: the downed member that fell first (the earliest return tick), the
+// smaller id on a tie; -1 when there is none.
+func (s *Sim) reviveCandidate(squad int32) int {
+	best := -1
+	for i := range s.advs {
+		a := &s.advs[i]
+		if a.squad == squad && a.downed && (best < 0 || a.reviveAt < s.advs[best].reviveAt) {
+			best = i
+		}
+	}
+	return best
 }
 
 func (s *Sim) squadSize(squad int32) int {
@@ -197,12 +314,4 @@ func (s *Sim) squadSize(squad int32) int {
 
 // upgradeCost is the sum of "stage × 3" over the squad, in whole loot
 // (prototype-spec §5.1.3).
-func (s *Sim) upgradeCost(squad int32) int64 {
-	var c int64
-	for i := range s.advs {
-		if s.advs[i].squad == squad {
-			c += int64(s.advs[i].stage) * upgradeCostPerStage
-		}
-	}
-	return c
-}
+func (s *Sim) upgradeCost(squad int32) int64 { return s.nodeCost(nodeUpgrade, squad) }

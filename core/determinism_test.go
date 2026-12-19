@@ -42,21 +42,35 @@ func inputLogs(t *testing.T) map[string][]core.Command {
 
 // policyInputs drives a run with a fixed reactive rule and returns the input
 // log it produced, so that the golden runs also reach the late minutes,
-// escalations after 5:00, and the sixth nest. It is a test fixture, not one
-// of the bots of prototype-spec §6.1, which live in bots/. Its gather rule is
-// the same as the gather bot's, so batch/testdata/golden.json repeats these
-// gather results.
-// With attack false the rule only gathers and buys, which keeps the guild
-// until about 12 minutes; with attack true it also recruits into squad 2
-// and, from 3:00, runs squad 2 to the weakest open nest whenever its
-// destination is not an open nest.
-func policyInputs(seed uint64, attack bool) []core.Command {
-	s := core.New(core.Config{Seed: seed})
+// escalations after 5:00, the sixth nest, mid-bosses, and the boss. It is a
+// test fixture, not one of the bots of prototype-spec §6.1, which live in
+// bots/. Its gather rule is the same as the gather bot's, so
+// batch/testdata/golden.json repeats these gather results.
+//
+// "gather" only gathers and buys, which keeps the guild until about 12
+// minutes. "attack" also recruits into squad 2 and, from 3:00, runs squad 2
+// to the weakest open nest whenever its destination is not an open nest.
+// "assault" plays like "attack", but its squad 2 goes for the weakest
+// target among open nests and mid-bosses, it changes one member of squad 1
+// to a priest at 2:00 and revives squad 2 when it can, and once the boss is
+// on the map every squad runs to it. "mixed" plays like "attack" with the
+// loadouts of configFor, recruits into all four squads in turn, sends
+// squad 3 with fighting to the nearest open nest from 4:00, and runs
+// squad 4 out and back every minute.
+func policyInputs(seed uint64, mode string) []core.Command {
+	attack := mode != "gather"
+	assault := mode == "assault"
+	mixed := mode == "mixed"
+	s := core.New(configFor(seed, mode))
 	for !s.Over() {
 		v := s.View()
 		var cmds []core.Command
-		if attack && v.Tick >= 3*600 && v.Squads[1].Members > 0 {
-			var best core.NestView
+		if attack && v.Tick >= 3*600 && v.Squads[1].Members > 0 && (v.Boss == nil || !v.Boss.Present || !assault) {
+			type target struct {
+				pos core.Vec
+				hp  int64
+			}
+			var best *target
 			onTarget := false
 			for _, n := range v.Nests {
 				if !n.Open {
@@ -65,45 +79,116 @@ func policyInputs(seed uint64, attack bool) []core.Command {
 				if n.Pos == v.Squads[1].Point {
 					onTarget = true
 				}
-				if best.ID == 0 || n.HP < best.HP {
-					best = n
+				if best == nil || n.HP < best.hp {
+					best = &target{n.Pos, n.HP}
 				}
 			}
-			if !onTarget && best.ID != 0 {
-				cmds = append(cmds, core.Command{Type: core.CmdRun, Squad: 2, Point: &best.Pos})
+			if assault {
+				for _, e := range v.Enemies {
+					if e.Kind != core.EnemyFortress && e.Kind != core.EnemyHeavy {
+						continue
+					}
+					if e.Pos == v.Squads[1].Point {
+						onTarget = true
+					}
+					if best == nil || e.HP < best.hp {
+						best = &target{e.Pos, e.HP}
+					}
+				}
+			}
+			if !onTarget && best != nil {
+				p := best.pos
+				cmds = append(cmds, core.Command{Type: core.CmdRun, Squad: 2, Point: &p})
 			}
 		}
+		if assault && v.Boss != nil && v.Boss.Present {
+			for q := int32(1); q <= core.SquadCount; q++ {
+				if v.Squads[q-1].Members > 0 && v.Squads[q-1].Point != v.Boss.Pos {
+					p := v.Boss.Pos
+					cmds = append(cmds, core.Command{Type: core.CmdRun, Squad: q, Point: &p})
+				}
+			}
+		}
+		if assault && v.Tick == 2*600 {
+			cmds = append(cmds, core.Command{Type: core.CmdBuy, Squad: 1, Node: core.NodeJobChange, Job: "priest"})
+		}
+		if assault && v.Squads[1].Downed > 0 && v.Loot >= v.ReviveCost {
+			cmds = append(cmds, core.Command{Type: core.CmdBuy, Squad: 2, Node: core.NodeRevive})
+		}
+		if mixed && v.Tick >= 4*600 && v.Squads[2].Members > 0 {
+			// Squad 3 moves, with fighting, to the nearest open nest; squad
+			// 4 runs between the guild and a point 20 s out every minute.
+			best, bestD := core.Vec{}, int64(-1)
+			for _, n := range v.Nests {
+				dx, dy := int64(n.Pos.X-v.Guild.X), int64(n.Pos.Y-v.Guild.Y)
+				if d := dx*dx + dy*dy; n.Open && (bestD < 0 || d < bestD) {
+					best, bestD = n.Pos, d
+				}
+			}
+			if bestD >= 0 && v.Squads[2].Point != best {
+				cmds = append(cmds, core.Command{Type: core.CmdMove, Squad: 3, Point: &best})
+			}
+		}
+		if mixed && v.Tick%600 == 300 && v.Squads[3].Members > 0 {
+			p := v.Guild
+			if v.Tick/600%2 == 0 {
+				p = core.Vec{X: v.Guild.X + 2000, Y: v.Guild.Y}
+			}
+			cmds = append(cmds, core.Command{Type: core.CmdRun, Squad: 4, Point: &p})
+		}
 		q := int32(1)
-		if attack {
+		switch {
+		case mixed:
+			q = int32(1 + (v.Tick/300)%4)
+		case attack:
 			q = int32(1 + (v.Tick/600)%2)
 		}
 		up := v.Squads[q-1].UpgradeCost
 		if rc := v.RecruitCost; rc > 0 && (up == 0 || rc <= up) && v.Loot >= rc {
-			cmds = append(cmds, core.Command{Type: core.CmdRecruit, Squad: q})
+			cmds = append(cmds, core.Command{Type: core.CmdBuy, Squad: q, Node: core.NodeRecruit})
 		} else if up > 0 && v.Loot >= up {
-			cmds = append(cmds, core.Command{Type: core.CmdUpgrade, Squad: q})
+			cmds = append(cmds, core.Command{Type: core.CmdBuy, Squad: q, Node: core.NodeUpgrade})
 		}
 		s.Step(cmds)
 	}
 	return s.Inputs()
 }
 
+// configFor is the config a golden run plays. The "mixed" log uses
+// loadouts that give every ability not in the default loadout to some job,
+// one loadout on odd seeds and the other on even seeds, so that the golden
+// runs cover every ability and job.
+func configFor(seed uint64, mode string) core.Config {
+	if mode != "mixed" {
+		return core.Config{Seed: seed}
+	}
+	st := core.DefaultSetup()
+	if seed%2 == 1 {
+		st.Abilities = []core.JobAbility{{Job: "warrior", Ability: "taunt"}, {Job: "archer", Ability: "high_ground"},
+			{Job: "mage", Ability: "quick_cast"}, {Job: "priest", Ability: "heal"}}
+	} else {
+		// Squad 3 (mages) gets move orders and squad 4 (priests) runs, so
+		// charge and retreat go to those jobs.
+		st.Abilities = []core.JobAbility{{Job: "warrior", Ability: "burst"}, {Job: "archer", Ability: "pin"},
+			{Job: "mage", Ability: "charge"}, {Job: "priest", Ability: "retreat"}}
+	}
+	return core.Config{Seed: seed, Setup: &st}
+}
+
 // TestDeterminism plays every golden seed with the empty log, the recorded
-// scripted log, and the two logs of policyInputs, each twice, and compares both runs with each other and with the recorded
+// scripted log, and the four logs of policyInputs, each twice, and compares both runs with each other and with the recorded
 // result. A PR that changes the results on purpose reruns the test with
 // -update and says why in the PR (prototype-spec §6.3).
 func TestDeterminism(t *testing.T) {
 	logs := inputLogs(t)
 	var got []golden
-	for _, name := range []string{"empty", "scripted", "gather", "attack"} {
+	for _, name := range []string{"empty", "scripted", "gather", "attack", "assault", "mixed"} {
 		for _, seed := range goldenSeeds {
-			cfg := core.Config{Seed: seed}
+			cfg := configFor(seed, name)
 			log := logs[name]
 			switch name {
-			case "gather":
-				log = policyInputs(seed, false)
-			case "attack":
-				log = policyInputs(seed, true)
+			case "gather", "attack", "assault", "mixed":
+				log = policyInputs(seed, name)
 			}
 			a, err := core.Run(cfg, log)
 			if err != nil {
@@ -173,10 +258,10 @@ func TestReplayOfInteractiveRun(t *testing.T) {
 				cmds = append(cmds, core.Command{Type: core.CmdMove, Squad: 2, Point: &p})
 			}
 			if v.RecruitCost > 0 && v.Loot >= v.RecruitCost {
-				cmds = append(cmds, core.Command{Type: core.CmdRecruit, Squad: int32(1 + v.Tick%2)})
+				cmds = append(cmds, core.Command{Type: core.CmdBuy, Squad: int32(1 + v.Tick%2), Node: core.NodeRecruit})
 			}
 			if v.Squads[0].Members > 0 && v.Loot >= v.Squads[0].UpgradeCost {
-				cmds = append(cmds, core.Command{Type: core.CmdUpgrade, Squad: 1})
+				cmds = append(cmds, core.Command{Type: core.CmdBuy, Squad: 1, Node: core.NodeUpgrade})
 			}
 			s.Step(cmds)
 		}
@@ -193,8 +278,8 @@ func TestReplayOfInteractiveRun(t *testing.T) {
 
 func TestRunRejectsUnorderedLog(t *testing.T) {
 	for _, log := range [][]core.Command{
-		{{Tick: 5, Type: core.CmdUpgrade, Squad: 1}, {Tick: 4, Type: core.CmdUpgrade, Squad: 1}},
-		{{Tick: -1, Type: core.CmdUpgrade, Squad: 1}},
+		{{Tick: 5, Type: core.CmdBuy, Squad: 1, Node: core.NodeUpgrade}, {Tick: 4, Type: core.CmdBuy, Squad: 1, Node: core.NodeUpgrade}},
+		{{Tick: -1, Type: core.CmdBuy, Squad: 1, Node: core.NodeUpgrade}},
 	} {
 		if _, err := core.Run(core.Config{Seed: 1}, log); err != core.ErrInputOrder {
 			t.Errorf("Run(%v) error = %v, want ErrInputOrder", log, err)
@@ -208,6 +293,6 @@ func ExampleRun() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println(res.Won, res.FellTick > 0, res.Score == res.ScoreKills+res.ScoreNests)
+	fmt.Println(res.Won, res.FellTick > 0, res.Score == res.ScoreKills+res.ScoreNests+res.ScoreBoss)
 	// Output: false true true
 }

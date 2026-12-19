@@ -25,27 +25,18 @@ const (
 // Kinds lists the bots of this package in a fixed order.
 func Kinds() []Kind { return []Kind{KindGather, KindReactive} }
 
-// Loadout is the run setup a bot is built from: the squads and their first
-// jobs, the abilities of each job, and what is unlocked
-// (docs/design/prototype-spec.md §6.1, docs/architecture/0002 §3.1). The
-// first slice of the simulation has one job, no abilities, and a fixed
-// start (§5.1.10), so there is nothing to choose yet and Loadout has no
-// fields. When the core gets its run setup (#21), this becomes the core's
-// type, and the batch configuration keeps passing it to both.
-type Loadout struct{}
-
 // ErrUnknownKind is returned by New for a kind this package does not have.
 var ErrUnknownKind = errors.New("bots: unknown bot kind")
 
-// New builds a bot of the given kind for one run. seed is the bot's own
-// seed, derived separately from the run seed, which a bot never receives
-// (rule 02 §1).
-func New(kind Kind, loadout Loadout, seed uint64) (Bot, error) {
+// New builds a bot of the given kind for one run from the run setup
+// (docs/architecture/0002 §3.1). seed is the bot's own seed, derived
+// separately from the run seed, which a bot never receives (rule 02 §1).
+func New(kind Kind, setup core.Setup, seed uint64) (Bot, error) {
 	switch kind {
 	case KindGather:
-		return newGather(loadout), nil
+		return newGather(setup), nil
 	case KindReactive:
-		return newReactive(loadout, seed), nil
+		return newReactive(setup, seed), nil
 	}
 	return nil, ErrUnknownKind
 }
@@ -78,12 +69,12 @@ type purchase struct {
 }
 
 func recruit(v *core.View, squad int32) purchase {
-	return purchase{cmd: core.Command{Type: core.CmdRecruit, Squad: squad}, cost: v.RecruitCost}
+	return purchase{cmd: core.Command{Type: core.CmdBuy, Squad: squad, Node: core.NodeRecruit}, cost: v.RecruitCost}
 }
 
 // commandsLeft is how many commands the cap still allows this minute.
 func commandsLeft(v *core.View) int32 { return v.CommandCap - v.CommandsUsed }
 
 func upgrade(v *core.View, squad int32) purchase {
-	return purchase{cmd: core.Command{Type: core.CmdUpgrade, Squad: squad}, cost: v.Squads[squad-1].UpgradeCost}
+	return purchase{cmd: core.Command{Type: core.CmdBuy, Squad: squad, Node: core.NodeUpgrade}, cost: v.Squads[squad-1].UpgradeCost}
 }

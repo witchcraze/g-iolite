@@ -91,7 +91,7 @@ func TestReplayOfOneRun(t *testing.T) {
 		if err := json.Unmarshal([]byte(line), &r); err != nil {
 			t.Fatal(err)
 		}
-		again, inputs, err := Play(r.Bot, cfg.Loadout, r.Seed, r.BotSeed)
+		again, inputs, err := Play(r.Bot, cfg.RunSetup(), r.Seed, r.BotSeed)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -138,14 +138,14 @@ func TestCommandsWithinCap(t *testing.T) {
 
 func TestCommandsPerMinute(t *testing.T) {
 	inputs := []core.Command{{Tick: 0}, {Tick: 599}, {Tick: 600}, {Tick: 600}, {Tick: 1300}}
-	res := core.Result{FellTick: 1350, Record: core.Record{Rejected: []core.Rejection{
+	res := core.Result{FellTick: 1350, EndTick: 1350, Record: core.Record{Rejected: []core.Rejection{
 		{Tick: 600, Reason: core.RejectNoLoot}, {Tick: 1300, Reason: core.RejectCommandCap},
 	}}}
 	per, capped := commandsPerMinute(inputs, res)
 	if !reflect.DeepEqual(per, []int32{2, 1, 0}) || capped != 1 {
 		t.Errorf("per minute %v, capped %d", per, capped)
 	}
-	per, _ = commandsPerMinute(nil, core.Result{FellTick: core.RunTicks})
+	per, _ = commandsPerMinute(nil, core.Result{FellTick: core.RunTicks, EndTick: core.RunTicks})
 	if len(per) != 15 {
 		t.Errorf("a run to 15:00 counts %d minutes, want 15", len(per))
 	}
@@ -195,7 +195,7 @@ func TestConfig(t *testing.T) {
 		`{"bots":["gather","gather"],"seed_start":1,"seed_count":5}`,
 		`{"bots":["gather"],"seed_start":18446744073709551615,"seed_count":2}`,
 		`{"bots":["gather"],"seed_start":1,"seed_count":5,"seeds":9}`,
-		`{"bots":["gather"],"seed_start":1,"seed_count":5,"loadout":{"jobs":1}}`,
+		`{"bots":["gather"],"seed_start":1,"seed_count":5,"setup":{"squad_jobs":["x","x","x","x"]}}`,
 		`{"bots":["gather"],"seed_start":1,"seed_count":5} {}`,
 	}
 	for _, s := range bad {
@@ -203,7 +203,7 @@ func TestConfig(t *testing.T) {
 			t.Errorf("ReadConfig(%s) accepted", s)
 		}
 	}
-	c, err := ReadConfig(strings.NewReader(`{"bots":["reactive","gather"],"seed_start":18446744073709551614,"seed_count":2,"bot_seed":3,"loadout":{}}`))
+	c, err := ReadConfig(strings.NewReader(`{"bots":["reactive","gather"],"seed_start":18446744073709551614,"seed_count":2,"bot_seed":3}`))
 	if err != nil || c.SeedCount != 2 || c.Bots[0] != bots.KindReactive {
 		t.Errorf("ReadConfig = %+v, %v", c, err)
 	}
@@ -308,6 +308,11 @@ func judgeRuns(fell []int32, gather, reactive []int64) (Config, []Run) {
 			Run{Bot: bots.KindGather, Seed: seed, Result: core.Result{FellTick: fell[i], Score: gather[i]}},
 			Run{Bot: bots.KindReactive, Seed: seed, Result: core.Result{FellTick: core.RunTicks, Score: reactive[i]}, MaxCommandsPerMinute: 7})
 	}
+	// The reactive bot wins on the first seed, at 14:00.
+	if len(runs) > 0 {
+		r := &runs[1].Result
+		r.Won, r.FellTick, r.BossKillTick = true, -1, 14*60*core.TicksPerSecond
+	}
 	return cfg, runs
 }
 
@@ -328,6 +333,9 @@ func TestJudge(t *testing.T) {
 	}
 	if !j.GapRatio || j.Spread != 0 || !j.GapSpread || j.ReactiveAhead != 10 || j.Paired.P50 != 16 {
 		t.Errorf("gap: %+v", j)
+	}
+	if j.ReactiveWins != 1 || j.GatherWins != 0 || j.ReactiveBossKill.N != 1 || j.ReactiveBossKill.P50 != 14*m {
+		t.Errorf("wins: reactive %d gather %d boss %+v", j.ReactiveWins, j.GatherWins, j.ReactiveBossKill)
 	}
 	if j.Pass() {
 		t.Error("Pass with a failed condition")
@@ -406,7 +414,7 @@ func TestJudgmentOutput(t *testing.T) {
 	if outs[0] != outs[1] {
 		t.Errorf("judgment differs:\n%s\n---\n%s", outs[0], outs[1])
 	}
-	for _, want := range []string{"median fall", "standing at 14:00", "reactive/gather", "over spread", "judgment (#20"} {
+	for _, want := range []string{"median fall", "standing at 14:00", "reactive/gather", "over spread", "gather wins", "reactive wins", "judgment (#20"} {
 		if !strings.Contains(outs[0], want) {
 			t.Errorf("judgment lacks %q:\n%s", want, outs[0])
 		}

@@ -20,8 +20,8 @@ const (
 	cmdPerMinuteMax = core.CommandsPerMin / 2       // commands per minute, at most half the cap (§7.2 手数, #22)
 )
 
-// Judgment is the first judgment (#20) of a batch of the always-gather and
-// reactive bots over the same seeds. The measurement definitions are the
+// Judgment is the first judgment (#20, with the win check of #21) of a
+// batch of the always-gather and reactive bots over the same seeds. The measurement definitions are the
 // ones proposed in #20; the owner confirms them in prototype-spec §7.
 type Judgment struct {
 	Seeds int
@@ -51,11 +51,19 @@ type Judgment struct {
 	// commands the core accepted in one calendar minute; over seeds, the
 	// 90th percentile.
 	ReactiveCommands Dist
+
+	// Wins (#21): always gather must win on no seed, because the boss stays
+	// where it appears (prototype-spec §7.2); the reactive bot's win rate
+	// and the time the boss fell are reported, not judged.
+	GatherWins       int
+	ReactiveWins     int
+	ReactiveBossKill Dist
 }
 
-// Pass reports whether both conditions of #20 pass.
+// Pass reports whether both conditions of #20 pass and always gather won
+// no run (#21).
 func (j Judgment) Pass() bool {
-	return j.DefendMedian && j.DefendLong && j.GapRatio && j.GapSpread
+	return j.DefendMedian && j.DefendLong && j.GapRatio && j.GapSpread && j.GatherWins == 0
 }
 
 // Judge computes the judgment from the runs of a batch that played both
@@ -74,7 +82,7 @@ func Judge(cfg Config, runs []Run) (Judgment, error) {
 	if len(gather) == 0 || len(reactive) == 0 {
 		return Judgment{}, errors.New("batch: judge: the batch must play both the gather and the reactive bot")
 	}
-	var fell, gs, rs, diff, cmds []int64
+	var fell, gs, rs, diff, cmds, kill []int64
 	j := Judgment{Seeds: cfg.SeedCount}
 	for i := range cfg.SeedCount {
 		seed := cfg.SeedStart + uint64(i)
@@ -93,7 +101,15 @@ func Judge(cfg Config, runs []Run) (Judgment, error) {
 			j.ReactiveAhead++
 		}
 		cmds = append(cmds, int64(r.MaxCommandsPerMinute))
+		if g.Result.Won {
+			j.GatherWins++
+		}
+		if r.Result.Won {
+			j.ReactiveWins++
+			kill = append(kill, int64(r.Result.BossKillTick))
+		}
 	}
+	j.ReactiveBossKill = distOf(kill)
 	j.GatherFell, j.GatherScore, j.ReactiveScore = distOf(fell), distOf(gs), distOf(rs)
 	j.Paired, j.ReactiveCommands = distOf(diff), distOf(cmds)
 	j.Spread = max(j.GatherScore.P75-j.GatherScore.P25, j.ReactiveScore.P75-j.ReactiveScore.P25)
@@ -121,7 +137,13 @@ func WriteJudgment(w io.Writer, j Judgment) error {
 		fmt.Sprintf("%d vs %d", j.ReactiveScore.P50-j.GatherScore.P50, j.Spread), "difference > larger score IQR", j.GapSpread)
 	fmt.Fprintf(tw, "reference: per-seed difference p10/p25/median\t%d/%d/%d\t-\t-\n", j.Paired.P10, j.Paired.P25, j.Paired.P50)
 	fmt.Fprintf(tw, "reference: seeds where reactive scores higher\t%s\t-\t-\n", percent(int64(j.ReactiveAhead), int64(j.Seeds)))
+	row("boss stays (#21): always-gather wins", percent(int64(j.GatherWins), int64(j.Seeds)), "no seed", j.GatherWins == 0)
 	fmt.Fprintf(tw, "reference (#22): reactive max cmd/min p90\t%d\tat most %d\t%s\n", j.ReactiveCommands.P90, cmdPerMinuteMax, passFail(j.ReactiveCommands.P90 <= cmdPerMinuteMax))
+	kill := "-"
+	if j.ReactiveBossKill.N > 0 {
+		kill = clock(j.ReactiveBossKill.P50)
+	}
+	fmt.Fprintf(tw, "reference (#21): reactive wins, median boss fall\t%s, %s\t-\t-\n", percent(int64(j.ReactiveWins), int64(j.Seeds)), kill)
 	if err := tw.Flush(); err != nil {
 		return err
 	}
@@ -129,7 +151,7 @@ func WriteJudgment(w io.Writer, j Judgment) error {
 	if j.Pass() {
 		verdict = "PASS"
 	}
-	_, err := fmt.Fprintf(w, "judgment (#20, provisional until #21 and #22): %s\n", verdict)
+	_, err := fmt.Fprintf(w, "judgment (#20 and #21, provisional until #22): %s\n", verdict)
 	return err
 }
 

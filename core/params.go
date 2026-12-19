@@ -1,5 +1,7 @@
 package core
 
+import "github.com/witchcraze/g-iolite/core/content"
+
 // The values of docs/design/prototype-spec.md §5.1, all 【仮】. Distances are
 // in 1/100 of a second of enemy walking (§5.1.1), times in ticks.
 
@@ -51,15 +53,29 @@ const (
 	detourRadius       = 3000
 	detourAngle        = 60
 
-	// Loot, in 1/100 loot (§5.1.1, §5.1.9, §5.1.3).
-	lootPerTick         = 100 / TicksPerSecond
-	nestLootBonus       = 15 // percent per destroyed nest, added
-	recruitBaseCost     = 30
-	recruitGrowth       = 12 // percent per adventurer, compounded
-	upgradeCostPerStage = 3
-	maxAdventurers      = 40
-	startAdventurers    = 2
-	upgradeStepPercent  = 50 // of the base value per stage above 1
+	// Loot, in 1/100 loot (§5.1.1, §5.1.9, §5.1.3). The prices of the
+	// upgrade tree are rows of the node table (core/content).
+	lootPerTick        = 100 / TicksPerSecond
+	nestLootBonus      = 15 // percent per destroyed nest, added
+	recruitBaseCount   = 2  // the recruit price is the node's cost at this many adventurers
+	upgradeStepPercent = 50 // of the base value per stage above 1
+
+	// Mid-bosses and the boss (§3.1, §5.2).
+	midBossRadius      = 7000
+	midBossCount       = 3
+	midBossMinAngleGap = 60
+	bossRadius         = 10000
+	bossForecastTicks  = 30 * TicksPerSecond
+	bossNests          = 8                   // destroyed nests, mid-bosses counted
+	bossLatestTick     = 10 * ticksPerMinute // the boss appears at the latest here
+	bossScorePerSecond = 2                   // per second left when the boss falls
+
+	// Effect conditions and heals (core/effects.go, §5.2).
+	atGuildRadius   = 100
+	orderStartTicks = 5 * TicksPerSecond
+	healInterval    = 2 * TicksPerSecond
+	quickCastCap    = 50 // percent: an attack interval at most halves
+	maxRevivePrices = 60 // revival prices computed; at 20 % growth the last is about 56000 times the first
 
 	// Squads and commands (§5.1.10, §5.1.11).
 	SquadCount      = 4
@@ -67,59 +83,66 @@ const (
 	statStepPercent = 15 // per strength step, compounded (§5)
 )
 
-// JobID identifies a job. The slice includes one job (Issue #18); later
-// Issues add jobs as rows of jobDefs.
+// JobID identifies a job: its index in the job table (core/content). In
+// JSON it is the job's name.
 type JobID uint8
-
-const (
-	JobWarrior JobID = iota
-)
-
-type jobDef struct {
-	name   string
-	hp     int64
-	attack int64
-}
-
-var jobDefs = [...]jobDef{
-	JobWarrior: {name: "warrior", hp: 900, attack: 90},
-}
 
 // String returns the job's name.
 func (j JobID) String() string {
-	if int(j) < len(jobDefs) {
-		return jobDefs[j].name
+	if int(j) < len(tables.Jobs) {
+		return tables.Jobs[j].Name
 	}
 	return "unknown"
 }
 
-// EnemyKind identifies an enemy type (§5.1.4).
+// MarshalText writes the job by name.
+func (j JobID) MarshalText() ([]byte, error) { return []byte(j.String()), nil }
+
+// EnemyKind identifies an enemy kind: its index in the enemy table
+// (core/content). In JSON it is the kind's name.
 type EnemyKind uint8
-
-const (
-	EnemyNormal EnemyKind = iota
-	EnemyStrong
-)
-
-type enemyDef struct {
-	name    string
-	hp      int64
-	attack  int64
-	lootMul int64
-}
-
-var enemyDefs = [...]enemyDef{
-	EnemyNormal: {name: "normal", hp: 200, attack: 40, lootMul: 1},
-	EnemyStrong: {name: "strong", hp: 600, attack: 80, lootMul: 3},
-}
 
 // String returns the kind's name.
 func (k EnemyKind) String() string {
-	if int(k) < len(enemyDefs) {
-		return enemyDefs[k].name
+	if int(k) < len(tables.Enemies) {
+		return tables.Enemies[k].Name
 	}
 	return "unknown"
 }
+
+// MarshalText writes the kind by name.
+func (k EnemyKind) MarshalText() ([]byte, error) { return []byte(k.String()), nil }
+
+// tables are the content tables the run plays with.
+var tables = content.Default()
+
+// The enemy kinds the core refers to by name. mustIndex panics at start-up
+// when a table lacks one; the content tests catch that first.
+var (
+	EnemyNormal   = EnemyKind(mustIndex(tables.EnemyIndex("normal")))
+	EnemyStrong   = EnemyKind(mustIndex(tables.EnemyIndex("strong")))
+	EnemyFortress = EnemyKind(mustIndex(tables.EnemyIndex("fortress")))
+	EnemyHeavy    = EnemyKind(mustIndex(tables.EnemyIndex("heavy")))
+	EnemyBoss     = EnemyKind(mustIndex(tables.EnemyIndex("boss")))
+
+	nodeRecruit   = mustIndex(tables.NodeOfKind(content.NodeRecruit))
+	nodeUpgrade   = mustIndex(tables.NodeOfKind(content.NodeUpgrade))
+	nodeJobChange = mustIndex(tables.NodeOfKind(content.NodeJobChange))
+	nodeRevive    = mustIndex(tables.NodeOfKind(content.NodeRevive))
+)
+
+func mustIndex(i int) int {
+	if i < 0 {
+		panic("core: the content tables lack a row the core needs")
+	}
+	return i
+}
+
+func recruitNode() *content.Node { return &tables.Nodes[nodeRecruit] }
+
+// midBossKinds are the mid-boss kinds placed at random (prototype-spec
+// §3.4).
+var midBossKinds = []EnemyKind{EnemyFortress, EnemyHeavy}
 
 // Escalation is what destroying a nest does to future spawns (§5.1.8).
 type Escalation uint8
@@ -145,9 +168,13 @@ func (e Escalation) String() string {
 
 // Per-mille multiplier tables, compounded and rounded down per step.
 var (
-	statMult    = compound(statStepPercent, maxStage)       // strength step
-	spawnMult   = compound(spawnGrowthPercent, maxStage)    // spawn per minute
-	recruitMult = compound(recruitGrowth, maxAdventurers-1) // by adventurers above 2
+	statMult    = compound(statStepPercent, maxStage)    // strength step
+	spawnMult   = compound(spawnGrowthPercent, maxStage) // spawn per minute
+	recruitMult = compound(int64(recruitNode().Growth), int(recruitNode().Limit))
+	// reviveMult grows per revival bought in the run; more revivals than
+	// this keep the last value, which no run can afford, so the price
+	// never overflows.
+	reviveMult = compound(int64(tables.Nodes[nodeRevive].Growth), maxRevivePrices)
 )
 
 // stageAt is the enemy strength step at a tick: the elapsed minute, 0..14.
@@ -184,19 +211,27 @@ func bandPercent(tick int32, early, middle, late int32) int32 {
 // adventurerStats returns max hit points and attack of a job at an upgrade
 // stage (stage 1 is the start, §5.1.3).
 func adventurerStats(job JobID, stage int32) (hp, attack int64) {
-	d := jobDefs[job]
+	d := &tables.Jobs[job]
 	f := int64(100 + upgradeStepPercent*(stage-1))
-	return d.hp * f / 100, d.attack * f / 100
+	return d.HP * f / 100, d.Attack * f / 100
 }
 
 // recruitCost is the cost, in whole loot, of adding one adventurer to n.
 func recruitCost(n int) int64 {
-	k := n - startAdventurers
+	k := n - recruitBaseCount
 	if k < 0 {
 		k = 0
 	}
 	if k >= len(recruitMult) {
 		k = len(recruitMult) - 1
 	}
-	return recruitBaseCost * recruitMult[k] / 1000
+	return recruitNode().Cost * recruitMult[k] / 1000
+}
+
+// reviveCost is the cost, in whole loot, of an instant revival with n
+// adventurers after uses revivals in the run: the node's percentage of the
+// recruit price, growing per use (§4.1).
+func reviveCost(n int, uses int32) int64 {
+	k := min(int(uses), len(reviveMult)-1)
+	return recruitCost(n) * tables.Nodes[nodeRevive].Cost / 100 * reviveMult[k] / 1000
 }
