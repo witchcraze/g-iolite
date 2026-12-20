@@ -178,7 +178,9 @@ function measure(
     const elapsedMs = performance.now() - t0;
     const allocAfter = v8.getHeapStatistics().total_allocated_bytes;
 
-    if (res.hash !== expectedHash) {
+    if (expectedHash === "") {
+      expectedHash = res.hash;
+    } else if (res.hash !== expectedHash) {
       throw new Error(`${name}: non-deterministic hash ${res.hash} !== ${expectedHash}`);
     }
     ticks = res.end_tick;
@@ -206,12 +208,22 @@ function parseArgs(argv: readonly string[]): { runs: number; warmup: number; jso
   let json = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--runs" && argv[i + 1] !== undefined) {
-      runs = Number.parseInt(argv[++i]!, 10);
-    } else if (arg === "--warmup" && argv[i + 1] !== undefined) {
-      warmup = Number.parseInt(argv[++i]!, 10);
+    if (arg === "--runs") {
+      const val = argv[++i];
+      if (val === undefined) {
+        throw new Error("--runs requires a positive integer value");
+      }
+      runs = Number.parseInt(val, 10);
+    } else if (arg === "--warmup") {
+      const val = argv[++i];
+      if (val === undefined) {
+        throw new Error("--warmup requires a non-negative integer value");
+      }
+      warmup = Number.parseInt(val, 10);
     } else if (arg === "--json") {
       json = true;
+    } else {
+      throw new Error(`Unknown argument: ${arg}`);
     }
   }
   if (!Number.isInteger(runs) || runs < 1) {
