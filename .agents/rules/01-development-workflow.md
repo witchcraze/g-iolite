@@ -42,7 +42,7 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 ## 4. Verification
 - Write or update tests with the code. Run focused tests while iterating, then the affected modules; do not run the full suite on every edit.
 - Before opening a PR: the formatter, static checks, and affected tests pass locally. Report exactly which commands you ran; never present local runs as CI results.
-- Everything runs in containers defined in `compose.yaml` ([docs/architecture/0001](../../docs/architecture/0001-language-and-software.md)). Do not require tools on the host other than Docker with the Compose plugin; only the browser runs on the host. A new tool or service is added to `compose.yaml` with an official image and a pinned version tag, never `latest` or another moving tag.
+- Everything runs in containers defined in `compose.yaml` ([docs/architecture/0001](../../docs/architecture/0001-language-and-software.md)). Do not require tools on the host other than Docker with the Compose plugin; only the browser runs on the host. A new tool or service is added to `compose.yaml` with an official image pinned to a release line matching its upstream support lifecycle and breaking-change risk (for example, major version with explicit OS variant for `node:26-bookworm-slim` or major version for `valkey/valkey:9`; minor/LTS series for `mariadb:12.3` or `golang:1.27`), never `latest`, `lts`, `stable`, or another unversioned moving tag.
 - On Linux, write your user and group ids to `.env` once (`printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env`; if `.env` exists, add the two lines instead) so the containers write files as you. CI does the same.
 - Go commands, run through the `go` service:
   - Format: `docker compose run --rm go gofmt -l core bots batch cmd` prints nothing. List every top-level directory that holds Go code; never pass `.`, because `.cache/` holds third-party code. Fix with `docker compose run --rm go gofmt -w <files>`.
@@ -64,7 +64,7 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
 - The PR template is filled in honestly.
 
 ## 6. Dependencies and licenses
-Before adding a dependency or asset, state why it is needed, confirm the standard library and existing dependencies are insufficient, and record its license and provenance in the PR.
+Before adding a dependency or asset, state why it is needed, confirm the standard library and existing dependencies are insufficient, and record its license and provenance in the PR. Prefer well-established, de facto standard libraries and keep dependencies on their latest stable versions on a best-effort basis (with lockfiles committed).
 
 - Dependencies compiled or bundled into our code (Go modules, npm packages shipped to the browser) MUST be under MIT, BSD, Apache-2.0, ISC, or MPL-2.0. MPL-2.0 files are used unchanged, or changed files stay MPL-2.0.
 - Do not add dependencies under GPL, LGPL, AGPL, SSPL, BSL, RSAL, or other source-available or non-commercial licenses to our code. Servers under such licenses (for example MariaDB, GPL-2.0) are acceptable only as separate containers reached over the network, using the official upstream images.
