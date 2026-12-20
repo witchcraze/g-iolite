@@ -47,7 +47,7 @@ packages/batch   ──► packages/bots ──► packages/core
 | `packages/core/src/meta/` | `@g-iolite/core` 内 | ランの外の成長（開放チャート、名声）。プロフィールから1ランの準備（§3.1）を作る純粋な関数 | `packages/core/src/`、`packages/core/src/content/` | M3【後で】 |
 | `packages/bots` | `@g-iolite/bots` | ボット。見えるもの（View）を読み、命令を返す | `@g-iolite/core` の公開 API のみ（Node 組み込み・非決定 API 禁止） | あり |
 | `packages/batch` | `@g-iolite/batch` | シード×ボット×編成をまとめて回し、結果と集計・判定・探索・画面なし CLI（`src/cli.ts`）を提供する。設定は `packages/batch/configs/` | `@g-iolite/core`、`@g-iolite/bots`、Node 標準モジュール（`worker_threads` 等） | あり |
-| `packages/session` | `@g-iolite/session` | 1ランを Web Worker 上で実時間と命令の受け口で包む（§8） | `@g-iolite/core`、`@g-iolite/bots` | M2（#62） |
+| `packages/session` | `@g-iolite/session` | 1ランを Web Worker 上で実時間と命令の受け口で包む（§8） | `@g-iolite/core`、`@g-iolite/bots` | あり |
 | `packages/web` | `@g-iolite/web` | ブラウザのクライアント（描画・入力・表示名・文言） | `@g-iolite/session`、および View・命令・結果の型（ルール計算は持たない） | M2（#64〜#66） |
 | `packages/server` | `@g-iolite/server` | Node.js（TypeScript）の HTTP サーバ。再実行の検証、保存、ログイン（§9.2） | `@g-iolite/core`（`meta/` 含む）、Node 標準モジュール、承認済み DB/Valkey ドライバ | M3【後で】 |
 
@@ -239,9 +239,11 @@ packages/batch   ──► packages/bots ──► packages/core
 
 ## 8. 命令の受け口とエージェント
 
-作るのは M2 以降【後で】。命令を集める順（下の1と2）と、誰が出したかを外側の欄に書くことは、§7.3 と合わせてここで決める【決定】。ほかは今の見込み。
+`packages/session`（`@g-iolite/session`、#62 で実装済み）が 1 ランを Web Worker 上で包み、外部から渡される時計に合わせて 10 ティック/秒（倍速可）で進める。命令を集める順（下の1と2）と、誰が出したかを外側の欄に書くことは、§7.3 と合わせてここで決める【決定】。エージェントの中継とルームは M2 以降の見込み。
 
-- M2 で `packages/session` を作る（#62）。1ランを Web Worker 上で包み、実時間に合わせて1ティックずつ進める。
+- `Session` 本体では時計を読まず、`advanceBy` / `advanceTo` / `stepOnce` で外から時間を進める形にし、テストと Web Worker の両方で決定的に動かせるようにした。
+- 裏タブや遅延で複数ティック遅れたときは、実経過時間ぶんを固定ステップで追いつく（#47）。1 回の呼び出しで進める上限は既定 `600` ティック（1 分相当、設定変更可）とし、上限を超えた残り時間は切り捨てずに持ち越して次のステップで継続消化する。複数ティックをまとめて追いついたときは、最新の View を 1 回と、その間に発生したイベントをまとめて通知する。
+- リプレイは中核の `Replay` に外側の欄（`command_sources`・`adjutant_log`）を足した `SessionReplay` として返す。中核は外側の欄を読まないため、そのまま中核の再実行検証に渡せる（§4.1）。
 - 1ティックを進めるとき、`packages/session` は次の順で命令を集めて中核に渡す。まとめた順は命令の記録に残るので、届く順が環境で変わってもリプレイは決まる。
   1. 前のティックを進めたあとに人の画面と外部のエージェントから届いた命令を、届いた順に。人とエージェントは非同期なので、届いた次のティックに入る。
   2. 副官の命令。副官はこのティックの始まりの View を読んで、その場で返す（§7.3 と同じ）。
@@ -256,7 +258,7 @@ packages/batch   ──► packages/bots ──► packages/core
 ### 9.1 ブラウザ（M2）
 
 - `@g-iolite/core` と `@g-iolite/bots` は TypeScript でそのままブラウザの Web Worker（`packages/session`）上で動くため、WASM 変換や別言語ブリッジは不要。
-- `packages/web` はルールを計算しない。描画、入力、表示名と文言だけを持ち、`packages/session` とは 1 ティックに 1 回の View（と演出用イベント）および命令メッセージでやりとりする。
+- `packages/web` はルールを計算しない。描画、入力、表示名と文言だけを持ち、`packages/session` の Web Worker ホスト（`attachSessionWorker`、`WorkerRequest` / `WorkerResponse`）とは、通常進行時は 1 ティックに 1 回（追いつき時はチャンク末尾の最新 View 1 回＋期間内イベント一括）の View・イベントおよび命令メッセージでやりとりする。
 - 中核が出す JSON の見本（命令、View、結果、リプレイ）は `testdata/conformance/samples.json` として保持し、形を変えた PR は見本の差分として見えるようにする。
 - CI（Node.js）に加えて、M2 でブラウザ環境（Playwright）から Web Worker 上の決定性テストが一致することも確かめる。
 

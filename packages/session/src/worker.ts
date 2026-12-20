@@ -1,0 +1,286 @@
+import type { Result, View } from "@g-iolite/core";
+import { MS_PER_TICK, Session } from "./session.js";
+import type {
+  AdjutantConfig,
+  CommandInput,
+  ExternalCommandSource,
+  SessionConfig,
+  SessionEvent,
+  SessionReplay,
+} from "./types.js";
+
+/** Messages sent from the main thread to the session Web Worker. */
+export type WorkerRequest =
+  | { readonly type: "start"; readonly config: SessionConfig; readonly nowMs?: number }
+  | {
+      readonly type: "command";
+      readonly command: CommandInput;
+      readonly source?: ExternalCommandSource;
+      readonly requestId?: number;
+    }
+  | { readonly type: "set_adjutant"; readonly adjutant: AdjutantConfig | null }
+  | { readonly type: "set_speed"; readonly speed: number }
+  | { readonly type: "stop" };
+
+/** Messages posted from the session Web Worker back to the main thread. */
+export type WorkerResponse =
+  | {
+      readonly type: "started";
+      readonly tick: number;
+      readonly view: View;
+      readonly events: readonly SessionEvent[];
+    }
+  | {
+      readonly type: "tick";
+      readonly ticksAdvanced: number;
+      readonly tick: number;
+      readonly remainingTicks: number;
+      readonly view: View;
+      readonly events: readonly SessionEvent[];
+    }
+  | {
+      readonly type: "command_ack";
+      readonly requestId?: number;
+      readonly queued: boolean;
+      readonly scheduledTick: number;
+    }
+  | {
+      readonly type: "ended";
+      readonly tick: number;
+      readonly view: View;
+      readonly events: readonly SessionEvent[];
+      readonly result: Result;
+      readonly replay: SessionReplay;
+    }
+  | { readonly type: "error"; readonly message: string };
+
+/** Minimal structural message-port contract satisfied by DedicatedWorkerGlobalScope and MessagePort. */
+export interface WorkerMessagePort {
+  postMessage(message: WorkerResponse): void;
+  addEventListener(type: "message", listener: (event: { readonly data: unknown }) => void): void;
+  removeEventListener(type: "message", listener: (event: { readonly data: unknown }) => void): void;
+}
+
+/** Injectable clock and timer primitives so Worker logic can be tested deterministically. */
+export interface WorkerClock {
+  now(): number;
+  setInterval(cb: () => void, ms: number): unknown;
+  clearInterval(id: unknown): void;
+  setTimeout(cb: () => void, ms: number): unknown;
+  clearTimeout(id: unknown): void;
+}
+
+function defaultWorkerClock(): WorkerClock {
+  const g = globalThis as unknown as {
+    performance?: { now(): number };
+    setInterval(cb: () => void, ms: number): unknown;
+    clearInterval(id: unknown): void;
+    setTimeout(cb: () => void, ms: number): unknown;
+    clearTimeout(id: unknown): void;
+  };
+  return {
+    now: () => (g.performance !== undefined ? g.performance.now() : Date.now()),
+    setInterval: (cb, ms) => g.setInterval(cb, ms),
+    clearInterval: (id) => g.clearInterval(id),
+    setTimeout: (cb, ms) => g.setTimeout(cb, ms),
+    clearTimeout: (id) => g.clearTimeout(id),
+  };
+}
+
+function intervalForSpeed(speed: number): number {
+  return Math.max(10, Math.min(MS_PER_TICK, Math.floor(MS_PER_TICK / speed)));
+}
+
+function isWorkerRequest(data: unknown): data is WorkerRequest {
+  if (typeof data !== "object" || data === null) {
+    return false;
+  }
+  const t = (data as { type?: unknown }).type;
+  return (
+    t === "start" || t === "command" || t === "set_adjutant" || t === "set_speed" || t === "stop"
+  );
+}
+
+/**
+ * Host controller that binds a Session to a Web Worker message port and wall-clock timers.
+ * Contains no Node.js built-ins or DOM globals so it runs directly inside a browser Web Worker.
+ */
+export class SessionWorkerHost {
+  private readonly port: WorkerMessagePort;
+  private readonly clock: WorkerClock;
+  private session: Session | null = null;
+  private intervalId: unknown = null;
+  private catchUpTimeoutId: unknown = null;
+  private readonly onMessage: (event: { readonly data: unknown }) => void;
+
+  constructor(port: WorkerMessagePort, clock: WorkerClock = defaultWorkerClock()) {
+    this.port = port;
+    this.clock = clock;
+    this.onMessage = (event) => {
+      this.handleRawMessage(event.data);
+    };
+    this.port.addEventListener("message", this.onMessage);
+  }
+
+  /** Detaches listeners and clears any active timers and session. */
+  dispose(): void {
+    this.stopSession();
+    this.port.removeEventListener("message", this.onMessage);
+  }
+
+  private handleRawMessage(data: unknown): void {
+    if (!isWorkerRequest(data)) {
+      this.postError("session worker: invalid request message");
+      return;
+    }
+    try {
+      this.handleRequest(data);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.postError(message);
+    }
+  }
+
+  private handleRequest(req: WorkerRequest): void {
+    switch (req.type) {
+      case "start": {
+        this.stopSession();
+        const session = new Session(req.config);
+        session.syncClock(req.nowMs ?? this.clock.now());
+        this.session = session;
+        this.port.postMessage({
+          type: "started",
+          tick: session.tick(),
+          view: session.view(),
+          events: session.drainEvents(),
+        });
+        this.startTimer();
+        break;
+      }
+      case "command": {
+        if (this.session === null) {
+          this.postError("session worker: no active session");
+          return;
+        }
+        const receipt = this.session.enqueue(req.command, req.source ?? "player");
+        this.port.postMessage({
+          type: "command_ack",
+          ...(req.requestId !== undefined ? { requestId: req.requestId } : {}),
+          queued: receipt.queued,
+          scheduledTick: receipt.scheduledTick,
+        });
+        break;
+      }
+      case "set_adjutant": {
+        if (this.session === null) {
+          this.postError("session worker: no active session");
+          return;
+        }
+        this.session.setAdjutant(req.adjutant);
+        break;
+      }
+      case "set_speed": {
+        if (this.session === null) {
+          this.postError("session worker: no active session");
+          return;
+        }
+        this.session.setSpeed(req.speed);
+        this.restartTimer();
+        break;
+      }
+      case "stop": {
+        this.stopSession();
+        break;
+      }
+    }
+  }
+
+  private startTimer(): void {
+    if (this.session === null) {
+      return;
+    }
+    const ms = intervalForSpeed(this.session.getSpeed());
+    this.intervalId = this.clock.setInterval(() => {
+      this.poll();
+    }, ms);
+  }
+
+  private restartTimer(): void {
+    if (this.intervalId !== null) {
+      this.clock.clearInterval(this.intervalId);
+      this.intervalId = null;
+    }
+    this.startTimer();
+  }
+
+  private clearTimers(): void {
+    if (this.intervalId !== null) {
+      this.clock.clearInterval(this.intervalId);
+      this.intervalId = null;
+    }
+    if (this.catchUpTimeoutId !== null) {
+      this.clock.clearTimeout(this.catchUpTimeoutId);
+      this.catchUpTimeoutId = null;
+    }
+  }
+
+  private stopSession(): void {
+    this.clearTimers();
+    this.session = null;
+  }
+
+  private scheduleCatchUp(): void {
+    if (this.catchUpTimeoutId !== null || this.session === null) {
+      return;
+    }
+    this.catchUpTimeoutId = this.clock.setTimeout(() => {
+      this.catchUpTimeoutId = null;
+      this.poll();
+    }, 0);
+  }
+
+  private poll(): void {
+    if (this.session === null) {
+      return;
+    }
+    const report = this.session.advanceTo(this.clock.now());
+    if (report.ticksAdvanced === 0 && !report.over) {
+      return;
+    }
+    if (report.over) {
+      this.clearTimers();
+      this.port.postMessage({
+        type: "ended",
+        tick: report.tick,
+        view: report.view,
+        events: report.events,
+        result: report.result!,
+        replay: report.replay!,
+      });
+      return;
+    }
+    this.port.postMessage({
+      type: "tick",
+      ticksAdvanced: report.ticksAdvanced,
+      tick: report.tick,
+      remainingTicks: report.remainingTicks,
+      view: report.view,
+      events: report.events,
+    });
+    if (report.remainingTicks > 0) {
+      this.scheduleCatchUp();
+    }
+  }
+
+  private postError(message: string): void {
+    this.port.postMessage({ type: "error", message });
+  }
+}
+
+/** Attaches a SessionWorkerHost to a Web Worker global scope or MessagePort. */
+export function attachSessionWorker(
+  port: WorkerMessagePort,
+  clock?: WorkerClock,
+): SessionWorkerHost {
+  return new SessionWorkerHost(port, clock);
+}

@@ -1,0 +1,222 @@
+import { BotKind } from "@g-iolite/bots";
+import { CommandType, EV_START, RUN_TICKS, defaultSetup, runSim } from "@g-iolite/core";
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_MAX_CATCH_UP_TICKS,
+  MS_PER_TICK,
+  attachSessionWorker,
+  type WorkerClock,
+  type WorkerMessagePort,
+  type WorkerRequest,
+  type WorkerResponse,
+} from "../src/index.js";
+
+class FakeWorkerPort implements WorkerMessagePort {
+  readonly sent: WorkerResponse[] = [];
+  private listeners = new Set<(event: { readonly data: unknown }) => void>();
+
+  postMessage(message: WorkerResponse): void {
+    this.sent.push(message);
+  }
+
+  addEventListener(_type: "message", listener: (event: { readonly data: unknown }) => void): void {
+    this.listeners.add(listener);
+  }
+
+  removeEventListener(
+    _type: "message",
+    listener: (event: { readonly data: unknown }) => void,
+  ): void {
+    this.listeners.delete(listener);
+  }
+
+  receive(data: unknown): void {
+    for (const listener of this.listeners) {
+      listener({ data });
+    }
+  }
+}
+
+class FakeClock implements WorkerClock {
+  nowMs = 0;
+  private nextId = 1;
+  readonly intervals = new Map<number, { cb: () => void; ms: number }>();
+  readonly timeouts = new Map<number, { cb: () => void; ms: number }>();
+
+  now(): number {
+    return this.nowMs;
+  }
+
+  setInterval(cb: () => void, ms: number): number {
+    const id = this.nextId++;
+    this.intervals.set(id, { cb, ms });
+    return id;
+  }
+
+  clearInterval(id: unknown): void {
+    this.intervals.delete(id as number);
+  }
+
+  setTimeout(cb: () => void, ms: number): number {
+    const id = this.nextId++;
+    this.timeouts.set(id, { cb, ms });
+    return id;
+  }
+
+  clearTimeout(id: unknown): void {
+    this.timeouts.delete(id as number);
+  }
+
+  fireIntervals(): void {
+    for (const entry of [...this.intervals.values()]) {
+      entry.cb();
+    }
+  }
+
+  fireTimeouts(): void {
+    const entries = [...this.timeouts.entries()];
+    this.timeouts.clear();
+    for (const [, entry] of entries) {
+      entry.cb();
+    }
+  }
+}
+
+describe("SessionWorkerHost", () => {
+  it("runs a full session over Web Worker messages including chunked catch-up and matches runSim", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+
+    const setup = defaultSetup();
+    const seed = 19;
+
+    port.receive({
+      type: "start",
+      config: { seed, setup },
+    } satisfies WorkerRequest);
+
+    expect(port.sent).toHaveLength(1);
+    const started = port.sent[0]!;
+    expect(started.type).toBe("started");
+    if (started.type === "started") {
+      expect(started.tick).toBe(0);
+      expect(started.events.some((e) => e.kind === EV_START)).toBe(true);
+    }
+
+    // Queue a player command and an agent command before tick 0 runs.
+    port.receive({
+      type: "command",
+      requestId: 1,
+      source: "player",
+      command: { type: CommandType.Move, squad: 1, point: { x: 100, y: 100 } },
+    } satisfies WorkerRequest);
+    port.receive({
+      type: "command",
+      requestId: 2,
+      source: "agent",
+      command: { type: CommandType.Run, squad: 2, point: { x: -100, y: -100 } },
+    } satisfies WorkerRequest);
+
+    expect(port.sent[1]).toEqual({
+      type: "command_ack",
+      requestId: 1,
+      queued: true,
+      scheduledTick: 0,
+    });
+    expect(port.sent[2]).toEqual({
+      type: "command_ack",
+      requestId: 2,
+      queued: true,
+      scheduledTick: 0,
+    });
+
+    // Advance 1 tick normally.
+    clock.nowMs += MS_PER_TICK;
+    clock.fireIntervals();
+    const tick1 = port.sent[3]!;
+    expect(tick1.type).toBe("tick");
+    if (tick1.type === "tick") {
+      expect(tick1.ticksAdvanced).toBe(1);
+      expect(tick1.tick).toBe(1);
+      expect(tick1.remainingTicks).toBe(0);
+    }
+
+    // Enable adjutant, then simulate a large background-tab jump (> 600 ticks).
+    port.receive({
+      type: "set_adjutant",
+      adjutant: { kind: BotKind.Gather, bot_seed: 77 },
+    } satisfies WorkerRequest);
+
+    clock.nowMs += RUN_TICKS * MS_PER_TICK;
+    clock.fireIntervals();
+
+    // First catch-up chunk is capped at DEFAULT_MAX_CATCH_UP_TICKS and schedules a continuation timeout.
+    const chunk1 = port.sent[4]!;
+    expect(chunk1.type).toBe("tick");
+    if (chunk1.type === "tick") {
+      expect(chunk1.ticksAdvanced).toBe(DEFAULT_MAX_CATCH_UP_TICKS);
+      expect(chunk1.remainingTicks).toBeGreaterThan(0);
+    }
+    expect(clock.timeouts.size).toBe(1);
+
+    // Drain continuation timeouts until run ends.
+    let guard = 0;
+    while (clock.timeouts.size > 0 && guard < 30) {
+      clock.fireTimeouts();
+      guard++;
+    }
+
+    const ended = port.sent[port.sent.length - 1]!;
+    expect(ended.type).toBe("ended");
+    expect(clock.intervals.size).toBe(0);
+    expect(clock.timeouts.size).toBe(0);
+
+    if (ended.type === "ended") {
+      const direct = runSim({ seed, setup }, ended.replay.commands);
+      expect(ended.result.hash).toBe(direct.hash);
+      expect(ended.replay.hash).toBe(direct.hash);
+      expect(ended.replay.command_sources.slice(0, 2)).toEqual(["player", "agent"]);
+      expect(ended.replay.adjutant_log).toEqual([
+        { tick: 1, enabled: true, kind: BotKind.Gather, bot_seed: 77 },
+      ]);
+    }
+
+    host.dispose();
+  });
+
+  it("reports errors cleanly on invalid requests and stops timers on stop", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+
+    port.receive({ type: "not_a_real_message" });
+    expect(port.sent[0]).toEqual({
+      type: "error",
+      message: "session worker: invalid request message",
+    });
+
+    port.receive({
+      type: "command",
+      command: { type: CommandType.Move, squad: 1, point: { x: 0, y: 0 } },
+    } satisfies WorkerRequest);
+    expect(port.sent[1]).toEqual({
+      type: "error",
+      message: "session worker: no active session",
+    });
+
+    port.receive({ type: "start", config: { seed: 1 } } satisfies WorkerRequest);
+    expect(clock.intervals.size).toBe(1);
+
+    port.receive({ type: "set_speed", speed: 2 } satisfies WorkerRequest);
+    expect(clock.intervals.size).toBe(1);
+    const interval = [...clock.intervals.values()][0]!;
+    expect(interval.ms).toBe(50);
+
+    port.receive({ type: "stop" } satisfies WorkerRequest);
+    expect(clock.intervals.size).toBe(0);
+    expect(clock.timeouts.size).toBe(0);
+
+    host.dispose();
+  });
+});
