@@ -89,7 +89,7 @@ volumes:
 | 実行基盤 | Node.js（公式イメージ `node:26-bookworm-slim`） | 26 LTS（積極サポート 2027-10-27、セキュリティ 2029-04-30 まで） | MIT | M1.5（導入済み） |
 | 言語 | TypeScript | 6.0.3（`package-lock.json` で固定） | Apache-2.0 | M1.5（導入済み） |
 | テスト | Vitest | 5.1.2（`package-lock.json` で固定） | MIT | M1.5（導入済み） |
-| 静的検査 | ESLint（`@eslint/js`、`typescript-eslint`、`eslint-config-prettier`） | 10.17.0（`package-lock.json` で固定） | MIT | M1.5（導入済み） |
+| 静的検査 | ESLint（`@eslint/js`、`typescript-eslint`、`eslint-config-prettier`） | ESLint 10.17.0（`package-lock.json` で固定） | MIT | M1.5（導入済み） |
 | 整形 | Prettier | 3.10.3（`package-lock.json` で固定） | MIT | M1.5（導入済み） |
 | CI | GitHub Actions | ― | 公開リポジトリは無料 | M1（導入済み） |
 | クライアントのビルド | Vite | 採用時の最新 | MIT | M2 |
