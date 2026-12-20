@@ -4,9 +4,12 @@
   "seed_count": 2000,
   "bot_seed": 1,
   "setup": {
-    "unlocked": {"jobs": ["warrior", "archer"], "abilities": []},
+    "unlocked": { "jobs": ["warrior", "archer"], "abilities": [] },
     "squad_jobs": ["warrior", "archer", "warrior", "archer"],
-    "start": [{"squad": 1, "job": "warrior"}, {"squad": 1, "job": "archer"}],
+    "start": [
+      { "squad": 1, "job": "warrior" },
+      { "squad": 1, "job": "archer" }
+    ],
     "abilities": []
   }
 }
