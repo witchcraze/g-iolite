@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   FORMAT_VERSION,
+  RULES_VERSION,
   defaultSetup,
   firstPlaySetup,
   newSim,
@@ -28,6 +29,7 @@ interface CoreConformanceCase {
 
 interface CoreConformanceFile {
   format_version: number;
+  rules_version: number;
   cases: CoreConformanceCase[];
 }
 
@@ -45,6 +47,7 @@ interface RawView extends Omit<View, "markers" | "nests" | "enemies" | "adventur
 
 interface CoreSamplesFile {
   format_version: number;
+  rules_version: number;
   default_setup: Setup;
   first_play_setup: Setup;
   config: Config;
@@ -69,24 +72,35 @@ describe("M1 core conformance fixtures", () => {
     readFileSync(resolve(CONFORMANCE_DIR, "core-runs.json"), "utf-8"),
   ) as CoreConformanceFile;
 
-  it("matches format_version and contains all 60 cases", () => {
+  it("matches format_version, rules_version, and contains all baseline cases", () => {
     expect(runsData.format_version).toBe(FORMAT_VERSION);
-    expect(runsData.cases).toHaveLength(60);
+    expect(
+      runsData.rules_version,
+      `core-runs.json rules_version (${runsData.rules_version}) does not match core RULES_VERSION (${RULES_VERSION}); run "npm run conformance:update" after an intentional version bump`,
+    ).toBe(RULES_VERSION);
+    expect(runsData.cases.length).toBeGreaterThanOrEqual(60);
   });
 
   for (const c of runsData.cases) {
-    it(`matches M1 Go result bit-for-bit: ${c.name} seed=${c.seed}`, () => {
+    it(`matches expected result bit-for-bit: ${c.name} seed=${c.seed}`, () => {
       const got = runSim(c.config, c.inputs);
-      expect(got).toEqual(c.expected);
+      expect(
+        got,
+        `core-runs.json mismatch at rules_version=${RULES_VERSION} (${c.name} seed=${c.seed}): if this rule change is intentional, bump RULES_VERSION in packages/core/src/result.ts and run "npm run conformance:update"`,
+      ).toEqual(c.expected);
     });
   }
 
-  it("matches samples.json setups, checkpoints, views, and final result", () => {
+  it("matches samples.json rules_version, setups, checkpoints, views, and final result", () => {
     const samples = JSON.parse(
       readFileSync(resolve(CONFORMANCE_DIR, "samples.json"), "utf-8"),
     ) as CoreSamplesFile;
 
     expect(samples.format_version).toBe(FORMAT_VERSION);
+    expect(
+      samples.rules_version,
+      `samples.json rules_version (${samples.rules_version}) does not match core RULES_VERSION (${RULES_VERSION}); run "npm run conformance:update" after an intentional version bump`,
+    ).toBe(RULES_VERSION);
     expect(defaultSetup()).toEqual(samples.default_setup);
     expect(firstPlaySetup()).toEqual(samples.first_play_setup);
 
@@ -126,9 +140,10 @@ describe("M1 core conformance fixtures", () => {
     const res = sim.result();
     checkpoints.push({ tick: res.end_tick, hash: res.hash });
 
-    expect(checkpoints).toEqual(samples.checkpoints);
-    expect(views).toEqual(samples.views.map(normalizeView));
-    expect(res).toEqual(samples.result);
+    const mismatchMsg = `samples.json mismatch at rules_version=${RULES_VERSION}: if this rule change is intentional, bump RULES_VERSION in packages/core/src/result.ts and run "npm run conformance:update"`;
+    expect(checkpoints, mismatchMsg).toEqual(samples.checkpoints);
+    expect(views, mismatchMsg).toEqual(samples.views.map(normalizeView));
+    expect(res, mismatchMsg).toEqual(samples.result);
 
     // Replaying recorded sim.inputs() reproduces the exact same result.
     const replayed = runSim(samples.config, sim.inputs());

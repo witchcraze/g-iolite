@@ -1,5 +1,6 @@
 {
   "format_version": 2,
+  "rules_version": 1,
   "config": {
     "bots": [
       "gather",
