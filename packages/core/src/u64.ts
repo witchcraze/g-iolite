@@ -1,7 +1,7 @@
 // 64-bit unsigned integer helpers built from pairs of 32-bit unsigned integers
 // (uint32 hi/lo) for SplitMix64, Mul64 high bits, and FNV-1a 64-bit hashing.
 // Per .agents/rules/02-simulation-core.md §2, BigInt is used ONLY in one-time
-// boundary conversions (seedToU64) and never in per-tick simulation code.
+// boundary conversions (seedToU64, u64ToDecimal) and never in per-tick code.
 
 export interface U64 {
   hi: number;
@@ -29,9 +29,12 @@ const STREAM_MUL_LO = 0xd192ed03;
 export const FNV_OFFSET_HI = 0xcbf29ce4;
 export const FNV_OFFSET_LO = 0x84222325;
 
-// seedToU64 converts a non-negative integer seed (number, bigint, or decimal
-// string) into a uint64 hi/lo pair. One-time boundary conversion at run setup.
-export function seedToU64(seed: number | bigint | string): U64 {
+// seedToU64 converts a non-negative integer seed (number, bigint, string, or
+// U64) into a uint64 hi/lo pair. One-time boundary conversion at run setup.
+export function seedToU64(seed: U64 | number | bigint | string): U64 {
+  if (typeof seed === "object" && seed !== null) {
+    return { hi: seed.hi >>> 0, lo: seed.lo >>> 0 };
+  }
   if (typeof seed === "number") {
     if (Number.isSafeInteger(seed) && seed >= 0) {
       return {
@@ -49,6 +52,12 @@ export function seedToU64(seed: number | bigint | string): U64 {
     hi: Number((b >> 32n) & MASK_32_BIG) >>> 0,
     lo: Number(b & MASK_32_BIG) >>> 0,
   };
+}
+
+// u64ToDecimal formats a uint64 hi/lo pair as an exact unsigned decimal string.
+// One-time boundary conversion (never called per tick).
+export function u64ToDecimal(h: U64): string {
+  return ((BigInt(h.hi >>> 0) << 32n) | BigInt(h.lo >>> 0)).toString(10);
 }
 
 // mul64Mut multiplies (aHi, aLo) by (bHi, bLo) modulo 2^64 and writes into out.
@@ -75,8 +84,7 @@ function mul64Into(aHi: number, aLo: number, bHi: number, bLo: number, out: U64)
     0;
 }
 
-// splitmixStep runs SplitMix64 mixing on (hi, lo) after adding gamma, writing
-// the mixed output into out.
+// splitmixMix runs SplitMix64 mixing on (hi, lo), writing the mixed output into out.
 export function splitmixMix(hi: number, lo: number, out: U64): void {
   // x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9
   let xHi = (hi ^ (hi >>> 30)) >>> 0;

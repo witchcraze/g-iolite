@@ -81,3 +81,138 @@ export interface View {
   readonly kills: number;
   readonly nests_destroyed: number;
 }
+
+export interface MutableVec {
+  x: number;
+  y: number;
+}
+
+export interface MutableNestView {
+  id: number;
+  small: boolean;
+  pos: MutableVec;
+  open: boolean;
+  opens_at: number;
+  hp: number;
+  max_hp: number;
+}
+
+export interface MutableMarkerView {
+  tick: number;
+  nest: number;
+  pos: MutableVec;
+  swarm: boolean;
+  count: number;
+}
+
+export interface MutableEnemyView {
+  id: number;
+  kind: string;
+  stage: number;
+  pos: MutableVec;
+  hp: number;
+  max_hp: number;
+  owner?: number;
+}
+
+export interface MutableAdventurerView {
+  id: number;
+  job: string;
+  squad: number;
+  stage: number;
+  pos: MutableVec;
+  hp: number;
+  max_hp: number;
+  attack: number;
+  range: number;
+  interval: number;
+  downed: boolean;
+  revive_at?: number;
+  stopped_until?: number;
+}
+
+export interface MutableSquadView {
+  order: OrderKindName;
+  point: MutableVec;
+  job: string;
+  members: number;
+  downed: number;
+  upgrade_cost: number;
+}
+
+export interface MutableBossView {
+  pos: MutableVec;
+  appears_at: number;
+  present: boolean;
+  hp: number;
+  max_hp: number;
+}
+
+/**
+ * ViewBuffer is a reusable container for Sim.viewInto() that avoids per-tick
+ * allocations during bot runs (docs/architecture/0002 §3.3). Callers that use
+ * viewInto MUST NOT retain references to the returned View across ticks.
+ */
+export interface ViewBuffer {
+  tick: number;
+  stage: number;
+  loot: number;
+  guild: MutableVec;
+  guild_durability: number;
+  nests: MutableNestView[];
+  markers: MutableMarkerView[];
+  enemies: MutableEnemyView[];
+  adventurers: MutableAdventurerView[];
+  squads: [MutableSquadView, MutableSquadView, MutableSquadView, MutableSquadView];
+  boss?: MutableBossView;
+  readonly bossSlot: MutableBossView;
+  readonly nestPool: MutableNestView[];
+  readonly markerPool: MutableMarkerView[];
+  readonly enemyPool: MutableEnemyView[];
+  readonly advPool: MutableAdventurerView[];
+  recruit_cost: number;
+  job_change_cost: number;
+  revive_cost: number;
+  commands_used: number;
+  command_cap: number;
+  kills: number;
+  nests_destroyed: number;
+}
+
+function emptySquadView(): MutableSquadView {
+  return {
+    order: "move",
+    point: { x: 0, y: 0 },
+    job: "",
+    members: 0,
+    downed: 0,
+    upgrade_cost: 0,
+  };
+}
+
+export function createViewBuffer(): ViewBuffer {
+  return {
+    tick: 0,
+    stage: 0,
+    loot: 0,
+    guild: { x: 0, y: 0 },
+    guild_durability: 0,
+    nests: [],
+    markers: [],
+    enemies: [],
+    adventurers: [],
+    squads: [emptySquadView(), emptySquadView(), emptySquadView(), emptySquadView()],
+    bossSlot: { pos: { x: 0, y: 0 }, appears_at: 0, present: false, hp: 0, max_hp: 0 },
+    nestPool: [],
+    markerPool: [],
+    enemyPool: [],
+    advPool: [],
+    recruit_cost: 0,
+    job_change_cost: 0,
+    revive_cost: 0,
+    commands_used: 0,
+    command_cap: 0,
+    kills: 0,
+    nests_destroyed: 0,
+  };
+}

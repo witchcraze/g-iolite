@@ -1,0 +1,197 @@
+import type { Command, NodeSpend, Result } from "@g-iolite/core";
+import type { BotKindValue } from "@g-iolite/bots";
+import { commandsPerMinute, type Run } from "./batch.js";
+import { clock, formatColumns } from "./summary.js";
+
+export interface ScoreBreakdown {
+  kills: number;
+  nests: number;
+  boss: number;
+  total: number;
+}
+
+export interface NestBreakdown {
+  kind: "nest" | "mid_boss";
+  id: number;
+  tick: number;
+  time: string;
+  escalation: string;
+}
+
+export interface LootBreakdown {
+  earned_time_centi: number;
+  earned_kills_centi: number;
+  earned_total_centi: number;
+  spent: NodeSpend[];
+  spent_total_centi: number;
+  remaining_centi: number;
+  remaining_whole: number;
+}
+
+export interface CommandsBreakdown {
+  per_minute: number[];
+  total_accepted: number;
+  max_per_minute: number;
+  cap_rejections: number;
+}
+
+export interface Breakdown {
+  bot?: BotKindValue;
+  seed: number;
+  won: boolean;
+  end_tick: number;
+  end_time: string;
+  score: ScoreBreakdown;
+  nests: NestBreakdown[];
+  loot: LootBreakdown;
+  commands: CommandsBreakdown;
+}
+
+export function buildBreakdown(r: Run): Breakdown {
+  const res = r.result;
+  const rec = res.record;
+  const score: ScoreBreakdown = {
+    kills: res.score_kills,
+    nests: res.score_nests,
+    boss: res.score_boss,
+    total: res.score_kills + res.score_nests + res.score_boss,
+  };
+  const nests: NestBreakdown[] = rec.nests_destroyed.map((n) => {
+    const isMidBoss = (n.mid_boss ?? 0) !== 0;
+    return {
+      kind: isMidBoss ? "mid_boss" : "nest",
+      id: isMidBoss ? (n.mid_boss ?? 0) : (n.nest ?? 0),
+      tick: n.tick,
+      time: clock(n.tick),
+      escalation: n.escalation,
+    };
+  });
+  const earnedTotal = rec.loot_time_centi + rec.loot_kills_centi;
+  const spent = rec.loot_spent.map((s) => ({ ...s }));
+  let spentTotal = 0;
+  for (const s of spent) {
+    spentTotal += s.loot_centi;
+  }
+  const remainingCenti = earnedTotal - spentTotal;
+  const perMin = r.commands_per_minute.slice();
+  let totalCmds = 0;
+  for (const c of perMin) {
+    totalCmds += c;
+  }
+  const out: Breakdown = {
+    seed: res.seed,
+    won: res.won,
+    end_tick: res.end_tick,
+    end_time: clock(res.end_tick),
+    score,
+    nests,
+    loot: {
+      earned_time_centi: rec.loot_time_centi,
+      earned_kills_centi: rec.loot_kills_centi,
+      earned_total_centi: earnedTotal,
+      spent,
+      spent_total_centi: spentTotal,
+      remaining_centi: remainingCenti,
+      remaining_whole: Math.trunc(remainingCenti / 100),
+    },
+    commands: {
+      per_minute: perMin,
+      total_accepted: totalCmds,
+      max_per_minute: r.max_commands_per_minute,
+      cap_rejections: r.cap_rejections,
+    },
+  };
+  if (r.bot) {
+    out.bot = r.bot;
+  }
+  return out;
+}
+
+export function breakdownFromResult(res: Result, inputs: readonly Command[]): Breakdown {
+  const { perMinute, capRejections } = commandsPerMinute(inputs, res);
+  let maxPer = 0;
+  for (const n of perMinute) {
+    if (n > maxPer) {
+      maxPer = n;
+    }
+  }
+  const b = buildBreakdown({
+    bot: "" as BotKindValue,
+    seed: res.seed,
+    bot_seed: "0",
+    commands_per_minute: perMinute,
+    max_commands_per_minute: maxPer,
+    cap_rejections: capRejections,
+    attack_per_second_at_12: -1,
+    result: res,
+  });
+  delete b.bot;
+  return b;
+}
+
+function formatCenti(c: number): string {
+  const neg = c < 0 ? "-" : "";
+  const abs = Math.abs(c);
+  return `${neg}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+}
+
+export function formatBreakdown(b: Breakdown): string {
+  const outcome = b.won ? "win" : "loss";
+  const lines: string[] = [];
+  if (b.bot) {
+    lines.push(
+      `run: bot=${b.bot} seed=${b.seed} outcome=${outcome} end=${b.end_time} (tick ${b.end_tick})`,
+    );
+  } else {
+    lines.push(`run: seed=${b.seed} outcome=${outcome} end=${b.end_time} (tick ${b.end_tick})`);
+  }
+
+  lines.push("\nscore:");
+  lines.push(
+    formatColumns([
+      ["  kills", String(b.score.kills)],
+      ["  nests (incl. mid-bosses)", String(b.score.nests)],
+      ["  boss", String(b.score.boss)],
+      ["  total", String(b.score.total)],
+    ]).trimEnd(),
+  );
+
+  lines.push(`\nnests & mid-bosses destroyed (${b.nests.length}):`);
+  if (b.nests.length === 0) {
+    lines.push("  (none)");
+  } else {
+    const nestRows: string[][] = [["  kind", "id", "time", "tick", "escalation"]];
+    for (const n of b.nests) {
+      nestRows.push([`  ${n.kind}`, String(n.id), n.time, String(n.tick), n.escalation]);
+    }
+    lines.push(formatColumns(nestRows).trimEnd());
+  }
+
+  lines.push("\nloot (whole.centi):");
+  const lootRows: string[][] = [
+    ["  earned (time)", formatCenti(b.loot.earned_time_centi)],
+    ["  earned (kills)", formatCenti(b.loot.earned_kills_centi)],
+    ["  earned total", formatCenti(b.loot.earned_total_centi)],
+  ];
+  for (const sp of b.loot.spent) {
+    lootRows.push([`  spent (${sp.node} x${sp.count})`, formatCenti(sp.loot_centi)]);
+  }
+  lootRows.push(["  spent total", formatCenti(b.loot.spent_total_centi)]);
+  lootRows.push([
+    "  remaining",
+    `${formatCenti(b.loot.remaining_centi)} (whole: ${b.loot.remaining_whole})`,
+  ]);
+  lines.push(formatColumns(lootRows).trimEnd());
+
+  lines.push(
+    `\ncommands per minute (total=${b.commands.total_accepted}, max=${b.commands.max_per_minute}, cap_rejections=${b.commands.cap_rejections}):`,
+  );
+  const cmdRows: string[][] = b.commands.per_minute.map((c, m) => [
+    `  min ${String(m).padStart(2, "0")}`,
+    String(c),
+  ]);
+  if (cmdRows.length > 0) {
+    lines.push(formatColumns(cmdRows).trimEnd());
+  }
+  return lines.join("\n") + "\n";
+}

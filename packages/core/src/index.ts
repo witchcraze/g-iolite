@@ -67,13 +67,26 @@ export {
   validateConfig,
   type Config,
 } from "./sim.js";
-export { hex64, seedToU64, type U64 } from "./u64.js";
-export type {
-  AdventurerView,
-  BossView,
-  EnemyView,
-  MarkerView,
-  NestView,
-  SquadView,
-  View,
+export {
+  FNV_OFFSET_HI,
+  FNV_OFFSET_LO,
+  addGamma,
+  fnvByte,
+  hex64,
+  mul64Hi32,
+  seedToU64,
+  splitmixMix,
+  u64ToDecimal,
+  type U64,
+} from "./u64.js";
+export {
+  createViewBuffer,
+  type AdventurerView,
+  type BossView,
+  type EnemyView,
+  type MarkerView,
+  type NestView,
+  type SquadView,
+  type View,
+  type ViewBuffer,
 } from "./view.js";
