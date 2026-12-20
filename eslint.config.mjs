@@ -38,6 +38,18 @@ const DETERMINISM_RESTRICTED_PROPERTIES = [
     property: "random",
     message: "Use a project-owned seeded SplitMix64 RNG instead of Math.random (rule 02 §2).",
   },
+  {
+    object: "globalThis",
+    property: "Math",
+    message:
+      "Call allowed integer-domain Math functions directly instead of globalThis.Math (rule 02 §2).",
+  },
+  {
+    object: "self",
+    property: "Math",
+    message:
+      "Call allowed integer-domain Math functions directly instead of self.Math (rule 02 §2).",
+  },
   ...DETERMINISM_FORBIDDEN_GLOBALS.flatMap((name) => [
     {
       object: "globalThis",
@@ -71,6 +83,10 @@ const DETERMINISM_CORE_SYNTAX = [
     message: "Core and bot simulation code must not use await (rule 02 §2).",
   },
   {
+    selector: "ForOfStatement[await=true]",
+    message: "Core and bot simulation code must not use for-await-of (rule 02 §2).",
+  },
+  {
     selector:
       "MemberExpression[object.name='Math'][computed=false]:not([property.name=/^(trunc|floor|ceil|abs|min|max|sign|imul|clz32)$/])",
     message:
@@ -80,6 +96,11 @@ const DETERMINISM_CORE_SYNTAX = [
     selector: "MemberExpression[object.name='Math'][computed=true]",
     message:
       "Computed Math[...] access is forbidden in core/bots; call an allowed integer-domain Math function directly (rule 02 §2).",
+  },
+  {
+    selector: "VariableDeclarator[init.name='Math']",
+    message:
+      "Do not alias or destructure Math in core/bots; call allowed integer-domain Math functions directly (rule 02 §2).",
   },
   {
     selector:

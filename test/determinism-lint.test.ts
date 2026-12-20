@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = resolve(fileURLToPath(import.meta.url), "../..");
 
+const eslint = new ESLint({ cwd: REPO_ROOT });
+
 async function lintSnippet(relPath: string, code: string) {
-  const eslint = new ESLint({ cwd: REPO_ROOT });
   const results = await eslint.lintText(code, { filePath: resolve(REPO_ROOT, relPath) });
   return results[0]?.messages ?? [];
 }
@@ -97,6 +98,21 @@ describe("ESLint TypeScript determinism rules (rule 02 §2, #32)", () => {
           code: "export function f(a: number[]): number[] { return a.toSorted(); }\n",
           expectedRule: "no-restricted-syntax",
         },
+        {
+          name: "globalThis.Math",
+          code: "export const s = globalThis.Math.sin(1);\n",
+          expectedRule: "no-restricted-properties",
+        },
+        {
+          name: "Math destructuring",
+          code: "const { sin } = Math;\nexport const s = sin(1);\n",
+          expectedRule: "no-restricted-syntax",
+        },
+        {
+          name: "for-await-of",
+          code: "for await (const x of []) { void x; }\n",
+          expectedRule: "no-restricted-syntax",
+        },
       ];
 
       for (const c of cases) {
@@ -132,4 +148,18 @@ describe("ESLint TypeScript determinism rules (rule 02 §2, #32)", () => {
       expect(msgs.filter((m) => m.severity === 2)).toEqual([]);
     });
   }
+
+  it("allows BigInt in packages/core/src/u64.ts while still enforcing Math/sort/await bans", async () => {
+    const okMsgs = await lintSnippet(
+      "packages/core/src/u64.ts",
+      "export const x = BigInt(1) + 1n;\n",
+    );
+    expect(okMsgs.filter((m) => m.severity === 2)).toEqual([]);
+
+    const badMsgs = await lintSnippet(
+      "packages/core/src/u64.ts",
+      "export const y = Math.sin(1);\n",
+    );
+    expect(badMsgs.some((m) => m.severity === 2 && m.ruleId === "no-restricted-syntax")).toBe(true);
+  });
 });
