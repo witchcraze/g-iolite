@@ -18,6 +18,8 @@ const DETERMINISM_FORBIDDEN_GLOBALS = [
   "Worker",
   "SharedArrayBuffer",
   "Atomics",
+  "BigInt64Array",
+  "BigUint64Array",
   "process",
   "console",
   "fetch",
@@ -36,9 +38,34 @@ const DETERMINISM_RESTRICTED_PROPERTIES = [
     property: "random",
     message: "Use a project-owned seeded SplitMix64 RNG instead of Math.random (rule 02 §2).",
   },
+  {
+    object: "globalThis",
+    property: "Math",
+    message:
+      "Call allowed integer-domain Math functions directly instead of globalThis.Math (rule 02 §2).",
+  },
+  {
+    object: "self",
+    property: "Math",
+    message:
+      "Call allowed integer-domain Math functions directly instead of self.Math (rule 02 §2).",
+  },
+  ...DETERMINISM_FORBIDDEN_GLOBALS.flatMap((name) => [
+    {
+      object: "globalThis",
+      property: name,
+      message: `globalThis.${name} is forbidden in deterministic core/bot code (rule 02 §2).`,
+    },
+    {
+      object: "self",
+      property: name,
+      message: `self.${name} is forbidden in deterministic core/bot code (rule 02 §2).`,
+    },
+  ]),
 ];
 
-const DETERMINISM_RESTRICTED_SYNTAX = [
+// Determinism syntax rules that apply to ALL non-test files in core (including u64.ts) and bots.
+const DETERMINISM_CORE_SYNTAX = [
   {
     selector: "FunctionDeclaration[async=true]",
     message: "Core and bot simulation code must be synchronous (rule 02 §2).",
@@ -52,6 +79,44 @@ const DETERMINISM_RESTRICTED_SYNTAX = [
     message: "Core and bot simulation code must be synchronous (rule 02 §2).",
   },
   {
+    selector: "AwaitExpression",
+    message: "Core and bot simulation code must not use await (rule 02 §2).",
+  },
+  {
+    selector: "ForOfStatement[await=true]",
+    message: "Core and bot simulation code must not use for-await-of (rule 02 §2).",
+  },
+  {
+    selector:
+      "MemberExpression[object.name='Math'][computed=false]:not([property.name=/^(trunc|floor|ceil|abs|min|max|sign|imul|clz32)$/])",
+    message:
+      "Only integer-domain Math functions (trunc, floor, ceil, abs, min, max, sign, imul, clz32) are allowed in core/bots (rule 02 §2).",
+  },
+  {
+    selector: "MemberExpression[object.name='Math'][computed=true]",
+    message:
+      "Computed Math[...] access is forbidden in core/bots; call an allowed integer-domain Math function directly (rule 02 §2).",
+  },
+  {
+    selector: "VariableDeclarator[init.name='Math']",
+    message:
+      "Do not alias or destructure Math in core/bots; call allowed integer-domain Math functions directly (rule 02 §2).",
+  },
+  {
+    selector:
+      "CallExpression[callee.type='MemberExpression'][callee.property.name='sort'][arguments.length=0]",
+    message: "Never call .sort() without an explicit comparator in core/bots (rule 02 §2).",
+  },
+  {
+    selector:
+      "CallExpression[callee.type='MemberExpression'][callee.property.name='toSorted'][arguments.length=0]",
+    message: "Never call .toSorted() without an explicit comparator in core/bots (rule 02 §2).",
+  },
+];
+
+// Per-tick BigInt ban (allowed only in packages/core/src/u64.ts boundary conversions).
+const DETERMINISM_BIGINT_SYNTAX = [
+  {
     selector: "Identifier[name='BigInt']",
     message:
       "Do not use BigInt in per-tick simulation/bot code; use core u64.ts boundary helpers only (rule 02 §2).",
@@ -62,6 +127,8 @@ const DETERMINISM_RESTRICTED_SYNTAX = [
       "Do not use BigInt literals in per-tick simulation/bot code; use core u64.ts boundary helpers only (rule 02 §2).",
   },
 ];
+
+const DETERMINISM_RESTRICTED_SYNTAX = [...DETERMINISM_CORE_SYNTAX, ...DETERMINISM_BIGINT_SYNTAX];
 
 export default tseslint.config(
   {
@@ -119,21 +186,7 @@ export default tseslint.config(
     // Rule 02 §2: BigInt is permitted only in u64.ts boundary conversions (seed parsing / hash formatting).
     files: ["packages/core/src/u64.ts"],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "FunctionDeclaration[async=true]",
-          message: "Core simulation code must be synchronous (rule 02 §2).",
-        },
-        {
-          selector: "FunctionExpression[async=true]",
-          message: "Core simulation code must be synchronous (rule 02 §2).",
-        },
-        {
-          selector: "ArrowFunctionExpression[async=true]",
-          message: "Core simulation code must be synchronous (rule 02 §2).",
-        },
-      ],
+      "no-restricted-syntax": ["error", ...DETERMINISM_CORE_SYNTAX],
     },
   },
   {

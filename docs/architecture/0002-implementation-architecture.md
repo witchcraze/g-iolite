@@ -272,7 +272,7 @@ PR #73（#57）で、コンパイル済み TypeScript（`packages/*/dist`）を 
 | 決まり | 守り方 | 今 | 規則の変更 |
 |---|---|---|---|
 | `packages/core` は外部パッケージや Node 組み込みに依存しない | ESLint（`eslint.config.mjs`）と依存方向テスト（`test/workspace-imports.test.ts`） | あり | 不要（規則 02 §1） |
-| `packages/core` / `packages/bots` で非決定 API（`Math.random`, `Date`, `performance`, タイマー等）や毎ティックの `BigInt` を使わない | ESLint・機械チェックテスト（#32） | ESLint 導入済み、追加検査は #32 | 不要（規則 02 §2） |
+| `packages/core` / `packages/bots` で非決定 API（`Math.random`, `Date`, `performance`, タイマー等）・許可外 `Math`・比較関数なし `sort()`・毎ティックの `BigInt`・非安全整数を使わない | ESLint（`eslint.config.mjs`）・毎ティック safe-integer テスト（`packages/core/test/determinism.test.ts`）・ESLint 検証テスト（`test/determinism-lint.test.ts`） | あり | 不要（規則 02 §2） |
 | 中核で連想配列の列挙順に依存しない | レビューおよび決定性テスト | レビュー＋テスト | 不要（規則 02 §2） |
 | パッケージの依存の向き（§2 の表）と Node 組み込み禁止 | ワークスペース依存方向テスト（`test/workspace-imports.test.ts`） | あり | 規則 02 に反映済み（#60） |
 | `packages/bots` も Web Worker と Node.js で同一命令を返し、ランシードに触れない | ESLint・ボット決定性テスト | あり | 規則 02 に反映済み（#60） |
