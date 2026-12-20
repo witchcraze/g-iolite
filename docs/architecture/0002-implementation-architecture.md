@@ -55,7 +55,7 @@ packages/batch   ──► packages/bots ──► packages/core
 - `packages/server` は再実行の検証に `@g-iolite/core` だけを使う。ルームを作るときに、命令の列を決めて配る部分が要れば、そのとき `packages/session` との関係を決める（§8）。
 - `packages/bots` は副官としてブラウザ（Web Worker）でも動く（試作仕様 §6.2）。そのため、`packages/bots` も Node 組み込み・ブラウザ固有 API・時計・環境・共有の乱数を使わず、ブラウザと Node.js で完全に同じ命令を返す（規則 02 §2）。
 - `packages/batch` は時間のかかる一括実行なので、Node.js の `node:worker_threads` で並列に回してよい（中核の外なので規則 02 の並行の禁止はかからない）。出力はシードとボットの順に並べ、並列の度合いで結果が変わらないようにする。
-- 新しいワークスペースパッケージを足すときは、この表とルートの `tsconfig.json`・`package.json`（`typecheck` スクリプト）・ESLint の境界検査（#33）を同じ PR で直す。
+- 新しいワークスペースパッケージを足すときは、この表とルートの `tsconfig.json`・`package.json`（`typecheck` スクリプト）・ワークスペース依存方向テスト（`test/workspace-imports.test.ts`）を同じ PR で直す。
 
 ## 3. 中核の入力と出力
 
@@ -271,10 +271,10 @@ PR #73（#57）で、コンパイル済み TypeScript（`packages/*/dist`）を 
 
 | 決まり | 守り方 | 今 | 規則の変更 |
 |---|---|---|---|
-| `packages/core` は外部パッケージや Node 組み込みに依存しない | ESLint（`eslint.config.mjs`）と依存方向テスト（#33） | ESLint 導入済み、テストは #33 | 不要（規則 02 §1） |
+| `packages/core` は外部パッケージや Node 組み込みに依存しない | ESLint（`eslint.config.mjs`）と依存方向テスト（`test/workspace-imports.test.ts`） | あり | 不要（規則 02 §1） |
 | `packages/core` / `packages/bots` で非決定 API（`Math.random`, `Date`, `performance`, タイマー等）や毎ティックの `BigInt` を使わない | ESLint・機械チェックテスト（#32） | ESLint 導入済み、追加検査は #32 | 不要（規則 02 §2） |
 | 中核で連想配列の列挙順に依存しない | レビューおよび決定性テスト | レビュー＋テスト | 不要（規則 02 §2） |
-| パッケージの依存の向き（§2 の表）と Node 組み込み禁止 | ワークスペース依存方向テスト（#33） | #33 で導入予定 | 規則 02 に反映済み（#60） |
+| パッケージの依存の向き（§2 の表）と Node 組み込み禁止 | ワークスペース依存方向テスト（`test/workspace-imports.test.ts`） | あり | 規則 02 に反映済み（#60） |
 | `packages/bots` も Web Worker と Node.js で同一命令を返し、ランシードに触れない | ESLint・ボット決定性テスト | あり | 規則 02 に反映済み（#60） |
 | 結果を変えたらルールの版を上げる（§3.5） | 適合テストと版チェック（#29） | #29 で導入予定 | 不要（規則 02 冒頭の具体化） |
 | 表の検査と上位互換の検査（数値、§5.2） | 単体テスト（`packages/core/test/content.test.ts`） | あり | 不要（規則 02 §3・試作仕様 §6.3） |
