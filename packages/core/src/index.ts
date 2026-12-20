@@ -69,6 +69,18 @@ export {
   type Config,
 } from "./sim.js";
 export {
+  DEFAULT_TUNING,
+  TUNING_KEYS,
+  defaultTuning,
+  resolveTuning,
+  tuningHash,
+  validateTuningOverrides,
+  type ResolvedTuning,
+  type Tuning,
+  type TuningKey,
+  type TuningOverrides,
+} from "./tuning.js";
+export {
   FNV_OFFSET_HI,
   FNV_OFFSET_LO,
   addGamma,

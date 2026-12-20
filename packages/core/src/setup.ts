@@ -1,5 +1,6 @@
 import { abilityIndex, jobIndex } from "./content/index.js";
 import { SQUAD_COUNT, recruitNode, tables } from "./params.js";
+import { resolveTuning, type Tuning, type TuningOverrides } from "./tuning.js";
 
 export interface Unlocked {
   readonly jobs: readonly string[];
@@ -22,6 +23,7 @@ export interface Setup {
   readonly start: readonly Member[];
   readonly abilities: readonly JobAbility[];
   readonly no_boss?: boolean;
+  readonly tuning?: TuningOverrides;
 }
 
 export function defaultSetup(): Setup {
@@ -65,6 +67,8 @@ export interface ResolvedSetup {
   readonly start: readonly Member[];
   readonly abilityOf: readonly number[];
   readonly noBoss: boolean;
+  readonly tuning: Tuning;
+  readonly contentHash: string;
 }
 
 export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: string[] } {
@@ -149,6 +153,11 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     }
   }
 
+  const resolvedTuning = resolveTuning(st.tuning);
+  for (const err of resolvedTuning.errors) {
+    errs.push(err);
+  }
+
   return {
     resolved: {
       jobUnlocked,
@@ -156,6 +165,8 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),
       abilityOf,
       noBoss: st.no_boss === true,
+      tuning: resolvedTuning.tuning,
+      contentHash: resolvedTuning.contentHash,
     },
     errors: errs,
   };
