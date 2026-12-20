@@ -8,6 +8,7 @@ import {
   defaultSetup,
   isqrt,
   polar,
+  newSim,
   runSim,
   seedToU64,
   stepToward,
@@ -80,6 +81,13 @@ describe("core math, u64, setup validation, and package boundaries", () => {
         { tick: 5, type: CommandType.Move, squad: 1, point: { x: 0, y: 0 } },
       ]),
     ).toThrow(ERR_INPUT_ORDER);
+  });
+
+  it("copies Config.seed by value so caller mutation cannot alter Result.seed", () => {
+    const cfg = { seed: 42 };
+    const sim = newSim(cfg);
+    cfg.seed = 999;
+    expect(sim.result().seed).toBe(42);
   });
 
   it("keeps @g-iolite/core free of runtime dependencies (rule 02 §1)", () => {

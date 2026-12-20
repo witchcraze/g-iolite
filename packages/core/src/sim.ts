@@ -251,7 +251,7 @@ const END_TIME = 1;
 const END_BOSS = 2;
 
 export class Sim {
-  private readonly cfg: Config;
+  private readonly seed: number;
   private readonly setup: ResolvedSetup;
   private tickNum = 0;
   private overFlag = false;
@@ -325,7 +325,7 @@ export class Sim {
     if (errors.length > 0) {
       throw new Error(errors.join("\n"));
     }
-    this.cfg = cfg;
+    this.seed = cfg.seed;
     this.setup = resolved;
 
     const seedU64 = seedToU64(cfg.seed);
@@ -525,7 +525,7 @@ export class Sim {
       : 0;
     return {
       format_version: FORMAT_VERSION,
-      seed: this.cfg.seed,
+      seed: this.seed,
       won: this.wonFlag,
       fell_tick: this.fellTick,
       end_tick: this.endTick,
@@ -1182,7 +1182,7 @@ export class Sim {
     }
     const swarmPct = bandPercent(start, 20, 40, 60);
     const detourPct = bandPercent(start, 10, 25, 25);
-    const newSpawns: Spawn[] = [];
+    const newSpawns: { spawn: Spawn; order: number }[] = [];
     for (let i = 0; i < open.length; i++) {
       const k = counts[i]!;
       if (k === 0) continue;
@@ -1195,19 +1195,25 @@ export class Sim {
           if (g < k % groups) {
             size++;
           }
-          newSpawns.push(this.newSpawn(nn, start, true, size, detourPct));
+          newSpawns.push({
+            spawn: this.newSpawn(nn, start, true, size, detourPct),
+            order: newSpawns.length,
+          });
         }
       } else {
         for (let s = 0; s < k; s++) {
           const t = start + this.rngSpawn.intn(length);
-          newSpawns.push(this.newSpawn(nn, t, false, 1, detourPct));
+          newSpawns.push({
+            spawn: this.newSpawn(nn, t, false, 1, detourPct),
+            order: newSpawns.length,
+          });
         }
       }
     }
-    // ES2019+ Array.prototype.sort is guaranteed stable; only new entries need ordering.
-    newSpawns.sort((a, b) => a.tick - b.tick);
+    // Strict total order: never reports two distinct spawns as equal (rule 02 §2).
+    newSpawns.sort((a, b) => a.spawn.tick - b.spawn.tick || a.order - b.order);
     for (let i = 0; i < newSpawns.length; i++) {
-      this.pending.push(newSpawns[i]!);
+      this.pending.push(newSpawns[i]!.spawn);
     }
   }
 

@@ -95,6 +95,25 @@ export default tseslint.config(
     },
   },
   {
+    // Top-level files in packages/core/src/ must not traverse up with "../".
+    files: ["packages/core/src/*.ts"],
+    ignores: ["packages/core/src/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!\\./)",
+              message:
+                "Top-level files in packages/core/src must only import relative paths within packages/core/src (rule 02 §1).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Rule 02 §2: BigInt is permitted only in u64.ts boundary conversions (seed parsing / hash formatting).
     files: ["packages/core/src/u64.ts"],
     rules: {
