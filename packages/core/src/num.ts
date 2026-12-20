@@ -33,27 +33,47 @@ export class Rng {
   }
 }
 
+// Precomputed integer tables for exact 31-bit isqrt (built without Math.sqrt).
+const SQRT_SMALL = new Uint8Array(256);
+for (let i = 0; i < 256; i++) {
+  let r = 0;
+  while ((r + 1) * (r + 1) <= i) r++;
+  SQRT_SMALL[i] = r;
+}
+const SQRT_INIT = new Uint16Array(256);
+for (let i = 0; i < 256; i++) {
+  const v = i * 256 + 128;
+  let r = 0;
+  while ((r + 1) * (r + 1) <= v) r++;
+  SQRT_INIT[i] = r;
+}
+
 // isqrt returns the integer square root of x (rounded down) for 0 <= x <= 2^53 - 1.
-// Uses integer Newton's method so Math.sqrt is never called (rule 02 §2).
+// Uses pure integer arithmetic so Math.sqrt is never called (rule 02 §2).
 export function isqrt(x: number): number {
   if (x <= 0) {
     return 0;
   }
   if (x < 0x80000000) {
     const u = x | 0;
-    if (u < 4) {
-      return 1;
+    if (u < 256) {
+      return SQRT_SMALL[u]!;
     }
-    const half = (33 - Math.clz32(u)) >> 1;
-    // First Newton step from r0 = 1 << half >= sqrt(u), computed without division.
-    let r = ((1 << half) + (u >> half)) >> 1;
-    for (;;) {
-      const nr = (r + ((u / r) | 0)) >> 1;
-      if (nr >= r) {
-        return r;
+    const exp = ((31 - Math.clz32(u)) >> 1) - 3;
+    const idx = u >>> (exp << 1);
+    const g = SQRT_INIT[idx]!;
+    const r0 = exp >= 4 ? g << (exp - 4) : g >> (4 - exp);
+    let r = (r0 + ((u / r0) | 0)) >> 1;
+    if (r * r > u) {
+      do {
+        r--;
+      } while (r * r > u);
+    } else {
+      while ((r + 1) * (r + 1) <= u) {
+        r++;
       }
-      r = nr;
     }
+    return r;
   }
   if (x < TWO_32) {
     const u = x >>> 0;
