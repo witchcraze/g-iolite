@@ -3,10 +3,6 @@ dist/
 .cache/
 package-lock.json
 /testdata/
-/core/
-/bots/
-/batch/
-/cmd/
 /docs/
 /.agents/
 /.claude/

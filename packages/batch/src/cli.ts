@@ -350,7 +350,7 @@ async function runStage1Cli(args: readonly string[], io: CliStreams): Promise<nu
   }
 
   try {
-    const configPath = flags.values.get("config") ?? "batch/configs/m1-stage1.json";
+    const configPath = flags.values.get("config") ?? "packages/batch/configs/m1-stage1.json";
     const cfg = parseConfigJson(readFileSync(configPath, "utf8"));
     const workers = parseIntFlag(flags, "workers", defaultWorkers());
     const searchIn = flags.values.get("search-in") ?? "";
