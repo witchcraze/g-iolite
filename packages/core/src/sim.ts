@@ -68,10 +68,13 @@ import {
 } from "./params.js";
 import { DEFAULT_TUNING, type Tuning } from "./tuning.js";
 import {
+  EV_ADV_HIT,
+  EV_ADV_HIT_NEST,
   EV_ARRIVE,
   EV_BOSS_FORECAST,
   EV_COMMAND,
   EV_DOWN,
+  EV_ENEMY_HIT,
   EV_FALL,
   EV_JOB_CHANGE,
   EV_KILL,
@@ -86,11 +89,16 @@ import {
   EV_WIN,
   EV_WINDOW,
   FORMAT_VERSION,
+  RULES_VERSION,
+  type EventKindValue,
+  type EventSink,
   type NestRecord,
   type NodeSpend,
   type Rejection,
+  type Replay,
   type Result,
   type RunRecord,
+  type TickCheckpoint,
 } from "./result.js";
 import {
   defaultSetup,
@@ -264,6 +272,9 @@ export class Sim {
   private cmdUsed = 0;
 
   private readonly inputLog: Command[] = [];
+  private readonly checkpointList: TickCheckpoint[] = [];
+  private eventSink: EventSink | undefined;
+  private readonly rawSetup: Setup;
   private readonly rec: RunRecord;
   private readonly hash: U64 = { hi: FNV_OFFSET_HI, lo: FNV_OFFSET_LO };
 
@@ -309,11 +320,23 @@ export class Sim {
   private readonly sqMembersScratch = new Int32Array(4);
   private readonly sqDownedScratch = new Int32Array(4);
 
-  constructor(cfg: Config) {
-    const { resolved, errors } = resolveSetup(configSetup(cfg));
+  constructor(cfg: Config, eventSink?: EventSink) {
+    const cfgSetup = configSetup(cfg);
+    const { resolved, errors } = resolveSetup(cfgSetup);
     if (errors.length > 0) {
       throw new Error(errors.join("\n"));
     }
+    this.eventSink = eventSink;
+    this.rawSetup = {
+      unlocked: {
+        jobs: [...cfgSetup.unlocked.jobs],
+        abilities: [...cfgSetup.unlocked.abilities],
+      },
+      squad_jobs: [...cfgSetup.squad_jobs],
+      start: cfgSetup.start.map((m) => ({ ...m })),
+      abilities: cfgSetup.abilities.map((a) => ({ ...a })),
+      ...(cfgSetup.tuning !== undefined ? { tuning: { ...cfgSetup.tuning } } : {}),
+    };
     this.seed = cfg.seed;
     this.setup = resolved;
     this.tuning = resolved.tuning;
@@ -397,6 +420,37 @@ export class Sim {
     for (const m of resolved.start) {
       this.addAdventurer(m.squad, jobIndex(tables, m.job));
     }
+    this.recordCheckpoint(0);
+  }
+
+  setEventSink(sink: EventSink | undefined): void {
+    this.eventSink = sink;
+  }
+
+  checkpoints(): TickCheckpoint[] {
+    return this.checkpointList.map((c) => ({ ...c }));
+  }
+
+  replay(): Replay {
+    return {
+      format_version: FORMAT_VERSION,
+      rules_version: RULES_VERSION,
+      seed: this.seed,
+      setup: {
+        unlocked: {
+          jobs: [...this.rawSetup.unlocked.jobs],
+          abilities: [...this.rawSetup.unlocked.abilities],
+        },
+        squad_jobs: [...this.rawSetup.squad_jobs],
+        start: this.rawSetup.start.map((m) => ({ ...m })),
+        abilities: this.rawSetup.abilities.map((a) => ({ ...a })),
+        ...(this.rawSetup.tuning !== undefined ? { tuning: { ...this.rawSetup.tuning } } : {}),
+      },
+      commands: this.inputs(),
+      hash: this.stateHashHex(),
+      ...(this.contentHash !== "" ? { content_hash: this.contentHash } : {}),
+      checkpoints: this.checkpoints(),
+    };
   }
 
   tick(): number {
@@ -460,6 +514,8 @@ export class Sim {
     this.tickNum++;
     if (this.tickNum >= RUN_TICKS) {
       this.endRun(RUN_TICKS, END_TIME);
+    } else if (this.tickNum % TICKS_PER_MINUTE === 0) {
+      this.recordCheckpoint(this.tickNum);
     }
   }
 
@@ -950,25 +1006,46 @@ export class Sim {
     a.viewInterval = interval;
   }
 
-  private event1(kind: number, v1: number): void {
+  private recordCheckpoint(tick: number): void {
+    const len = this.checkpointList.length;
+    if (len > 0 && this.checkpointList[len - 1]!.tick === tick) {
+      this.checkpointList[len - 1] = { tick, hash: this.stateHashHex() };
+      return;
+    }
+    this.checkpointList.push({ tick, hash: this.stateHashHex() });
+  }
+
+  private event1(kind: EventKindValue, v1: number): void {
     fnvInt(this.hash, this.tickNum);
     fnvInt(this.hash, kind);
     fnvInt(this.hash, v1);
+    const sink = this.eventSink;
+    if (sink !== undefined) {
+      sink(this.tickNum, kind, v1, 0, 0);
+    }
   }
 
-  private event2(kind: number, v1: number, v2: number): void {
+  private event2(kind: EventKindValue, v1: number, v2: number): void {
     fnvInt(this.hash, this.tickNum);
     fnvInt(this.hash, kind);
     fnvInt(this.hash, v1);
     fnvInt(this.hash, v2);
+    const sink = this.eventSink;
+    if (sink !== undefined) {
+      sink(this.tickNum, kind, v1, v2, 0);
+    }
   }
 
-  private event3(kind: number, v1: number, v2: number, v3: number): void {
+  private event3(kind: EventKindValue, v1: number, v2: number, v3: number): void {
     fnvInt(this.hash, this.tickNum);
     fnvInt(this.hash, kind);
     fnvInt(this.hash, v1);
     fnvInt(this.hash, v2);
     fnvInt(this.hash, v3);
+    const sink = this.eventSink;
+    if (sink !== undefined) {
+      sink(this.tickNum, kind, v1, v2, v3);
+    }
   }
 
   private endRun(tick: number, how: number): void {
@@ -977,12 +1054,14 @@ export class Sim {
     this.rec.end_tick = tick;
     if (how === END_BOSS) {
       this.event1(EV_WIN, tick);
+      this.recordCheckpoint(tick);
       return;
     }
     this.fellTick = tick;
     this.rec.guild_fell_tick = tick;
     this.rec.destroyed_by_time = how === END_TIME;
     this.event2(EV_FALL, tick, this.guildHP);
+    this.recordCheckpoint(tick);
   }
 
   private validateCommand(c: Command): RejectReasonValue | "" {
@@ -2068,6 +2147,8 @@ export class Sim {
     if (this.hitOf.length < na) this.hitOf.length = na;
     for (let i = 0; i < na; i++) this.hitOf[i] = 0;
 
+    const sink = this.eventSink;
+
     for (let i = 0; i < na; i++) {
       const a = this.advs[i]!;
       if (a.downed || this.stopped(a) || !this.fights(a)) {
@@ -2089,6 +2170,9 @@ export class Sim {
         const dmg = hitDamage(a.attack, st, tables.enemies[e.kind]!.tag);
         this.enemyDmg[t] = this.enemyDmg[t]! + dmg;
         this.hitOf[i] = e.id;
+        if (sink !== undefined) {
+          sink(this.tickNum, EV_ADV_HIT, a.id, e.id, dmg);
+        }
 
         if (st.splashPct > 0) {
           let pickedN = 0;
@@ -2171,7 +2255,11 @@ export class Sim {
       }
       const nt = this.pickNest(a.pos, Math.max(st.rng, this.tuning.nest_attack_range));
       if (nt >= 0) {
-        this.nestDmg[nt] = this.nestDmg[nt]! + hitDamage(a.attack, st, Tag.Nest);
+        const dmg = hitDamage(a.attack, st, Tag.Nest);
+        this.nestDmg[nt] = this.nestDmg[nt]! + dmg;
+        if (sink !== undefined) {
+          sink(this.tickNum, EV_ADV_HIT_NEST, a.id, this.nests[nt]!.id, dmg);
+        }
         a.cooldown = st.interval;
       }
     }
@@ -2182,7 +2270,11 @@ export class Sim {
       if (e.cooldown > 0 || d.attack === 0) continue;
       const t = this.pickAdventurer(e.pos, d.range);
       if (t >= 0) {
-        this.advDmg[t] = this.advDmg[t]! + Math.trunc((e.attack * this.takenPM[t]!) / 1000);
+        const dmg = Math.trunc((e.attack * this.takenPM[t]!) / 1000);
+        this.advDmg[t] = this.advDmg[t]! + dmg;
+        if (sink !== undefined) {
+          sink(this.tickNum, EV_ENEMY_HIT, e.id, this.advs[t]!.id, dmg);
+        }
         e.cooldown = d.interval;
       }
     }
@@ -2548,8 +2640,8 @@ function killLoot(kind: number, stage: number, destroyed: number, nestLootBonus:
   return base * (100 + nestLootBonus * destroyed);
 }
 
-export function newSim(cfg: Config): Sim {
-  return new Sim(cfg);
+export function newSim(cfg: Config, eventSink?: EventSink): Sim {
+  return new Sim(cfg, eventSink);
 }
 
 export function runSim(cfg: Config, inputs: readonly Command[] = []): Result {
