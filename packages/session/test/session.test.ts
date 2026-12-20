@@ -285,4 +285,29 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
       RangeError,
     );
   });
+
+  it("clears remainingTicks when a run ends mid-catch-up and ignores post-end adjutant changes", () => {
+    const setup = defaultSetup();
+    const session = createSession({ seed: 1, setup, maxCatchUpTicks: RUN_TICKS + 100 });
+
+    // Single catch-up call that exceeds the run's actual end tick (guild falls before RUN_TICKS).
+    const report = session.advanceBy((RUN_TICKS + 500) * MS_PER_TICK);
+    expect(report.over).toBe(true);
+    expect(report.ticksAdvanced).toBeLessThan(RUN_TICKS + 100);
+    expect(report.remainingTicks).toBe(0);
+    expect(session.pendingCatchUpTicks()).toBe(0);
+
+    // Post-end setAdjutant / setCustomAdjutant must not mutate adjutant_log.
+    const logBefore = session.replay().adjutant_log;
+    session.setAdjutant({ kind: BotKind.Reactive, bot_seed: 1 });
+    session.setCustomAdjutant({ act: () => [] }, { kind: BotKind.Gather, bot_seed: 2 });
+    expect(session.replay().adjutant_log).toEqual(logBefore);
+  });
+
+  it("validates bot_seed in setCustomAdjutant", () => {
+    const session = createSession({ seed: 1 });
+    expect(() =>
+      session.setCustomAdjutant({ act: () => [] }, { kind: BotKind.Gather, bot_seed: 1.5 }),
+    ).toThrow(RangeError);
+  });
 });

@@ -219,4 +219,76 @@ describe("SessionWorkerHost", () => {
 
     host.dispose();
   });
+
+  it("rejects malformed payloads without tearing down an active session", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+
+    port.receive({ type: "start", config: { seed: 1 } } satisfies WorkerRequest);
+    expect(clock.intervals.size).toBe(1);
+
+    // Missing config, invalid config speed, missing adjutant, missing command must not kill active run.
+    port.receive({ type: "start" });
+    port.receive({ type: "start", config: { seed: 1, speed: 0 } });
+    port.receive({ type: "set_adjutant" });
+    port.receive({ type: "command" });
+
+    expect(port.sent[1]).toEqual({
+      type: "error",
+      message: "session worker: invalid request message",
+    });
+    expect(port.sent[2]?.type).toBe("error");
+    expect(port.sent[3]).toEqual({
+      type: "error",
+      message: "session worker: invalid request message",
+    });
+    expect(port.sent[4]).toEqual({
+      type: "error",
+      message: "session worker: invalid request message",
+    });
+
+    // Active session and timer must still be alive and advancing.
+    expect(clock.intervals.size).toBe(1);
+    clock.nowMs += MS_PER_TICK;
+    clock.fireIntervals();
+    const tickMsg = port.sent[5]!;
+    expect(tickMsg.type).toBe("tick");
+    if (tickMsg.type === "tick") {
+      expect(tickMsg.tick).toBe(1);
+    }
+
+    host.dispose();
+  });
+
+  it("does not re-arm timers or emit duplicate ended events on post-end set_speed / set_adjutant", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+
+    port.receive({
+      type: "start",
+      config: { seed: 1, maxCatchUpTicks: RUN_TICKS + 10 },
+    } satisfies WorkerRequest);
+
+    clock.nowMs += RUN_TICKS * MS_PER_TICK;
+    clock.fireIntervals();
+
+    const endedCountBefore = port.sent.filter((m) => m.type === "ended").length;
+    expect(endedCountBefore).toBe(1);
+    expect(clock.intervals.size).toBe(0);
+
+    // Post-end set_speed and set_adjutant must not re-arm timers or emit another ended event.
+    port.receive({ type: "set_speed", speed: 2 } satisfies WorkerRequest);
+    port.receive({
+      type: "set_adjutant",
+      adjutant: { kind: BotKind.Gather, bot_seed: 1 },
+    } satisfies WorkerRequest);
+
+    expect(clock.intervals.size).toBe(0);
+    expect(clock.timeouts.size).toBe(0);
+    expect(port.sent.filter((m) => m.type === "ended")).toHaveLength(1);
+
+    host.dispose();
+  });
 });

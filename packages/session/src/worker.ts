@@ -11,7 +11,12 @@ import type {
 
 /** Messages sent from the main thread to the session Web Worker. */
 export type WorkerRequest =
-  | { readonly type: "start"; readonly config: SessionConfig; readonly nowMs?: number }
+  | {
+      readonly type: "start";
+      readonly config: SessionConfig;
+      /** Optional initial timestamp; must share the same monotonic timebase as WorkerClock.now(). */
+      readonly nowMs?: number;
+    }
   | {
       readonly type: "command";
       readonly command: CommandInput;
@@ -91,14 +96,32 @@ function intervalForSpeed(speed: number): number {
   return Math.max(10, Math.min(MS_PER_TICK, Math.floor(MS_PER_TICK / speed)));
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 function isWorkerRequest(data: unknown): data is WorkerRequest {
-  if (typeof data !== "object" || data === null) {
+  if (!isRecord(data)) {
     return false;
   }
-  const t = (data as { type?: unknown }).type;
-  return (
-    t === "start" || t === "command" || t === "set_adjutant" || t === "set_speed" || t === "stop"
-  );
+  switch (data.type) {
+    case "start":
+      return isRecord(data.config) && (data.nowMs === undefined || typeof data.nowMs === "number");
+    case "command":
+      return (
+        isRecord(data.command) &&
+        (data.source === undefined || data.source === "player" || data.source === "agent") &&
+        (data.requestId === undefined || typeof data.requestId === "number")
+      );
+    case "set_adjutant":
+      return data.adjutant === null || isRecord(data.adjutant);
+    case "set_speed":
+      return typeof data.speed === "number";
+    case "stop":
+      return true;
+    default:
+      return false;
+  }
 }
 
 /**
@@ -144,9 +167,9 @@ export class SessionWorkerHost {
   private handleRequest(req: WorkerRequest): void {
     switch (req.type) {
       case "start": {
-        this.stopSession();
         const session = new Session(req.config);
         session.syncClock(req.nowMs ?? this.clock.now());
+        this.stopSession();
         this.session = session;
         this.port.postMessage({
           type: "started",
@@ -185,7 +208,9 @@ export class SessionWorkerHost {
           return;
         }
         this.session.setSpeed(req.speed);
-        this.restartTimer();
+        if (!this.session.over()) {
+          this.restartTimer();
+        }
         break;
       }
       case "stop": {
@@ -196,7 +221,7 @@ export class SessionWorkerHost {
   }
 
   private startTimer(): void {
-    if (this.session === null) {
+    if (this.session === null || this.session.over()) {
       return;
     }
     const ms = intervalForSpeed(this.session.getSpeed());

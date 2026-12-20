@@ -204,6 +204,9 @@ export class Session {
    * The adjutant receives only its kind, setup, its own bot_seed, and per-tick Views—never the run seed (rule 02 §1).
    */
   setAdjutant(config: AdjutantConfig | null): void {
+    if (this.sim.over()) {
+      return;
+    }
     if (config === null) {
       this.adjutant = null;
       this.adjutantLog.push({ tick: this.sim.tick(), enabled: false });
@@ -224,11 +227,18 @@ export class Session {
    * Pass null to disable.
    */
   setCustomAdjutant(bot: Bot | null, meta?: { kind?: BotKindValue; bot_seed?: number }): void {
-    this.adjutant = bot;
+    if (this.sim.over()) {
+      return;
+    }
     if (bot === null) {
+      this.adjutant = null;
       this.adjutantLog.push({ tick: this.sim.tick(), enabled: false });
       return;
     }
+    if (meta?.bot_seed !== undefined) {
+      assertValidBotSeed(meta.bot_seed);
+    }
+    this.adjutant = bot;
     this.adjutantLog.push({
       tick: this.sim.tick(),
       enabled: true,

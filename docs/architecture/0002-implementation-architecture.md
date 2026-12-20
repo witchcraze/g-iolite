@@ -294,7 +294,7 @@ packages/batch   ──► packages/bots ──► packages/core
 
 ### 11.2 後でよいこと
 
-- M2：`packages/session`（#62）、演出用のイベントと毎分の状態のハッシュ（#63）、`packages/web` の最小クライアント・操作 UI・副官オンオフ（#64〜#66）、表示名と文言の表、Playwright でのブラウザ決定性テスト。
+- M2：`packages/session`（#62 実装済み）、演出用のイベントと毎分の状態のハッシュ（#63 実装済み）、`packages/web` の最小クライアント・操作 UI・副官オンオフ（#64〜#66）、表示名と文言の表、Playwright でのブラウザ決定性テスト。
 - M3：`packages/core/src/meta/`、`packages/server`、保存の口と MariaDB、ログイン、リプレイの検証。
 - その先：エージェントの中継、ルーム（ロックステップ、Valkey）。
 
