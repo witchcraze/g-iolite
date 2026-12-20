@@ -74,8 +74,10 @@ const NODE_BUILTINS = new Set<string>(
 );
 
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
+const SKIPPED_PACKAGE_DIRS = new Set(["node_modules", "dist", "test", "tests", "configs"]);
 
 interface ExtractedImport {
+  readonly kind: "literal" | "non-literal-dynamic";
   readonly specifier: string;
   readonly line: number;
   readonly isTypeOnly: boolean;
@@ -128,7 +130,7 @@ function collectNonTestSourceFiles(dir: string): string[] {
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === "node_modules" || entry.name === "dist") {
+      if (SKIPPED_PACKAGE_DIRS.has(entry.name) || entry.name.startsWith(".")) {
         continue;
       }
       results.push(...collectNonTestSourceFiles(fullPath));
@@ -185,9 +187,14 @@ function extractImportsFromSource(filePath: string, sourceText: string): Extract
   const sourceFile = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
   const imports: ExtractedImport[] = [];
 
-  const record = (specifier: string, node: ts.Node, isTypeOnly: boolean): void => {
+  const record = (
+    specifier: string,
+    node: ts.Node,
+    isTypeOnly: boolean,
+    kind: ExtractedImport["kind"] = "literal",
+  ): void => {
     const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
-    imports.push({ specifier, line: line + 1, isTypeOnly });
+    imports.push({ kind, specifier, line: line + 1, isTypeOnly });
   };
 
   const visit = (node: ts.Node): void => {
@@ -216,6 +223,8 @@ function extractImportsFromSource(filePath: string, sourceText: string): Extract
         const spec = getStringLiteralValue(node.arguments[0]);
         if (spec !== null) {
           record(spec, node.arguments[0] ?? node, false);
+        } else {
+          record(node.getText(sourceFile), node, false, "non-literal-dynamic");
         }
       }
     } else if (
@@ -313,24 +322,36 @@ function checkWorkspaceImports(rootDir: string): string[] {
       }
     }
 
-    // 2. Check non-test source files under packages/<dir>/src/.
+    // 2. Check all non-test source files under packages/<dir>/ (skipping test/, dist/, configs/).
     const srcDir = path.join(pkgDir, "src");
-    const sourceFiles = collectNonTestSourceFiles(srcDir);
+    const sourceFiles = collectNonTestSourceFiles(pkgDir);
 
     for (const absFile of sourceFiles) {
       const relFile = path.relative(rootDir, absFile).split(path.sep).join("/");
       const sourceText = readFileSync(absFile, "utf8");
       const imports = extractImportsFromSource(absFile, sourceText);
+      const isUnderSrc = !path.relative(srcDir, absFile).startsWith("..");
 
       for (const imp of imports) {
-        const { specifier, line, isTypeOnly } = imp;
+        const { kind, specifier, line, isTypeOnly } = imp;
+
+        if (kind === "non-literal-dynamic") {
+          if (!rule.allowNodeBuiltins || !rule.allowThirdParty) {
+            violations.push(
+              `${relFile}:${line}: forbidden non-literal dynamic import/require "${specifier}" in packages/${dirName} (rule 02 §1–§2).`,
+            );
+          }
+          continue;
+        }
 
         if (isRelativeSpecifier(specifier)) {
           const resolved = path.resolve(path.dirname(absFile), specifier);
-          const relToSrc = path.relative(srcDir, resolved);
-          if (relToSrc.startsWith("..") || path.isAbsolute(relToSrc)) {
+          const boundaryDir = isUnderSrc ? srcDir : pkgDir;
+          const boundaryLabel = isUnderSrc ? `packages/${dirName}/src` : `packages/${dirName}`;
+          const relToBoundary = path.relative(boundaryDir, resolved);
+          if (relToBoundary.startsWith("..") || path.isAbsolute(relToBoundary)) {
             violations.push(
-              `${relFile}:${line}: forbidden relative import "${specifier}" escapes packages/${dirName}/src (rule 02 §1).`,
+              `${relFile}:${line}: forbidden relative import "${specifier}" escapes ${boundaryLabel} (rule 02 §1).`,
             );
           }
           continue;
@@ -462,6 +483,30 @@ describe("workspace package import boundaries (0002 §2, rule 02 §1–§2)", ()
             expect.stringMatching(/packages\/core\/src\/bad\.ts:3:.*"lodash"/),
             expect.stringMatching(/packages\/bots\/src\/bad\.ts:1:.*"node:fs"/),
             expect.stringMatching(/packages\/bots\/src\/bad\.ts:2:.*"path"/),
+          ]),
+        );
+      },
+    );
+  });
+
+  it("rejects non-literal dynamic import/require and non-test files outside src/", () => {
+    withTempWorkspace(
+      {
+        "packages/core/package.json": JSON.stringify({ name: "@g-iolite/core" }),
+        "packages/core/src/dyn.ts": "export function load(m: string) { return import(m); }\n",
+        "packages/bots/package.json": JSON.stringify({
+          name: "@g-iolite/bots",
+          dependencies: { "@g-iolite/core": "*" },
+        }),
+        "packages/bots/helper.ts":
+          'import { readFileSync } from "node:fs";\nexport { readFileSync };\n',
+      },
+      (rootDir) => {
+        const violations = checkWorkspaceImports(rootDir);
+        expect(violations).toEqual(
+          expect.arrayContaining([
+            expect.stringMatching(/packages\/core\/src\/dyn\.ts:1:.*import\(m\)/),
+            expect.stringMatching(/packages\/bots\/helper\.ts:1:.*"node:fs"/),
           ]),
         );
       },
