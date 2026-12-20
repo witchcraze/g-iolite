@@ -31,6 +31,22 @@ describe("core math, u64, setup validation, and package boundaries", () => {
     expect(isqrt(16)).toBe(4);
     expect(isqrt(2000 * 2000)).toBe(2000);
     expect(isqrt(2000 * 2000 - 1)).toBe(1999);
+    // Exhaustive check of 0..256 and every 31-bit perfect square boundary (k in 1..46340)
+    for (let u = 0; u <= 256; u++) {
+      const r = isqrt(u);
+      expect(r * r).toBeLessThanOrEqual(u);
+      expect((r + 1) * (r + 1)).toBeGreaterThan(u);
+    }
+    for (let k = 1; k <= 46340; k++) {
+      const sq = k * k;
+      expect(isqrt(sq - 1)).toBe(k - 1);
+      expect(isqrt(sq)).toBe(k);
+      if (sq + 1 < 0x80000000) {
+        expect(isqrt(sq + 1)).toBe(k);
+      }
+    }
+    expect(isqrt(0x7fffffff)).toBe(46340);
+    expect(isqrt(0x80000000)).toBe(46340);
     // Large safe integer near 2^52
     const root = 67108863;
     expect(isqrt(root * root)).toBe(root);

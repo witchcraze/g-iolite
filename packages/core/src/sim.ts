@@ -192,6 +192,8 @@ interface Adventurer {
   reviveAt: number;
   stopUntil: number;
   arrived: boolean;
+  viewRng: number;
+  viewInterval: number;
 }
 
 interface Enemy {
@@ -287,6 +289,7 @@ export class Sim {
   private bossState = BOSS_NONE;
   private bossPos: Vec = { x: 0, y: 0 };
   private bossAt = 0;
+  private bossEnemy: Enemy | undefined = undefined;
 
   private loot = 0;
   private kills = 0;
@@ -303,9 +306,13 @@ export class Sim {
   private readonly hash: U64 = { hi: FNV_OFFSET_HI, lo: FNV_OFFSET_LO };
 
   // Scratch buffers reused every tick.
-  private movesX: number[] = [];
-  private movesY: number[] = [];
+  private movesX = new Int32Array(256);
+  private movesY = new Int32Array(256);
   private reached: boolean[] = [];
+  private advMoved: boolean[] = [];
+  private anyAdvMoved = true;
+  private hasAuras = false;
+  private readonly escortSpawners: Enemy[] = [];
   private advDmg: number[] = [];
   private enemyDmg: number[] = [];
   private healed: number[] = [];
@@ -331,7 +338,9 @@ export class Sim {
   private aliveY = new Int32Array(64);
   private aliveTauntR = new Int32Array(64);
   private aliveTauntLim = new Float64Array(64);
-  private readonly enemyGridHead = new Int32Array(256);
+  // 64x64 uniform grid with cell width 512 (>> 9), covering [-16384, +16383].
+  private readonly enemyGridHead = new Int32Array(4096).fill(-1);
+  private enemyGridStale = true;
   private enemyGridNext = new Int32Array(256);
   private enemyX = new Int32Array(256);
   private enemyY = new Int32Array(256);
@@ -724,6 +733,13 @@ export class Sim {
    * as `undefined` when absent to avoid hidden-class transitions.
    */
   viewInto(buf: ViewBuffer): View {
+    const sameSim = buf.lastSim === this;
+    if (!sameSim) {
+      buf.lastSim = this;
+      for (let i = 0; i < buf.enemyPool.length; i++) {
+        buf.enemyPool[i]!.id = 0;
+      }
+    }
     const out = buf.view;
     const nests = out.nests;
     let nestCount = 0;
@@ -776,36 +792,50 @@ export class Sim {
     markers.length = markerCount;
 
     const enemies = out.enemies;
+    const enemyPool = buf.enemyPool;
     const ne = this.enemies.length;
-    let hasBoss = false;
+    while (enemyPool.length < ne) {
+      enemyPool.push({
+        id: 0,
+        kind: "",
+        stage: 0,
+        pos: { x: 0, y: 0 },
+        hp: 0,
+        max_hp: 0,
+        owner: undefined,
+      });
+    }
+    const prevEnemyLen = sameSim ? enemies.length : 0;
+    const simEnemies = this.enemies;
     for (let i = 0; i < ne; i++) {
-      const e = this.enemies[i]!;
-      let ev = buf.enemyPool[i];
-      if (ev === undefined) {
-        ev = { id: 0, kind: "", stage: 0, pos: { x: 0, y: 0 }, hp: 0, max_hp: 0, owner: undefined };
-        buf.enemyPool[i] = ev;
+      const e = simEnemies[i]!;
+      const ev = enemyPool[i]!;
+      if (ev.id !== e.id) {
+        ev.id = e.id;
+        ev.kind = tables.enemies[e.kind]!.name;
+        ev.stage = e.stage;
+        ev.max_hp = e.maxHP;
+        ev.owner = e.owner !== 0 ? e.owner : undefined;
       }
-      ev.id = e.id;
-      ev.kind = tables.enemies[e.kind]!.name;
-      ev.stage = e.stage;
       ev.pos.x = e.pos.x;
       ev.pos.y = e.pos.y;
       ev.hp = e.hp;
-      ev.max_hp = e.maxHP;
-      ev.owner = e.owner !== 0 ? e.owner : undefined;
-      enemies[i] = ev;
-      if (e.kind === ENEMY_BOSS) {
-        hasBoss = true;
-        buf.bossSlot.pos.x = e.pos.x;
-        buf.bossSlot.pos.y = e.pos.y;
-        buf.bossSlot.appears_at = this.bossAt;
-        buf.bossSlot.present = true;
-        buf.bossSlot.hp = e.hp;
-        buf.bossSlot.max_hp = e.maxHP;
+      if (i >= prevEnemyLen) {
+        enemies[i] = ev;
       }
     }
     enemies.length = ne;
-    if (this.bossState === BOSS_FORECAST) {
+    let hasBoss = false;
+    if (this.bossState === BOSS_PRESENT && this.bossEnemy !== undefined) {
+      const b = this.bossEnemy;
+      hasBoss = true;
+      buf.bossSlot.pos.x = b.pos.x;
+      buf.bossSlot.pos.y = b.pos.y;
+      buf.bossSlot.appears_at = this.bossAt;
+      buf.bossSlot.present = true;
+      buf.bossSlot.hp = b.hp;
+      buf.bossSlot.max_hp = b.maxHP;
+    } else if (this.bossState === BOSS_FORECAST) {
       hasBoss = true;
       const hp = tables.enemies[ENEMY_BOSS]!.hp;
       buf.bossSlot.pos.x = this.bossPos.x;
@@ -861,7 +891,8 @@ export class Sim {
       av.hp = a.hp;
       av.max_hp = a.maxHP;
       av.attack = a.attack;
-      this.writeViewRange(a, av);
+      av.range = a.viewRng;
+      av.interval = a.viewInterval;
       av.downed = a.downed;
       av.revive_at = a.downed ? a.reviveAt : undefined;
       av.stopped_until = a.stopUntil > this.tickNum ? a.stopUntil : undefined;
@@ -926,30 +957,10 @@ export class Sim {
     };
   }
 
-  private writeViewRange(a: Adventurer, out: { range: number; interval: number }): void {
-    const j = tables.jobs[a.job]!;
-    let rng = j.range;
-    let quick = 0;
-    const jobEffs = j.effects;
-    for (let i = 0; i < jobEffs.length; i++) {
-      const e = jobEffs[i]!;
-      if (e.cond !== Condition.Always) continue;
-      if (e.kind === EffectKind.Range) rng += e.amount;
-      else if (e.kind === EffectKind.QuickCast) quick += e.amount;
-    }
-    const ab = this.setup.abilityOf[a.job]!;
-    if (ab >= 0) {
-      const abEffs = tables.abilities[ab]!.effects;
-      for (let i = 0; i < abEffs.length; i++) {
-        const e = abEffs[i]!;
-        if (e.cond !== Condition.Always) continue;
-        if (e.kind === EffectKind.Range) rng += e.amount;
-        else if (e.kind === EffectKind.QuickCast) quick += e.amount;
-      }
-    }
-    const cut = Math.min(quick * (a.stage - 1), QUICK_CAST_CAP);
-    out.range = rng;
-    out.interval = Math.max(Math.trunc((j.interval * (100 - cut)) / 100), 1);
+  private refreshAdvViewRange(a: Adventurer): void {
+    const { rng, interval } = this.viewRange(a);
+    a.viewRng = rng;
+    a.viewInterval = interval;
   }
 
   private event1(kind: number, v1: number): void {
@@ -1105,6 +1116,7 @@ export class Sim {
           const st = adventurerStats(a.job, a.stage);
           a.maxHP = st.hp;
           a.attack = st.attack;
+          this.refreshAdvViewRange(a);
           if (!a.downed) {
             a.hp += a.maxHP - oldHP;
           }
@@ -1118,6 +1130,7 @@ export class Sim {
         const st = adventurerStats(job, a.stage);
         a.maxHP = st.hp;
         a.attack = st.attack;
+        this.refreshAdvViewRange(a);
         a.hp = Math.max(Math.trunc((a.hp * a.maxHP) / oldMax), 1);
         a.stopUntil = this.tickNum + tables.nodes[node]!.stopTicks;
         a.cooldown = 0;
@@ -1207,7 +1220,7 @@ export class Sim {
   private addAdventurer(squad: number, job: number): void {
     this.nextAdvID++;
     const st = adventurerStats(job, 1);
-    this.advs.push({
+    const adv: Adventurer = {
       id: this.nextAdvID,
       job,
       squad,
@@ -1222,7 +1235,11 @@ export class Sim {
       reviveAt: 0,
       stopUntil: 0,
       arrived: false,
-    });
+      viewRng: 0,
+      viewInterval: 0,
+    };
+    this.refreshAdvViewRange(adv);
+    this.advs.push(adv);
     this.event3(EV_RECRUIT, this.nextAdvID, squad, job);
   }
 
@@ -1317,7 +1334,7 @@ export class Sim {
       st = 0;
     }
     this.nextEnemyID++;
-    this.enemies.push({
+    const enemy: Enemy = {
       id: this.nextEnemyID,
       kind,
       stage: st,
@@ -1336,7 +1353,12 @@ export class Sim {
       slowUntil: 0,
       slowPct: 0,
       nextEscort: this.tickNum,
-    });
+    };
+    this.enemies.push(enemy);
+    this.enemyGridStale = true;
+    if (d.escortCount > 0) {
+      this.escortSpawners.push(enemy);
+    }
     this.rec.spawned++;
     this.event2(EV_SPAWN, this.nextEnemyID, (kind << 8) | st);
     return this.enemies.length - 1;
@@ -1374,7 +1396,8 @@ export class Sim {
       if (this.tickNum < this.bossAt) return;
       this.bossState = BOSS_PRESENT;
       this.rec.boss_appear_tick = this.tickNum;
-      this.addEnemy(ENEMY_BOSS, 0, this.bossPos);
+      const bi = this.addEnemy(ENEMY_BOSS, 0, this.bossPos);
+      this.bossEnemy = this.enemies[bi];
     }
   }
 
@@ -1495,15 +1518,21 @@ export class Sim {
   }
 
   private spawnEscorts(): void {
-    const stage = stageAt(this.tickNum);
-    const n = this.enemies.length;
+    const spawners = this.escortSpawners;
+    if (spawners.length === 0) return;
+    let write = 0;
+    let stage = -1;
+    const n = spawners.length;
     for (let i = 0; i < n; i++) {
-      const o = this.enemies[i]!;
-      const d = tables.enemies[o.kind]!;
-      if (d.escortCount === 0 || this.tickNum < o.nextEscort) {
+      const o = spawners[i]!;
+      if (o.hp <= 0) continue;
+      spawners[write++] = o;
+      if (this.tickNum < o.nextEscort) {
         continue;
       }
+      const d = tables.enemies[o.kind]!;
       o.nextEscort = this.tickNum + d.escortEvery;
+      if (stage < 0) stage = stageAt(this.tickNum);
       const owner = o.id;
       const home = o.pos;
       const leash = d.leash;
@@ -1520,6 +1549,7 @@ export class Sim {
         esc.leash = leash;
       }
     }
+    spawners.length = write;
   }
 
   private coolDown(): void {
@@ -1614,25 +1644,35 @@ export class Sim {
     st.interval = Math.max(Math.trunc((j.interval * (100 - cut)) / 100), 1);
   }
 
-  private computeStats(): void {
+  private computeStats(onlyMoved = false): void {
     const na = this.advs.length;
-    while (this.st.length < na) {
-      this.st.push(createEmptyAdvStats());
+    if (!onlyMoved) {
+      while (this.st.length < na) {
+        this.st.push(createEmptyAdvStats());
+      }
+      if (this.takenPM.length < na) {
+        this.takenPM.length = na;
+      }
     }
     let auras = false;
     for (let i = 0; i < na; i++) {
       const st = this.st[i]!;
-      this.computeStatsInto(this.advs[i]!, st);
+      if (!onlyMoved || this.advMoved[i]) {
+        this.computeStatsInto(this.advs[i]!, st);
+      }
       if (st.auraPct > 0) auras = true;
     }
-    if (this.takenPM.length < na) {
-      this.takenPM.length = na;
+    const hadAuras = this.hasAuras;
+    this.hasAuras = auras;
+    if (!auras) {
+      for (let i = 0; i < na; i++) {
+        if (!onlyMoved || hadAuras || this.advMoved[i]) {
+          this.takenPM[i] = this.st[i]!.takenPM;
+        }
+      }
+      return;
     }
     for (let i = 0; i < na; i++) {
-      if (!auras) {
-        this.takenPM[i] = this.st[i]!.takenPM;
-        continue;
-      }
       const a = this.advs[i]!;
       let best = 0;
       const jt = tables.jobs[a.job]!.tag;
@@ -1717,16 +1757,17 @@ export class Sim {
       const ey = ep.y;
       exArr[i] = ex;
       eyArr[i] = ey;
-      let cx = (ex + 12288) >> 11;
+      let cx = (ex + 16384) >> 9;
       if (cx < 0) cx = 0;
-      else if (cx > 15) cx = 15;
-      let cy = (ey + 12288) >> 11;
+      else if (cx > 63) cx = 63;
+      let cy = (ey + 16384) >> 9;
       if (cy < 0) cy = 0;
-      else if (cy > 15) cy = 15;
-      const cell = (cy << 4) | cx;
+      else if (cy > 63) cy = 63;
+      const cell = (cy << 6) | cx;
       next[i] = head[cell]!;
       head[cell] = i;
     }
+    this.enemyGridStale = false;
   }
 
   private stepTowardInto(
@@ -1747,23 +1788,29 @@ export class Sim {
       return true;
     }
     const d = isqrt(d2);
-    this.movesX[slot] = px + Math.trunc((dx * speed) / d);
-    this.movesY[slot] = py + Math.trunc((dy * speed) / d);
+    // Map coordinates (|dx|,|dy| <= 24000) and unit speeds fit well within signed 32-bit int.
+    this.movesX[slot] = px + (((dx * speed) / d) | 0);
+    this.movesY[slot] = py + (((dy * speed) / d) | 0);
     return false;
   }
 
   private move(): void {
     this.computeStats();
     this.buildAliveCache();
-    this.buildEnemyGrid();
+    if (this.enemyGridStale) {
+      this.buildEnemyGrid();
+    }
     const na = this.advs.length;
     const ne = this.enemies.length;
-    if (this.movesX.length < na + ne) {
-      this.movesX.length = na + ne;
-      this.movesY.length = na + ne;
+    const need = na + ne;
+    if (this.movesX.length < need) {
+      const cap = Math.max(need, this.movesX.length * 2);
+      this.movesX = new Int32Array(cap);
+      this.movesY = new Int32Array(cap);
     }
     if (this.reached.length < na) {
       this.reached.length = na;
+      this.advMoved.length = na;
     }
     for (let i = 0; i < na; i++) {
       this.reached[i] = false;
@@ -1790,20 +1837,38 @@ export class Sim {
     for (let i = 0; i < ne; i++) {
       this.enemyStepInto(this.enemies[i]!, na + i);
     }
+    let anyMoved = false;
     for (let i = 0; i < na; i++) {
-      const pos = this.advs[i]!.pos;
-      pos.x = this.movesX[i]!;
-      pos.y = this.movesY[i]!;
+      const a = this.advs[i]!;
+      const pos = a.pos;
+      const nx = this.movesX[i]!;
+      const ny = this.movesY[i]!;
+      const arrivedNow = this.reached[i]! && !a.arrived;
+      const moved = nx !== pos.x || ny !== pos.y || arrivedNow;
+      this.advMoved[i] = moved;
+      if (moved) {
+        anyMoved = true;
+        pos.x = nx;
+        pos.y = ny;
+        if (arrivedNow) {
+          a.arrived = true;
+        }
+      }
     }
+    this.anyAdvMoved = anyMoved;
+    let anyEnemyMoved = false;
     for (let i = 0; i < ne; i++) {
       const pos = this.enemies[i]!.pos;
-      pos.x = this.movesX[na + i]!;
-      pos.y = this.movesY[na + i]!;
-    }
-    for (let i = 0; i < na; i++) {
-      if (this.reached[i]) {
-        this.advs[i]!.arrived = true;
+      const nx = this.movesX[na + i]!;
+      const ny = this.movesY[na + i]!;
+      if (nx !== pos.x || ny !== pos.y) {
+        pos.x = nx;
+        pos.y = ny;
+        anyEnemyMoved = true;
       }
+    }
+    if (anyEnemyMoved) {
+      this.enemyGridStale = true;
     }
   }
 
@@ -1938,24 +2003,24 @@ export class Sim {
     const px = p.x;
     const py = p.y;
     const lim = (r + 1) * (r + 1);
-    let minCx = (px - r + 12288) >> 11;
+    let minCx = (px - r + 16384) >> 9;
     if (minCx < 0) minCx = 0;
-    else if (minCx > 15) minCx = 15;
-    let maxCx = (px + r + 12288) >> 11;
+    else if (minCx > 63) minCx = 63;
+    let maxCx = (px + r + 16384) >> 9;
     if (maxCx < 0) maxCx = 0;
-    else if (maxCx > 15) maxCx = 15;
-    let minCy = (py - r + 12288) >> 11;
+    else if (maxCx > 63) maxCx = 63;
+    let minCy = (py - r + 16384) >> 9;
     if (minCy < 0) minCy = 0;
-    else if (minCy > 15) minCy = 15;
-    let maxCy = (py + r + 12288) >> 11;
+    else if (minCy > 63) minCy = 63;
+    let maxCy = (py + r + 16384) >> 9;
     if (maxCy < 0) maxCy = 0;
-    else if (maxCy > 15) maxCy = 15;
+    else if (maxCy > 63) maxCy = 63;
     const head = this.enemyGridHead;
     const next = this.enemyGridNext;
     const exArr = this.enemyX;
     const eyArr = this.enemyY;
     for (let cy = minCy; cy <= maxCy; cy++) {
-      const row = cy << 4;
+      const row = cy << 6;
       for (let cx = minCx; cx <= maxCx; cx++) {
         let i = head[row | cx]!;
         while (i !== -1) {
@@ -1974,9 +2039,13 @@ export class Sim {
   }
 
   private attack(): void {
-    this.computeStats();
-    this.buildAliveCache();
-    this.buildEnemyGrid();
+    if (this.anyAdvMoved) {
+      this.computeStats(true);
+      this.buildAliveCache();
+    }
+    if (this.enemyGridStale) {
+      this.buildEnemyGrid();
+    }
     const na = this.advs.length;
     const ne = this.enemies.length;
     const nn = this.nests.length;
@@ -2020,28 +2089,69 @@ export class Sim {
 
         if (st.splashPct > 0) {
           let pickedN = 0;
-          const lim = (st.splashR + 1) * (st.splashR + 1);
-          for (let k = 0; k < ne; k++) {
-            if (k === t) continue;
-            const d2 = dist2(e.pos, this.enemies[k]!.pos);
-            if (d2 >= lim) continue;
-            let pos = pickedN;
-            while (pos > 0 && d2 < this.splashPickedD2[pos - 1]!) {
-              pos--;
+          const sr = st.splashR;
+          const lim = (sr + 1) * (sr + 1);
+          const ex0 = this.enemyX[t]!;
+          const ey0 = this.enemyY[t]!;
+          let minCx = (ex0 - sr + 16384) >> 9;
+          if (minCx < 0) minCx = 0;
+          else if (minCx > 63) minCx = 63;
+          let maxCx = (ex0 + sr + 16384) >> 9;
+          if (maxCx < 0) maxCx = 0;
+          else if (maxCx > 63) maxCx = 63;
+          let minCy = (ey0 - sr + 16384) >> 9;
+          if (minCy < 0) minCy = 0;
+          else if (minCy > 63) minCy = 63;
+          let maxCy = (ey0 + sr + 16384) >> 9;
+          if (maxCy < 0) maxCy = 0;
+          else if (maxCy > 63) maxCy = 63;
+          const head = this.enemyGridHead;
+          const next = this.enemyGridNext;
+          const exArr = this.enemyX;
+          const eyArr = this.enemyY;
+          const picked = this.splashPicked;
+          const pickedD2 = this.splashPickedD2;
+          for (let cy = minCy; cy <= maxCy; cy++) {
+            const row = cy << 6;
+            for (let cx = minCx; cx <= maxCx; cx++) {
+              let k = head[row | cx]!;
+              while (k !== -1) {
+                if (k !== t) {
+                  const dx = ex0 - exArr[k]!;
+                  if (dx <= sr && dx >= -sr) {
+                    const dy = ey0 - eyArr[k]!;
+                    if (dy <= sr && dy >= -sr) {
+                      const d2 = dx * dx + dy * dy;
+                      if (d2 < lim) {
+                        let pos = pickedN;
+                        while (
+                          pos > 0 &&
+                          (d2 < pickedD2[pos - 1]! ||
+                            (d2 === pickedD2[pos - 1]! && k < picked[pos - 1]!))
+                        ) {
+                          pos--;
+                        }
+                        if (pos < SPLASH_MAX_TARGETS) {
+                          const end = Math.min(pickedN, SPLASH_MAX_TARGETS - 1);
+                          for (let j = end; j > pos; j--) {
+                            picked[j] = picked[j - 1]!;
+                            pickedD2[j] = pickedD2[j - 1]!;
+                          }
+                          picked[pos] = k;
+                          pickedD2[pos] = d2;
+                          if (pickedN < SPLASH_MAX_TARGETS) pickedN++;
+                        }
+                      }
+                    }
+                  }
+                }
+                k = next[k]!;
+              }
             }
-            if (pos >= SPLASH_MAX_TARGETS) continue;
-            const end = Math.min(pickedN, SPLASH_MAX_TARGETS - 1);
-            for (let j = end; j > pos; j--) {
-              this.splashPicked[j] = this.splashPicked[j - 1]!;
-              this.splashPickedD2[j] = this.splashPickedD2[j - 1]!;
-            }
-            this.splashPicked[pos] = k;
-            this.splashPickedD2[pos] = d2;
-            if (pickedN < SPLASH_MAX_TARGETS) pickedN++;
           }
           const splashDmg = Math.trunc((dmg * st.splashPct) / 100);
           for (let j = 0; j < pickedN; j++) {
-            const idx = this.splashPicked[j]!;
+            const idx = picked[j]!;
             this.enemyDmg[idx] = this.enemyDmg[idx]! + splashDmg;
           }
         }
@@ -2130,9 +2240,17 @@ export class Sim {
     for (let bi = 0; bi < this.bursts.length; bi++) {
       const b = this.bursts[bi]!;
       let pickedN = 0;
-      const lim = (b.radius + 1) * (b.radius + 1);
+      const br = b.radius;
+      const bx = b.pos.x;
+      const by = b.pos.y;
+      const lim = (br + 1) * (br + 1);
       for (let i = 0; i < this.enemies.length; i++) {
-        const d2 = dist2(b.pos, this.enemies[i]!.pos);
+        const ep = this.enemies[i]!.pos;
+        const dx = bx - ep.x;
+        if (dx > br || dx < -br) continue;
+        const dy = by - ep.y;
+        if (dy > br || dy < -br) continue;
+        const d2 = dx * dx + dy * dy;
         if (d2 >= lim) continue;
         let pos = pickedN;
         while (pos > 0 && d2 < this.burstPickedD2[pos - 1]!) {
@@ -2166,7 +2284,10 @@ export class Sim {
         this.kill(e);
       }
     }
-    this.enemies.length = write;
+    if (write !== this.enemies.length) {
+      this.enemies.length = write;
+      this.enemyGridStale = true;
+    }
   }
 
   private kill(e: Enemy): void {
@@ -2180,6 +2301,7 @@ export class Sim {
       this.credit(0, e.id);
     } else if (d.role === Role.Boss) {
       this.bossState = BOSS_DEAD;
+      this.bossEnemy = undefined;
       this.wonFlag = true;
       this.rec.boss_kill_tick = this.tickNum;
     }
@@ -2196,18 +2318,18 @@ export class Sim {
     const px = p.x;
     const py = p.y;
     const lim = (r + 1) * (r + 1);
-    let minCx = (px - r + 12288) >> 11;
+    let minCx = (px - r + 16384) >> 9;
     if (minCx < 0) minCx = 0;
-    else if (minCx > 15) minCx = 15;
-    let maxCx = (px + r + 12288) >> 11;
+    else if (minCx > 63) minCx = 63;
+    let maxCx = (px + r + 16384) >> 9;
     if (maxCx < 0) maxCx = 0;
-    else if (maxCx > 15) maxCx = 15;
-    let minCy = (py - r + 12288) >> 11;
+    else if (maxCx > 63) maxCx = 63;
+    let minCy = (py - r + 16384) >> 9;
     if (minCy < 0) minCy = 0;
-    else if (minCy > 15) minCy = 15;
-    let maxCy = (py + r + 12288) >> 11;
+    else if (minCy > 63) minCy = 63;
+    let maxCy = (py + r + 16384) >> 9;
     if (maxCy < 0) maxCy = 0;
-    else if (maxCy > 15) maxCy = 15;
+    else if (maxCy > 63) maxCy = 63;
     const head = this.enemyGridHead;
     const next = this.enemyGridNext;
     const exArr = this.enemyX;
@@ -2215,7 +2337,7 @@ export class Sim {
     const enemies = this.enemies;
     const enemyDmg = this.enemyDmg;
     for (let cy = minCy; cy <= maxCy; cy++) {
-      const row = cy << 4;
+      const row = cy << 6;
       for (let cx = minCx; cx <= maxCx; cx++) {
         let i = head[row | cx]!;
         while (i !== -1) {
@@ -2366,19 +2488,34 @@ export class Sim {
   }
 
   private arrive(): boolean {
+    const gx = this.guild.x;
+    const gy = this.guild.y;
+    const r = GUILD_REACH_RANGE;
+    const lim = (r + 1) * (r + 1);
+    const enemies = this.enemies;
+    const ne = enemies.length;
     let write = 0;
-    for (let i = 0; i < this.enemies.length; i++) {
-      const e = this.enemies[i]!;
-      if (e.nest === 0 || !within(e.pos, this.guild, GUILD_REACH_RANGE)) {
-        this.enemies[write] = e;
-        write++;
-        continue;
+    for (let i = 0; i < ne; i++) {
+      const e = enemies[i]!;
+      if (e.nest !== 0) {
+        const dx = e.pos.x - gx;
+        if (dx <= r && dx >= -r) {
+          const dy = e.pos.y - gy;
+          if (dy <= r && dy >= -r && dx * dx + dy * dy < lim) {
+            this.guildHP -= e.attack * GUILD_DAMAGE_RATIO;
+            this.rec.arrivals++;
+            this.event2(EV_ARRIVE, e.id, this.guildHP);
+            continue;
+          }
+        }
       }
-      this.guildHP -= e.attack * GUILD_DAMAGE_RATIO;
-      this.rec.arrivals++;
-      this.event2(EV_ARRIVE, e.id, this.guildHP);
+      enemies[write] = e;
+      write++;
     }
-    this.enemies.length = write;
+    if (write !== ne) {
+      this.enemies.length = write;
+      this.enemyGridStale = true;
+    }
     if (this.guildHP <= 0) {
       this.endRun(this.tickNum, END_FALL);
       return true;

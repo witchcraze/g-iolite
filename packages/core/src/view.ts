@@ -186,6 +186,8 @@ export interface ViewBuffer {
   readonly enemyPool: MutableEnemyView[];
   readonly advPool: MutableAdventurerView[];
   readonly bossSlot: MutableBossView;
+  /** @internal Tracks which Sim instance last populated this buffer. */
+  lastSim?: unknown;
 }
 
 export function createViewBuffer(): ViewBuffer {
