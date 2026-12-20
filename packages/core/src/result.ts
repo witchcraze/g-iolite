@@ -1,5 +1,7 @@
 import type { CommandTypeValue, RejectReasonValue } from "./command.js";
 import type { EscalationName } from "./params.js";
+import type { Command } from "./command.js";
+import type { Setup } from "./setup.js";
 
 export const FORMAT_VERSION = 2;
 
@@ -88,3 +90,60 @@ export const EV_FALL = 14;
 export const EV_JOB_CHANGE = 15;
 export const EV_BOSS_FORECAST = 16;
 export const EV_WIN = 17;
+
+// Presentation-only events emitted to an optional EventSink.
+// They are NOT folded into the state hash, so RULES_VERSION and conformance hashes stay unchanged.
+// Never renumber them.
+export const EV_ADV_HIT = 18; // (tick, kind, advId, enemyId, dmg)
+export const EV_ADV_HIT_NEST = 19; // (tick, kind, advId, nestId, dmg)
+export const EV_ENEMY_HIT = 20; // (tick, kind, enemyId, advId, dmg)
+
+export type EventKindValue =
+  | typeof EV_START
+  | typeof EV_NEST_FORECAST
+  | typeof EV_NEST_OPEN
+  | typeof EV_WINDOW
+  | typeof EV_SPAWN
+  | typeof EV_RECRUIT
+  | typeof EV_COMMAND
+  | typeof EV_REJECT
+  | typeof EV_DOWN
+  | typeof EV_REVIVE
+  | typeof EV_KILL
+  | typeof EV_NEST_DESTROY
+  | typeof EV_ARRIVE
+  | typeof EV_FALL
+  | typeof EV_JOB_CHANGE
+  | typeof EV_BOSS_FORECAST
+  | typeof EV_WIN
+  | typeof EV_ADV_HIT
+  | typeof EV_ADV_HIT_NEST
+  | typeof EV_ENEMY_HIT;
+
+/**
+ * Primitive-argument callback for presentation events.
+ * Avoiding per-event objects keeps simulation overhead near zero when consumed.
+ */
+export type EventSink = (
+  tick: number,
+  kind: EventKindValue,
+  v1: number,
+  v2: number,
+  v3: number,
+) => void;
+
+export interface TickCheckpoint {
+  readonly tick: number;
+  readonly hash: string;
+}
+
+export interface Replay {
+  readonly format_version: number;
+  readonly rules_version: number;
+  readonly seed: number;
+  readonly setup: Setup;
+  readonly commands: Command[];
+  readonly hash: string;
+  readonly content_hash?: string;
+  readonly checkpoints: TickCheckpoint[];
+}
