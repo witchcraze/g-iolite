@@ -1,0 +1,204 @@
+import { TICKS_PER_SECOND } from "@g-iolite/core";
+import type { BotKindValue } from "@g-iolite/bots";
+import type { Header, Run } from "./batch.js";
+
+export interface Dist {
+  n: number;
+  min: number;
+  p10: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  p90: number;
+  max: number;
+}
+
+export function distOf(vals: readonly number[]): Dist {
+  if (vals.length === 0) {
+    return { n: 0, min: 0, p10: 0, p25: 0, p50: 0, p75: 0, p90: 0, max: 0 };
+  }
+  const s = vals.slice().sort((a, b) => a - b);
+  const rank = (p: number): number => {
+    const k = Math.trunc((p * s.length + 99) / 100);
+    return s[Math.max(k, 1) - 1]!;
+  };
+  return {
+    n: s.length,
+    min: s[0]!,
+    p10: rank(10),
+    p25: rank(25),
+    p50: rank(50),
+    p75: rank(75),
+    p90: rank(90),
+    max: s[s.length - 1]!,
+  };
+}
+
+export interface BotSummary {
+  bot: BotKindValue;
+  runs: number;
+  won: number;
+  score: Dist;
+  fell_tick: Dist;
+  nests_destroyed: Dist;
+  adventurers: Dist;
+  max_commands_per_minute: Dist;
+  cap_rejections: number;
+  boss_kill_tick: Dist;
+  attack_per_second_at_12: Dist;
+}
+
+export interface Summary {
+  header: Header;
+  bots: BotSummary[];
+}
+
+export function summarize(h: Header, runs: readonly Run[]): Summary {
+  const bots: BotSummary[] = [];
+  for (const k of h.config.bots) {
+    let runCount = 0;
+    let won = 0;
+    let capRejections = 0;
+    const score: number[] = [];
+    const fell: number[] = [];
+    const nests: number[] = [];
+    const advs: number[] = [];
+    const cmds: number[] = [];
+    const kill: number[] = [];
+    const aps: number[] = [];
+
+    for (let i = 0; i < runs.length; i++) {
+      const r = runs[i]!;
+      if (r.bot !== k) {
+        continue;
+      }
+      runCount++;
+      if (r.result.won) {
+        won++;
+        kill.push(r.result.boss_kill_tick);
+      }
+      if (r.attack_per_second_at_12 >= 0) {
+        aps.push(r.attack_per_second_at_12);
+      }
+      score.push(r.result.score);
+      if (r.result.fell_tick >= 0 && !r.result.won) {
+        fell.push(r.result.fell_tick);
+      }
+      nests.push(r.result.nests_destroyed);
+      advs.push(r.result.adventurers);
+      cmds.push(r.max_commands_per_minute);
+      capRejections += r.cap_rejections;
+    }
+
+    bots.push({
+      bot: k,
+      runs: runCount,
+      won,
+      score: distOf(score),
+      fell_tick: distOf(fell),
+      nests_destroyed: distOf(nests),
+      adventurers: distOf(advs),
+      max_commands_per_minute: distOf(cmds),
+      cap_rejections: capRejections,
+      boss_kill_tick: distOf(kill),
+      attack_per_second_at_12: distOf(aps),
+    });
+  }
+  return { header: h, bots };
+}
+
+export function clock(tick: number): string {
+  const mins = Math.trunc(tick / (60 * TICKS_PER_SECOND));
+  const secs = Math.trunc(tick / TICKS_PER_SECOND) % 60;
+  const tenths = tick % TICKS_PER_SECOND;
+  return `${mins}:${String(secs).padStart(2, "0")}.${tenths}`;
+}
+
+export function percent(n: number, d: number): string {
+  if (d === 0) {
+    return "-";
+  }
+  const t = Math.trunc((n * 1000) / d);
+  return `${Math.trunc(t / 10)}.${t % 10}%`;
+}
+
+export function ratio(a: number, b: number): string {
+  if (b === 0) {
+    return "-";
+  }
+  const h = Math.trunc((a * 100) / b);
+  return `${Math.trunc(h / 100)}.${String(h % 100).padStart(2, "0")}`;
+}
+
+export function formatColumns(rows: readonly (readonly string[])[], alignRight = false): string {
+  if (rows.length === 0) {
+    return "";
+  }
+  const colCount = rows[0]!.length;
+  const widths = new Array<number>(colCount).fill(0);
+  for (const row of rows) {
+    for (let c = 0; c < row.length; c++) {
+      if (row[c]!.length > widths[c]!) {
+        widths[c] = row[c]!.length;
+      }
+    }
+  }
+  return (
+    rows
+      .map((row) =>
+        row
+          .map((cell, c) => {
+            if (alignRight) {
+              return cell.padStart(widths[c]!);
+            }
+            return c === row.length - 1 ? cell : cell.padEnd(widths[c]!);
+          })
+          .join("  "),
+      )
+      .join("\n") + "\n"
+  );
+}
+
+export function formatSummaryJson(s: Summary): string {
+  return JSON.stringify(s, null, 2) + "\n";
+}
+
+export function formatTable(s: Summary): string {
+  const c = s.header.config;
+  const headerLine = `seeds ${c.seed_start}..${c.seed_start + c.seed_count - 1}, bot seed ${c.bot_seed}, code ${JSON.stringify(s.header.code_version)}\n`;
+  const tableRows: string[][] = [
+    ["bot", "runs", "won", "metric", "p10", "p25", "median", "p75", "p90"],
+  ];
+  for (const b of s.bots) {
+    const metrics: { name: string; d: Dist; f: (v: number) => string }[] = [
+      { name: "score", d: b.score, f: String },
+      { name: "guild fell", d: b.fell_tick, f: clock },
+      { name: "nests", d: b.nests_destroyed, f: String },
+      { name: "max cmd/min", d: b.max_commands_per_minute, f: String },
+      { name: "boss fell", d: b.boss_kill_tick, f: clock },
+      { name: "attack/s 12:00", d: b.attack_per_second_at_12, f: String },
+    ];
+    for (let i = 0; i < metrics.length; i++) {
+      const m = metrics[i]!;
+      const bot = i === 0 ? b.bot : "";
+      const runs = i === 0 ? String(b.runs) : "";
+      const won = i === 0 ? percent(b.won, b.runs) : "";
+      if (m.d.n === 0) {
+        tableRows.push([bot, runs, won, m.name, "-", "-", "-", "-", "-"]);
+      } else {
+        tableRows.push([
+          bot,
+          runs,
+          won,
+          m.name,
+          m.f(m.d.p10),
+          m.f(m.d.p25),
+          m.f(m.d.p50),
+          m.f(m.d.p75),
+          m.f(m.d.p90),
+        ]);
+      }
+    }
+  }
+  return headerLine + formatColumns(tableRows, true);
+}

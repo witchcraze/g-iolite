@@ -1,0 +1,373 @@
+import {
+  FNV_OFFSET_HI,
+  FNV_OFFSET_LO,
+  RUN_TICKS,
+  RejectReason,
+  TICKS_PER_MINUTE,
+  TICKS_PER_SECOND,
+  addGamma,
+  createViewBuffer,
+  defaultSetup,
+  fnvByte,
+  newSim,
+  seedToU64,
+  splitmixMix,
+  u64ToDecimal,
+  validateSetup,
+  type Command,
+  type Result,
+  type Setup,
+  type U64,
+  type View,
+} from "@g-iolite/core";
+import {
+  BotKind,
+  createBot,
+  createFixed,
+  defaultFixedScript,
+  type Bot,
+  type BotKindValue,
+  type FixedScript,
+} from "@g-iolite/bots";
+import { runInWorkerPool } from "./pool.js";
+
+export interface BatchConfig {
+  bots: BotKindValue[];
+  seed_start: number;
+  seed_count: number;
+  bot_seed: number;
+  setup?: Setup;
+  fixed_setup?: Setup;
+  fixed_script?: FixedScript;
+}
+
+export interface Run {
+  bot: BotKindValue;
+  seed: number;
+  bot_seed: string;
+  commands_per_minute: number[];
+  max_commands_per_minute: number;
+  cap_rejections: number;
+  attack_per_second_at_12: number;
+  result: Result;
+}
+
+export interface Header {
+  config: BatchConfig;
+  code_version: string;
+}
+
+const MEASURE_TICK = 12 * 60 * TICKS_PER_SECOND;
+
+const ALLOWED_CONFIG_KEYS = new Set([
+  "bots",
+  "seed_start",
+  "seed_count",
+  "bot_seed",
+  "setup",
+  "fixed_setup",
+  "fixed_script",
+]);
+
+export function runSetup(cfg: BatchConfig): Setup {
+  return cfg.setup ?? defaultSetup();
+}
+
+export function fixedRunSetup(cfg: BatchConfig): Setup {
+  return cfg.fixed_setup ?? runSetup(cfg);
+}
+
+export function fixedRunScript(cfg: BatchConfig): FixedScript {
+  return cfg.fixed_script ?? defaultFixedScript();
+}
+
+export function parseConfigJson(raw: string): BatchConfig {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`batch: config: ${err instanceof Error ? err.message : String(err)}`, {
+      cause: err,
+    });
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("batch: config: expected JSON object");
+  }
+  const obj = parsed as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!ALLOWED_CONFIG_KEYS.has(key)) {
+      throw new Error(`batch: config: unknown field "${key}"`);
+    }
+  }
+  const cfg: BatchConfig = {
+    bots: Array.isArray(obj["bots"]) ? (obj["bots"] as BotKindValue[]) : [],
+    seed_start: typeof obj["seed_start"] === "number" ? obj["seed_start"] : 0,
+    seed_count: typeof obj["seed_count"] === "number" ? obj["seed_count"] : 0,
+    bot_seed: typeof obj["bot_seed"] === "number" ? obj["bot_seed"] : 0,
+  };
+  if (obj["setup"] !== undefined) {
+    cfg.setup = obj["setup"] as Setup;
+  }
+  if (obj["fixed_setup"] !== undefined) {
+    cfg.fixed_setup = obj["fixed_setup"] as Setup;
+  }
+  if (obj["fixed_script"] !== undefined) {
+    cfg.fixed_script = obj["fixed_script"] as FixedScript;
+  }
+  validateBatchConfig(cfg);
+  return cfg;
+}
+
+export function validateBatchConfig(cfg: BatchConfig): void {
+  if (!Array.isArray(cfg.bots) || cfg.bots.length === 0) {
+    throw new Error("batch: config: no bots");
+  }
+  const st = runSetup(cfg);
+  try {
+    validateSetup(st);
+  } catch (err) {
+    throw new Error(`batch: config: ${err instanceof Error ? err.message : String(err)}`, {
+      cause: err,
+    });
+  }
+  if (cfg.fixed_setup !== undefined) {
+    try {
+      validateSetup(cfg.fixed_setup);
+    } catch (err) {
+      throw new Error(
+        `batch: config: fixed_setup: ${err instanceof Error ? err.message : String(err)}`,
+        { cause: err },
+      );
+    }
+  }
+  const seen = new Set<string>();
+  for (const k of cfg.bots) {
+    try {
+      createBot(k, st, 0);
+    } catch (err) {
+      throw new Error(
+        `batch: config: bot "${k}": ${err instanceof Error ? err.message : String(err)}`,
+        { cause: err },
+      );
+    }
+    if (seen.has(k)) {
+      throw new Error(`batch: config: bot "${k}" listed twice`);
+    }
+    seen.add(k);
+  }
+  if (!Number.isSafeInteger(cfg.seed_count) || cfg.seed_count <= 0) {
+    throw new Error("batch: config: seed_count must be positive");
+  }
+  if (!Number.isSafeInteger(cfg.seed_start) || cfg.seed_start < 0) {
+    throw new Error("batch: config: seed_start must be a non-negative safe integer");
+  }
+  if (!Number.isSafeInteger(cfg.seed_start + cfg.seed_count - 1)) {
+    throw new Error("batch: config: seed range overflows");
+  }
+}
+
+/**
+ * botSeed derives a bot's 64-bit seed from the config's bot seed base and the
+ * bot's kind: FNV-1a over the two, finished with SplitMix64. Matches Go's
+ * batch.BotSeed bit-for-bit.
+ */
+export function botSeed(base: U64 | number | bigint | string, kind: string): U64 {
+  const b = seedToU64(base);
+  const h: U64 = { hi: FNV_OFFSET_HI, lo: FNV_OFFSET_LO };
+  fnvByte(h, b.lo & 0xff);
+  fnvByte(h, (b.lo >>> 8) & 0xff);
+  fnvByte(h, (b.lo >>> 16) & 0xff);
+  fnvByte(h, (b.lo >>> 24) & 0xff);
+  fnvByte(h, b.hi & 0xff);
+  fnvByte(h, (b.hi >>> 8) & 0xff);
+  fnvByte(h, (b.hi >>> 16) & 0xff);
+  fnvByte(h, (b.hi >>> 24) & 0xff);
+  for (let i = 0; i < kind.length; i++) {
+    fnvByte(h, kind.charCodeAt(i) & 0xff);
+  }
+  addGamma(h);
+  const out: U64 = { hi: 0, lo: 0 };
+  splitmixMix(h.hi, h.lo, out);
+  return out;
+}
+
+export function botSeedStr(base: U64 | number | bigint | string, kind: string): string {
+  return u64ToDecimal(botSeed(base, kind));
+}
+
+export function attackPerSecond(v: View): number {
+  let sum = 0;
+  for (let i = 0; i < v.adventurers.length; i++) {
+    const a = v.adventurers[i]!;
+    sum += Math.trunc((a.attack * TICKS_PER_SECOND) / Math.max(a.interval, 1));
+  }
+  return sum;
+}
+
+export function commandsPerMinute(
+  inputs: readonly Command[],
+  res: Result,
+): { perMinute: number[]; capRejections: number } {
+  let end = res.end_tick;
+  if (end < 0 || end >= RUN_TICKS) {
+    end = RUN_TICKS - 1;
+  }
+  const per = new Array<number>(Math.trunc(end / TICKS_PER_MINUTE) + 1).fill(0);
+  for (let i = 0; i < inputs.length; i++) {
+    const m = Math.trunc(inputs[i]!.tick / TICKS_PER_MINUTE);
+    if (m >= 0 && m < per.length) {
+      per[m] = per[m]! + 1;
+    }
+  }
+  let capped = 0;
+  for (let i = 0; i < res.record.rejected.length; i++) {
+    const r = res.record.rejected[i]!;
+    const m = Math.trunc(r.tick / TICKS_PER_MINUTE);
+    if (m >= 0 && m < per.length) {
+      per[m] = per[m]! - 1;
+    }
+    if (r.reason === RejectReason.CommandCap) {
+      capped++;
+    }
+  }
+  return { perMinute: per, capRejections: capped };
+}
+
+function playBotWithInputs(
+  kind: BotKindValue,
+  setup: Setup,
+  bot: Bot,
+  runSeed: number,
+  bSeedStr: string,
+): { run: Run; inputs: Command[] } {
+  const s = newSim({ seed: runSeed, setup });
+  const viewBuf = createViewBuffer();
+  let perSecond = -1;
+  while (!s.over()) {
+    const v = s.viewInto(viewBuf);
+    if (v.tick === MEASURE_TICK) {
+      perSecond = attackPerSecond(v);
+    }
+    s.step(bot.act(v));
+  }
+  const res = s.result();
+  const inputs = s.inputs();
+  const { perMinute, capRejections } = commandsPerMinute(inputs, res);
+  let maxPer = 0;
+  for (let i = 0; i < perMinute.length; i++) {
+    if (perMinute[i]! > maxPer) {
+      maxPer = perMinute[i]!;
+    }
+  }
+  return {
+    run: {
+      bot: kind,
+      seed: runSeed,
+      bot_seed: bSeedStr,
+      commands_per_minute: perMinute,
+      max_commands_per_minute: maxPer,
+      cap_rejections: capRejections,
+      attack_per_second_at_12: perSecond,
+      result: res,
+    },
+    inputs,
+  };
+}
+
+export function play(
+  kind: BotKindValue,
+  setup: Setup,
+  runSeed: number,
+  bSeed: U64 | number | bigint | string,
+): { run: Run; inputs: Command[] } {
+  validateSetup(setup);
+  const seedU64 = seedToU64(bSeed);
+  const bot = createBot(kind, setup, seedU64);
+  return playBotWithInputs(kind, setup, bot, runSeed, u64ToDecimal(seedU64));
+}
+
+export function playFixed(
+  setup: Setup,
+  script: FixedScript,
+  runSeed: number,
+): { run: Run; inputs: Command[] } {
+  validateSetup(setup);
+  const bot = createFixed(setup, script);
+  return playBotWithInputs(BotKind.Fixed, setup, bot, runSeed, "0");
+}
+
+export function executeSync(cfg: BatchConfig): Run[] {
+  validateBatchConfig(cfg);
+  const n = cfg.seed_count * cfg.bots.length;
+  const runs = new Array<Run>(n);
+  const st = runSetup(cfg);
+  const fSetup = fixedRunSetup(cfg);
+  const fScript = fixedRunScript(cfg);
+  const useCustomFixed = cfg.fixed_setup !== undefined || cfg.fixed_script !== undefined;
+  const botSeeds = cfg.bots.map((k) => botSeed(cfg.bot_seed, k));
+
+  for (let i = 0; i < n; i++) {
+    const bi = i % cfg.bots.length;
+    const kind = cfg.bots[bi]!;
+    const seed = cfg.seed_start + Math.trunc(i / cfg.bots.length);
+    if (kind === BotKind.Fixed && useCustomFixed) {
+      runs[i] = playFixed(fSetup, fScript, seed).run;
+    } else {
+      runs[i] = play(kind, st, seed, botSeeds[bi]!).run;
+    }
+  }
+  return runs;
+}
+
+/**
+ * execute plays every seed of the range with every bot, using up to `workers`
+ * worker_threads, and returns the runs ordered by seed and then by the bots'
+ * order in the config. Output order is strictly deterministic.
+ */
+export async function execute(cfg: BatchConfig, workers = 1): Promise<Run[]> {
+  validateBatchConfig(cfg);
+  const n = cfg.seed_count * cfg.bots.length;
+  const w = Math.max(1, Math.min(Math.trunc(workers), n));
+  if (w <= 1) {
+    return executeSync(cfg);
+  }
+  const chunkCount = Math.min(n, w * 4);
+  const baseChunk = Math.trunc(n / chunkCount);
+  const rem = n % chunkCount;
+  const tasks: { startIdx: number; endIdx: number }[] = [];
+  let cursor = 0;
+  for (let c = 0; c < chunkCount; c++) {
+    const size = baseChunk + (c < rem ? 1 : 0);
+    tasks.push({ startIdx: cursor, endIdx: cursor + size });
+    cursor += size;
+  }
+
+  const chunkResults = await runInWorkerPool<
+    { kind: "batch"; cfg: BatchConfig; startIdx: number; endIdx: number },
+    Run[]
+  >(
+    tasks.map((t) => ({ kind: "batch", cfg, startIdx: t.startIdx, endIdx: t.endIdx })),
+    w,
+  );
+
+  const runs = new Array<Run>(n);
+  let offset = 0;
+  for (const chunk of chunkResults) {
+    for (let i = 0; i < chunk.length; i++) {
+      runs[offset++] = chunk[i]!;
+    }
+  }
+  return runs;
+}
+
+export function marshalRun(r: Run): string {
+  return JSON.stringify({ type: "run", ...r });
+}
+
+export function formatRunsJsonl(h: Header, runs: readonly Run[]): string {
+  const lines: string[] = [JSON.stringify({ type: "header", header: h })];
+  for (let i = 0; i < runs.length; i++) {
+    lines.push(marshalRun(runs[i]!));
+  }
+  return lines.join("\n") + "\n";
+}

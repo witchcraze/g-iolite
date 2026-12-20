@@ -1,0 +1,413 @@
+import {
+  CommandType,
+  RUN_TICKS,
+  TICKS_PER_SECOND,
+  defaultContent,
+  dist,
+  jobIndex,
+  within,
+  type Command,
+  type NestView,
+  type Setup,
+  type U64,
+  type Vec,
+  type View,
+} from "@g-iolite/core";
+import { BotRng } from "./rand.js";
+import {
+  buyCheapest,
+  commandsLeft,
+  jobChange,
+  recruit,
+  upgrade,
+  type Bot,
+  type Purchase,
+} from "./types.js";
+
+export interface ReactiveParams {
+  readonly dangerSeconds: number;
+  readonly safeSeconds: number;
+  readonly maxRaidSeconds: number;
+}
+
+export interface ReactiveOpts {
+  readonly noDelay?: boolean;
+  readonly noNest?: boolean;
+  readonly noJobChange?: boolean;
+}
+
+export const DEFAULT_REACTIVE: ReactiveParams = {
+  dangerSeconds: 10,
+  safeSeconds: 5,
+  maxRaidSeconds: 40,
+};
+
+interface Target {
+  readonly nest: number;
+  readonly enemy: number;
+}
+
+const HOME: Target = { nest: 0, enemy: 0 };
+
+function sameTarget(a: Target, b: Target): boolean {
+  return a.nest === b.nest && a.enemy === b.enemy;
+}
+
+function isHome(t: Target): boolean {
+  return t.nest === 0 && t.enemy === 0;
+}
+
+interface PendingMove {
+  readonly tick: number;
+  readonly to: Target;
+}
+
+const RAID_SQUAD = 2;
+const GUARD_SQUAD = 1;
+
+const THREAT_RADIUS = 1500;
+const SWARM_PER_RAIDER = 3;
+const MIN_RAIDERS = 2;
+const MIN_GUARDS_FOR_MAGE = 4;
+
+const REACT_MIN_TICKS = 1 * TICKS_PER_SECOND;
+const REACT_MAX_TICKS = 2 * TICKS_PER_SECOND;
+
+const ADVENTURER_SPEED_PER_TICK = 14;
+const RETARGET_DIST = 300;
+
+function nestById(v: View, id: number): NestView | undefined {
+  for (let i = 0; i < v.nests.length; i++) {
+    const n = v.nests[i]!;
+    if (n.id === id) {
+      return n;
+    }
+  }
+  return undefined;
+}
+
+function targetPos(v: View, t: Target): Vec | undefined {
+  if (t.nest !== 0) {
+    const n = nestById(v, t.nest);
+    return n !== undefined ? n.pos : undefined;
+  }
+  if (t.enemy !== 0) {
+    for (let i = 0; i < v.enemies.length; i++) {
+      const e = v.enemies[i]!;
+      if (e.id === t.enemy) {
+        return e.pos;
+      }
+    }
+    return undefined;
+  }
+  return v.guild;
+}
+
+function swarmTooLarge(v: View, nest: number, alive: number): boolean {
+  let n = 0;
+  for (let i = 0; i < v.markers.length; i++) {
+    const m = v.markers[i]!;
+    if (m.nest === nest && m.swarm) {
+      n += m.count;
+    }
+  }
+  return n > alive * SWARM_PER_RAIDER;
+}
+
+function bossTarget(v: View, from: Vec, perSecond: number): Target | undefined {
+  if (v.boss === undefined || !v.boss.present || perSecond <= 0) {
+    return undefined;
+  }
+  const need =
+    Math.trunc(dist(from, v.boss.pos) / ADVENTURER_SPEED_PER_TICK) +
+    Math.trunc((v.boss.hp * TICKS_PER_SECOND) / perSecond);
+  if (v.tick + need > RUN_TICKS) {
+    return undefined;
+  }
+  for (let i = 0; i < v.enemies.length; i++) {
+    const e = v.enemies[i]!;
+    if (e.kind === "boss") {
+      return { nest: 0, enemy: e.id };
+    }
+  }
+  return undefined;
+}
+
+function bestTarget(
+  v: View,
+  from: Vec,
+  alive: number,
+  attack: number,
+  maxRaidSeconds: number,
+): Target {
+  if (attack <= 0) {
+    return HOME;
+  }
+  let best: Target = HOME;
+  let bestTicks = 0;
+
+  const consider = (t: Target, pos: Vec, hp: number): void => {
+    if (hp > attack * maxRaidSeconds) {
+      return;
+    }
+    const ticks =
+      Math.trunc(dist(from, pos) / ADVENTURER_SPEED_PER_TICK) +
+      Math.trunc((hp * TICKS_PER_SECOND) / attack);
+    if (isHome(best) || ticks < bestTicks) {
+      best = t;
+      bestTicks = ticks;
+    }
+  };
+
+  for (let i = 0; i < v.nests.length; i++) {
+    const n = v.nests[i]!;
+    if (n.open && !swarmTooLarge(v, n.id, alive)) {
+      consider({ nest: n.id, enemy: 0 }, n.pos, n.hp);
+    }
+  }
+
+  for (let i = 0; i < v.enemies.length; i++) {
+    const e = v.enemies[i]!;
+    if (e.kind !== "fortress" && e.kind !== "heavy") {
+      continue;
+    }
+    let hp = e.hp;
+    for (let k = 0; k < v.enemies.length; k++) {
+      const esc = v.enemies[k]!;
+      if (esc.owner === e.id) {
+        hp += esc.hp;
+      }
+    }
+    consider({ nest: 0, enemy: e.id }, e.pos, hp);
+  }
+
+  return best;
+}
+
+export function createReactive(setup: Setup, seed: U64 | number | bigint | string): Bot {
+  return createReactiveOpts(setup, seed, {});
+}
+
+export function createReactiveOpts(
+  setup: Setup,
+  seed: U64 | number | bigint | string,
+  opts: ReactiveOpts,
+  params: ReactiveParams = DEFAULT_REACTIVE,
+): Bot {
+  const rng = new BotRng(seed);
+  const noDelay = opts.noDelay ?? false;
+  const noNest = opts.noNest ?? false;
+  const noJobChange = opts.noJobChange ?? false;
+
+  const tables = defaultContent();
+  let mageUnlocked = false;
+  if (jobIndex(tables, "mage") >= 0) {
+    for (const name of setup.unlocked.jobs) {
+      if (name === "mage") {
+        mageUnlocked = true;
+        break;
+      }
+    }
+  }
+
+  let out: Target = HOME;
+  let outPos: Vec = { x: 0, y: 0 };
+  let pending: PendingMove | undefined;
+  let buyWaiting = false;
+  let buyAt = 0;
+
+  function delay(): number {
+    if (noDelay) {
+      return 0;
+    }
+    return REACT_MIN_TICKS + rng.intn(REACT_MAX_TICKS - REACT_MIN_TICKS + 1);
+  }
+
+  function tooRisky(v: View, t: Target, alive: number): boolean {
+    if (t.nest === 0) {
+      return false;
+    }
+    const n = nestById(v, t.nest);
+    return n === undefined || !n.open || swarmTooLarge(v, t.nest, alive);
+  }
+
+  function decide(v: View): Target {
+    let alive = 0;
+    const members = v.squads[RAID_SQUAD - 1]!.members;
+    let attack = 0;
+    let perSecond = 0;
+    let sx = 0;
+    let sy = 0;
+    let guard = 0;
+
+    for (let i = 0; i < v.adventurers.length; i++) {
+      const a = v.adventurers[i]!;
+      if (a.downed) {
+        continue;
+      }
+      if (a.squad === RAID_SQUAD) {
+        alive++;
+        attack += a.attack;
+        perSecond += Math.trunc((a.attack * TICKS_PER_SECOND) / Math.max(a.interval, 1));
+        sx += a.pos.x;
+        sy += a.pos.y;
+      } else if (a.squad === GUARD_SQUAD) {
+        guard += a.attack;
+      }
+    }
+
+    let threat = 0;
+    for (let i = 0; i < v.enemies.length; i++) {
+      const e = v.enemies[i]!;
+      if (within(e.pos, v.guild, THREAT_RADIUS)) {
+        threat += e.hp;
+      }
+    }
+
+    const danger = threat > guard * params.dangerSeconds;
+    const safe = threat <= guard * params.safeSeconds;
+
+    if (!isHome(out)) {
+      const pos = targetPos(v, out);
+      if (danger || alive * 2 < members) {
+        return HOME;
+      }
+      if (pos !== undefined && !tooRisky(v, out, alive)) {
+        return out;
+      }
+      if (pos !== undefined) {
+        return HOME;
+      }
+      if (!safe || alive === 0) {
+        return HOME;
+      }
+    } else if (alive < MIN_RAIDERS || alive < members || !safe) {
+      return HOME;
+    }
+
+    const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
+    const boss = bossTarget(v, from, perSecond);
+    if (boss !== undefined) {
+      return boss;
+    }
+    if (noNest) {
+      return HOME;
+    }
+    return bestTarget(v, from, alive, attack, params.maxRaidSeconds);
+  }
+
+  function move(v: View): Command | undefined {
+    const want = decide(v);
+    if (sameTarget(want, out)) {
+      pending = undefined;
+      const p = targetPos(v, want);
+      if (
+        p !== undefined &&
+        want.enemy !== 0 &&
+        !within(p, outPos, RETARGET_DIST) &&
+        commandsLeft(v) > 0
+      ) {
+        outPos = { x: p.x, y: p.y };
+        return { tick: v.tick, type: CommandType.Run, squad: RAID_SQUAD, point: outPos };
+      }
+    } else if (pending === undefined || !sameTarget(pending.to, want)) {
+      pending = { tick: v.tick + delay(), to: want };
+    }
+
+    if (pending === undefined || v.tick < pending.tick || commandsLeft(v) <= 0) {
+      return undefined;
+    }
+    const p = targetPos(v, pending.to);
+    if (p === undefined) {
+      pending = undefined;
+      return undefined;
+    }
+    out = pending.to;
+    outPos = { x: p.x, y: p.y };
+    pending = undefined;
+    return { tick: v.tick, type: CommandType.Run, squad: RAID_SQUAD, point: outPos };
+  }
+
+  function shouldChangeToMage(v: View): boolean {
+    if (noJobChange || !mageUnlocked || v.job_change_cost <= 0) {
+      return false;
+    }
+    const members = v.squads[GUARD_SQUAD - 1]!.members;
+    if (members < MIN_GUARDS_FOR_MAGE) {
+      return false;
+    }
+    let mages = 0;
+    let guardAtk = 0;
+    let hasCandidate = false;
+    for (let i = 0; i < v.adventurers.length; i++) {
+      const a = v.adventurers[i]!;
+      if (a.squad !== GUARD_SQUAD) {
+        continue;
+      }
+      if (a.job === "mage") {
+        mages++;
+      }
+      if (!a.downed) {
+        guardAtk += a.attack;
+        if (a.job !== "mage" && (a.stopped_until ?? 0) <= v.tick) {
+          hasCandidate = true;
+        }
+      }
+    }
+    if (!hasCandidate || mages >= Math.trunc(members / 3)) {
+      return false;
+    }
+    let threat = 0;
+    for (let i = 0; i < v.enemies.length; i++) {
+      const e = v.enemies[i]!;
+      if (within(e.pos, v.guild, THREAT_RADIUS)) {
+        threat += e.hp;
+      }
+    }
+    return threat <= guardAtk * params.dangerSeconds;
+  }
+
+  function buy(v: View, left: number, cands: readonly Purchase[]): Command | undefined {
+    const c = buyCheapest(v, left, cands);
+    if (c === undefined) {
+      buyWaiting = false;
+      return undefined;
+    }
+    if (noDelay) {
+      buyWaiting = false;
+      return c;
+    }
+    if (!buyWaiting) {
+      buyWaiting = true;
+      buyAt = v.tick + delay();
+    }
+    if (v.tick < buyAt) {
+      return undefined;
+    }
+    buyWaiting = false;
+    return c;
+  }
+
+  return {
+    act(v: View): Command[] {
+      const cmds: Command[] = [];
+      const m = move(v);
+      if (m !== undefined) {
+        cmds.push(m);
+      }
+      const guard = v.squads[GUARD_SQUAD - 1]!.members;
+      const raid = v.squads[RAID_SQUAD - 1]!.members;
+      const to = guard < raid ? GUARD_SQUAD : RAID_SQUAD;
+      const left = commandsLeft(v) - cmds.length;
+      const cands: Purchase[] = [recruit(v, to), upgrade(v, RAID_SQUAD), upgrade(v, GUARD_SQUAD)];
+      if (shouldChangeToMage(v)) {
+        cands.push(jobChange(v, GUARD_SQUAD, "mage"));
+      }
+      const b = buy(v, left, cands);
+      if (b !== undefined) {
+        cmds.push(b);
+      }
+      return cmds;
+    },
+  };
+}

@@ -39,8 +39,36 @@ export function isqrt(x: number): number {
   if (x <= 0) {
     return 0;
   }
+  if (x < 0x80000000) {
+    const u = x | 0;
+    if (u < 4) {
+      return 1;
+    }
+    const half = (33 - Math.clz32(u)) >> 1;
+    // First Newton step from r0 = 1 << half >= sqrt(u), computed without division.
+    let r = ((1 << half) + (u >> half)) >> 1;
+    for (;;) {
+      const nr = (r + ((u / r) | 0)) >> 1;
+      if (nr >= r) {
+        return r;
+      }
+      r = nr;
+    }
+  }
+  if (x < TWO_32) {
+    const u = x >>> 0;
+    const bitLen = 32 - Math.clz32(u);
+    let r = 1 << ((bitLen + 1) >>> 1);
+    for (;;) {
+      const nr = (r + Math.trunc(u / r)) >>> 1;
+      if (nr >= r) {
+        return r;
+      }
+      r = nr;
+    }
+  }
   const hi = Math.floor(x / TWO_32);
-  const bitLen = hi > 0 ? 32 + (32 - Math.clz32(hi)) : 32 - Math.clz32(x >>> 0);
+  const bitLen = 32 + (32 - Math.clz32(hi));
   let r = 1 << Math.trunc((bitLen + 1) / 2);
   for (;;) {
     const nr = Math.floor((r + Math.floor(x / r)) / 2);
@@ -124,10 +152,12 @@ export function within(a: Vec, b: Vec, r: number): boolean {
 export function stepToward(p: Vec, target: Vec, speed: number): { pos: Vec; reached: boolean } {
   const dx = target.x - p.x;
   const dy = target.y - p.y;
-  const d = isqrt(dx * dx + dy * dy);
-  if (d <= speed) {
+  const d2 = dx * dx + dy * dy;
+  const s1 = speed + 1;
+  if (d2 < s1 * s1) {
     return { pos: { x: target.x, y: target.y }, reached: true };
   }
+  const d = isqrt(d2);
   return {
     pos: {
       x: p.x + Math.trunc((dx * speed) / d),

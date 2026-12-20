@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest";
+import { defaultSetup } from "@g-iolite/core";
+import { BOT_KINDS, BotKind } from "@g-iolite/bots";
+import {
+  buildBreakdown,
+  execute,
+  executeSync,
+  formatBreakdown,
+  formatJudgment,
+  formatStage1Judgment,
+  judge,
+  judgeStage1,
+  parseConfigJson,
+  play,
+  runCli,
+  runMemorization,
+  searchFixed,
+  type BatchConfig,
+} from "../src/index.js";
+
+describe("@g-iolite/batch", () => {
+  it("rejects unknown fields in config JSON", () => {
+    expect(() =>
+      parseConfigJson(
+        JSON.stringify({
+          bots: ["gather"],
+          seed_start: 1,
+          seed_count: 1,
+          bot_seed: 1,
+          extra: true,
+        }),
+      ),
+    ).toThrow(/unknown field/);
+  });
+
+  it("produces identical runs with workers=1 and workers=2 (worker_threads)", async () => {
+    const cfg: BatchConfig = {
+      bots: [BotKind.Gather, BotKind.Reactive],
+      seed_start: 1,
+      seed_count: 4,
+      bot_seed: 1,
+    };
+    const serial = executeSync(cfg);
+    const parallel = await execute(cfg, 2);
+    expect(parallel).toEqual(serial);
+  }, 60_000);
+
+  it("searchFixed is deterministic across worker counts", async () => {
+    const cfg = {
+      unlocked: defaultSetup().unlocked,
+      train_seed_start: 100001,
+      train_seed_count: 2,
+      search_seed: 1,
+      budget: 6,
+    };
+    const r1 = await searchFixed(cfg, 1);
+    const r2 = await searchFixed(cfg, 2);
+    expect(r2).toEqual(r1);
+    expect(r1.evaluated).toBe(6);
+  }, 60_000);
+
+  it("computes breakdown, two-bot judge, memorization, and stage1 judgment", async () => {
+    const cfg: BatchConfig = {
+      bots: [...BOT_KINDS],
+      seed_start: 1,
+      seed_count: 2,
+      bot_seed: 1,
+    };
+    const runs = await execute(cfg, 2);
+    const j2 = judge(cfg, runs);
+    expect(formatJudgment(j2)).toContain("judgment (#20 and #21");
+
+    const memo = await runMemorization(
+      {
+        source_seed_start: 200001,
+        source_seed_count: 2,
+        bot_seed: 1,
+        search_seed: 1,
+        per_seed_budget: 0,
+      },
+      2,
+    );
+    expect(memo.replay_pairs).toBe(2);
+
+    const s1 = judgeStage1(cfg, runs, memo);
+    expect(s1.bot_metrics.length).toBe(7);
+    expect(formatStage1Judgment(s1)).toContain("stage 1 judgment (#22):");
+
+    const { run } = play(BotKind.Reactive, defaultSetup(), 1, 1);
+    const bd = buildBreakdown(run);
+    expect(bd.score.total).toBe(run.result.score);
+    expect(formatBreakdown(bd)).toContain("commands per minute");
+  }, 60_000);
+
+  it("CLI runs single run with --breakdown and batch with -workers", async () => {
+    let out = "";
+    let err = "";
+    const code1 = await runCli(["-seed", "1", "-bot", "gather", "-breakdown"], {
+      stdout: (s) => {
+        out += s;
+      },
+      stderr: (s) => {
+        err += s;
+      },
+    });
+    expect(code1).toBe(0);
+    expect(err).toBe("");
+    expect(out).toContain("run: bot=gather seed=1");
+
+    let out2 = "";
+    let err2 = "";
+    const code2 = await runCli(
+      [
+        "batch",
+        "--bots",
+        "gather,reactive",
+        "--seed-start",
+        "1",
+        "--seeds",
+        "2",
+        "--workers",
+        "2",
+        "--judge",
+      ],
+      {
+        stdout: (s) => {
+          out2 += s;
+        },
+        stderr: (s) => {
+          err2 += s;
+        },
+      },
+    );
+    expect(code2).toBe(0);
+    expect(err2).toBe("");
+    expect(out2).toContain("judgment (#20 and #21");
+  }, 60_000);
+
+  it("CLI rejects conflicting/unknown flags and handles -- end-of-flags with exit code 2", async () => {
+    const run = async (args: string[]) => {
+      let err = "";
+      const code = await runCli(args, {
+        stdout: () => {},
+        stderr: (s) => {
+          err += s;
+        },
+      });
+      return { code, err };
+    };
+
+    expect((await run(["batch", "-config", "a.json", "-bots", "gather"])).code).toBe(2);
+    expect((await run(["-bot", "gather", "-inputs", "x.json"])).code).toBe(2);
+    expect((await run(["--unknown-flag", "1"])).code).toBe(2);
+    expect((await run(["-seed", "not-an-int"])).code).toBe(2);
+    expect((await run(["--", "extra-arg"])).code).toBe(2);
+  });
+});
