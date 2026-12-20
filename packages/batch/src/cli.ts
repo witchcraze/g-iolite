@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { resolve as resolvePath } from "node:path";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { defaultSetup, runSim, type Command } from "@g-iolite/core";
@@ -34,6 +35,10 @@ function parseFlags(args: readonly string[], boolFlags: ReadonlySet<string>): Pa
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
+    if (arg === "--") {
+      positional.push(...args.slice(i + 1));
+      break;
+    }
     if (!arg.startsWith("-") || arg === "-") {
       positional.push(arg);
       continue;
@@ -431,7 +436,23 @@ export async function runCli(
   return runSingle(args, io);
 }
 
-const isMain = process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1];
+function isCliEntrypoint(): boolean {
+  if (process.argv[1] === undefined) {
+    return false;
+  }
+  const selfPath = fileURLToPath(import.meta.url);
+  const argPath = resolvePath(process.argv[1]);
+  if (selfPath === argPath) {
+    return true;
+  }
+  try {
+    return realpathSync(selfPath) === realpathSync(argPath);
+  } catch {
+    return false;
+  }
+}
+
+const isMain = isCliEntrypoint();
 
 if (isMain) {
   runCli(process.argv.slice(2)).then((code) => {

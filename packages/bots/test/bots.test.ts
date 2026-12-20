@@ -73,5 +73,21 @@ describe("@g-iolite/bots", () => {
     }
     const jc = s1.result().record.loot_spent.find((x) => x.node === NodeName.JobChange);
     expect(jc?.count ?? 0).toBe(0);
-  });
+
+    const s2 = newSim({ seed: 1, setup });
+    const b2 = createBot(BotKind.ReactiveNoNest, setup, 123);
+    while (!s2.over()) {
+      const v = s2.view();
+      const cmds = b2.act(v);
+      for (const c of cmds) {
+        if ((c.type === CommandType.Move || c.type === CommandType.Run) && c.point !== undefined) {
+          for (const n of v.nests) {
+            expect(c.point.x === n.pos.x && c.point.y === n.pos.y).toBe(false);
+          }
+        }
+      }
+      s2.step(cmds);
+    }
+    expect(s2.result().nests_destroyed).toBe(0);
+  }, 15_000);
 });

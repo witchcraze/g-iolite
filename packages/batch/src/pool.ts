@@ -11,7 +11,7 @@ function resolveWorkerUrl(): URL {
   if (existsSync(fileURLToPath(distJs))) {
     return distJs;
   }
-  return new URL("./worker.ts", import.meta.url);
+  throw new Error("batch: compiled worker.js not found; run `npm run typecheck` (tsc -b) first");
 }
 
 interface WorkerResponse<R> {
@@ -64,36 +64,40 @@ export async function runInWorkerPool<T, R>(
       w.postMessage({ taskIdx, task: tasks[taskIdx] });
     };
 
-    for (let i = 0; i < count; i++) {
-      const w = new Worker(workerUrl);
-      workers.push(w);
-      w.on("message", (msg: WorkerResponse<R>) => {
-        if (settled) {
-          return;
-        }
-        if (msg.error !== undefined) {
-          fail(new Error(msg.error));
-          return;
-        }
-        results[msg.taskIdx] = msg.result as R;
-        completed++;
-        if (completed === tasks.length) {
-          settled = true;
-          cleanup();
-          resolve(results);
-        } else {
-          dispatch(w);
-        }
-      });
-      w.on("error", (err) => {
-        fail(err instanceof Error ? err : new Error(String(err)));
-      });
-      w.on("exit", (code) => {
-        if (!settled && code !== 0) {
-          fail(new Error(`batch: worker exited with code ${code}`));
-        }
-      });
-      dispatch(w);
+    try {
+      for (let i = 0; i < count; i++) {
+        const w = new Worker(workerUrl);
+        workers.push(w);
+        w.on("message", (msg: WorkerResponse<R>) => {
+          if (settled) {
+            return;
+          }
+          if (msg.error !== undefined) {
+            fail(new Error(msg.error));
+            return;
+          }
+          results[msg.taskIdx] = msg.result as R;
+          completed++;
+          if (completed === tasks.length) {
+            settled = true;
+            cleanup();
+            resolve(results);
+          } else {
+            dispatch(w);
+          }
+        });
+        w.on("error", (err) => {
+          fail(err instanceof Error ? err : new Error(String(err)));
+        });
+        w.on("exit", (code) => {
+          if (!settled && code !== 0) {
+            fail(new Error(`batch: worker exited with code ${code}`));
+          }
+        });
+        dispatch(w);
+      }
+    } catch (err) {
+      fail(err instanceof Error ? err : new Error(String(err)));
     }
   });
 }

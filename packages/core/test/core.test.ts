@@ -8,6 +8,7 @@ import {
   defaultSetup,
   isqrt,
   polar,
+  createViewBuffer,
   newSim,
   runSim,
   seedToU64,
@@ -95,5 +96,18 @@ describe("core math, u64, setup validation, and package boundaries", () => {
       dependencies?: Record<string, string>;
     };
     expect(pkg.dependencies ?? {}).toEqual({});
+  });
+
+  it("viewInto matches view() across state transitions and shrinking arrays", () => {
+    const sim = newSim({ seed: 1 });
+    const buf = createViewBuffer();
+    for (let t = 0; t < 4000 && !sim.over(); t++) {
+      if (t % 200 === 0) {
+        const expected = sim.view();
+        const actual = sim.viewInto(buf);
+        expect(JSON.parse(JSON.stringify(actual))).toEqual(JSON.parse(JSON.stringify(expected)));
+      }
+      sim.step();
+    }
   });
 });

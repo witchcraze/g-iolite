@@ -153,7 +153,7 @@ export interface MutableBossView {
  * allocations during bot runs (docs/architecture/0002 §3.3). Callers that use
  * viewInto MUST NOT retain references to the returned View across ticks.
  */
-export interface ViewBuffer {
+export interface MutableView {
   tick: number;
   stage: number;
   loot: number;
@@ -165,11 +165,6 @@ export interface ViewBuffer {
   adventurers: MutableAdventurerView[];
   squads: [MutableSquadView, MutableSquadView, MutableSquadView, MutableSquadView];
   boss?: MutableBossView;
-  readonly bossSlot: MutableBossView;
-  readonly nestPool: MutableNestView[];
-  readonly markerPool: MutableMarkerView[];
-  readonly enemyPool: MutableEnemyView[];
-  readonly advPool: MutableAdventurerView[];
   recruit_cost: number;
   job_change_cost: number;
   revive_cost: number;
@@ -179,40 +174,60 @@ export interface ViewBuffer {
   nests_destroyed: number;
 }
 
-function emptySquadView(): MutableSquadView {
-  return {
+/**
+ * ViewBuffer is a reusable container for Sim.viewInto() that avoids per-tick
+ * allocations during bot runs (docs/architecture/0002 §3.3). Callers that use
+ * viewInto MUST NOT retain references to the returned View across ticks.
+ */
+export interface ViewBuffer {
+  readonly view: MutableView;
+  readonly nestPool: MutableNestView[];
+  readonly markerPool: MutableMarkerView[];
+  readonly enemyPool: MutableEnemyView[];
+  readonly advPool: MutableAdventurerView[];
+  readonly bossSlot: MutableBossView;
+}
+
+export function createViewBuffer(): ViewBuffer {
+  const emptySquad = (): MutableSquadView => ({
     order: "move",
     point: { x: 0, y: 0 },
     job: "",
     members: 0,
     downed: 0,
     upgrade_cost: 0,
-  };
-}
-
-export function createViewBuffer(): ViewBuffer {
+  });
   return {
-    tick: 0,
-    stage: 0,
-    loot: 0,
-    guild: { x: 0, y: 0 },
-    guild_durability: 0,
-    nests: [],
-    markers: [],
-    enemies: [],
-    adventurers: [],
-    squads: [emptySquadView(), emptySquadView(), emptySquadView(), emptySquadView()],
-    bossSlot: { pos: { x: 0, y: 0 }, appears_at: 0, present: false, hp: 0, max_hp: 0 },
+    view: {
+      tick: 0,
+      stage: 1,
+      loot: 0,
+      guild: { x: 0, y: 0 },
+      guild_durability: 0,
+      nests: [],
+      markers: [],
+      enemies: [],
+      adventurers: [],
+      squads: [emptySquad(), emptySquad(), emptySquad(), emptySquad()],
+      boss: undefined,
+      recruit_cost: 0,
+      job_change_cost: 0,
+      revive_cost: 0,
+      commands_used: 0,
+      command_cap: 0,
+      kills: 0,
+      nests_destroyed: 0,
+    },
     nestPool: [],
     markerPool: [],
     enemyPool: [],
     advPool: [],
-    recruit_cost: 0,
-    job_change_cost: 0,
-    revive_cost: 0,
-    commands_used: 0,
-    command_cap: 0,
-    kills: 0,
-    nests_destroyed: 0,
+    bossSlot: {
+      pos: { x: 0, y: 0 },
+      appears_at: 0,
+      present: false,
+      hp: 0,
+      max_hp: 0,
+    },
   };
 }

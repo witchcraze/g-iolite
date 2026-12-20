@@ -719,10 +719,13 @@ export class Sim {
   /**
    * viewInto populates a reusable ViewBuffer in place without per-tick
    * allocations (docs/architecture/0002 §3.3). Callers must not retain
-   * references to the returned View or its arrays across ticks.
+   * references to the returned View or its arrays across ticks. Pooled objects
+   * retain optional properties (`owner`, `revive_at`, `stopped_until`, `boss`)
+   * as `undefined` when absent to avoid hidden-class transitions.
    */
   viewInto(buf: ViewBuffer): View {
-    const nests = buf.nests;
+    const out = buf.view;
+    const nests = out.nests;
     let nestCount = 0;
     for (let i = 0; i < this.nests.length; i++) {
       const n = this.nests[i]!;
@@ -752,7 +755,7 @@ export class Sim {
     }
     nests.length = nestCount;
 
-    const markers = buf.markers;
+    const markers = out.markers;
     let markerCount = 0;
     for (let i = 0; i < this.pending.length; i++) {
       const sp = this.pending[i]!;
@@ -772,7 +775,7 @@ export class Sim {
     }
     markers.length = markerCount;
 
-    const enemies = buf.enemies;
+    const enemies = out.enemies;
     const ne = this.enemies.length;
     let hasBoss = false;
     for (let i = 0; i < ne; i++) {
@@ -812,9 +815,9 @@ export class Sim {
       buf.bossSlot.hp = hp;
       buf.bossSlot.max_hp = hp;
     }
-    buf.boss = hasBoss ? buf.bossSlot : undefined;
+    out.boss = hasBoss ? buf.bossSlot : undefined;
 
-    const adventurers = buf.adventurers;
+    const adventurers = out.adventurers;
     const na = this.advs.length;
     const sqMembers0 = this.sqMembersScratch;
     const sqDowned0 = this.sqDownedScratch;
@@ -868,7 +871,7 @@ export class Sim {
 
     for (let q = 0; q < SQUAD_COUNT; q++) {
       const o = this.squads[q]!;
-      const sv = buf.squads[q]!;
+      const sv = out.squads[q]!;
       sv.order = orderKindName(o.kind);
       sv.point.x = o.point.x;
       sv.point.y = o.point.y;
@@ -878,21 +881,21 @@ export class Sim {
       sv.upgrade_cost = this.upgradeCost(q + 1);
     }
 
-    buf.tick = this.tickNum;
-    buf.stage = stageAt(this.tickNum);
-    buf.loot = Math.trunc(this.loot / 100);
-    buf.guild.x = this.guild.x;
-    buf.guild.y = this.guild.y;
-    buf.guild_durability = this.guildHP;
-    buf.recruit_cost = na < recruitNode().limit ? recruitCost(na) : 0;
-    buf.job_change_cost = this.nodeCost(NODE_JOB_CHANGE_IDX, 1);
-    buf.revive_cost = this.nodeCost(NODE_REVIVE_IDX, 1);
-    buf.commands_used =
+    out.tick = this.tickNum;
+    out.stage = stageAt(this.tickNum);
+    out.loot = Math.trunc(this.loot / 100);
+    out.guild.x = this.guild.x;
+    out.guild.y = this.guild.y;
+    out.guild_durability = this.guildHP;
+    out.recruit_cost = na < recruitNode().limit ? recruitCost(na) : 0;
+    out.job_change_cost = this.nodeCost(NODE_JOB_CHANGE_IDX, 1);
+    out.revive_cost = this.nodeCost(NODE_REVIVE_IDX, 1);
+    out.commands_used =
       this.cmdMinute === Math.trunc(this.tickNum / TICKS_PER_MINUTE) ? this.cmdUsed : 0;
-    buf.command_cap = COMMANDS_PER_MIN;
-    buf.kills = this.kills;
-    buf.nests_destroyed = this.destroyed;
-    return buf;
+    out.command_cap = COMMANDS_PER_MIN;
+    out.kills = this.kills;
+    out.nests_destroyed = this.destroyed;
+    return out;
   }
 
   private viewRange(a: Adventurer): { rng: number; interval: number } {

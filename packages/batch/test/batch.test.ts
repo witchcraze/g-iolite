@@ -135,4 +135,23 @@ describe("@g-iolite/batch", () => {
     expect(err2).toBe("");
     expect(out2).toContain("judgment (#20 and #21");
   }, 60_000);
+
+  it("CLI rejects conflicting/unknown flags and handles -- end-of-flags with exit code 2", async () => {
+    const run = async (args: string[]) => {
+      let err = "";
+      const code = await runCli(args, {
+        stdout: () => {},
+        stderr: (s) => {
+          err += s;
+        },
+      });
+      return { code, err };
+    };
+
+    expect((await run(["batch", "-config", "a.json", "-bots", "gather"])).code).toBe(2);
+    expect((await run(["-bot", "gather", "-inputs", "x.json"])).code).toBe(2);
+    expect((await run(["--unknown-flag", "1"])).code).toBe(2);
+    expect((await run(["-seed", "not-an-int"])).code).toBe(2);
+    expect((await run(["--", "extra-arg"])).code).toBe(2);
+  });
 });
