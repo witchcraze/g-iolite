@@ -1,2 +1,5 @@
 .cache/
 .env
+node_modules/
+dist/
+*.tsbuildinfo

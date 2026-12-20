@@ -6,6 +6,8 @@
 #   printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
 #
 # Usage examples:
+#   docker compose run --rm node npm ci
+#   docker compose run --rm node npm test
 #   docker compose run --rm go go test ./...
 #   docker compose run --rm go gofmt -l core bots batch cmd
 # Never run gofmt on "." : .cache/ holds third-party code.
@@ -14,8 +16,8 @@
 # they are first needed; see docs/architecture/0001-language-and-software.md.
 
 services:
-  # Go toolchain for building, testing, and running the headless simulation
-  # and bots. The version matches the one in docs/architecture/0001.
+  # Go toolchain for building, testing, and running the M1 headless simulation
+  # and bots while the TypeScript migration (#41) is in progress.
   go:
     image: golang:1.27.5
     working_dir: /workspace
@@ -35,3 +37,14 @@ services:
       HOME: /tmp
       # Use the Go version of the image; never download another toolchain.
       GOTOOLCHAIN: local
+
+  # Node.js 26 LTS toolchain for the TypeScript workspace packages (packages/*).
+  node:
+    image: node:26.15.1-bookworm-slim
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      NPM_CONFIG_CACHE: /workspace/.cache/npm
+      HOME: /tmp
