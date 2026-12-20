@@ -19,7 +19,7 @@ services:
   # Go toolchain for building, testing, and running the M1 headless simulation
   # and bots while the TypeScript migration (#41) is in progress.
   go:
-    image: golang:1.27.5
+    image: golang:1.27
     working_dir: /workspace
     volumes:
       - .:/workspace
@@ -40,7 +40,7 @@ services:
 
   # Node.js 26 LTS toolchain for the TypeScript workspace packages (packages/*).
   node:
-    image: node:26.15.1-bookworm-slim
+    image: node:26-bookworm-slim
     working_dir: /workspace
     volumes:
       - .:/workspace
