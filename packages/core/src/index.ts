@@ -43,6 +43,7 @@ export {
 } from "./params.js";
 export {
   FORMAT_VERSION,
+  RULES_VERSION,
   type NestRecord,
   type NodeSpend,
   type Rejection,
