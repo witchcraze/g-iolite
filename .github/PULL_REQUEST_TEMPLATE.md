@@ -31,7 +31,7 @@ Closes #
 - **Bot runs** (bot, seeds, metric, result vs. threshold): 
 - [ ] Determinism test covers the changed code
 - [ ] Simulation core depends on nothing from rendering, network, storage, OS, or wall-clock code
-- [ ] No option becomes a strict upgrade of another (or not applicable)
+- [ ] No option becomes a strict upgrade of another within the same tier / untiered category (or not applicable)
 
 ## Dependencies / licenses
 

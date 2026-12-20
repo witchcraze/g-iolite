@@ -48,7 +48,7 @@ labels: ["feature"]
 - **Metric(s)**: 
 - **Pass when**: <!-- threshold or comparison baseline -->
 - [ ] Determinism test covers the changed code
-- [ ] No option becomes a strict upgrade of another (or not applicable)
+- [ ] No option becomes a strict upgrade of another within the same tier / untiered category (or not applicable)
 
 ## Prerequisites
 
