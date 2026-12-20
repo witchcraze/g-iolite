@@ -20,7 +20,7 @@ export const MAX_REVIVE_PRICES = 60;
 /**
  * Tuning values from docs/design/prototype-spec.md §5.1 (all 【仮】).
  * Structural constants (TICKS_PER_SECOND, TICKS_PER_MINUTE, RUN_TICKS,
- * MAX_STAGE, MAP_HALF_SIZE, SQUAD_COUNT) remain fixed outside Tuning.
+ * MAX_STAGE, MAP_HALF_SIZE, SQUAD_COUNT, MAX_REVIVE_PRICES) remain fixed outside Tuning.
  */
 export interface Tuning {
   readonly guild_max_radius: number;
@@ -113,7 +113,7 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "start_window_ticks", defaultValue: 10 * TICKS_PER_SECOND, min: 1, max: RUN_TICKS },
   { key: "min_window_ticks", defaultValue: 6 * TICKS_PER_SECOND, min: 1, max: RUN_TICKS },
   { key: "window_step_ticks", defaultValue: 1 * TICKS_PER_SECOND, min: 1, max: RUN_TICKS },
-  { key: "spawn_per_window", defaultValue: 3000, min: 0, max: 100_000_000 },
+  { key: "spawn_per_window", defaultValue: 3000, min: 0, max: 1_000_000 },
   { key: "spawn_growth_percent", defaultValue: 27, min: 0, max: 100 },
   { key: "count_esc_percent", defaultValue: 15, min: 0, max: 500 },
   { key: "strong_esc_points", defaultValue: 10, min: 0, max: 100 },
@@ -210,6 +210,11 @@ export function resolveTuning(overrides?: TuningOverrides): ResolvedTuning {
   };
 
   if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides)) {
+    add("must be a plain object");
+    return { tuning: DEFAULT_TUNING, contentHash: "", errors: errs };
+  }
+  const proto: unknown = Object.getPrototypeOf(overrides);
+  if (proto !== Object.prototype && proto !== null) {
     add("must be a plain object");
     return { tuning: DEFAULT_TUNING, contentHash: "", errors: errs };
   }

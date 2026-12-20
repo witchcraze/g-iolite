@@ -159,10 +159,14 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
     expect(unknownErrs.some((e) => e.includes('unknown field "squad_count"'))).toBe(true);
     expect(unknownErrs.some((e) => e.includes('unknown field "map_half_size"'))).toBe(true);
 
-    // Non-object overrides.
+    // Non-object and non-plain-object overrides.
     expect(validateTuningOverrides(null as unknown as TuningOverrides).length).toBeGreaterThan(0);
     expect(validateTuningOverrides([] as unknown as TuningOverrides).length).toBeGreaterThan(0);
     expect(validateTuningOverrides(42 as unknown as TuningOverrides).length).toBeGreaterThan(0);
+    expect(validateTuningOverrides(new Map() as unknown as TuningOverrides).length).toBeGreaterThan(
+      0,
+    );
+    expect(validateTuningOverrides(/abc/ as unknown as TuningOverrides).length).toBeGreaterThan(0);
 
     // Non-integers / non-safe integers.
     const typeErrs = validateTuningOverrides({
@@ -185,8 +189,9 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
       splash_max_targets: 0,
       burst_max_targets: 65,
       commands_per_min: 0,
+      spawn_per_window: 1_000_001,
     });
-    expect(rangeErrs.length).toBe(6);
+    expect(rangeErrs.length).toBe(7);
     for (const err of rangeErrs) {
       expect(err).toContain("must be between");
     }

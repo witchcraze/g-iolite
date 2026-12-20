@@ -150,7 +150,7 @@ packages/batch   ──► packages/bots ──► packages/core
 
 ### 5.3 数値は1か所に集め、外から上書きできるようにする【決定・調整値実装済み】
 
-- 試作仕様 §5.1 の調整値は `packages/core/src/tuning.ts` の `Tuning`（既定値は `defaultTuning()`）に集約し、構造定数（`TICKS_PER_SECOND`・`TICKS_PER_MINUTE`・`RUN_TICKS`・`MAX_STAGE`・`MAP_HALF_SIZE`・`SQUAD_COUNT`）は固定のまま、準備（`Setup.tuning`、§3.1）で列挙済みの調整値を一部上書きできるようにした（#31）。未知のキーや範囲外・整合違反の値は実行前にエラーで拒否する。§5.1 のコンテンツ表の値の上書きは、コンテンツ拡張（#42）に合わせて同様に広げる。
+- 試作仕様 §5.1 の調整値は `packages/core/src/tuning.ts` の `Tuning`（既定値は `defaultTuning()`）に集約し、構造定数（`TICKS_PER_SECOND`・`TICKS_PER_MINUTE`・`RUN_TICKS`・`MAX_STAGE`・`MAP_HALF_SIZE`・`SQUAD_COUNT`・`MAX_REVIVE_PRICES`）は固定のまま、準備（`Setup.tuning`、§3.1）で列挙済みの調整値を一部上書きできるようにした（#31）。未知のキーや範囲外・整合違反の値は実行前にエラーで拒否する。§5.1 のコンテンツ表の値の上書きは、コンテンツ拡張（#42）に合わせて同様に広げる。
 - 上書きは一括実行の掃引（「強化1段の強さを40%・50%・60%で回す」など、試作仕様 §5.1.12 の見直し）をコードの書き換えなしに行うためのもの。実効値が既定値と異なる場合のみ、`Result.content_hash` にコンテンツのハッシュ（§3.5）を残す。
 - 結果が変わらないリファクタなので、適合テストの記録は変わらない。
 
