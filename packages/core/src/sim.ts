@@ -327,16 +327,7 @@ export class Sim {
       throw new Error(errors.join("\n"));
     }
     this.eventSink = eventSink;
-    this.rawSetup = {
-      unlocked: {
-        jobs: [...cfgSetup.unlocked.jobs],
-        abilities: [...cfgSetup.unlocked.abilities],
-      },
-      squad_jobs: [...cfgSetup.squad_jobs],
-      start: cfgSetup.start.map((m) => ({ ...m })),
-      abilities: cfgSetup.abilities.map((a) => ({ ...a })),
-      ...(cfgSetup.tuning !== undefined ? { tuning: { ...cfgSetup.tuning } } : {}),
-    };
+    this.rawSetup = cloneSetup(cfgSetup);
     this.seed = cfg.seed;
     this.setup = resolved;
     this.tuning = resolved.tuning;
@@ -423,10 +414,18 @@ export class Sim {
     this.recordCheckpoint(0);
   }
 
+  /**
+   * Attaches or clears the presentation event sink for subsequent ticks.
+   * Constructor-time tick-0 events (e.g. EV_START) are only emitted when passed to newSim().
+   */
   setEventSink(sink: EventSink | undefined): void {
     this.eventSink = sink;
   }
 
+  /**
+   * Returns defensive copies of recorded state-hash checkpoints (tick 0, every 600 ticks, and endTick).
+   * If a run ends exactly on a 600-tick boundary, that entry holds the post-end state hash.
+   */
   checkpoints(): TickCheckpoint[] {
     return this.checkpointList.map((c) => ({ ...c }));
   }
@@ -436,16 +435,7 @@ export class Sim {
       format_version: FORMAT_VERSION,
       rules_version: RULES_VERSION,
       seed: this.seed,
-      setup: {
-        unlocked: {
-          jobs: [...this.rawSetup.unlocked.jobs],
-          abilities: [...this.rawSetup.unlocked.abilities],
-        },
-        squad_jobs: [...this.rawSetup.squad_jobs],
-        start: this.rawSetup.start.map((m) => ({ ...m })),
-        abilities: this.rawSetup.abilities.map((a) => ({ ...a })),
-        ...(this.rawSetup.tuning !== undefined ? { tuning: { ...this.rawSetup.tuning } } : {}),
-      },
+      setup: cloneSetup(this.rawSetup),
       commands: this.inputs(),
       hash: this.stateHashHex(),
       ...(this.contentHash !== "" ? { content_hash: this.contentHash } : {}),
@@ -2633,6 +2623,20 @@ export class Sim {
       }
     }
   }
+}
+
+function cloneSetup(s: Setup): Setup {
+  return {
+    unlocked: {
+      jobs: [...s.unlocked.jobs],
+      abilities: [...s.unlocked.abilities],
+    },
+    squad_jobs: [...s.squad_jobs],
+    start: s.start.map((m) => ({ ...m })),
+    abilities: s.abilities.map((a) => ({ ...a })),
+    ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
+    ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
+  };
 }
 
 function killLoot(kind: number, stage: number, destroyed: number, nestLootBonus: number): number {

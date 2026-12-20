@@ -25,6 +25,7 @@ import {
   EV_WINDOW,
   FORMAT_VERSION,
   RULES_VERSION,
+  defaultSetup,
   newSim,
   runSim,
   type Command,
@@ -204,5 +205,26 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
     expect(sim.checkpoints()).toEqual(checkpoints);
     replay.commands.push({ tick: 0, type: "move", squad: 1, point: { x: 0, y: 0 } });
     expect(sim.replay().commands.length).toBe(inputs.length);
+  });
+
+  it("preserves no_boss and tuning overrides in replay().setup for lossless round-trips", () => {
+    const cfg: Config = {
+      seed: 1,
+      setup: {
+        ...defaultSetup(),
+        no_boss: true,
+        tuning: { boss_latest_tick: 100, boss_forecast_ticks: 10 },
+      },
+    };
+    const sim = drive(cfg, []);
+    const res = sim.result();
+    const replay = sim.replay();
+
+    expect(replay.setup.no_boss).toBe(true);
+    expect(replay.setup.tuning).toEqual({ boss_latest_tick: 100, boss_forecast_ticks: 10 });
+    expect(replay.content_hash).toBe(res.content_hash);
+
+    const replayed = runSim({ seed: replay.seed, setup: replay.setup }, replay.commands);
+    expect(replayed).toEqual(res);
   });
 });
