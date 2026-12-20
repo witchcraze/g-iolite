@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.cache/
+package-lock.json
+testdata/
+core/
+bots/
+batch/
+cmd/
+docs/
+.agents/
+.claude/
+.github/
+AGENTS.md
+CLAUDE.md
+README.md
+compose.yaml
