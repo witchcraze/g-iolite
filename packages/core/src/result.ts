@@ -66,6 +66,7 @@ export interface Result {
   readonly adventurers: number;
   readonly loot: number;
   readonly hash: string;
+  readonly content_hash?: string;
   readonly record: RunRecord;
 }
 

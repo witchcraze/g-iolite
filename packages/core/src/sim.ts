@@ -30,6 +30,7 @@ import {
   STREAM_PLACEMENT,
   STREAM_SPAWN,
   angleDiff,
+  compound,
   dist2,
   isqrt,
   nearer,
@@ -37,65 +38,21 @@ import {
   within,
 } from "./num.js";
 import {
-  ADVENTURER_SPEED,
-  AGGRO_RANGE,
-  AT_GUILD_RADIUS,
-  BOSS_FORECAST_TICKS,
-  BOSS_LATEST_TICK,
-  BOSS_NESTS,
-  BOSS_RADIUS,
-  BOSS_SCORE_PER_SECOND,
-  BURST_MAX_TARGETS,
-  COMMANDS_PER_MIN,
-  COUNT_ESC_PERCENT,
-  DETOUR_ANGLE,
-  DETOUR_RADIUS,
   ENEMY_BOSS,
   ENEMY_NORMAL,
   ENEMY_STRONG,
   Escalation,
-  FIRST_WINDOW_START,
-  GUILD_DAMAGE_RATIO,
-  GUILD_DURABILITY,
-  GUILD_MAX_RADIUS,
-  GUILD_REACH_RANGE,
-  HEAL_INTERVAL,
-  LOOT_PER_TICK,
-  MID_BOSS_COUNT,
+  MAX_STAGE,
   MID_BOSS_KINDS,
-  MID_BOSS_MIN_ANGLE_GAP,
-  MID_BOSS_RADIUS,
-  MIN_WINDOW_TICKS,
-  NEST_ATTACK_RANGE,
-  NEST_BASE_HP,
-  NEST_FORECAST_TICKS,
-  NEST_LOOT_BONUS,
-  NEST_MIN_ANGLE_GAP,
-  NEST_RING_RADIUS,
   NODE_JOB_CHANGE_IDX,
   NODE_REVIVE_IDX,
   NODE_UPGRADE_IDX,
-  ORDER_START_TICKS,
-  QUICK_CAST_CAP,
-  REVIVE_TICKS,
   RUN_TICKS,
-  SMALL_NEST_HP,
-  SMALL_NEST_RADIUS,
   SPAWN_MULT,
-  SPAWN_PER_WINDOW,
-  SPLASH_MAX_TARGETS,
   SQUAD_COUNT,
-  START_OPEN_NESTS,
-  START_WINDOW_TICKS,
   STAT_MULT,
-  STRONG_ESC_POINTS,
-  STRONG_MAX_PERCENT,
-  SWARM_MAX,
-  SWARM_MIN,
   TICKS_PER_MINUTE,
   TICKS_PER_SECOND,
-  WINDOW_DECIDE_AHEAD,
-  WINDOW_STEP_TICKS,
   adventurerStats,
   bandPercent,
   enemyKindName,
@@ -109,6 +66,7 @@ import {
   tables,
   type EscalationValue,
 } from "./params.js";
+import { DEFAULT_TUNING, type Tuning } from "./tuning.js";
 import {
   EV_ARRIVE,
   EV_BOSS_FORECAST,
@@ -256,6 +214,10 @@ const END_BOSS = 2;
 export class Sim {
   private readonly seed: number;
   private readonly setup: ResolvedSetup;
+  private readonly tuning: Tuning;
+  private readonly contentHash: string;
+  private readonly statMult: readonly number[];
+  private readonly spawnMult: readonly number[];
   private tickNum = 0;
   private overFlag = false;
   private wonFlag = false;
@@ -267,7 +229,7 @@ export class Sim {
   private readonly rngBoss: Rng;
 
   private readonly guild: Vec;
-  private guildHP = GUILD_DURABILITY;
+  private guildHP: number;
 
   private readonly nests: Nest[] = [];
   private readonly advs: Adventurer[] = [];
@@ -280,8 +242,8 @@ export class Sim {
   private nextEnemyID = 0;
   private nextNestID = 0;
 
-  private nextWindow = FIRST_WINDOW_START;
-  private windowLen = START_WINDOW_TICKS;
+  private nextWindow: number;
+  private windowLen: number;
   private carry = 0;
   private countEsc = 0;
   private strongPct = 0;
@@ -322,10 +284,10 @@ export class Sim {
   private hitOf: number[] = [];
   private bursts: Burst[] = [];
   private readonly freeAngles = new Int32Array(360);
-  private readonly splashPicked = new Int32Array(SPLASH_MAX_TARGETS);
-  private readonly splashPickedD2 = new Array<number>(SPLASH_MAX_TARGETS).fill(0);
-  private readonly burstPicked = new Int32Array(BURST_MAX_TARGETS);
-  private readonly burstPickedD2 = new Array<number>(BURST_MAX_TARGETS).fill(0);
+  private readonly splashPicked: Int32Array;
+  private readonly splashPickedD2: number[];
+  private readonly burstPicked: Int32Array;
+  private readonly burstPickedD2: number[];
   private readonly speedPctRef = { v: 0 };
   private aliveCount = 0;
   private aliveMaxTauntR = 0;
@@ -354,6 +316,23 @@ export class Sim {
     }
     this.seed = cfg.seed;
     this.setup = resolved;
+    this.tuning = resolved.tuning;
+    this.contentHash = resolved.contentHash;
+    this.statMult =
+      this.tuning.stat_step_percent === DEFAULT_TUNING.stat_step_percent
+        ? STAT_MULT
+        : compound(this.tuning.stat_step_percent, MAX_STAGE);
+    this.spawnMult =
+      this.tuning.spawn_growth_percent === DEFAULT_TUNING.spawn_growth_percent
+        ? SPAWN_MULT
+        : compound(this.tuning.spawn_growth_percent, MAX_STAGE);
+    this.guildHP = this.tuning.guild_durability;
+    this.nextWindow = this.tuning.first_window_start;
+    this.windowLen = this.tuning.start_window_ticks;
+    this.splashPicked = new Int32Array(this.tuning.splash_max_targets);
+    this.splashPickedD2 = new Array<number>(this.tuning.splash_max_targets).fill(0);
+    this.burstPicked = new Int32Array(this.tuning.burst_max_targets);
+    this.burstPickedD2 = new Array<number>(this.tuning.burst_max_targets).fill(0);
 
     const seedU64 = seedToU64(cfg.seed);
     this.rngPlace = new Rng(seedU64, STREAM_PLACEMENT);
@@ -387,12 +366,14 @@ export class Sim {
       downs: 0,
     };
 
-    const r = isqrt(this.rngPlace.intn(GUILD_MAX_RADIUS * GUILD_MAX_RADIUS));
+    const r = isqrt(
+      this.rngPlace.intn(this.tuning.guild_max_radius * this.tuning.guild_max_radius),
+    );
     this.guild = polar({ x: 0, y: 0 }, r, this.rngPlace.intn(360));
     this.event2(EV_START, this.guild.x, this.guild.y);
 
     this.newNest(true);
-    while (this.nests.length < START_OPEN_NESTS) {
+    while (this.nests.length < this.tuning.start_open_nests) {
       this.newNest(false);
     }
     for (let i = 0; i < this.nests.length; i++) {
@@ -407,10 +388,10 @@ export class Sim {
       { kind: OrderKind.Move, point: { x: this.guild.x, y: this.guild.y } },
     ];
     this.orderTick = [
-      -ORDER_START_TICKS,
-      -ORDER_START_TICKS,
-      -ORDER_START_TICKS,
-      -ORDER_START_TICKS,
+      -this.tuning.order_start_ticks,
+      -this.tuning.order_start_ticks,
+      -this.tuning.order_start_ticks,
+      -this.tuning.order_start_ticks,
     ];
 
     for (const m of resolved.start) {
@@ -473,8 +454,8 @@ export class Sim {
       return;
     }
     this.revive();
-    this.loot += LOOT_PER_TICK;
-    this.rec.loot_time_centi += LOOT_PER_TICK;
+    this.loot += this.tuning.loot_per_tick;
+    this.rec.loot_time_centi += this.tuning.loot_per_tick;
 
     this.tickNum++;
     if (this.tickNum >= RUN_TICKS) {
@@ -548,7 +529,8 @@ export class Sim {
     const scoreKills = this.kills;
     const scoreNests = this.destroyed * 20;
     const scoreBoss = this.wonFlag
-      ? Math.trunc((RUN_TICKS - this.rec.boss_kill_tick) / TICKS_PER_SECOND) * BOSS_SCORE_PER_SECOND
+      ? Math.trunc((RUN_TICKS - this.rec.boss_kill_tick) / TICKS_PER_SECOND) *
+        this.tuning.boss_score_per_second
       : 0;
     return {
       format_version: FORMAT_VERSION,
@@ -566,6 +548,7 @@ export class Sim {
       adventurers: this.advs.length,
       loot: Math.trunc(this.loot / 100),
       hash: this.stateHashHex(),
+      ...(this.contentHash !== "" ? { content_hash: this.contentHash } : {}),
       record: {
         loot_time_centi: this.rec.loot_time_centi,
         loot_kills_centi: this.rec.loot_kills_centi,
@@ -611,7 +594,7 @@ export class Sim {
     const markers: MarkerView[] = [];
     for (let i = 0; i < this.pending.length; i++) {
       const sp = this.pending[i]!;
-      if (sp.tick - this.tickNum > WINDOW_DECIDE_AHEAD) continue;
+      if (sp.tick - this.tickNum > this.tuning.window_decide_ahead) continue;
       markers.push({
         tick: sp.tick,
         nest: sp.nest,
@@ -701,7 +684,10 @@ export class Sim {
 
     const commandsUsed =
       this.cmdMinute === Math.trunc(this.tickNum / TICKS_PER_MINUTE) ? this.cmdUsed : 0;
-    const recCost = this.advs.length < recruitNode().limit ? recruitCost(this.advs.length) : 0;
+    const recCost =
+      this.advs.length < recruitNode().limit
+        ? recruitCost(this.advs.length, this.tuning.recruit_base_count)
+        : 0;
 
     return {
       tick: this.tickNum,
@@ -719,7 +705,7 @@ export class Sim {
       job_change_cost: this.nodeCost(NODE_JOB_CHANGE_IDX, 1),
       revive_cost: this.nodeCost(NODE_REVIVE_IDX, 1),
       commands_used: commandsUsed,
-      command_cap: COMMANDS_PER_MIN,
+      command_cap: this.tuning.commands_per_min,
       kills: this.kills,
       nests_destroyed: this.destroyed,
     };
@@ -775,7 +761,7 @@ export class Sim {
     let markerCount = 0;
     for (let i = 0; i < this.pending.length; i++) {
       const sp = this.pending[i]!;
-      if (sp.tick - this.tickNum > WINDOW_DECIDE_AHEAD) continue;
+      if (sp.tick - this.tickNum > this.tuning.window_decide_ahead) continue;
       let mv = buf.markerPool[markerCount];
       if (mv === undefined) {
         mv = { tick: 0, nest: 0, pos: { x: 0, y: 0 }, swarm: false, count: 0 };
@@ -918,12 +904,13 @@ export class Sim {
     out.guild.x = this.guild.x;
     out.guild.y = this.guild.y;
     out.guild_durability = this.guildHP;
-    out.recruit_cost = na < recruitNode().limit ? recruitCost(na) : 0;
+    out.recruit_cost =
+      na < recruitNode().limit ? recruitCost(na, this.tuning.recruit_base_count) : 0;
     out.job_change_cost = this.nodeCost(NODE_JOB_CHANGE_IDX, 1);
     out.revive_cost = this.nodeCost(NODE_REVIVE_IDX, 1);
     out.commands_used =
       this.cmdMinute === Math.trunc(this.tickNum / TICKS_PER_MINUTE) ? this.cmdUsed : 0;
-    out.command_cap = COMMANDS_PER_MIN;
+    out.command_cap = this.tuning.commands_per_min;
     out.kills = this.kills;
     out.nests_destroyed = this.destroyed;
     return out;
@@ -950,7 +937,7 @@ export class Sim {
         else if (e.kind === EffectKind.QuickCast) quick += e.amount;
       }
     }
-    const cut = Math.min(quick * (a.stage - 1), QUICK_CAST_CAP);
+    const cut = Math.min(quick * (a.stage - 1), this.tuning.quick_cast_cap);
     return {
       rng,
       interval: Math.max(Math.trunc((j.interval * (100 - cut)) / 100), 1),
@@ -1062,7 +1049,7 @@ export class Sim {
         this.cmdMinute = minute;
         this.cmdUsed = 0;
       }
-      if (this.cmdUsed >= COMMANDS_PER_MIN) {
+      if (this.cmdUsed >= this.tuning.commands_per_min) {
         reason = RejectReason.CommandCap;
       }
     }
@@ -1113,7 +1100,7 @@ export class Sim {
           if (a.squad !== c.squad) continue;
           const oldHP = a.maxHP;
           a.stage++;
-          const st = adventurerStats(a.job, a.stage);
+          const st = adventurerStats(a.job, a.stage, this.tuning.upgrade_step_percent);
           a.maxHP = st.hp;
           a.attack = st.attack;
           this.refreshAdvViewRange(a);
@@ -1127,7 +1114,7 @@ export class Sim {
         const a = this.advs[this.changeCandidate(c.squad, job)]!;
         const oldMax = a.maxHP;
         a.job = job;
-        const st = adventurerStats(job, a.stage);
+        const st = adventurerStats(job, a.stage, this.tuning.upgrade_step_percent);
         a.maxHP = st.hp;
         a.attack = st.attack;
         this.refreshAdvViewRange(a);
@@ -1157,7 +1144,7 @@ export class Sim {
     const n = tables.nodes[node]!;
     switch (n.kind) {
       case NodeKind.Recruit:
-        return recruitCost(this.advs.length);
+        return recruitCost(this.advs.length, this.tuning.recruit_base_count);
       case NodeKind.Upgrade: {
         let c = 0;
         let count = 0;
@@ -1179,7 +1166,7 @@ export class Sim {
       case NodeKind.JobChange:
         return n.cost;
       case NodeKind.Revive:
-        return reviveCost(this.advs.length, this.revivals);
+        return reviveCost(this.advs.length, this.revivals, this.tuning.recruit_base_count);
     }
     return 0;
   }
@@ -1219,7 +1206,7 @@ export class Sim {
 
   private addAdventurer(squad: number, job: number): void {
     this.nextAdvID++;
-    const st = adventurerStats(job, 1);
+    const st = adventurerStats(job, 1, this.tuning.upgrade_step_percent);
     const adv: Adventurer = {
       id: this.nextAdvID,
       job,
@@ -1256,7 +1243,7 @@ export class Sim {
       let ok = true;
       for (let i = 0; i < this.nests.length; i++) {
         const o = this.nests[i]!;
-        if (!o.destroyed && angleDiff(d, o.angle) < NEST_MIN_ANGLE_GAP) {
+        if (!o.destroyed && angleDiff(d, o.angle) < this.tuning.nest_min_angle_gap) {
           ok = false;
           break;
         }
@@ -1267,7 +1254,7 @@ export class Sim {
       }
     }
     const angle = this.freeAngles[this.rngPlace.intn(n)]!;
-    const r = small ? SMALL_NEST_RADIUS : NEST_RING_RADIUS;
+    const r = small ? this.tuning.small_nest_radius : this.tuning.nest_ring_radius;
     this.nextNestID++;
     const nn: Nest = {
       id: this.nextNestID,
@@ -1275,7 +1262,7 @@ export class Sim {
       angle,
       pos: polar(this.guild, r, angle),
       open: false,
-      opensAt: this.tickNum + NEST_FORECAST_TICKS,
+      opensAt: this.tickNum + this.tuning.nest_forecast_ticks,
       destroyed: false,
       hp: 0,
       maxHP: 0,
@@ -1289,9 +1276,11 @@ export class Sim {
     n.open = true;
     n.opensAt = this.tickNum;
     if (n.small) {
-      n.maxHP = SMALL_NEST_HP;
+      n.maxHP = this.tuning.small_nest_hp;
     } else {
-      n.maxHP = Math.trunc((NEST_BASE_HP * STAT_MULT[stageAt(this.tickNum)]!) / 1000);
+      n.maxHP = Math.trunc(
+        (this.tuning.nest_base_hp * this.statMult[stageAt(this.tickNum)]!) / 1000,
+      );
     }
     n.hp = n.maxHP;
     this.event2(EV_NEST_OPEN, n.id, n.maxHP);
@@ -1299,12 +1288,12 @@ export class Sim {
 
   private placeMidBosses(): void {
     const angles: number[] = [];
-    for (let c = 0; c < MID_BOSS_COUNT; c++) {
+    for (let c = 0; c < this.tuning.mid_boss_count; c++) {
       let n = 0;
       for (let d = 0; d < 360; d++) {
         let ok = true;
         for (let i = 0; i < angles.length; i++) {
-          if (angleDiff(d, angles[i]!) < MID_BOSS_MIN_ANGLE_GAP) {
+          if (angleDiff(d, angles[i]!) < this.tuning.mid_boss_min_angle_gap) {
             ok = false;
             break;
           }
@@ -1317,7 +1306,7 @@ export class Sim {
       const angle = this.freeAngles[this.rngMid.intn(n)]!;
       angles.push(angle);
       const kind = MID_BOSS_KINDS[this.rngMid.intn(MID_BOSS_KINDS.length)]!;
-      this.addEnemy(kind, 0, polar(this.guild, MID_BOSS_RADIUS, angle));
+      this.addEnemy(kind, 0, polar(this.guild, this.tuning.mid_boss_radius, angle));
     }
   }
 
@@ -1327,7 +1316,7 @@ export class Sim {
     let atk = d.attack;
     let st = stage;
     if (d.scales) {
-      const mult = STAT_MULT[st]!;
+      const mult = this.statMult[st]!;
       hp = Math.trunc((hp * mult) / 1000);
       atk = Math.trunc((atk * mult) / 1000);
     } else {
@@ -1374,7 +1363,7 @@ export class Sim {
         this.openNest(n);
       }
     }
-    const target = openNestTarget(this.tickNum);
+    const target = openNestTarget(this.tickNum, this.tuning.start_open_nests);
     while (live < target) {
       this.newNest(false);
       live++;
@@ -1384,12 +1373,15 @@ export class Sim {
   private updateBoss(): void {
     if (this.setup.noBoss) return;
     if (this.bossState === BOSS_NONE) {
-      if (this.destroyed < BOSS_NESTS && this.tickNum < BOSS_LATEST_TICK - BOSS_FORECAST_TICKS) {
+      if (
+        this.destroyed < this.tuning.boss_nests &&
+        this.tickNum < this.tuning.boss_latest_tick - this.tuning.boss_forecast_ticks
+      ) {
         return;
       }
       this.bossState = BOSS_FORECAST;
-      this.bossAt = this.tickNum + BOSS_FORECAST_TICKS;
-      this.bossPos = polar(this.guild, BOSS_RADIUS, this.rngBoss.intn(360));
+      this.bossAt = this.tickNum + this.tuning.boss_forecast_ticks;
+      this.bossPos = polar(this.guild, this.tuning.boss_radius, this.rngBoss.intn(360));
       this.rec.boss_forecast_tick = this.tickNum;
       this.event2(EV_BOSS_FORECAST, this.bossPos.x, this.bossPos.y);
     } else if (this.bossState === BOSS_FORECAST) {
@@ -1402,7 +1394,7 @@ export class Sim {
   }
 
   private decideWindow(): void {
-    if (this.tickNum !== this.nextWindow - WINDOW_DECIDE_AHEAD) {
+    if (this.tickNum !== this.nextWindow - this.tuning.window_decide_ahead) {
       return;
     }
     const start = this.nextWindow;
@@ -1412,8 +1404,8 @@ export class Sim {
       return;
     }
     const minute = Math.trunc(start / TICKS_PER_MINUTE);
-    let amount = Math.trunc((SPAWN_PER_WINDOW * SPAWN_MULT[minute]!) / 1000);
-    amount = Math.trunc((amount * (100 + COUNT_ESC_PERCENT * this.countEsc)) / 100);
+    let amount = Math.trunc((this.tuning.spawn_per_window * this.spawnMult[minute]!) / 1000);
+    amount = Math.trunc((amount * (100 + this.tuning.count_esc_percent * this.countEsc)) / 100);
     this.carry += amount;
 
     const open: number[] = [];
@@ -1444,9 +1436,9 @@ export class Sim {
       const k = counts[i]!;
       if (k === 0) continue;
       const nn = this.nestByID(open[i]!)!;
-      const swarm = this.rngSpawn.percent(swarmPct) && k >= SWARM_MIN;
+      const swarm = this.rngSpawn.percent(swarmPct) && k >= this.tuning.swarm_min;
       if (swarm) {
-        const groups = Math.trunc((k + SWARM_MAX - 1) / SWARM_MAX);
+        const groups = Math.trunc((k + this.tuning.swarm_max - 1) / this.tuning.swarm_max);
         for (let g = 0; g < groups; g++) {
           let size = Math.trunc(k / groups);
           if (g < k % groups) {
@@ -1509,7 +1501,11 @@ export class Sim {
         e.nest = sp.nest;
         if (sp.detour !== 0) {
           e.detour = true;
-          e.waypoint = polar(this.guild, DETOUR_RADIUS, nn.angle + sp.detour * DETOUR_ANGLE);
+          e.waypoint = polar(
+            this.guild,
+            this.tuning.detour_radius,
+            nn.angle + sp.detour * this.tuning.detour_angle,
+          );
         }
         this.event3(EV_SPAWN, e.id, sp.nest, sp.detour);
       }
@@ -1590,9 +1586,9 @@ export class Sim {
       case Condition.Holding:
         return a.arrived && a.pos.x === o.point.x && a.pos.y === o.point.y;
       case Condition.AtGuild:
-        return within(a.pos, this.guild, AT_GUILD_RADIUS);
+        return within(a.pos, this.guild, this.tuning.at_guild_radius);
       case Condition.OrderStart:
-        return this.tickNum - this.orderTick[a.squad - 1]! < ORDER_START_TICKS;
+        return this.tickNum - this.orderTick[a.squad - 1]! < this.tuning.order_start_ticks;
       case Condition.Running:
         return o.kind === OrderKind.Run && !a.arrived;
     }
@@ -1601,7 +1597,7 @@ export class Sim {
 
   private computeStatsInto(a: Adventurer, st: AdvStats): void {
     const j = tables.jobs[a.job]!;
-    st.speed = ADVENTURER_SPEED;
+    st.speed = this.tuning.adventurer_speed;
     st.rng = j.range;
     st.takenPM = 1000;
     st.splashPct = 0;
@@ -1640,7 +1636,7 @@ export class Sim {
       }
     }
     st.speed = Math.trunc((st.speed * (100 + this.speedPctRef.v)) / 100);
-    const cut = Math.min(st.quickPct * (a.stage - 1), QUICK_CAST_CAP);
+    const cut = Math.min(st.quickPct * (a.stage - 1), this.tuning.quick_cast_cap);
     st.interval = Math.max(Math.trunc((j.interval * (100 - cut)) / 100), 1);
   }
 
@@ -1909,7 +1905,14 @@ export class Sim {
       return;
     }
     if (e.owner !== 0) {
-      const t = this.targetFor(e.pos.x, e.pos.y, AGGRO_RANGE, e.home.x, e.home.y, e.leash);
+      const t = this.targetFor(
+        e.pos.x,
+        e.pos.y,
+        this.tuning.aggro_range,
+        e.home.x,
+        e.home.y,
+        e.leash,
+      );
       if (t >= 0) {
         this.enemyFightInto(e, t, d.range, speed, slot);
         return;
@@ -1917,7 +1920,7 @@ export class Sim {
       this.stepTowardInto(e.pos.x, e.pos.y, e.home.x, e.home.y, speed, slot);
       return;
     }
-    const t = this.targetFor(e.pos.x, e.pos.y, AGGRO_RANGE, 0, 0, 0);
+    const t = this.targetFor(e.pos.x, e.pos.y, this.tuning.aggro_range, 0, 0, 0);
     if (t >= 0) {
       this.enemyFightInto(e, t, d.range, speed, slot);
       return;
@@ -2075,7 +2078,7 @@ export class Sim {
         const t = this.pickInjured(a.pos, st.healR);
         if (t >= 0) {
           this.healed[t] = this.healed[t]! + Math.trunc((a.attack * st.healPct) / 100);
-          a.healCD = HEAL_INTERVAL;
+          a.healCD = this.tuning.heal_interval;
         }
       }
       if (a.cooldown > 0) continue;
@@ -2131,15 +2134,15 @@ export class Sim {
                         ) {
                           pos--;
                         }
-                        if (pos < SPLASH_MAX_TARGETS) {
-                          const end = Math.min(pickedN, SPLASH_MAX_TARGETS - 1);
+                        if (pos < this.tuning.splash_max_targets) {
+                          const end = Math.min(pickedN, this.tuning.splash_max_targets - 1);
                           for (let j = end; j > pos; j--) {
                             picked[j] = picked[j - 1]!;
                             pickedD2[j] = pickedD2[j - 1]!;
                           }
                           picked[pos] = k;
                           pickedD2[pos] = d2;
-                          if (pickedN < SPLASH_MAX_TARGETS) pickedN++;
+                          if (pickedN < this.tuning.splash_max_targets) pickedN++;
                         }
                       }
                     }
@@ -2166,7 +2169,7 @@ export class Sim {
       if (this.enemyInRange(a.pos, st.rng)) {
         continue;
       }
-      const nt = this.pickNest(a.pos, Math.max(st.rng, NEST_ATTACK_RANGE));
+      const nt = this.pickNest(a.pos, Math.max(st.rng, this.tuning.nest_attack_range));
       if (nt >= 0) {
         this.nestDmg[nt] = this.nestDmg[nt]! + hitDamage(a.attack, st, Tag.Nest);
         a.cooldown = st.interval;
@@ -2193,7 +2196,7 @@ export class Sim {
         a.downed = true;
         a.cooldown = 0;
         a.healCD = 0;
-        a.reviveAt = this.tickNum + REVIVE_TICKS;
+        a.reviveAt = this.tickNum + this.tuning.revive_ticks;
         this.rec.downs++;
         this.event1(EV_DOWN, a.id);
         continue;
@@ -2256,15 +2259,15 @@ export class Sim {
         while (pos > 0 && d2 < this.burstPickedD2[pos - 1]!) {
           pos--;
         }
-        if (pos >= BURST_MAX_TARGETS) continue;
-        const end = Math.min(pickedN, BURST_MAX_TARGETS - 1);
+        if (pos >= this.tuning.burst_max_targets) continue;
+        const end = Math.min(pickedN, this.tuning.burst_max_targets - 1);
         for (let j = end; j > pos; j--) {
           this.burstPicked[j] = this.burstPicked[j - 1]!;
           this.burstPickedD2[j] = this.burstPickedD2[j - 1]!;
         }
         this.burstPicked[pos] = i;
         this.burstPickedD2[pos] = d2;
-        if (pickedN < BURST_MAX_TARGETS) pickedN++;
+        if (pickedN < this.tuning.burst_max_targets) pickedN++;
       }
       for (let j = 0; j < pickedN; j++) {
         this.enemies[this.burstPicked[j]!]!.hp -= b.dmg;
@@ -2295,7 +2298,7 @@ export class Sim {
     this.kills++;
     let gain = 0;
     if (d.role === Role.Normal) {
-      gain = killLoot(e.kind, e.stage, this.destroyed);
+      gain = killLoot(e.kind, e.stage, this.destroyed, this.tuning.nest_loot_bonus);
     } else if (d.role === Role.Fortress || d.role === Role.Heavy) {
       gain = d.loot * 100;
       this.credit(0, e.id);
@@ -2463,19 +2466,19 @@ export class Sim {
   private credit(nestID: number, midBossID: number): void {
     this.destroyed++;
     const choices: EscalationValue[] = [Escalation.Count];
-    if (this.windowLen > MIN_WINDOW_TICKS) {
+    if (this.windowLen > this.tuning.min_window_ticks) {
       choices.push(Escalation.Interval);
     }
-    if (this.tickNum >= 5 * TICKS_PER_MINUTE && this.strongPct < STRONG_MAX_PERCENT) {
+    if (this.tickNum >= 5 * TICKS_PER_MINUTE && this.strongPct < this.tuning.strong_max_percent) {
       choices.push(Escalation.Strong);
     }
     const esc = choices[this.rngEsc.intn(choices.length)]!;
     if (esc === Escalation.Count) {
       this.countEsc++;
     } else if (esc === Escalation.Interval) {
-      this.windowLen -= WINDOW_STEP_TICKS;
+      this.windowLen -= this.tuning.window_step_ticks;
     } else if (esc === Escalation.Strong) {
-      this.strongPct += STRONG_ESC_POINTS;
+      this.strongPct += this.tuning.strong_esc_points;
     }
     const rec: NestRecord = {
       ...(nestID !== 0 ? { nest: nestID } : {}),
@@ -2490,7 +2493,7 @@ export class Sim {
   private arrive(): boolean {
     const gx = this.guild.x;
     const gy = this.guild.y;
-    const r = GUILD_REACH_RANGE;
+    const r = this.tuning.guild_reach_range;
     const lim = (r + 1) * (r + 1);
     const enemies = this.enemies;
     const ne = enemies.length;
@@ -2502,7 +2505,7 @@ export class Sim {
         if (dx <= r && dx >= -r) {
           const dy = e.pos.y - gy;
           if (dy <= r && dy >= -r && dx * dx + dy * dy < lim) {
-            this.guildHP -= e.attack * GUILD_DAMAGE_RATIO;
+            this.guildHP -= e.attack * this.tuning.guild_damage_ratio;
             this.rec.arrivals++;
             this.event2(EV_ARRIVE, e.id, this.guildHP);
             continue;
@@ -2540,9 +2543,9 @@ export class Sim {
   }
 }
 
-function killLoot(kind: number, stage: number, destroyed: number): number {
+function killLoot(kind: number, stage: number, destroyed: number, nestLootBonus: number): number {
   const base = (1 + Math.trunc(stage / 3)) * tables.enemies[kind]!.loot;
-  return base * (100 + NEST_LOOT_BONUS * destroyed);
+  return base * (100 + nestLootBonus * destroyed);
 }
 
 export function newSim(cfg: Config): Sim {

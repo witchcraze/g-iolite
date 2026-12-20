@@ -1,0 +1,321 @@
+import {
+  FNV_OFFSET_HI,
+  FNV_OFFSET_LO,
+  fnvByte,
+  fnvInt,
+  fnvString,
+  hex64,
+  type U64,
+} from "./u64.js";
+
+// Structural constants (not overridable via Tuning).
+export const TICKS_PER_SECOND = 10;
+export const TICKS_PER_MINUTE = 60 * TICKS_PER_SECOND;
+export const RUN_TICKS = 15 * TICKS_PER_MINUTE;
+export const MAX_STAGE = 14;
+export const MAP_HALF_SIZE = 12000;
+export const SQUAD_COUNT = 4;
+export const MAX_REVIVE_PRICES = 60;
+
+/**
+ * Tuning values from docs/design/prototype-spec.md §5.1 (all 【仮】).
+ * Structural constants (TICKS_PER_SECOND, TICKS_PER_MINUTE, RUN_TICKS,
+ * MAX_STAGE, MAP_HALF_SIZE, SQUAD_COUNT, MAX_REVIVE_PRICES) remain fixed outside Tuning.
+ */
+export interface Tuning {
+  readonly guild_max_radius: number;
+  readonly nest_ring_radius: number;
+  readonly small_nest_radius: number;
+  readonly nest_min_angle_gap: number;
+  readonly nest_forecast_ticks: number;
+  readonly start_open_nests: number;
+  readonly nest_base_hp: number;
+  readonly small_nest_hp: number;
+
+  readonly adventurer_speed: number;
+  readonly nest_attack_range: number;
+  readonly aggro_range: number;
+  readonly guild_reach_range: number;
+  readonly revive_ticks: number;
+  readonly guild_durability: number;
+  readonly guild_damage_ratio: number;
+
+  readonly first_window_start: number;
+  readonly window_decide_ahead: number;
+  readonly start_window_ticks: number;
+  readonly min_window_ticks: number;
+  readonly window_step_ticks: number;
+  readonly spawn_per_window: number;
+  readonly spawn_growth_percent: number;
+  readonly count_esc_percent: number;
+  readonly strong_esc_points: number;
+  readonly strong_max_percent: number;
+  readonly swarm_min: number;
+  readonly swarm_max: number;
+  readonly detour_radius: number;
+  readonly detour_angle: number;
+
+  readonly loot_per_tick: number;
+  readonly nest_loot_bonus: number;
+  readonly recruit_base_count: number;
+  readonly upgrade_step_percent: number;
+  readonly stat_step_percent: number;
+
+  readonly mid_boss_radius: number;
+  readonly mid_boss_count: number;
+  readonly mid_boss_min_angle_gap: number;
+  readonly boss_radius: number;
+  readonly boss_forecast_ticks: number;
+  readonly boss_nests: number;
+  readonly boss_latest_tick: number;
+  readonly boss_score_per_second: number;
+
+  readonly at_guild_radius: number;
+  readonly order_start_ticks: number;
+  readonly heal_interval: number;
+  readonly quick_cast_cap: number;
+  readonly splash_max_targets: number;
+  readonly burst_max_targets: number;
+  readonly commands_per_min: number;
+}
+
+export type TuningKey = keyof Tuning;
+export type TuningOverrides = Partial<Tuning>;
+
+interface TuningFieldSpec {
+  readonly key: TuningKey;
+  readonly defaultValue: number;
+  readonly min: number;
+  readonly max: number;
+}
+
+// Canonical field order for validation and content hashing.
+const TUNING_SPECS: readonly TuningFieldSpec[] = [
+  { key: "guild_max_radius", defaultValue: 2000, min: 1, max: 8000 },
+  { key: "nest_ring_radius", defaultValue: 4000, min: 1, max: 10000 },
+  { key: "small_nest_radius", defaultValue: 1200, min: 1, max: 10000 },
+  { key: "nest_min_angle_gap", defaultValue: 30, min: 1, max: 90 },
+  { key: "nest_forecast_ticks", defaultValue: 15 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
+  { key: "start_open_nests", defaultValue: 4, min: 1, max: 12 },
+  { key: "nest_base_hp", defaultValue: 12000, min: 1, max: 100_000_000 },
+  { key: "small_nest_hp", defaultValue: 5400, min: 1, max: 100_000_000 },
+
+  { key: "adventurer_speed", defaultValue: 14, min: 1, max: 1000 },
+  { key: "nest_attack_range", defaultValue: 100, min: 1, max: 5000 },
+  { key: "aggro_range", defaultValue: 200, min: 0, max: 5000 },
+  { key: "guild_reach_range", defaultValue: 30, min: 1, max: 5000 },
+  { key: "revive_ticks", defaultValue: 20 * TICKS_PER_SECOND, min: 1, max: RUN_TICKS },
+  { key: "guild_durability", defaultValue: 10000, min: 1, max: 100_000_000 },
+  { key: "guild_damage_ratio", defaultValue: 3, min: 0, max: 1000 },
+
+  { key: "first_window_start", defaultValue: 5 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
+  { key: "window_decide_ahead", defaultValue: 5 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
+  { key: "start_window_ticks", defaultValue: 10 * TICKS_PER_SECOND, min: 1, max: RUN_TICKS },
+  { key: "min_window_ticks", defaultValue: 6 * TICKS_PER_SECOND, min: 1, max: RUN_TICKS },
+  { key: "window_step_ticks", defaultValue: 1 * TICKS_PER_SECOND, min: 1, max: RUN_TICKS },
+  { key: "spawn_per_window", defaultValue: 3000, min: 0, max: 1_000_000 },
+  { key: "spawn_growth_percent", defaultValue: 27, min: 0, max: 100 },
+  { key: "count_esc_percent", defaultValue: 15, min: 0, max: 500 },
+  { key: "strong_esc_points", defaultValue: 10, min: 0, max: 100 },
+  { key: "strong_max_percent", defaultValue: 50, min: 0, max: 100 },
+  { key: "swarm_min", defaultValue: 5, min: 1, max: 100 },
+  { key: "swarm_max", defaultValue: 12, min: 1, max: 100 },
+  { key: "detour_radius", defaultValue: 3000, min: 0, max: 10000 },
+  { key: "detour_angle", defaultValue: 60, min: 0, max: 180 },
+
+  {
+    key: "loot_per_tick",
+    defaultValue: Math.trunc(100 / TICKS_PER_SECOND),
+    min: 0,
+    max: 1_000_000,
+  },
+  { key: "nest_loot_bonus", defaultValue: 65, min: 0, max: 1000 },
+  { key: "recruit_base_count", defaultValue: 2, min: 0, max: 40 },
+  { key: "upgrade_step_percent", defaultValue: 50, min: 0, max: 1000 },
+  { key: "stat_step_percent", defaultValue: 15, min: 0, max: 100 },
+
+  { key: "mid_boss_radius", defaultValue: 7000, min: 1, max: 10000 },
+  { key: "mid_boss_count", defaultValue: 3, min: 0, max: 12 },
+  { key: "mid_boss_min_angle_gap", defaultValue: 60, min: 1, max: 180 },
+  { key: "boss_radius", defaultValue: 10000, min: 1, max: 10000 },
+  { key: "boss_forecast_ticks", defaultValue: 30 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
+  { key: "boss_nests", defaultValue: 8, min: 1, max: 1000 },
+  { key: "boss_latest_tick", defaultValue: 10 * TICKS_PER_MINUTE, min: 0, max: RUN_TICKS },
+  { key: "boss_score_per_second", defaultValue: 2, min: 0, max: 1000 },
+
+  { key: "at_guild_radius", defaultValue: 100, min: 0, max: 5000 },
+  { key: "order_start_ticks", defaultValue: 5 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
+  { key: "heal_interval", defaultValue: 2 * TICKS_PER_SECOND, min: 1, max: RUN_TICKS },
+  { key: "quick_cast_cap", defaultValue: 25, min: 0, max: 99 },
+  { key: "splash_max_targets", defaultValue: 4, min: 1, max: 64 },
+  { key: "burst_max_targets", defaultValue: 3, min: 1, max: 64 },
+  { key: "commands_per_min", defaultValue: 30, min: 1, max: 1000 },
+];
+
+export const TUNING_KEYS: readonly TuningKey[] = TUNING_SPECS.map((s) => s.key);
+
+const SPEC_BY_KEY: ReadonlyMap<string, TuningFieldSpec> = new Map(
+  TUNING_SPECS.map((s) => [s.key, s]),
+);
+
+const DEFAULT_TUNING_OBJ: Record<string, number> = {};
+for (const s of TUNING_SPECS) {
+  DEFAULT_TUNING_OBJ[s.key] = s.defaultValue;
+}
+export const DEFAULT_TUNING: Tuning = Object.freeze(DEFAULT_TUNING_OBJ as unknown as Tuning);
+
+export function defaultTuning(): Tuning {
+  return { ...DEFAULT_TUNING };
+}
+
+/**
+ * Computes a deterministic 64-bit FNV-1a hex content hash over all Tuning values
+ * in canonical field order.
+ */
+export function tuningHash(t: Tuning): string {
+  const h: U64 = { hi: FNV_OFFSET_HI, lo: FNV_OFFSET_LO };
+  fnvString(h, "tuning:v1");
+  fnvByte(h, 0);
+  for (let i = 0; i < TUNING_SPECS.length; i++) {
+    const key = TUNING_SPECS[i]!.key;
+    fnvString(h, key);
+    fnvByte(h, 0);
+    fnvInt(h, t[key]);
+  }
+  return hex64(h);
+}
+
+export interface ResolvedTuning {
+  readonly tuning: Tuning;
+  readonly contentHash: string;
+  readonly errors: string[];
+}
+
+function cmpString(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Validates and applies optional tuning overrides on top of DEFAULT_TUNING.
+ * Returns an empty contentHash when effective values match DEFAULT_TUNING.
+ */
+export function resolveTuning(overrides?: TuningOverrides): ResolvedTuning {
+  if (overrides === undefined) {
+    return { tuning: DEFAULT_TUNING, contentHash: "", errors: [] };
+  }
+
+  const errs: string[] = [];
+  const add = (msg: string): void => {
+    errs.push(`core: setup: tuning: ${msg}`);
+  };
+
+  if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides)) {
+    add("must be a plain object");
+    return { tuning: DEFAULT_TUNING, contentHash: "", errors: errs };
+  }
+  const proto: unknown = Object.getPrototypeOf(overrides);
+  if (proto !== Object.prototype && proto !== null) {
+    add("must be a plain object");
+    return { tuning: DEFAULT_TUNING, contentHash: "", errors: errs };
+  }
+
+  const raw = overrides as Record<string, unknown>;
+  const keys = Object.keys(raw).sort(cmpString);
+  const merged: Record<string, number> = { ...DEFAULT_TUNING };
+  let differsFromDefault = false;
+
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i]!;
+    const val = raw[key];
+    const spec = SPEC_BY_KEY.get(key);
+    if (spec === undefined) {
+      add(`unknown field "${key}"`);
+      continue;
+    }
+    if (val === undefined) {
+      continue;
+    }
+    if (typeof val !== "number" || !Number.isSafeInteger(val)) {
+      add(`${key}: must be a safe integer, got ${String(val)}`);
+      continue;
+    }
+    if (val < spec.min || val > spec.max) {
+      add(`${key}: must be between ${spec.min} and ${spec.max}, got ${val}`);
+      continue;
+    }
+    merged[key] = val;
+    if (val !== spec.defaultValue) {
+      differsFromDefault = true;
+    }
+  }
+
+  const t = merged as unknown as Tuning;
+
+  // Cross-field invariants so valid overrides cannot break placement, spawn windows, or map bounds.
+  if (t.min_window_ticks > t.start_window_ticks) {
+    add(
+      `min_window_ticks (${t.min_window_ticks}) must be <= start_window_ticks (${t.start_window_ticks})`,
+    );
+  }
+  if (t.window_decide_ahead > t.first_window_start) {
+    add(
+      `window_decide_ahead (${t.window_decide_ahead}) must be <= first_window_start (${t.first_window_start})`,
+    );
+  }
+  if (t.window_decide_ahead > t.min_window_ticks) {
+    add(
+      `window_decide_ahead (${t.window_decide_ahead}) must be <= min_window_ticks (${t.min_window_ticks})`,
+    );
+  }
+  if (t.window_step_ticks > t.min_window_ticks) {
+    add(
+      `window_step_ticks (${t.window_step_ticks}) must be <= min_window_ticks (${t.min_window_ticks})`,
+    );
+  }
+  if (t.swarm_min > t.swarm_max) {
+    add(`swarm_min (${t.swarm_min}) must be <= swarm_max (${t.swarm_max})`);
+  }
+  if (t.boss_forecast_ticks > t.boss_latest_tick) {
+    add(
+      `boss_forecast_ticks (${t.boss_forecast_ticks}) must be <= boss_latest_tick (${t.boss_latest_tick})`,
+    );
+  }
+
+  const radiusChecks: readonly [string, number][] = [
+    ["nest_ring_radius", t.nest_ring_radius],
+    ["small_nest_radius", t.small_nest_radius],
+    ["mid_boss_radius", t.mid_boss_radius],
+    ["boss_radius", t.boss_radius],
+    ["detour_radius", t.detour_radius],
+  ];
+  for (let i = 0; i < radiusChecks.length; i++) {
+    const [name, r] = radiusChecks[i]!;
+    if (t.guild_max_radius + r > MAP_HALF_SIZE) {
+      add(`guild_max_radius (${t.guild_max_radius}) + ${name} (${r}) must be <= ${MAP_HALF_SIZE}`);
+    }
+  }
+
+  const maxActiveNests = Math.max(t.start_open_nests, 6);
+  if ((maxActiveNests - 1) * (2 * t.nest_min_angle_gap - 1) >= 360) {
+    add(
+      `nest_min_angle_gap (${t.nest_min_angle_gap}) is too large to guarantee placing ${maxActiveNests} active nests`,
+    );
+  }
+  if (t.mid_boss_count > 1 && (t.mid_boss_count - 1) * (2 * t.mid_boss_min_angle_gap - 1) >= 360) {
+    add(
+      `mid_boss_min_angle_gap (${t.mid_boss_min_angle_gap}) is too large to guarantee placing ${t.mid_boss_count} mid-bosses`,
+    );
+  }
+
+  if (errs.length > 0) {
+    return { tuning: DEFAULT_TUNING, contentHash: "", errors: errs };
+  }
+  if (!differsFromDefault) {
+    return { tuning: DEFAULT_TUNING, contentHash: "", errors: [] };
+  }
+  return { tuning: Object.freeze(t), contentHash: tuningHash(t), errors: [] };
+}
+
+export function validateTuningOverrides(overrides?: TuningOverrides): string[] {
+  return resolveTuning(overrides).errors;
+}

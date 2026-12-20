@@ -1,0 +1,253 @@
+import { describe, expect, it } from "vitest";
+import {
+  CommandType,
+  DEFAULT_TUNING,
+  MAP_HALF_SIZE,
+  NodeName,
+  TUNING_KEYS,
+  createViewBuffer,
+  defaultSetup,
+  defaultTuning,
+  newSim,
+  resolveTuning,
+  runSim,
+  tuningHash,
+  validateConfig,
+  validateSetup,
+  validateTuningOverrides,
+  type Command,
+  type Setup,
+  type TuningOverrides,
+} from "../src/index.js";
+
+function setupWithTuning(tuning?: TuningOverrides): Setup {
+  return {
+    ...defaultSetup(),
+    ...(tuning !== undefined ? { tuning } : {}),
+  };
+}
+
+describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
+  it("returns an isolated copy from defaultTuning() matching prototype-spec §5.1 defaults", () => {
+    const t1 = defaultTuning();
+    const t2 = defaultTuning();
+    expect(t1).toEqual(DEFAULT_TUNING);
+    expect(t1).not.toBe(DEFAULT_TUNING);
+    expect(t1).not.toBe(t2);
+    expect(Object.keys(t1).length).toBe(TUNING_KEYS.length);
+    // Spot-check key prototype-spec §5.1 defaults.
+    expect(t1.upgrade_step_percent).toBe(50);
+    expect(t1.guild_durability).toBe(10000);
+    expect(t1.spawn_per_window).toBe(3000);
+    expect(t1.commands_per_min).toBe(30);
+    expect(t1.boss_nests).toBe(8);
+  });
+
+  it("omits content_hash and matches baseline bit-for-bit when no overrides differ from defaults", () => {
+    expect(resolveTuning(undefined).contentHash).toBe("");
+    expect(resolveTuning({}).contentHash).toBe("");
+    expect(
+      resolveTuning({
+        upgrade_step_percent: DEFAULT_TUNING.upgrade_step_percent,
+        loot_per_tick: DEFAULT_TUNING.loot_per_tick,
+      }).contentHash,
+    ).toBe("");
+
+    const baseRes = runSim({ seed: 1, setup: defaultSetup() });
+    const emptyOverrideRes = runSim({ seed: 1, setup: setupWithTuning({}) });
+    const sameAsDefaultRes = runSim({
+      seed: 1,
+      setup: setupWithTuning({
+        upgrade_step_percent: DEFAULT_TUNING.upgrade_step_percent,
+        guild_durability: DEFAULT_TUNING.guild_durability,
+      }),
+    });
+
+    expect("content_hash" in baseRes).toBe(false);
+    expect("content_hash" in emptyOverrideRes).toBe(false);
+    expect("content_hash" in sameAsDefaultRes).toBe(false);
+    expect(emptyOverrideRes).toEqual(baseRes);
+    expect(sameAsDefaultRes).toEqual(baseRes);
+  });
+
+  it("changes result and content_hash on override, and is strictly deterministic", () => {
+    // Issue #31 example: upgrade step at 40%, 50% (default), and 60% with an upgrade command.
+    const cmds: Command[] = [
+      { tick: 600, type: CommandType.Buy, squad: 1, node: NodeName.Upgrade },
+      { tick: 1200, type: CommandType.Buy, squad: 1, node: NodeName.Upgrade },
+    ];
+
+    const res50 = runSim({ seed: 7, setup: defaultSetup() }, cmds);
+    const res40a = runSim({ seed: 7, setup: setupWithTuning({ upgrade_step_percent: 40 }) }, cmds);
+    const res40b = runSim({ seed: 7, setup: setupWithTuning({ upgrade_step_percent: 40 }) }, cmds);
+    const res60 = runSim({ seed: 7, setup: setupWithTuning({ upgrade_step_percent: 60 }) }, cmds);
+
+    expect(res50.content_hash).toBeUndefined();
+    expect(res40a.content_hash).toMatch(/^[0-9a-f]{16}$/);
+    expect(res60.content_hash).toMatch(/^[0-9a-f]{16}$/);
+    expect(res40a.content_hash).not.toBe(res60.content_hash);
+
+    // Same override gives identical result and hashes twice.
+    expect(res40b).toEqual(res40a);
+
+    // Overrides actually affect simulation outcomes.
+    expect(res40a.hash).not.toBe(res50.hash);
+    expect(res60.hash).not.toBe(res50.hash);
+    expect(res40a.hash).not.toBe(res60.hash);
+  });
+
+  it("computes canonical order-independent content_hash and propagates derived tuning tables", () => {
+    const r1 = resolveTuning({
+      stat_step_percent: 20,
+      spawn_growth_percent: 35,
+      splash_max_targets: 2,
+      burst_max_targets: 5,
+    });
+    const r2 = resolveTuning({
+      burst_max_targets: 5,
+      splash_max_targets: 2,
+      spawn_growth_percent: 35,
+      stat_step_percent: 20,
+    });
+    expect(r1.errors).toEqual([]);
+    expect(r2.errors).toEqual([]);
+    expect(r1.contentHash).toBe(r2.contentHash);
+    expect(r1.contentHash).toBe(tuningHash(r1.tuning));
+
+    // Different fields with the same numeric value must produce distinct hashes.
+    const hA = resolveTuning({ nest_base_hp: 10000 }).contentHash;
+    const hB = resolveTuning({ small_nest_hp: 10000 }).contentHash;
+    expect(hA).not.toBe(hB);
+
+    // Derived tables (stat_step_percent, spawn_growth_percent) and scratch buffers
+    // (splash_max_targets, burst_max_targets) run cleanly and deterministically.
+    const simA = runSim({ seed: 3, setup: setupWithTuning({ stat_step_percent: 20 }) });
+    const simB = runSim({ seed: 3, setup: setupWithTuning({ stat_step_percent: 20 }) });
+    const simBase = runSim({ seed: 3, setup: defaultSetup() });
+    expect(simA).toEqual(simB);
+    expect(simA.hash).not.toBe(simBase.hash);
+    expect(simA.content_hash).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("reflects overridden command_cap and recruit_base_count in View and ViewBuffer", () => {
+    const setup = setupWithTuning({ commands_per_min: 12, recruit_base_count: 0 });
+    const sim = newSim({ seed: 1, setup });
+    const v = sim.view();
+    const buf = createViewBuffer();
+    const bv = sim.viewInto(buf);
+
+    expect(v.command_cap).toBe(12);
+    expect(bv.command_cap).toBe(12);
+    // With recruit_base_count=0 and 2 starting adventurers, k=2 => higher recruit cost than default (k=0).
+    const baseView = newSim({ seed: 1, setup: defaultSetup() }).view();
+    expect(v.recruit_cost).toBeGreaterThan(baseView.recruit_cost);
+    expect(bv.recruit_cost).toBe(v.recruit_cost);
+  });
+
+  it("rejects unknown fields, non-objects, non-integers, and out-of-range values before the run", () => {
+    // Unknown fields (including structural constants that are not overridable).
+    const unknownErrs = validateSetup(
+      setupWithTuning({
+        unknown_field: 123,
+        ticks_per_second: 20,
+        squad_count: 8,
+        map_half_size: 24000,
+      } as unknown as TuningOverrides),
+    );
+    expect(unknownErrs.some((e) => e.includes('unknown field "unknown_field"'))).toBe(true);
+    expect(unknownErrs.some((e) => e.includes('unknown field "ticks_per_second"'))).toBe(true);
+    expect(unknownErrs.some((e) => e.includes('unknown field "squad_count"'))).toBe(true);
+    expect(unknownErrs.some((e) => e.includes('unknown field "map_half_size"'))).toBe(true);
+
+    // Non-object and non-plain-object overrides.
+    expect(validateTuningOverrides(null as unknown as TuningOverrides).length).toBeGreaterThan(0);
+    expect(validateTuningOverrides([] as unknown as TuningOverrides).length).toBeGreaterThan(0);
+    expect(validateTuningOverrides(42 as unknown as TuningOverrides).length).toBeGreaterThan(0);
+    expect(validateTuningOverrides(new Map() as unknown as TuningOverrides).length).toBeGreaterThan(
+      0,
+    );
+    expect(validateTuningOverrides(/abc/ as unknown as TuningOverrides).length).toBeGreaterThan(0);
+
+    // Non-integers / non-safe integers.
+    const typeErrs = validateTuningOverrides({
+      upgrade_step_percent: 50.5,
+      guild_durability: Number.NaN,
+      loot_per_tick: Number.POSITIVE_INFINITY,
+      adventurer_speed: "14" as unknown as number,
+      nest_base_hp: Number.MAX_SAFE_INTEGER + 1,
+    });
+    expect(typeErrs.length).toBe(5);
+    for (const err of typeErrs) {
+      expect(err).toContain("safe integer");
+    }
+
+    // Out-of-range values.
+    const rangeErrs = validateTuningOverrides({
+      guild_durability: 0,
+      adventurer_speed: -5,
+      quick_cast_cap: 100,
+      splash_max_targets: 0,
+      burst_max_targets: 65,
+      commands_per_min: 0,
+      spawn_per_window: 1_000_001,
+    });
+    expect(rangeErrs.length).toBe(7);
+    for (const err of rangeErrs) {
+      expect(err).toContain("must be between");
+    }
+
+    // runSim, newSim, and validateConfig all reject invalid overrides cleanly.
+    const badCfg = { seed: 1, setup: setupWithTuning({ guild_durability: 0 }) };
+    expect(validateConfig(badCfg).length).toBeGreaterThan(0);
+    expect(() => newSim(badCfg)).toThrow(/guild_durability/);
+    expect(() => runSim(badCfg)).toThrow(/guild_durability/);
+  });
+
+  it("rejects cross-field invariant violations with clear errors", () => {
+    expect(
+      validateTuningOverrides({ min_window_ticks: 120, start_window_ticks: 100 }).some((e) =>
+        e.includes("min_window_ticks"),
+      ),
+    ).toBe(true);
+    expect(
+      validateTuningOverrides({ window_decide_ahead: 80, first_window_start: 50 }).some((e) =>
+        e.includes("first_window_start"),
+      ),
+    ).toBe(true);
+    expect(
+      validateTuningOverrides({ window_decide_ahead: 70, min_window_ticks: 60 }).some((e) =>
+        e.includes("min_window_ticks"),
+      ),
+    ).toBe(true);
+    expect(
+      validateTuningOverrides({ window_step_ticks: 70, min_window_ticks: 60 }).some((e) =>
+        e.includes("window_step_ticks"),
+      ),
+    ).toBe(true);
+    expect(
+      validateTuningOverrides({ swarm_min: 15, swarm_max: 10 }).some((e) =>
+        e.includes("swarm_min"),
+      ),
+    ).toBe(true);
+    expect(
+      validateTuningOverrides({ boss_forecast_ticks: 500, boss_latest_tick: 400 }).some((e) =>
+        e.includes("boss_forecast_ticks"),
+      ),
+    ).toBe(true);
+    expect(
+      validateTuningOverrides({ guild_max_radius: 3000, boss_radius: 10000 }).some((e) =>
+        e.includes(`${MAP_HALF_SIZE}`),
+      ),
+    ).toBe(true);
+    expect(
+      validateTuningOverrides({ nest_min_angle_gap: 40 }).some((e) =>
+        e.includes("nest_min_angle_gap"),
+      ),
+    ).toBe(true);
+    expect(
+      validateTuningOverrides({ mid_boss_count: 4, mid_boss_min_angle_gap: 70 }).some((e) =>
+        e.includes("mid_boss_min_angle_gap"),
+      ),
+    ).toBe(true);
+  });
+});

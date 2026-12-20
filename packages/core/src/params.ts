@@ -6,74 +6,29 @@ import {
   type UpgradeNode,
 } from "./content/index.js";
 import { compound } from "./num.js";
+import {
+  DEFAULT_TUNING,
+  MAP_HALF_SIZE,
+  MAX_REVIVE_PRICES,
+  MAX_STAGE,
+  RUN_TICKS,
+  SQUAD_COUNT,
+  TICKS_PER_MINUTE,
+  TICKS_PER_SECOND,
+} from "./tuning.js";
 
-// The values of docs/design/prototype-spec.md §5.1, all 【仮】.
-export const TICKS_PER_SECOND = 10;
-export const TICKS_PER_MINUTE = 60 * TICKS_PER_SECOND;
-export const RUN_TICKS = 15 * TICKS_PER_MINUTE;
-export const MAX_STAGE = 14;
+export {
+  MAP_HALF_SIZE,
+  MAX_REVIVE_PRICES,
+  MAX_STAGE,
+  RUN_TICKS,
+  SQUAD_COUNT,
+  TICKS_PER_MINUTE,
+  TICKS_PER_SECOND,
+};
 
-export const MAP_HALF_SIZE = 12000;
-export const GUILD_MAX_RADIUS = 2000;
-export const NEST_RING_RADIUS = 4000;
-export const SMALL_NEST_RADIUS = 1200;
-export const NEST_MIN_ANGLE_GAP = 30;
-export const NEST_FORECAST_TICKS = 15 * TICKS_PER_SECOND;
-export const START_OPEN_NESTS = 4;
-export const NEST_BASE_HP = 12000;
-export const SMALL_NEST_HP = 5400;
-
-export const ENEMY_SPEED = 10;
-export const ADVENTURER_SPEED = 14;
-export const ATTACK_RANGE = 50;
-export const NEST_ATTACK_RANGE = 100;
-export const AGGRO_RANGE = 200;
-export const GUILD_REACH_RANGE = 30;
-export const ATTACK_INTERVAL = 10;
-export const REVIVE_TICKS = 20 * TICKS_PER_SECOND;
-export const GUILD_DURABILITY = 10000;
-export const GUILD_DAMAGE_RATIO = 3;
-
-export const FIRST_WINDOW_START = 5 * TICKS_PER_SECOND;
-export const WINDOW_DECIDE_AHEAD = 5 * TICKS_PER_SECOND;
-export const START_WINDOW_TICKS = 10 * TICKS_PER_SECOND;
-export const MIN_WINDOW_TICKS = 6 * TICKS_PER_SECOND;
-export const WINDOW_STEP_TICKS = 1 * TICKS_PER_SECOND;
-export const SPAWN_PER_WINDOW = 3000;
-export const SPAWN_GROWTH_PERCENT = 27;
-export const COUNT_ESC_PERCENT = 15;
-export const STRONG_ESC_POINTS = 10;
-export const STRONG_MAX_PERCENT = 50;
-export const SWARM_MIN = 5;
-export const SWARM_MAX = 12;
-export const DETOUR_RADIUS = 3000;
-export const DETOUR_ANGLE = 60;
-
-export const LOOT_PER_TICK = Math.trunc(100 / TICKS_PER_SECOND);
-export const NEST_LOOT_BONUS = 65;
-export const RECRUIT_BASE_COUNT = 2;
-export const UPGRADE_STEP_PERCENT = 50;
-
-export const MID_BOSS_RADIUS = 7000;
-export const MID_BOSS_COUNT = 3;
-export const MID_BOSS_MIN_ANGLE_GAP = 60;
-export const BOSS_RADIUS = 10000;
-export const BOSS_FORECAST_TICKS = 30 * TICKS_PER_SECOND;
-export const BOSS_NESTS = 8;
-export const BOSS_LATEST_TICK = 10 * TICKS_PER_MINUTE;
-export const BOSS_SCORE_PER_SECOND = 2;
-
-export const AT_GUILD_RADIUS = 100;
-export const ORDER_START_TICKS = 5 * TICKS_PER_SECOND;
-export const HEAL_INTERVAL = 2 * TICKS_PER_SECOND;
-export const QUICK_CAST_CAP = 25;
-export const SPLASH_MAX_TARGETS = 4;
-export const BURST_MAX_TARGETS = 3;
-export const MAX_REVIVE_PRICES = 60;
-
-export const SQUAD_COUNT = 4;
-export const COMMANDS_PER_MIN = 30;
-export const STAT_STEP_PERCENT = 15;
+// Re-export commonly referenced default constants backed by DEFAULT_TUNING.
+export const COMMANDS_PER_MIN = DEFAULT_TUNING.commands_per_min;
 
 export const tables = defaultContent();
 
@@ -129,8 +84,8 @@ export function enemyKindName(kind: number): string {
   return tables.enemies[kind]?.name ?? "unknown";
 }
 
-export const STAT_MULT = compound(STAT_STEP_PERCENT, MAX_STAGE);
-export const SPAWN_MULT = compound(SPAWN_GROWTH_PERCENT, MAX_STAGE);
+export const STAT_MULT = compound(DEFAULT_TUNING.stat_step_percent, MAX_STAGE);
+export const SPAWN_MULT = compound(DEFAULT_TUNING.spawn_growth_percent, MAX_STAGE);
 export const RECRUIT_MULT = compound(recruitNode().growth, recruitNode().limit);
 export const REVIVE_MULT = compound(tables.nodes[NODE_REVIVE_IDX]!.growth, MAX_REVIVE_PRICES);
 
@@ -139,14 +94,17 @@ export function stageAt(tick: number): number {
   return s > MAX_STAGE ? MAX_STAGE : s;
 }
 
-export function openNestTarget(tick: number): number {
+export function openNestTarget(
+  tick: number,
+  startOpenNests: number = DEFAULT_TUNING.start_open_nests,
+): number {
   if (tick >= 10 * TICKS_PER_MINUTE) {
-    return 6;
+    return Math.max(startOpenNests, 6);
   }
   if (tick >= 5 * TICKS_PER_MINUTE) {
-    return 5;
+    return Math.max(startOpenNests, 5);
   }
-  return START_OPEN_NESTS;
+  return startOpenNests;
 }
 
 export function bandPercent(tick: number, early: number, middle: number, late: number): number {
@@ -159,17 +117,24 @@ export function bandPercent(tick: number, early: number, middle: number, late: n
   return early;
 }
 
-export function adventurerStats(jobId: number, stage: number): { hp: number; attack: number } {
+export function adventurerStats(
+  jobId: number,
+  stage: number,
+  upgradeStepPercent: number = DEFAULT_TUNING.upgrade_step_percent,
+): { hp: number; attack: number } {
   const d = tables.jobs[jobId]!;
-  const f = 100 + UPGRADE_STEP_PERCENT * (stage - 1);
+  const f = 100 + upgradeStepPercent * (stage - 1);
   return {
     hp: Math.trunc((d.hp * f) / 100),
     attack: Math.trunc((d.attack * f) / 100),
   };
 }
 
-export function recruitCost(n: number): number {
-  let k = n - RECRUIT_BASE_COUNT;
+export function recruitCost(
+  n: number,
+  recruitBaseCount: number = DEFAULT_TUNING.recruit_base_count,
+): number {
+  let k = n - recruitBaseCount;
   if (k < 0) {
     k = 0;
   }
@@ -179,10 +144,15 @@ export function recruitCost(n: number): number {
   return Math.trunc((recruitNode().cost * RECRUIT_MULT[k]!) / 1000);
 }
 
-export function reviveCost(n: number, uses: number): number {
+export function reviveCost(
+  n: number,
+  uses: number,
+  recruitBaseCount: number = DEFAULT_TUNING.recruit_base_count,
+): number {
   const k = Math.min(uses, REVIVE_MULT.length - 1);
   return Math.trunc(
-    (Math.trunc((recruitCost(n) * tables.nodes[NODE_REVIVE_IDX]!.cost) / 100) * REVIVE_MULT[k]!) /
+    (Math.trunc((recruitCost(n, recruitBaseCount) * tables.nodes[NODE_REVIVE_IDX]!.cost) / 100) *
+      REVIVE_MULT[k]!) /
       1000,
   );
 }
