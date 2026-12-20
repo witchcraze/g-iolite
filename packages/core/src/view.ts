@@ -149,9 +149,9 @@ export interface MutableBossView {
 }
 
 /**
- * ViewBuffer is a reusable container for Sim.viewInto() that avoids per-tick
- * allocations during bot runs (docs/architecture/0002 §3.3). Callers that use
- * viewInto MUST NOT retain references to the returned View across ticks.
+ * MutableView is the in-place mutable backing View owned by ViewBuffer and
+ * populated on each Sim.viewInto() call. Callers must treat the returned View
+ * as read-only and MUST NOT retain references to it across ticks.
  */
 export interface MutableView {
   tick: number;

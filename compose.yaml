@@ -11,6 +11,7 @@
 #   docker compose run --rm node npm run lint
 #   docker compose run --rm node npm run typecheck
 #   docker compose run --rm node npm test
+#   docker compose run --rm node npm run bench
 #   docker compose run --rm node npm run sim -- -seed 1
 #
 # Services for later milestones (MariaDB, Valkey, the server) are added when
