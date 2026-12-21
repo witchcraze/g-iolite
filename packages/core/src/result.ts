@@ -57,6 +57,8 @@ export interface RunRecord {
   spawned: number;
   spawn_decided: number;
   spawn_windows_without_nest: number;
+  /** Enemies that max_enemies kept from spawning as their own, each counted once (#116); absent when the cap never applied. Some of them add to the weight of those that spawned; the rest never spawn. */
+  spawn_capped?: number;
   arrivals: number;
   downs: number;
 }

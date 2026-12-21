@@ -85,6 +85,10 @@ export interface Tuning {
   readonly kill_score_depth_step_percent: number;
   /** Enemies spawned per window grow by this percent per depth above 1 (#111). 0 keeps time-only growth. */
   readonly spawn_depth_step_percent: number;
+  /** Most ordinary enemies standing (and due) at once (#116); beyond it, fewer but stronger spawn. */
+  readonly max_enemies: number;
+  /** At max_enemies, one enemy stands for at most this percent of one enemy (#116). */
+  readonly max_enemy_weight_percent: number;
   readonly apex_drain_per_second: number;
   readonly apex_overflow_drain_mult: number;
 
@@ -173,6 +177,8 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "apex_score", defaultValue: 50, min: 0, max: 1_000_000 },
   { key: "kill_score_depth_step_percent", defaultValue: 0, min: 0, max: 10_000 },
   { key: "spawn_depth_step_percent", defaultValue: 0, min: 0, max: 1_000 },
+  { key: "max_enemies", defaultValue: 1500, min: 1, max: 1_000_000 },
+  { key: "max_enemy_weight_percent", defaultValue: 300, min: 100, max: 100_000 },
   { key: "apex_drain_per_second", defaultValue: 2, min: 0, max: 1_000_000 },
   { key: "apex_overflow_drain_mult", defaultValue: 3, min: 1, max: 100 },
 

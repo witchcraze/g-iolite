@@ -312,3 +312,79 @@ describe("Spawns by depth (#111)", () => {
     expect(more.result().content_hash).toBeDefined();
   });
 });
+
+describe("Most enemies at once (#116)", () => {
+  it("stays gradual when the cap is full for a long time", () => {
+    // Freeze the depth so every enemy keeps its stage-1 strength, then hold a
+    // small cap full for six minutes with nobody fighting.
+    const frozen = { depth_per_second: 0, depth_per_kill: 0, depth_nest_permille: 0 };
+    const free = newSim({ seed: 5, setup: setupWithTuning(frozen) });
+    const capped = newSim({ seed: 5, setup: setupWithTuning({ ...frozen, max_enemies: 20 }) });
+    let freeMaxHP = 0;
+    let cappedMaxHP = 0;
+    const end = 6 * 60 * 10;
+    while (capped.view().tick < end) {
+      expect(free.over() || capped.over()).toBe(false);
+      free.step([]);
+      capped.step([]);
+      for (const e of free.view().enemies) {
+        freeMaxHP = Math.max(freeMaxHP, e.max_hp);
+      }
+      for (const e of capped.view().enemies) {
+        cappedMaxHP = Math.max(cappedMaxHP, e.max_hp);
+      }
+    }
+    // One enemy stands for at most max_enemy_weight_percent of one enemy.
+    expect(cappedMaxHP).toBeGreaterThan(freeMaxHP);
+    expect(cappedMaxHP).toBeLessThanOrEqual(
+      Math.trunc((freeMaxHP * DEFAULT_TUNING.max_enemy_weight_percent) / 100),
+    );
+    // Each held-back enemy is counted once: together with the ones that
+    // spawned, they are exactly what the uncapped run decided.
+    const c = capped.result().record;
+    const f = free.result().record;
+    expect(c.spawn_capped).toBeGreaterThan(0);
+    expect((c.spawn_capped ?? 0) + c.spawn_decided).toBe(f.spawn_decided);
+  });
+
+  it("never applies with the default cap in a default run", () => {
+    expect(DEFAULT_TUNING.max_enemies).toBe(1500);
+    const res = runSim({ seed: 3, setup: defaultSetup() });
+    expect(res.record.spawn_capped).toBeUndefined();
+  });
+
+  it("keeps ordinary enemies under the cap and spawns fewer, stronger ones", () => {
+    const cap = 40;
+    const setup = setupWithTuning({ max_enemies: cap });
+    const capped = newSim({ seed: 3, setup });
+    const free = newSim({ seed: 3, setup: defaultSetup() });
+    let most = 0;
+    let freeMost = 0;
+    while (!capped.over() && capped.view().tick < 6 * 60 * 10) {
+      capped.step([]);
+      const v = capped.view();
+      // Ordinary enemies from spawn windows: not a Hikui, not a Hikui's escort.
+      let normal = 0;
+      for (const e of v.enemies) {
+        if (e.owner === 0) {
+          normal++;
+        }
+      }
+      for (const a of v.apexes) {
+        if (a.present) {
+          normal--;
+        }
+      }
+      most = Math.max(most, normal);
+      if (!free.over()) {
+        free.step([]);
+        freeMost = Math.max(freeMost, free.view().enemies.length);
+      }
+    }
+    expect(freeMost).toBeGreaterThan(cap);
+    expect(most).toBeLessThanOrEqual(cap);
+    const res = capped.result();
+    expect(res.record.spawn_capped).toBeGreaterThan(0);
+    expect(res.content_hash).toBeDefined();
+  });
+});
