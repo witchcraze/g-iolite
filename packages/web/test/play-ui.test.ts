@@ -13,7 +13,9 @@ import { RunClient, type ClientMessagePort } from "../src/client.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "../src/controls.js";
 import { extractForecasts } from "../src/forecasts.js";
 import { formatCentiLoot, formatGameTime, rejectReasonInfo } from "../src/labels.js";
+import { HudController } from "../src/hud.js";
 import { NoticeLog } from "../src/log.js";
+import { ResultModalController } from "../src/resultModal.js";
 import { generateRunSeed, parseRunUrl } from "../src/url.js";
 
 function createStructuredClonePortPair(): {
@@ -290,5 +292,320 @@ describe("RunClient playable commands, rejections, forecasts, and replay determi
     expect(sawApexForecast).toBe(true);
     expect(formatGameTime(9000)).toBe("15:00.0");
     expect(formatCentiLoot(12345)).toBe("123");
+  });
+});
+
+class FakeTextNode {
+  textContent: string;
+  constructor(text: string) {
+    this.textContent = text;
+  }
+}
+
+class FakeClassList {
+  private readonly classes = new Set<string>();
+  private readonly owner: FakeElement;
+
+  constructor(owner: FakeElement) {
+    this.owner = owner;
+  }
+
+  syncFromString(value: string): void {
+    this.classes.clear();
+    for (const part of value.split(/\s+/)) {
+      if (part.length > 0) {
+        this.classes.add(part);
+      }
+    }
+  }
+
+  toggle(token: string, force?: boolean): boolean {
+    const add = force ?? !this.classes.has(token);
+    if (add) {
+      this.classes.add(token);
+    } else {
+      this.classes.delete(token);
+    }
+    this.owner.syncClassName();
+    return add;
+  }
+
+  remove(token: string): void {
+    this.classes.delete(token);
+    this.owner.syncClassName();
+  }
+
+  contains(token: string): boolean {
+    return this.classes.has(token);
+  }
+
+  toString(): string {
+    return [...this.classes].join(" ");
+  }
+}
+
+class FakeElement {
+  readonly tagName: string;
+  readonly children: FakeElement[] = [];
+  private readonly nodes: (FakeElement | FakeTextNode)[] = [];
+  readonly classList: FakeClassList;
+  readonly dataset: Record<string, string> = {};
+  readonly style: Record<string, string> = {};
+  readonly attributes = new Map<string, string>();
+  hidden = false;
+  disabled = false;
+  type = "";
+  private _className = "";
+  private _textContent = "";
+
+  constructor(tagName: string) {
+    this.tagName = tagName.toUpperCase();
+    this.classList = new FakeClassList(this);
+  }
+
+  get className(): string {
+    return this._className;
+  }
+
+  set className(value: string) {
+    this._className = value;
+    this.classList.syncFromString(value);
+  }
+
+  syncClassName(): void {
+    this._className = this.classList.toString();
+  }
+
+  get textContent(): string {
+    if (this.nodes.length === 0) {
+      return this._textContent;
+    }
+    return this.nodes.map((n) => n.textContent).join("");
+  }
+
+  set textContent(value: string) {
+    this.nodes.length = 0;
+    this.children.length = 0;
+    this._textContent = value;
+  }
+
+  set innerHTML(value: string) {
+    if (value === "") {
+      this.nodes.length = 0;
+      this.children.length = 0;
+      this._textContent = "";
+    }
+  }
+
+  get lastChild(): FakeElement | FakeTextNode | null {
+    return this.nodes.length > 0 ? this.nodes[this.nodes.length - 1]! : null;
+  }
+
+  append(...items: (FakeElement | FakeTextNode)[]): void {
+    for (const item of items) {
+      this.nodes.push(item);
+      if (item instanceof FakeElement) {
+        this.children.push(item);
+      }
+    }
+  }
+
+  removeChild(child: FakeElement | FakeTextNode): void {
+    const idx = this.nodes.indexOf(child);
+    if (idx >= 0) {
+      this.nodes.splice(idx, 1);
+    }
+    if (child instanceof FakeElement) {
+      const cIdx = this.children.indexOf(child);
+      if (cIdx >= 0) {
+        this.children.splice(cIdx, 1);
+      }
+    }
+  }
+
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
+
+  addEventListener(): void {}
+
+  focus(): void {}
+
+  querySelector(selector: string): FakeElement | null {
+    const className = selector.startsWith(".") ? selector.slice(1) : null;
+    for (const child of this.children) {
+      if (className !== null && child.classList.contains(className)) {
+        return child;
+      }
+      const nested = child.querySelector(selector);
+      if (nested !== null) {
+        return nested;
+      }
+    }
+    return null;
+  }
+
+  findAll(predicate: (el: FakeElement) => boolean): FakeElement[] {
+    const out: FakeElement[] = [];
+    if (predicate(this)) {
+      out.push(this);
+    }
+    for (const child of this.children) {
+      out.push(...child.findAll(predicate));
+    }
+    return out;
+  }
+}
+
+class FakeButtonElement extends FakeElement {
+  constructor() {
+    super("button");
+  }
+}
+
+function withFakeDom(fn: () => void): void {
+  const g = globalThis as unknown as {
+    document?: unknown;
+    HTMLElement?: unknown;
+    HTMLButtonElement?: unknown;
+  };
+  const prevDoc = g.document;
+  const prevHtmlEl = g.HTMLElement;
+  const prevBtnEl = g.HTMLButtonElement;
+
+  g.HTMLElement = FakeElement;
+  g.HTMLButtonElement = FakeButtonElement;
+  g.document = {
+    activeElement: null,
+    createElement(tag: string): FakeElement {
+      return tag.toLowerCase() === "button" ? new FakeButtonElement() : new FakeElement(tag);
+    },
+    createTextNode(text: string): FakeTextNode {
+      return new FakeTextNode(text);
+    },
+  };
+
+  try {
+    fn();
+  } finally {
+    if (prevDoc === undefined) {
+      delete g.document;
+    } else {
+      g.document = prevDoc;
+    }
+    if (prevHtmlEl === undefined) {
+      delete g.HTMLElement;
+    } else {
+      g.HTMLElement = prevHtmlEl;
+    }
+    if (prevBtnEl === undefined) {
+      delete g.HTMLButtonElement;
+    } else {
+      g.HTMLButtonElement = prevBtnEl;
+    }
+  }
+}
+
+describe("ResultModalController and HudController player-facing display (#106)", () => {
+  it("shows 最初のともしび matching loot_start_centi and hides 時間獲得, 結果ハッシュ, and 準備 on the result modal", () => {
+    withFakeDom(() => {
+      const root = new FakeElement("div");
+      const modal = new ResultModalController(root as unknown as HTMLElement, {
+        onRestart: () => {},
+      });
+
+      const res = runSim({ seed: 42 }, [{ tick: 0, type: "buy", squad: 1, node: "recruit" }]);
+      modal.show(res);
+
+      const sections = root.findAll((el) => el.classList.contains("breakdown-section"));
+      const lootSection = sections.find(
+        (s) => s.querySelector(".breakdown-heading")?.textContent === "ともしびの内訳",
+      );
+      expect(lootSection).toBeDefined();
+
+      const lootGrid = lootSection!.querySelector(".breakdown-grid");
+      expect(lootGrid).not.toBeNull();
+      const lootPairs: [string, string][] = [];
+      for (let i = 0; i < lootGrid!.children.length; i += 2) {
+        lootPairs.push([
+          lootGrid!.children[i]!.textContent,
+          lootGrid!.children[i + 1]!.textContent,
+        ]);
+      }
+
+      expect(lootPairs[0]).toEqual([
+        "最初のともしび",
+        formatCentiLoot(res.record.loot_start_centi),
+      ]);
+      expect(lootPairs[1]).toEqual(["撃破獲得", formatCentiLoot(res.record.loot_kills_centi)]);
+      expect(lootPairs.some(([label]) => label === "時間獲得")).toBe(false);
+      expect(lootPairs.some(([label]) => label.startsWith("増員"))).toBe(true);
+
+      const fullText = root.textContent;
+      expect(fullText).not.toContain("時間獲得");
+      expect(fullText).not.toContain("結果ハッシュ");
+      expect(fullText).not.toContain(res.hash);
+      expect(fullText).not.toContain("準備:");
+      expect(fullText).not.toContain("標準（全開放）");
+      expect(fullText).not.toContain("初回状態");
+    });
+  });
+
+  it("hides setup preset label from the player-facing HUD", () => {
+    withFakeDom(() => {
+      const hudRoot = new FakeElement("div");
+      const forecastRoot = new FakeElement("div");
+      const commandRoot = new FakeElement("div");
+      const upgradeRoot = new FakeElement("div");
+      const logRoot = new FakeElement("div");
+
+      const hud = new HudController(
+        {
+          hudRoot: hudRoot as unknown as HTMLElement,
+          forecastRoot: forecastRoot as unknown as HTMLElement,
+          commandRoot: commandRoot as unknown as HTMLElement,
+          upgradeRoot: upgradeRoot as unknown as HTMLElement,
+          logRoot: logRoot as unknown as HTMLElement,
+        },
+        {
+          onRestart: () => {},
+          onSelectSquad: () => {},
+          onSetOrderMode: () => {},
+          onGatherGuild: () => {},
+          onBuyNode: () => {},
+          onOpenResultModal: () => {},
+          onToggleLogLevel: () => {},
+        },
+      );
+
+      const session = new Session({ seed: 42, setup: resolveSetupPreset("first_play") });
+      const view = session.view();
+      hud.update(
+        {
+          status: "running",
+          seed: 42,
+          setup: resolveSetupPreset("first_play"),
+          view,
+          tick: view.tick,
+          result: null,
+          replay: null,
+          error: null,
+        },
+        {
+          selectedSquad: 1,
+          orderMode: "move",
+          upgradeOpen: false,
+        },
+        new NoticeLog(),
+        60,
+      );
+
+      const hudLabels = hudRoot
+        .findAll((el) => el.classList.contains("hud-label"))
+        .map((el) => el.textContent);
+      expect(hudLabels).not.toContain("準備");
+      expect(hudRoot.textContent).not.toContain("標準（全開放）");
+      expect(hudRoot.textContent).not.toContain("初回状態");
+    });
   });
 });

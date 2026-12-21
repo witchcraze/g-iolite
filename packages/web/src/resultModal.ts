@@ -1,5 +1,4 @@
 import type { Result } from "@g-iolite/core";
-import type { SetupPresetName } from "@g-iolite/session";
 import {
   apexKindLabel,
   escalationLabel,
@@ -7,7 +6,6 @@ import {
   formatGameTime,
   nodeLabel,
   rejectReasonInfo,
-  setupPresetLabel,
 } from "./labels.js";
 
 export interface ResultModalCallbacks {
@@ -17,7 +15,7 @@ export interface ResultModalCallbacks {
 /**
  * Post-run breakdown modal displaying Result and Result.record fields directly
  * without recalculating any simulation rules (0002 §3.3, Issue #65).
- * Seed is intentionally hidden from players.
+ * Seed, result hash, and setup preset name are intentionally hidden from players.
  */
 export class ResultModalController {
   private readonly root: HTMLElement;
@@ -26,11 +24,9 @@ export class ResultModalController {
   private previouslyFocused: HTMLElement | null = null;
   private restartBtnEl!: HTMLButtonElement;
   private currentResult: Result | null = null;
-  private currentPreset: SetupPresetName = "default";
 
   private backdropEl!: HTMLDivElement;
   private titleEl!: HTMLHeadingElement;
-  private subtitleEl!: HTMLParagraphElement;
   private summaryGridEl!: HTMLDivElement;
   private scoreGridEl!: HTMLDivElement;
   private lootSectionEl!: HTMLDivElement;
@@ -44,12 +40,11 @@ export class ResultModalController {
     this.mount();
   }
 
-  show(result: Result, preset: SetupPresetName): void {
+  show(result: Result): void {
     if (!this.open && document.activeElement instanceof HTMLElement) {
       this.previouslyFocused = document.activeElement;
     }
     this.currentResult = result;
-    this.currentPreset = preset;
     this.open = true;
     this.render();
     this.backdropEl.hidden = false;
@@ -90,12 +85,8 @@ export class ResultModalController {
 
     const header = document.createElement("div");
     header.className = "modal-header";
-    const titleWrap = document.createElement("div");
     this.titleEl = document.createElement("h2");
     this.titleEl.className = "modal-title";
-    this.subtitleEl = document.createElement("p");
-    this.subtitleEl.className = "modal-subtitle";
-    titleWrap.append(this.titleEl, this.subtitleEl);
 
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
@@ -104,7 +95,7 @@ export class ResultModalController {
     closeBtn.addEventListener("click", () => {
       this.hide();
     });
-    header.append(titleWrap, closeBtn);
+    header.append(this.titleEl, closeBtn);
 
     const body = document.createElement("div");
     body.className = "modal-body";
@@ -165,12 +156,12 @@ export class ResultModalController {
     return section;
   }
 
-  private addKeyValue(parent: HTMLElement, label: string, value: string, mono = false): void {
+  private addKeyValue(parent: HTMLElement, label: string, value: string): void {
     const l = document.createElement("span");
     l.className = "hud-label";
     l.textContent = label;
     const v = document.createElement("span");
-    v.className = mono ? "hud-value hud-hash" : "hud-value";
+    v.className = "hud-value";
     v.textContent = value;
     parent.append(l, v);
   }
@@ -189,7 +180,6 @@ export class ResultModalController {
 
     this.titleEl.textContent = res.won ? "完走（15:00 到達）" : "敗北（出張所陥落）";
     this.titleEl.className = res.won ? "modal-title win" : "modal-title loss";
-    this.subtitleEl.textContent = `準備: ${setupPresetLabel(this.currentPreset)}`;
 
     // Summary
     this.summaryGridEl.innerHTML = "";
@@ -205,7 +195,6 @@ export class ResultModalController {
     this.addKeyValue(this.summaryGridEl, "倒した灯喰い", String(res.apex_kills));
     this.addKeyValue(this.summaryGridEl, "最終冒険者数", String(res.adventurers));
     this.addKeyValue(this.summaryGridEl, "残りともしび", String(res.loot));
-    this.addKeyValue(this.summaryGridEl, "結果ハッシュ", res.hash, true);
 
     // Score breakdown
     this.scoreGridEl.innerHTML = "";
@@ -218,7 +207,7 @@ export class ResultModalController {
     this.resetSectionContent(this.lootSectionEl);
     const lootGrid = document.createElement("div");
     lootGrid.className = "breakdown-grid";
-    this.addKeyValue(lootGrid, "時間獲得", formatCentiLoot(res.record.loot_time_centi));
+    this.addKeyValue(lootGrid, "最初のともしび", formatCentiLoot(res.record.loot_start_centi));
     this.addKeyValue(lootGrid, "撃破獲得", formatCentiLoot(res.record.loot_kills_centi));
     for (const sp of res.record.loot_spent) {
       this.addKeyValue(

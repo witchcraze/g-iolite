@@ -1,5 +1,5 @@
 import type { OrderKindName, RejectReasonValue } from "@g-iolite/core";
-import { MS_PER_TICK, type SetupPresetName } from "@g-iolite/session";
+import { MS_PER_TICK } from "@g-iolite/session";
 import type { LogLevel } from "./log.js";
 
 export const TICKS_PER_SECOND = 1000 / MS_PER_TICK;
@@ -34,11 +34,6 @@ const APEX_KIND_LABELS: Readonly<Record<string, string>> = {
   fortress: "守りの固い巣",
   heavy: "重装の種族",
   boss: "灯喰い（主）",
-};
-
-const SETUP_PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
-  default: "標準（全開放）",
-  first_play: "初回状態",
 };
 
 const REJECT_REASON_META: Readonly<
@@ -116,10 +111,6 @@ export function escalationLabel(escalation: string): string {
 
 export function apexKindLabel(kind: string): string {
   return APEX_KIND_LABELS[kind] ?? kind;
-}
-
-export function setupPresetLabel(preset: SetupPresetName): string {
-  return SETUP_PRESET_LABELS[preset];
 }
 
 export function rejectReasonInfo(reason: RejectReasonValue | string): {
