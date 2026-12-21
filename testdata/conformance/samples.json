@@ -1,6 +1,6 @@
 {
   "format_version": 3,
-  "rules_version": 2,
+  "rules_version": 3,
   "default_setup": {
     "unlocked": {
       "jobs": [
@@ -137,7 +137,7 @@
     {
       "tick": 0,
       "stage": 0,
-      "loot": 0,
+      "loot": 150,
       "guild": {
         "x": 1702,
         "y": 830
@@ -291,7 +291,7 @@
     {
       "tick": 1911,
       "stage": 1,
-      "loot": 20,
+      "loot": 26,
       "guild": {
         "x": 1702,
         "y": 830
@@ -665,22 +665,6 @@
           "range": 50,
           "interval": 10,
           "downed": false
-        },
-        {
-          "id": 7,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
         }
       ],
       "squads": [
@@ -691,9 +675,9 @@
             "y": 830
           },
           "job": "warrior",
-          "members": 7,
+          "members": 6,
           "downed": 0,
-          "upgrade_cost": 50
+          "upgrade_cost": 48
         },
         {
           "order": "move",
@@ -758,9 +742,9 @@
         "hp": 8100,
         "max_hp": 8100
       },
-      "recruit_cost": 52,
+      "recruit_cost": 47,
       "job_change_cost": 20,
-      "revive_cost": 78,
+      "revive_cost": 70,
       "commands_used": 0,
       "command_cap": 30,
       "kills": 58,
@@ -769,7 +753,7 @@
     {
       "tick": 2061,
       "stage": 1,
-      "loot": 39,
+      "loot": 30,
       "guild": {
         "x": 1702,
         "y": 830
@@ -1232,22 +1216,6 @@
           "range": 50,
           "interval": 10,
           "downed": false
-        },
-        {
-          "id": 7,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
         }
       ],
       "squads": [
@@ -1258,9 +1226,9 @@
             "y": 830
           },
           "job": "warrior",
-          "members": 7,
+          "members": 6,
           "downed": 0,
-          "upgrade_cost": 50
+          "upgrade_cost": 48
         },
         {
           "order": "move",
@@ -1325,9 +1293,9 @@
         "hp": 8100,
         "max_hp": 8100
       },
-      "recruit_cost": 52,
+      "recruit_cost": 47,
       "job_change_cost": 20,
-      "revive_cost": 78,
+      "revive_cost": 70,
       "commands_used": 0,
       "command_cap": 30,
       "kills": 62,
@@ -1336,7 +1304,7 @@
     {
       "tick": 3600,
       "stage": 1,
-      "loot": 51,
+      "loot": 40,
       "guild": {
         "x": 1702,
         "y": 830
@@ -1984,7 +1952,7 @@
             "x": 1702,
             "y": 830
           },
-          "hp": 1652,
+          "hp": 1626,
           "max_hp": 2250,
           "attack": 225,
           "range": 50,
@@ -2102,54 +2070,6 @@
           "range": 50,
           "interval": 10,
           "downed": false
-        },
-        {
-          "id": 9,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 10,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 11,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
         }
       ],
       "squads": [
@@ -2160,9 +2080,9 @@
             "y": 830
           },
           "job": "warrior",
-          "members": 11,
+          "members": 8,
           "downed": 0,
-          "upgrade_cost": 58
+          "upgrade_cost": 52
         },
         {
           "order": "move",
@@ -2227,9 +2147,9 @@
         "hp": 8100,
         "max_hp": 8100
       },
-      "recruit_cost": 83,
+      "recruit_cost": 59,
       "job_change_cost": 20,
-      "revive_cost": 124,
+      "revive_cost": 88,
       "commands_used": 0,
       "command_cap": 30,
       "kills": 171,
@@ -2239,91 +2159,84 @@
   "checkpoints": [
     {
       "tick": 0,
-      "hash": "699c81620786b682"
+      "hash": "ffb47fee010c83d0"
     },
     {
       "tick": 600,
-      "hash": "8117c0d8a62a8a0f"
+      "hash": "f1bd128fb3da93b2"
     },
     {
       "tick": 1200,
-      "hash": "e09b05d9dc5d545f"
+      "hash": "06a06b088447c663"
     },
     {
       "tick": 1800,
-      "hash": "a0f3a28fec87f00a"
+      "hash": "169d525bb894b1a0"
     },
     {
       "tick": 2400,
-      "hash": "8d81f5c4235a7b8a"
+      "hash": "4f26dae3821444be"
     },
     {
       "tick": 3000,
-      "hash": "1a202e6d762f0c43"
+      "hash": "5dfd2b1164e1c3bc"
     },
     {
       "tick": 3600,
-      "hash": "f6640c1c8685ddf7"
+      "hash": "659afb45c529d05a"
     },
     {
       "tick": 4200,
-      "hash": "a97a4b6c274015f0"
+      "hash": "74a2548c7b05d619"
     },
     {
       "tick": 4800,
-      "hash": "a3cdf413430c1e2e"
+      "hash": "b872cbf87748daf5"
     },
     {
       "tick": 5400,
-      "hash": "7a5cafd6fdf57539"
+      "hash": "48ad7a45f4cb858e"
     },
     {
       "tick": 6000,
-      "hash": "ee6e477fb14c4ffe"
+      "hash": "63fc3472bcfda144"
     },
     {
-      "tick": 6600,
-      "hash": "af289f3a9a98af2d"
-    },
-    {
-      "tick": 7200,
-      "hash": "f096094ed10529ed"
-    },
-    {
-      "tick": 7408,
-      "hash": "96974fc1b369a40a"
+      "tick": 6117,
+      "hash": "005f69cfafc97b80"
     }
   ],
   "result": {
     "format_version": 3,
     "seed": 1,
     "won": false,
-    "fell_tick": 7408,
-    "end_tick": 7408,
-    "depth": 4,
+    "fell_tick": 6117,
+    "end_tick": 6117,
+    "depth": 3,
     "apex_kills": 0,
-    "score": 960,
-    "score_kills": 960,
+    "score": 515,
+    "score_kills": 515,
     "score_nests": 0,
     "score_apex": 0,
-    "kills": 960,
+    "kills": 515,
     "nests_destroyed": 0,
-    "adventurers": 16,
-    "loot": 651,
-    "hash": "96974fc1b369a40a",
+    "adventurers": 12,
+    "loot": 42,
+    "hash": "005f69cfafc97b80",
     "record": {
-      "loot_time_centi": 74080,
-      "loot_kills_centi": 110200,
+      "loot_start_centi": 15000,
+      "loot_time_centi": 0,
+      "loot_kills_centi": 51500,
       "loot_spent": [
         {
           "node": "recruit",
-          "count": 14,
-          "loot_centi": 96500
+          "count": 10,
+          "loot_centi": 52300
         },
         {
           "node": "upgrade",
-          "count": 5,
-          "loot_centi": 22600
+          "count": 4,
+          "loot_centi": 10000
         },
         {
           "node": "job_change",
@@ -2337,12 +2250,11 @@
         }
       ],
       "nests_destroyed": [],
-      "guild_fell_tick": 7408,
-      "end_tick": 7408,
+      "guild_fell_tick": 6117,
+      "end_tick": 6117,
       "depth_ticks": [
         1910,
-        4130,
-        6492
+        4130
       ],
       "apexes": [
         {
@@ -2358,17 +2270,17 @@
           "forecast_tick": 4130,
           "appear_tick": 4280,
           "kill_tick": -1
-        },
-        {
-          "tier": 4,
-          "kind": "fortress",
-          "forecast_tick": 6492,
-          "appear_tick": 6642,
-          "kill_tick": -1
         }
       ],
-      "commands_accepted": 19,
+      "commands_accepted": 14,
       "rejected": [
+        {
+          "tick": 1760,
+          "index": 0,
+          "type": "buy",
+          "node": "recruit",
+          "reason": "not_enough_loot"
+        },
         {
           "tick": 2110,
           "index": 0,
@@ -2377,10 +2289,31 @@
           "reason": "not_enough_loot"
         },
         {
-          "tick": 3226,
+          "tick": 2674,
           "index": 0,
           "type": "buy",
           "node": "recruit",
+          "reason": "not_enough_loot"
+        },
+        {
+          "tick": 2930,
+          "index": 0,
+          "type": "buy",
+          "node": "recruit",
+          "reason": "not_enough_loot"
+        },
+        {
+          "tick": 3478,
+          "index": 0,
+          "type": "buy",
+          "node": "recruit",
+          "reason": "not_enough_loot"
+        },
+        {
+          "tick": 4130,
+          "index": 0,
+          "type": "buy",
+          "node": "upgrade",
           "reason": "not_enough_loot"
         },
         {
@@ -2398,7 +2331,7 @@
           "reason": "not_enough_loot"
         },
         {
-          "tick": 5627,
+          "tick": 5355,
           "index": 0,
           "type": "buy",
           "node": "recruit",
@@ -2410,19 +2343,12 @@
           "type": "buy",
           "node": "recruit",
           "reason": "not_enough_loot"
-        },
-        {
-          "tick": 6466,
-          "index": 0,
-          "type": "buy",
-          "node": "recruit",
-          "reason": "not_enough_loot"
         }
       ],
-      "spawned": 1234,
-      "spawn_decided": 1263,
+      "spawned": 708,
+      "spawn_decided": 725,
       "spawn_windows_without_nest": 0,
-      "arrivals": 65,
+      "arrivals": 56,
       "downs": 33
     }
   }

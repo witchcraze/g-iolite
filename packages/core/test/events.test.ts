@@ -205,8 +205,11 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
     const cpCopy = sim.checkpoints();
     cpCopy.push({ tick: 99999, hash: "0000000000000000" });
     expect(sim.checkpoints()).toEqual(checkpoints);
+    // The recorded inputs may go past the tick the guild fell; those never run.
+    const applied = inputs.filter((c) => c.tick <= res.end_tick).length;
+    expect(replay.commands.length).toBe(applied);
     replay.commands.push({ tick: 0, type: "move", squad: 1, point: { x: 0, y: 0 } });
-    expect(sim.replay().commands.length).toBe(inputs.length);
+    expect(sim.replay().commands.length).toBe(applied);
   });
 
   it("preserves no_boss and tuning overrides in replay().setup for lossless round-trips", () => {

@@ -18,6 +18,7 @@ export interface NestBreakdown {
 }
 
 export interface LootBreakdown {
+  start_centi: number;
   earned_time_centi: number;
   earned_kills_centi: number;
   earned_total_centi: number;
@@ -70,7 +71,7 @@ export function buildBreakdown(r: Run): Breakdown {
   for (const s of spent) {
     spentTotal += s.loot_centi;
   }
-  const remainingCenti = earnedTotal - spentTotal;
+  const remainingCenti = rec.loot_start_centi + earnedTotal - spentTotal;
   const perMin = r.commands_per_minute.slice();
   let totalCmds = 0;
   for (const c of perMin) {
@@ -87,6 +88,7 @@ export function buildBreakdown(r: Run): Breakdown {
     apexes: rec.apexes.map((a) => ({ ...a })),
     nests,
     loot: {
+      start_centi: rec.loot_start_centi,
       earned_time_centi: rec.loot_time_centi,
       earned_kills_centi: rec.loot_kills_centi,
       earned_total_centi: earnedTotal,
@@ -190,6 +192,7 @@ export function formatBreakdown(b: Breakdown): string {
 
   lines.push("\nloot (whole.centi):");
   const lootRows: string[][] = [
+    ["  start", formatCenti(b.loot.start_centi)],
     ["  earned (time)", formatCenti(b.loot.earned_time_centi)],
     ["  earned (kills)", formatCenti(b.loot.earned_kills_centi)],
     ["  earned total", formatCenti(b.loot.earned_total_centi)],

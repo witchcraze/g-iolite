@@ -246,3 +246,24 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
     ).toBe(true);
   });
 });
+
+describe("Starting ともしび and time income (#98)", () => {
+  it("starts with start_loot and earns nothing over time by default", () => {
+    expect(DEFAULT_TUNING.loot_per_tick).toBe(0);
+    const s = newSim({ seed: 1, setup: defaultSetup() });
+    expect(s.view().loot).toBe(DEFAULT_TUNING.start_loot);
+    const res = runSim({ seed: 1, setup: defaultSetup() });
+    expect(res.record.loot_start_centi).toBe(DEFAULT_TUNING.start_loot * 100);
+    expect(res.record.loot_time_centi).toBe(0);
+  });
+
+  it("records overridden start_loot and loot_per_tick in the result", () => {
+    const res = runSim({ seed: 1, setup: setupWithTuning({ start_loot: 0, loot_per_tick: 10 }) });
+    expect(res.record.loot_start_centi).toBe(0);
+    expect(res.record.loot_time_centi).toBe(10 * res.end_tick);
+    expect(res.content_hash).toBeDefined();
+    const spent = res.record.loot_spent.reduce((a, sp) => a + sp.loot_centi, 0);
+    const earned = res.record.loot_start_centi + res.record.loot_time_centi;
+    expect(Math.trunc((earned + res.record.loot_kills_centi - spent) / 100)).toBe(res.loot);
+  });
+});
