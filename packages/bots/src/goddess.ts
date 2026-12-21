@@ -221,7 +221,8 @@ export function createGoddess(
       buyWaiting = false;
       return undefined;
     }
-    // Same 1-2 s reaction delay as her moves and the reactive bot's buys.
+    // The same reaction delay as her moves, set by her personality
+    // (reactMinSeconds..reactMaxSeconds, 10-20 s by default).
     if (!buyWaiting) {
       buyWaiting = true;
       buyAt = v.tick + delay();

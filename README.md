@@ -40,6 +40,8 @@ docker compose run --rm node npm run sim -- batch \
 
 `-judge` を付けると、表のあとに第1段の最初の判定（「守るだけでは負ける」と「判断の差」、Issue #20）を、条件ごとの値・目安・合否で出します。
 
+女神（今の副官）のオン・オフと上手い人役の比べ（Issue #107・#110）は `packages/batch/configs/goddess-loot150.json`・`goddess-loot600.json`・`goddess-loot2400.json` で回します。最初のともしびだけが違い、点は段に応じて重くしています（`kill_score_depth_step_percent: 50`【仮】）。シードは探る用の1〜100です。2,000シードで確かめるときは、ファイルの `seed_count` を `2000` に書き換えた写しで回します（`-config` は `-seeds` と一緒に使えません）。
+
 第1段の全7条件の判定（固定手順の探索、暗記テスト、全ボットの攻守メトリクスを含む、Issue #22）は `search` と `stage1` で回します。
 
 ```sh
