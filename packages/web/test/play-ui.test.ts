@@ -147,7 +147,7 @@ describe("configurable keyboard controls and leveled notice log", () => {
   it("filters entries by log level and preserves newest-first order", () => {
     const log = new NoticeLog(10);
     log.push("info", 10, "移動指示");
-    log.push("warn", 20, "戦利品が足りません");
+    log.push("warn", 20, "ともしびが足りません");
     log.push("error", 30, "手数の上限に達しました");
 
     expect(log.visibleEntries().map((e) => e.level)).toEqual(["error", "warn", "info"]);

@@ -119,7 +119,7 @@ export class ResultModalController {
     this.scoreGridEl.className = "breakdown-grid";
     scoreCard.append(this.scoreGridEl);
 
-    this.lootSectionEl = this.createSection("戦利品の内訳");
+    this.lootSectionEl = this.createSection("ともしびの内訳");
     this.nestsSectionEl = this.createSection("闇だまりの破壊履歴");
     this.apexSectionEl = this.createSection("灯喰いの記録");
     this.commandSectionEl = this.createSection("命令・戦闘記録");
@@ -204,7 +204,7 @@ export class ResultModalController {
     this.addKeyValue(this.summaryGridEl, "破壊した闇だまり", String(res.nests_destroyed));
     this.addKeyValue(this.summaryGridEl, "倒した灯喰い", String(res.apex_kills));
     this.addKeyValue(this.summaryGridEl, "最終冒険者数", String(res.adventurers));
-    this.addKeyValue(this.summaryGridEl, "残り戦利品", String(res.loot));
+    this.addKeyValue(this.summaryGridEl, "残りともしび", String(res.loot));
     this.addKeyValue(this.summaryGridEl, "結果ハッシュ", res.hash, true);
 
     // Score breakdown

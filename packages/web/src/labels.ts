@@ -49,7 +49,7 @@ const REJECT_REASON_META: Readonly<
     level: "error",
   },
   not_enough_loot: {
-    label: "戦利品が足りません",
+    label: "ともしびが足りません",
     level: "warn",
   },
   empty_squad: {

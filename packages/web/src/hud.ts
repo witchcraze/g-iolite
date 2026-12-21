@@ -251,7 +251,7 @@ export class HudController {
     const sq = view?.squads[ui.selectedSquad - 1] ?? null;
 
     this.upgradeTitleEl.textContent = `強化ツリー — 部隊${ui.selectedSquad}`;
-    this.upgradeLootEl.textContent = view !== null ? `戦利品: ${view.loot}` : "戦利品: —";
+    this.upgradeLootEl.textContent = view !== null ? `ともしび: ${view.loot}` : "ともしび: —";
 
     if (view !== null && sq !== null) {
       this.recruitCostEl.textContent = String(view.recruit_cost);
@@ -392,7 +392,7 @@ export class HudController {
     this.presetEl = this.addRow(grid, "準備");
     this.timeEl = this.addRow(grid, "経過時間");
     this.stageEl = this.addRow(grid, "夜の深さ（段）");
-    this.lootEl = this.addRow(grid, "戦利品");
+    this.lootEl = this.addRow(grid, "ともしび");
     this.durabilityEl = this.addRow(grid, "出張所耐久");
     this.killsEl = this.addRow(grid, "撃破数");
     this.nestsEl = this.addRow(grid, "破壊した闇だまり");
@@ -540,7 +540,7 @@ export class HudController {
     this.upgradeTitleEl.textContent = "強化ツリー";
     this.upgradeLootEl = document.createElement("span");
     this.upgradeLootEl.className = "upgrade-loot";
-    this.upgradeLootEl.textContent = "戦利品: —";
+    this.upgradeLootEl.textContent = "ともしび: —";
     header.append(this.upgradeTitleEl, this.upgradeLootEl);
 
     const list = document.createElement("div");
