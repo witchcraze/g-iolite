@@ -70,6 +70,7 @@ export class RunClient {
   private readonly callbacks: RunClientCallbacks;
   private readonly onMessage: (event: { readonly data: unknown }) => void;
   private lastConfig: SessionConfig = { seed: DEFAULT_SEED };
+  private pendingStarts = 0;
   private state: RunClientState = {
     status: "idle",
     seed: DEFAULT_SEED,
@@ -103,6 +104,7 @@ export class RunClient {
       seed: config?.seed ?? DEFAULT_SEED,
     };
     this.lastConfig = resolved;
+    this.pendingStarts++;
     this.setState({
       status: "running",
       seed: resolved.seed,
@@ -123,6 +125,7 @@ export class RunClient {
     if (this.disposed) {
       return;
     }
+    this.pendingStarts = 0;
     this.port.postMessage({ type: "stop" });
     this.setState({
       ...this.state,
@@ -130,11 +133,26 @@ export class RunClient {
     });
   }
 
+  /** Reports a transport-level Worker error (e.g. script load failure or messageerror). */
+  reportError(message: string): void {
+    if (this.disposed) {
+      return;
+    }
+    this.pendingStarts = 0;
+    this.setState({
+      ...this.state,
+      status: "error",
+      error: message,
+    });
+    this.callbacks.onError?.(message);
+  }
+
   dispose(): void {
     if (this.disposed) {
       return;
     }
     this.disposed = true;
+    this.pendingStarts = 0;
     this.port.postMessage({ type: "stop" });
     this.port.removeEventListener("message", this.onMessage);
     this.port.terminate?.();
@@ -146,6 +164,12 @@ export class RunClient {
     }
     switch (raw.type) {
       case "started": {
+        if (this.pendingStarts > 0) {
+          this.pendingStarts--;
+        }
+        if (this.pendingStarts > 0 || this.state.status === "idle") {
+          return;
+        }
         this.setState({
           status: "running",
           seed: this.lastConfig.seed,
@@ -159,6 +183,9 @@ export class RunClient {
         break;
       }
       case "tick": {
+        if (this.pendingStarts > 0 || this.state.status === "idle") {
+          return;
+        }
         this.setState({
           ...this.state,
           status: "running",
@@ -169,6 +196,12 @@ export class RunClient {
         break;
       }
       case "ended": {
+        if (this.pendingStarts > 0 || this.state.status === "idle") {
+          return;
+        }
+        const prevView = this.state.view;
+        const prevTick = this.state.tick;
+        const ticksAdvanced = prevView !== null ? Math.max(0, raw.tick - prevTick) : 0;
         this.setState({
           status: "ended",
           seed: this.lastConfig.seed,
@@ -178,11 +211,12 @@ export class RunClient {
           replay: raw.replay,
           error: null,
         });
-        this.callbacks.onSnapshot?.(raw.view, raw.events, 1);
+        this.callbacks.onSnapshot?.(raw.view, raw.events, ticksAdvanced);
         this.callbacks.onEnded?.(raw.result, raw.replay, raw.view);
         break;
       }
       case "error": {
+        this.pendingStarts = 0;
         this.setState({
           ...this.state,
           status: "error",

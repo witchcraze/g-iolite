@@ -73,7 +73,7 @@ export class TopDownRenderer {
       autoStart: false,
     });
     if (this.destroyed) {
-      this.app.destroy(true);
+      this.app.destroy(true, { children: true });
       return;
     }
 
@@ -125,7 +125,7 @@ export class TopDownRenderer {
     }
     this.destroyed = true;
     if (this.initialized) {
-      this.app.destroy(true);
+      this.app.destroy(true, { children: true });
       this.initialized = false;
     }
   }

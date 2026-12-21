@@ -44,6 +44,13 @@ async function bootstrap(): Promise<void> {
     },
   });
 
+  worker.addEventListener("error", (event) => {
+    client.reportError(event.message || "Web Worker error");
+  });
+  worker.addEventListener("messageerror", () => {
+    client.reportError("Web Worker message deserialization error");
+  });
+
   const frame = (nowMs: number): void => {
     rafId = null;
     if (document.hidden) {
@@ -103,4 +110,13 @@ async function bootstrap(): Promise<void> {
   startLoop();
 }
 
-void bootstrap();
+bootstrap().catch((err: unknown) => {
+  const hudRoot = document.getElementById("hud");
+  if (hudRoot !== null) {
+    const message = err instanceof Error ? err.message : String(err);
+    const box = document.createElement("div");
+    box.className = "hud-error";
+    box.textContent = `初期化エラー: ${message}`;
+    hudRoot.append(box);
+  }
+});

@@ -170,4 +170,85 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     host.dispose();
     expect(terminated()).toBe(true);
   });
+
+  it("ignores stale tick/ended messages queued after restart() or stop() and computes catch-up ticksAdvanced on ended", () => {
+    const listeners = new Set<(event: { readonly data: unknown }) => void>();
+    const sent: WorkerRequest[] = [];
+    const mockPort: ClientMessagePort = {
+      postMessage(msg) {
+        sent.push(msg);
+      },
+      addEventListener(_type, listener) {
+        listeners.add(listener);
+      },
+      removeEventListener(_type, listener) {
+        listeners.delete(listener);
+      },
+    };
+    const emit = (msg: WorkerResponse): void => {
+      for (const listener of listeners) {
+        listener({ data: msg });
+      }
+    };
+
+    const session = new Session({ seed: DEFAULT_SEED });
+    const v0 = session.view();
+    session.stepOnce();
+    const v1 = session.view();
+    while (!session.over()) {
+      session.stepOnce();
+    }
+    const vEnd = session.view();
+    const resEnd = session.result();
+    const replayEnd = session.replay();
+
+    const snapshotTicksAdvanced: number[] = [];
+    const client = new RunClient(mockPort, {
+      onSnapshot: (_view, _events, ticksAdvanced) => {
+        snapshotTicksAdvanced.push(ticksAdvanced);
+      },
+    });
+
+    // Double start (rapid restart): stale tick/ended and first started must be ignored
+    client.start({ seed: DEFAULT_SEED });
+    client.restart();
+    emit({ type: "tick", ticksAdvanced: 1, tick: 1, remainingTicks: 0, view: v1, events: [] });
+    emit({
+      type: "ended",
+      tick: vEnd.tick,
+      view: vEnd,
+      events: [],
+      result: resEnd,
+      replay: replayEnd,
+    });
+    expect(client.getState().status).toBe("running");
+    expect(client.getState().result).toBeNull();
+    expect(snapshotTicksAdvanced).toEqual([]);
+
+    // First "started" belongs to the superseded start() -> ignored
+    emit({ type: "started", tick: 0, view: v0, events: [] });
+    expect(snapshotTicksAdvanced).toEqual([]);
+
+    // Second "started" belongs to the active restart() -> accepted
+    emit({ type: "started", tick: 0, view: v0, events: [] });
+    expect(snapshotTicksAdvanced).toEqual([0]);
+
+    // Multi-tick catch-up ending: ended passes actual tick delta (> 1), not hardcoded 1
+    emit({
+      type: "ended",
+      tick: vEnd.tick,
+      view: vEnd,
+      events: [],
+      result: resEnd,
+      replay: replayEnd,
+    });
+    expect(client.getState().status).toBe("ended");
+    expect(snapshotTicksAdvanced).toEqual([0, vEnd.tick]);
+
+    // After stop(), stale messages are ignored
+    client.stop();
+    emit({ type: "tick", ticksAdvanced: 1, tick: 2, remainingTicks: 0, view: v1, events: [] });
+    expect(client.getState().status).toBe("idle");
+    expect(sent.map((m) => m.type)).toEqual(["start", "start", "stop"]);
+  });
 });
