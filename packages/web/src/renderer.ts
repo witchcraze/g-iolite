@@ -5,8 +5,7 @@ import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 /** World coordinate bounds matching @g-iolite/core MAP_HALF_SIZE ([-12000, +12000]). */
 export const WORLD_HALF_SIZE = 12000;
 export const NEST_RING_GUIDE_RADIUS = 4000;
-export const MID_BOSS_RING_GUIDE_RADIUS = 7000;
-export const BOSS_RING_GUIDE_RADIUS = 10000;
+export const APEX_RING_GUIDE_RADIUS = 7000;
 const WORLD_SIZE = WORLD_HALF_SIZE * 2;
 const MAP_MARGIN_PX = 24;
 
@@ -164,7 +163,7 @@ export class TopDownRenderer {
     const g = this.nestsLayer;
     g.clear();
 
-    // 出張所（ギルド）と既定距離の目安リング（闇だまり・中ボス・灯喰い）
+    // 出張所（ギルド）と既定距離の目安リング（闇だまり 4000・灯喰い 7000）
     const gx = view.guild.x;
     const gy = view.guild.y;
     g.circle(gx, gy, NEST_RING_GUIDE_RADIUS).stroke({
@@ -172,15 +171,10 @@ export class TopDownRenderer {
       width: 28,
       alpha: 0.55,
     });
-    g.circle(gx, gy, MID_BOSS_RING_GUIDE_RADIUS).stroke({
+    g.circle(gx, gy, APEX_RING_GUIDE_RADIUS).stroke({
       color: COLOR_RING_GUIDE,
       width: 24,
-      alpha: 0.4,
-    });
-    g.circle(gx, gy, BOSS_RING_GUIDE_RADIUS).stroke({
-      color: COLOR_RING_GUIDE,
-      width: 24,
-      alpha: 0.3,
+      alpha: 0.35,
     });
     const guildRadius = 520;
     g.circle(gx, gy, guildRadius * 1.45).stroke({
@@ -301,29 +295,32 @@ export class TopDownRenderer {
       }
     }
 
-    // 灯喰い（ボス）
-    const boss = view.boss;
-    if (boss !== undefined) {
-      const bx = boss.pos.x;
-      const by = boss.pos.y;
-      if (!boss.present) {
+    // 灯喰い（#99）：予告中はすべての型を輪で、立っているボス型は大きな菱形で描く。
+    // 守りの固い巣と重装の型は上の敵のループで描いている。
+    for (const apex of view.apexes) {
+      const bx = apex.pos.x;
+      const by = apex.pos.y;
+      if (!apex.present) {
         g.circle(bx, by, 680).stroke({ color: COLOR_BOSS_FORECAST, width: 48, alpha: 0.55 });
-      } else {
-        const r = 680;
-        g.poly([bx, by - r, bx + r, by, bx, by + r, bx - r, by], true)
-          .fill({ color: COLOR_BOSS, alpha: 0.95 })
-          .stroke({ color: 0xfef9c3, width: 65 });
-        g.circle(bx, by, 920).stroke({ color: COLOR_BOSS, width: 40, alpha: 0.45 });
-        this.drawHpBar(
-          hp,
-          bx,
-          by - 920,
-          1600,
-          130,
-          boss.hp / Math.max(1, boss.max_hp),
-          COLOR_HP_BOSS,
-        );
+        continue;
       }
+      if (apex.kind !== "boss") {
+        continue;
+      }
+      const r = 680;
+      g.poly([bx, by - r, bx + r, by, bx, by + r, bx - r, by], true)
+        .fill({ color: COLOR_BOSS, alpha: 0.95 })
+        .stroke({ color: 0xfef9c3, width: 65 });
+      g.circle(bx, by, 920).stroke({ color: COLOR_BOSS, width: 40, alpha: 0.45 });
+      this.drawHpBar(
+        hp,
+        bx,
+        by - 920,
+        1600,
+        130,
+        apex.hp / Math.max(1, apex.max_hp),
+        COLOR_HP_BOSS,
+      );
     }
 
     // 冒険者

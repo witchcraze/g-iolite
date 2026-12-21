@@ -20,8 +20,7 @@ import {
   TELEPORT_CUT_DISTANCE,
 } from "../src/interpolator.js";
 import {
-  BOSS_RING_GUIDE_RADIUS,
-  MID_BOSS_RING_GUIDE_RADIUS,
+  APEX_RING_GUIDE_RADIUS,
   NEST_RING_GUIDE_RADIUS,
   WORLD_HALF_SIZE,
 } from "../src/renderer.js";
@@ -75,6 +74,11 @@ function makeView(overrides: Partial<View> = {}): View {
     enemies: [],
     adventurers: [],
     squads: [squad, squad, squad, squad],
+    depth: 1,
+    depth_gauge: 0,
+    depth_need: 60,
+    depth_stopped: false,
+    apexes: [],
     recruit_cost: 10,
     job_change_cost: 20,
     revive_cost: 15,
@@ -215,7 +219,6 @@ describe("web constants parity with @g-iolite/core", () => {
     expect(EV_ENEMY_HIT_KIND).toBe(EV_ENEMY_HIT);
     expect(WORLD_HALF_SIZE).toBe(MAP_HALF_SIZE);
     expect(NEST_RING_GUIDE_RADIUS).toBe(DEFAULT_TUNING.nest_ring_radius);
-    expect(MID_BOSS_RING_GUIDE_RADIUS).toBe(DEFAULT_TUNING.mid_boss_radius);
-    expect(BOSS_RING_GUIDE_RADIUS).toBe(DEFAULT_TUNING.boss_radius);
+    expect(APEX_RING_GUIDE_RADIUS).toBe(DEFAULT_TUNING.apex_radius);
   });
 });

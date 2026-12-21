@@ -46,7 +46,7 @@ export class HudController {
 
   update(state: RunClientState, fps: number): void {
     if (state.status === "ended" && state.result !== null) {
-      this.badgeEl.textContent = state.result.won ? "勝利" : "敗北";
+      this.badgeEl.textContent = state.result.won ? "完走" : "敗北";
       this.badgeEl.className = state.result.won ? "hud-badge ended-win" : "hud-badge ended-loss";
     } else if (state.status === "error") {
       this.badgeEl.textContent = "エラー";
@@ -65,7 +65,7 @@ export class HudController {
 
     const view = state.view;
     if (view !== null) {
-      this.stageEl.textContent = String(view.stage);
+      this.stageEl.textContent = `${view.depth}（${view.depth_gauge}/${view.depth_need}${view.depth_stopped ? "・停止中" : ""}）`;
       this.lootEl.textContent = String(view.loot);
       this.durabilityEl.textContent = String(view.guild_durability);
       this.killsEl.textContent = String(view.kills);
@@ -88,7 +88,7 @@ export class HudController {
 
     if (state.result !== null) {
       this.resultBoxEl.hidden = false;
-      this.outcomeEl.textContent = state.result.won ? "勝利（灯喰い撃破）" : "敗北";
+      this.outcomeEl.textContent = `${state.result.won ? "完走（15分）" : "敗北"}・夜の深さ ${state.result.depth}・灯喰い ${state.result.apex_kills}体`;
       this.scoreEl.textContent = String(state.result.score);
       this.hashEl.textContent = state.result.hash;
     } else {
@@ -120,7 +120,7 @@ export class HudController {
     grid.className = "hud-grid";
     this.seedEl = this.addRow(grid, "シード");
     this.timeEl = this.addRow(grid, "経過時間");
-    this.stageEl = this.addRow(grid, "段階");
+    this.stageEl = this.addRow(grid, "夜の深さ（段）");
     this.lootEl = this.addRow(grid, "戦利品");
     this.durabilityEl = this.addRow(grid, "出張所耐久");
     this.killsEl = this.addRow(grid, "撃破数");
