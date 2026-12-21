@@ -1,7 +1,9 @@
 import { runSim } from "@g-iolite/core";
 import {
+  SESSION_REJECT_ADJUTANT_ACTIVE,
   Session,
   SessionWorkerHost,
+  replaySession,
   resolveSetupPreset,
   type WorkerClock,
   type WorkerMessagePort,
@@ -140,6 +142,10 @@ describe("configurable keyboard controls and leveled notice log", () => {
     expect(resolveKeyAction("r")).toEqual({ kind: "set_order_mode", mode: "run" });
     expect(resolveKeyAction("u")).toEqual({ kind: "toggle_upgrade" });
     expect(resolveKeyAction("g")).toEqual({ kind: "gather_guild" });
+    expect(resolveKeyAction("a")).toEqual({ kind: "toggle_squad_adjutant" });
+    expect(resolveKeyAction("A", DEFAULT_CONTROL_BINDINGS, { shiftKey: true })).toEqual({
+      kind: "toggle_all_adjutants",
+    });
     expect(resolveKeyAction("z")).toBeNull();
 
     const custom = { ...DEFAULT_CONTROL_BINDINGS, runModeKey: "x" };
@@ -575,6 +581,8 @@ describe("ResultModalController and HudController player-facing display (#106)",
           onBuyNode: () => {},
           onOpenResultModal: () => {},
           onToggleLogLevel: () => {},
+          onToggleSquadAdjutant: () => {},
+          onToggleAllAdjutants: () => {},
         },
       );
 
@@ -587,6 +595,7 @@ describe("ResultModalController and HudController player-facing display (#106)",
           setup: resolveSetupPreset("first_play"),
           view,
           tick: view.tick,
+          adjutantSquads: [false, false, false, false],
           result: null,
           replay: null,
           error: null,
@@ -607,5 +616,247 @@ describe("ResultModalController and HudController player-facing display (#106)",
       expect(hudRoot.textContent).not.toContain("標準（全開放）");
       expect(hudRoot.textContent).not.toContain("初回状態");
     });
+  });
+});
+
+describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#66)", () => {
+  it("toggles squad and all-squads goddesses over RunClient, blocks player commands on goddess squads, and replays deterministically", () => {
+    const { clientPort, workerPort } = createStructuredClonePortPair();
+    const clock = new FakeWorkerClock();
+    const host = new SessionWorkerHost(workerPort, clock);
+    const seenRejections: string[] = [];
+
+    const client = new RunClient(clientPort, {
+      onRejections: (rejections) => {
+        for (const r of rejections) {
+          seenRejections.push(r.reason);
+        }
+      },
+    });
+
+    client.start({ seed: 17, setup: resolveSetupPreset("default") });
+    expect(client.getState().adjutantSquads).toEqual([false, false, false, false]);
+
+    // Turn squad 1 goddess on
+    expect(client.setSquadAdjutant(1, true)).toBe(true);
+    expect(client.getState().adjutantSquads).toEqual([true, false, false, false]);
+
+    // Player command to goddess-owned squad 1 is dropped with adjutant_active reason
+    client.sendCommand({ type: "move", squad: 1, point: { x: 100, y: 100 } });
+    // Player command to human-owned squad 2 succeeds
+    client.sendCommand({ type: "buy", squad: 2, node: "recruit" });
+    clock.step(100);
+    expect(seenRejections).toContain(SESSION_REJECT_ADJUTANT_ACTIVE);
+
+    // Toggle all squads on, then off later
+    expect(client.setAllAdjutants(true)).toBe(true);
+    expect(client.getState().adjutantSquads).toEqual([true, true, true, true]);
+    for (let i = 0; i < 400 && client.getState().status === "running"; i++) {
+      clock.step(100);
+    }
+
+    expect(client.setAllAdjutants(false)).toBe(true);
+    expect(client.getState().adjutantSquads).toEqual([false, false, false, false]);
+
+    for (let i = 0; i < 9100 && client.getState().status === "running"; i++) {
+      clock.step(100);
+    }
+
+    const finalState = client.getState();
+    expect(finalState.status).toBe("ended");
+    expect(finalState.replay).not.toBeNull();
+    const replay = finalState.replay!;
+    const rebuilt = replaySession(replay);
+    expect(rebuilt.result.hash).toBe(finalState.result!.hash);
+    expect(rebuilt.replay.commands).toEqual(replay.commands);
+    expect(replay.command_sources).toContain("player");
+    expect(replay.command_sources).toContain("adjutant");
+
+    client.dispose();
+    host.dispose();
+  });
+
+  it("shows goddess badges on enabled squads, disables controls for selected goddess squad, and separates player/goddess command counts in ResultModal", () => {
+    withFakeDom(() => {
+      const hudRoot = new FakeElement("div");
+      const forecastRoot = new FakeElement("div");
+      const commandRoot = new FakeElement("div");
+      const upgradeRoot = new FakeElement("div");
+      const logRoot = new FakeElement("div");
+
+      const hud = new HudController(
+        {
+          hudRoot: hudRoot as unknown as HTMLElement,
+          forecastRoot: forecastRoot as unknown as HTMLElement,
+          commandRoot: commandRoot as unknown as HTMLElement,
+          upgradeRoot: upgradeRoot as unknown as HTMLElement,
+          logRoot: logRoot as unknown as HTMLElement,
+        },
+        {
+          onRestart: () => {},
+          onSelectSquad: () => {},
+          onSetOrderMode: () => {},
+          onGatherGuild: () => {},
+          onBuyNode: () => {},
+          onOpenResultModal: () => {},
+          onToggleLogLevel: () => {},
+          onToggleSquadAdjutant: () => {},
+          onToggleAllAdjutants: () => {},
+        },
+      );
+
+      const session = new Session({ seed: 42, setup: resolveSetupPreset("default") });
+      const view = session.view();
+
+      // Squad 1 goddess ON, squad 2 goddess OFF; selected = squad 1 with upgrade panel open
+      hud.update(
+        {
+          status: "running",
+          seed: 42,
+          setup: resolveSetupPreset("default"),
+          view,
+          tick: view.tick,
+          adjutantSquads: [true, false, false, false],
+          result: null,
+          replay: null,
+          error: null,
+        },
+        {
+          selectedSquad: 1,
+          orderMode: "move",
+          upgradeOpen: true,
+        },
+        new NoticeLog(),
+        60,
+      );
+
+      const squadBtns = commandRoot.findAll((el) => el.classList.contains("squad-btn"));
+      expect(squadBtns[0]!.classList.contains("adjutant-on")).toBe(true);
+      expect(squadBtns[1]!.classList.contains("adjutant-on")).toBe(false);
+      const badges = commandRoot.findAll((el) => el.classList.contains("squad-adjutant-badge"));
+      expect(badges[0]!.hidden).toBe(false);
+      expect(badges[1]!.hidden).toBe(true);
+
+      // Move / Run / Gather buttons and upgrade buttons must all be disabled for goddess-owned squad 1
+      const modeBtns = commandRoot.findAll(
+        (el) => el.classList.contains("mode-btn") && !el.classList.contains("all-adjutant-btn"),
+      );
+      expect(modeBtns.length).toBe(3);
+      expect(modeBtns.every((b) => b.disabled)).toBe(true);
+
+      const upgradeNodeBtns = upgradeRoot.findAll((el) =>
+        el.classList.contains("upgrade-node-btn"),
+      );
+      const jobBtns = upgradeRoot.findAll((el) => el.classList.contains("job-change-btn"));
+      expect(upgradeNodeBtns.every((b) => b.disabled)).toBe(true);
+      expect(jobBtns.every((b) => b.disabled)).toBe(true);
+      expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(false);
+
+      // Switching selection to human-owned squad 2 re-enables all manual controls
+      hud.update(
+        {
+          status: "running",
+          seed: 42,
+          setup: resolveSetupPreset("default"),
+          view,
+          tick: view.tick,
+          adjutantSquads: [true, false, false, false],
+          result: null,
+          replay: null,
+          error: null,
+        },
+        {
+          selectedSquad: 2,
+          orderMode: "move",
+          upgradeOpen: true,
+        },
+        new NoticeLog(),
+        60,
+      );
+      expect(modeBtns.every((b) => !b.disabled)).toBe(true);
+      expect(upgradeNodeBtns.every((b) => !b.disabled)).toBe(true);
+      expect(jobBtns.every((b) => !b.disabled)).toBe(true);
+      expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(true);
+
+      // ResultModal shows separate 人の手数 and 女神の手数 from SessionReplay.command_sources
+      const modalRoot = new FakeElement("div");
+      const modal = new ResultModalController(modalRoot as unknown as HTMLElement, {
+        onRestart: () => {},
+      });
+      // Enqueue one accepted player command and one core-rejected player command (empty squad 3 upgrade)
+      session.enqueue({ type: "buy", squad: 2, node: "recruit" }, "player");
+      session.enqueue({ type: "buy", squad: 3, node: "upgrade" }, "player");
+      session.setSquadAdjutant(1, { kind: "goddess" });
+      for (let i = 0; i < 600 && !session.over(); i++) {
+        session.stepOnce();
+      }
+      const res = session.result();
+      const rep = session.replay();
+      expect(res.record.rejected.length).toBeGreaterThan(0);
+      modal.show(res, rep);
+
+      const cmdSection = modalRoot
+        .findAll((el) => el.classList.contains("breakdown-section"))
+        .find((sec) => sec.querySelector(".breakdown-heading")?.textContent === "命令・戦闘記録");
+      expect(cmdSection).toBeDefined();
+      const cmdGrid = cmdSection!.querySelector(".breakdown-grid")!;
+      const pairs: [string, string][] = [];
+      for (let i = 0; i < cmdGrid.children.length; i += 2) {
+        pairs.push([cmdGrid.children[i]!.textContent, cmdGrid.children[i + 1]!.textContent]);
+      }
+      const rejectedIdx = new Set(res.record.rejected.map((r) => r.index));
+      const expectedPlayer = rep.command_sources.filter(
+        (x, i) => x === "player" && !rejectedIdx.has(i),
+      ).length;
+      const expectedGoddess = rep.command_sources.filter(
+        (x, i) => x === "adjutant" && !rejectedIdx.has(i),
+      ).length;
+      expect(expectedPlayer + expectedGoddess).toBe(res.record.commands_accepted);
+      expect(pairs).toContainEqual(["人の手数", String(expectedPlayer)]);
+      expect(pairs).toContainEqual(["女神の手数", String(expectedGoddess)]);
+    });
+  });
+
+  it("ignores stale adjutant_state responses during rapid consecutive toggles", () => {
+    const listeners = new Set<(event: { readonly data: unknown }) => void>();
+    const mockPort: ClientMessagePort = {
+      postMessage() {},
+      addEventListener(_type, listener) {
+        listeners.add(listener);
+      },
+      removeEventListener(_type, listener) {
+        listeners.delete(listener);
+      },
+    };
+    const emit = (msg: WorkerResponse): void => {
+      for (const listener of listeners) {
+        listener({ data: msg });
+      }
+    };
+
+    const session = new Session({ seed: 1 });
+    const client = new RunClient(mockPort);
+    client.start({ seed: 1 });
+    emit({
+      type: "started",
+      tick: 0,
+      setup: session.getSetup(),
+      view: session.view(),
+      events: [],
+      adjutantSquads: [false, false, false, false],
+    });
+
+    // Rapidly toggle squad 1 then squad 2 before Worker responds
+    client.setSquadAdjutant(1, true);
+    client.setSquadAdjutant(2, true);
+    expect(client.getState().adjutantSquads).toEqual([true, true, false, false]);
+
+    // Stale first response [true, false, false, false] must not clobber squad 2
+    emit({ type: "adjutant_state", adjutantSquads: [true, false, false, false] });
+    expect(client.getState().adjutantSquads).toEqual([true, true, false, false]);
+
+    // Final response [true, true, false, false] reconciles cleanly
+    emit({ type: "adjutant_state", adjutantSquads: [true, true, false, false] });
+    expect(client.getState().adjutantSquads).toEqual([true, true, false, false]);
   });
 });

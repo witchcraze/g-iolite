@@ -39,6 +39,10 @@ const APEX_KIND_LABELS: Readonly<Record<string, string>> = {
 const REJECT_REASON_META: Readonly<
   Record<string, { readonly label: string; readonly level: LogLevel }>
 > = {
+  adjutant_active: {
+    label: "女神が操作中の部隊には命令できません（女神をオフにしてください）",
+    level: "warn",
+  },
   command_cap: {
     label: "手数の上限に達しました（毎分の上限超過）",
     level: "error",

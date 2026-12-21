@@ -5,6 +5,7 @@ import {
   NodeName,
   RUN_TICKS,
   defaultSetup,
+  firstPlaySetup,
   runSim,
   type Command,
   type View,
@@ -13,8 +14,11 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAX_CATCH_UP_TICKS,
   MS_PER_TICK,
+  SESSION_REJECT_ADJUTANT_ACTIVE,
   Session,
   createSession,
+  deriveAdjutantSeed,
+  replaySession,
   resolveSetupPreset,
   type CommandInput,
 } from "../src/index.js";
@@ -75,57 +79,195 @@ describe("Session determinism and core parity", () => {
     expect(replay.command_sources).toEqual(["player", "agent", "player", "agent"]);
   });
 
-  it("matches direct runSim hash when an adjutant runs and toggles mid-run", () => {
+  it("reproduces identical results when replaying per-squad goddess toggles from adjutant_log (#66)", () => {
     const setup = defaultSetup();
     const seed = 7;
     const session = createSession({ seed, setup });
 
-    // Tick 0..99: no adjutant. Tick 100..499: reactive adjutant. Tick 500..end: off again.
+    // Tick 0..99: all off. Tick 100: squad 1 goddess on.
     session.advanceBy(100 * MS_PER_TICK);
     expect(session.tick()).toBe(100);
+    session.setSquadAdjutant(1, { kind: BotKind.Goddess });
+    expect(session.getAdjutantSquads()).toEqual([true, false, false, false]);
 
-    session.setAdjutant({ kind: BotKind.Reactive, bot_seed: 12345 });
-    session.advanceBy(400 * MS_PER_TICK);
-    expect(session.tick()).toBe(500);
+    // Player recruits squad 2 while squad 1 is run by its goddess.
+    session.advanceBy(100 * MS_PER_TICK);
+    expect(
+      session.enqueue({ type: CommandType.Buy, squad: 2, node: NodeName.Recruit }).queued,
+    ).toBe(true);
+    session.advanceBy(100 * MS_PER_TICK);
 
-    session.setAdjutant(null);
+    // Tick 300: squad 2 goddess on as well.
+    session.setSquadAdjutant(2, { kind: BotKind.Goddess });
+    expect(session.getAdjutantSquads()).toEqual([true, true, false, false]);
+    session.advanceBy(200 * MS_PER_TICK);
+
+    // Tick 500: squad 1 goddess off.
+    session.setSquadAdjutant(1, null);
+    expect(session.getAdjutantSquads()).toEqual([false, true, false, false]);
+
     while (!session.over()) {
       session.advanceBy(DEFAULT_MAX_CATCH_UP_TICKS * MS_PER_TICK);
     }
 
     const replay = session.replay();
     const direct = runSim({ seed: replay.seed, setup: replay.setup }, replay.commands);
+    const rebuilt = replaySession(replay);
 
     expect(session.result().hash).toBe(direct.hash);
     expect(replay.hash).toBe(direct.hash);
+    expect(rebuilt.result.hash).toBe(replay.hash);
+    expect(rebuilt.replay.commands).toEqual(replay.commands);
+    expect(rebuilt.replay.command_sources).toEqual(replay.command_sources);
+    expect(rebuilt.replay.adjutant_log).toEqual(replay.adjutant_log);
+
     expect(replay.commands.length).toBe(replay.command_sources.length);
-    expect(replay.commands.length).toBeGreaterThan(0);
-    expect(replay.command_sources.every((s) => s === "adjutant")).toBe(true);
+    expect(replay.command_sources).toContain("player");
+    expect(replay.command_sources).toContain("adjutant");
     expect(replay.adjutant_log).toEqual([
-      { tick: 100, enabled: true, kind: BotKind.Reactive, bot_seed: 12345 },
-      { tick: 500, enabled: false },
+      {
+        tick: 100,
+        squad: 1,
+        enabled: true,
+        kind: BotKind.Goddess,
+        bot_seed: deriveAdjutantSeed(setup, 1),
+      },
+      {
+        tick: 300,
+        squad: 2,
+        enabled: true,
+        kind: BotKind.Goddess,
+        bot_seed: deriveAdjutantSeed(setup, 2),
+      },
+      { tick: 500, squad: 1, enabled: false },
     ]);
+  });
+
+  it("records setAllSquadAdjutants in the same per-squad adjutant_log format and replays identically", () => {
+    const setup = defaultSetup();
+    const session = createSession({ seed: 13, setup });
+
+    // Turn squad 1 on first, then toggle all on -> squads 2..4 are appended without resetting squad 1.
+    session.setSquadAdjutant(1, { kind: BotKind.Goddess });
+    session.advanceBy(50 * MS_PER_TICK);
+    session.setAllSquadAdjutants({ kind: BotKind.Goddess });
+    expect(session.getAdjutantSquads()).toEqual([true, true, true, true]);
+
+    session.advanceBy(200 * MS_PER_TICK);
+    session.setAllSquadAdjutants(null);
+    expect(session.getAdjutantSquads()).toEqual([false, false, false, false]);
+
+    while (!session.over()) {
+      session.advanceBy(DEFAULT_MAX_CATCH_UP_TICKS * MS_PER_TICK);
+    }
+
+    const replay = session.replay();
+    expect(replay.adjutant_log).toEqual([
+      {
+        tick: 0,
+        squad: 1,
+        enabled: true,
+        kind: BotKind.Goddess,
+        bot_seed: deriveAdjutantSeed(setup, 1),
+      },
+      {
+        tick: 50,
+        squad: 2,
+        enabled: true,
+        kind: BotKind.Goddess,
+        bot_seed: deriveAdjutantSeed(setup, 2),
+      },
+      {
+        tick: 50,
+        squad: 3,
+        enabled: true,
+        kind: BotKind.Goddess,
+        bot_seed: deriveAdjutantSeed(setup, 3),
+      },
+      {
+        tick: 50,
+        squad: 4,
+        enabled: true,
+        kind: BotKind.Goddess,
+        bot_seed: deriveAdjutantSeed(setup, 4),
+      },
+      { tick: 250, squad: 1, enabled: false },
+      { tick: 250, squad: 2, enabled: false },
+      { tick: 250, squad: 3, enabled: false },
+      { tick: 250, squad: 4, enabled: false },
+    ]);
+
+    const rebuilt = replaySession(replay);
+    expect(rebuilt.result.hash).toBe(replay.hash);
+    expect(rebuilt.replay.commands).toEqual(replay.commands);
+  });
+
+  it("replays same-tick on/off/re-on toggles with explicit bot_seed identically", () => {
+    const setup = defaultSetup();
+    const session = createSession({ seed: 23, setup });
+
+    // Same tick 0: enable squad 1, disable, then re-enable with explicit seed
+    session.setSquadAdjutant(1, { kind: BotKind.Goddess, bot_seed: 100 });
+    session.setSquadAdjutant(1, null);
+    session.setSquadAdjutant(1, { kind: BotKind.Goddess, bot_seed: 202 });
+    session.advanceBy(200 * MS_PER_TICK);
+    session.setSquadAdjutant(1, null);
+
+    while (!session.over()) {
+      session.advanceBy(DEFAULT_MAX_CATCH_UP_TICKS * MS_PER_TICK);
+    }
+
+    const replay = session.replay();
+    const rebuilt = replaySession(replay);
+    expect(rebuilt.result.hash).toBe(replay.hash);
+    expect(rebuilt.replay.commands).toEqual(replay.commands);
+    expect(rebuilt.replay.adjutant_log).toEqual(replay.adjutant_log);
+  });
+
+  it("derives adjutant bot_seed solely from setup and squad, independent of run seed (rule 02 §1)", () => {
+    const setupDefault = defaultSetup();
+    const setupFirst = firstPlaySetup();
+
+    const s1 = createSession({ seed: 101, setup: setupDefault });
+    const s2 = createSession({ seed: 99999, setup: setupDefault });
+    s1.setSquadAdjutant(1, { kind: BotKind.Goddess });
+    s2.setSquadAdjutant(1, { kind: BotKind.Goddess });
+
+    // Same setup + squad => identical bot_seed across different run seeds.
+    expect(s1.replay().adjutant_log[0]!.bot_seed).toBe(s2.replay().adjutant_log[0]!.bot_seed);
+    expect(s1.replay().adjutant_log[0]!.bot_seed).toBe(deriveAdjutantSeed(setupDefault, 1));
+
+    // Different squads or setups produce distinct bot seeds.
+    expect(deriveAdjutantSeed(setupDefault, 1)).not.toBe(deriveAdjutantSeed(setupDefault, 2));
+    expect(deriveAdjutantSeed(setupDefault, 1)).not.toBe(deriveAdjutantSeed(setupFirst, 1));
   });
 });
 
-describe("Command ordering and source attribution (0002 §8)", () => {
-  it("applies player/agent commands in arrival order followed by adjutant commands on the same tick", () => {
+describe("Command ordering, player blocking on goddess squads, and source attribution (0002 §8)", () => {
+  it("applies player/agent commands in arrival order followed by adjutant commands in squad order on the same tick", () => {
     const observedStartTicks: number[] = [];
-    const customAdjutant: Bot = {
+    const customSquad3: Bot = {
       act(v: View): Command[] {
         observedStartTicks.push(v.tick);
         if (v.tick === 0) {
-          return [
-            { tick: v.tick, type: CommandType.Move, squad: 3, point: { x: 30, y: 30 } },
-            { tick: v.tick, type: CommandType.Move, squad: 4, point: { x: 40, y: 40 } },
-          ];
+          return [{ tick: v.tick, type: CommandType.Move, squad: 3, point: { x: 30, y: 30 } }];
+        }
+        return [];
+      },
+    };
+    const customSquad4: Bot = {
+      act(v: View): Command[] {
+        if (v.tick === 0) {
+          return [{ tick: v.tick, type: CommandType.Move, squad: 4, point: { x: 40, y: 40 } }];
         }
         return [];
       },
     };
 
     const session = createSession({ seed: 1, setup: defaultSetup() });
-    session.setCustomAdjutant(customAdjutant, { kind: BotKind.Gather, bot_seed: 99 });
+    // Register squad 4 before squad 3 to verify squad-ascending execution order (3 then 4).
+    session.setCustomSquadAdjutant(4, customSquad4, { kind: BotKind.Goddess, bot_seed: 104 });
+    session.setCustomSquadAdjutant(3, customSquad3, { kind: BotKind.Goddess, bot_seed: 103 });
 
     const mutablePoint = { x: 10, y: 20 };
     const r1 = session.enqueue({ type: CommandType.Move, squad: 1, point: mutablePoint }, "player");
@@ -159,11 +301,69 @@ describe("Command ordering and source attribution (0002 §8)", () => {
     expect(replay.command_sources).toEqual(["player", "agent", "player", "adjutant", "adjutant"]);
 
     const direct = runSim({ seed: replay.seed, setup: replay.setup }, replay.commands);
-    // Run session to completion and verify hash parity.
     while (!session.over()) {
       session.advanceBy(DEFAULT_MAX_CATCH_UP_TICKS * MS_PER_TICK);
     }
     expect(session.result().hash).toBe(direct.hash);
+  });
+
+  it("drops player commands for goddess-owned squads without altering state or command cap, recording the reason (#66, #92)", () => {
+    const setup = defaultSetup();
+    const ref = createSession({ seed: 5, setup });
+    const withBlocked = createSession({ seed: 5, setup });
+
+    // Use a silent custom adjutant on squad 1 so we can isolate the blocked player command effect.
+    const silentBot: Bot = { act: () => [] };
+    ref.setCustomSquadAdjutant(1, silentBot, { kind: BotKind.Goddess, bot_seed: 1 });
+    withBlocked.setCustomSquadAdjutant(1, silentBot, { kind: BotKind.Goddess, bot_seed: 1 });
+
+    // Case 1: Enqueued while squad 1 goddess is already enabled -> rejected immediately and surfaced in stepOnce.
+    const receipt = withBlocked.enqueue(
+      { type: CommandType.Move, squad: 1, point: { x: 500, y: 500 } },
+      "player",
+    );
+    expect(receipt).toEqual({
+      queued: false,
+      scheduledTick: 0,
+      rejectedReason: SESSION_REJECT_ADJUTANT_ACTIVE,
+    });
+
+    const refStep = ref.stepOnce();
+    const blockedStep = withBlocked.stepOnce();
+
+    expect(blockedStep.rejections).toEqual([
+      {
+        tick: 0,
+        type: CommandType.Move,
+        squad: 1,
+        reason: SESSION_REJECT_ADJUTANT_ACTIVE,
+      },
+    ]);
+    // Core state, command cap usage, and replay commands are completely untouched.
+    expect(blockedStep.view.commands_used).toBe(0);
+    expect(blockedStep.view).toEqual(refStep.view);
+    expect(withBlocked.replay().commands).toEqual([]);
+    expect(withBlocked.result().hash).toBe(ref.result().hash);
+
+    // Case 2: Player enqueues for squad 2 while off, then enables squad 2 goddess before tick advances -> dropped in stepOneTick.
+    const r2 = withBlocked.enqueue(
+      { type: CommandType.Buy, squad: 2, node: NodeName.Recruit },
+      "player",
+    );
+    expect(r2.queued).toBe(true);
+    withBlocked.setCustomSquadAdjutant(2, silentBot, { kind: BotKind.Goddess, bot_seed: 2 });
+
+    const step2 = withBlocked.stepOnce();
+    expect(step2.rejections).toEqual([
+      {
+        tick: 1,
+        type: CommandType.Buy,
+        squad: 2,
+        reason: SESSION_REJECT_ADJUTANT_ACTIVE,
+      },
+    ]);
+    expect(step2.view.commands_used).toBe(0);
+    expect(withBlocked.replay().commands).toEqual([]);
   });
 
   it("rejects enqueuing commands after the run has ended", () => {
@@ -271,7 +471,7 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(session.tick()).toBe(3);
   });
 
-  it("validates invalid speed, maxCatchUpTicks, elapsedMs, and bot_seed", () => {
+  it("validates invalid speed, maxCatchUpTicks, elapsedMs, squad, and bot_seed", () => {
     expect(() => createSession({ seed: 1, speed: 0 })).toThrow(RangeError);
     expect(() => createSession({ seed: 1, speed: -1 })).toThrow(RangeError);
     expect(() => createSession({ seed: 1, speed: Number.NaN })).toThrow(RangeError);
@@ -282,7 +482,9 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(() => session.advanceBy(-1)).toThrow(RangeError);
     expect(() => session.advanceTo(Number.POSITIVE_INFINITY)).toThrow(RangeError);
     expect(() => session.setSpeed(0)).toThrow(RangeError);
-    expect(() => session.setAdjutant({ kind: BotKind.Reactive, bot_seed: 1.25 })).toThrow(
+    expect(() => session.setSquadAdjutant(0, { kind: BotKind.Goddess })).toThrow(RangeError);
+    expect(() => session.setSquadAdjutant(5, { kind: BotKind.Goddess })).toThrow(RangeError);
+    expect(() => session.setSquadAdjutant(1, { kind: BotKind.Goddess, bot_seed: 1.25 })).toThrow(
       RangeError,
     );
   });
@@ -298,17 +500,22 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(report.remainingTicks).toBe(0);
     expect(session.pendingCatchUpTicks()).toBe(0);
 
-    // Post-end setAdjutant / setCustomAdjutant must not mutate adjutant_log.
+    // Post-end setSquadAdjutant / setAllSquadAdjutants / setCustomSquadAdjutant must not mutate adjutant_log.
     const logBefore = session.replay().adjutant_log;
-    session.setAdjutant({ kind: BotKind.Reactive, bot_seed: 1 });
-    session.setCustomAdjutant({ act: () => [] }, { kind: BotKind.Gather, bot_seed: 2 });
+    session.setSquadAdjutant(1, { kind: BotKind.Goddess, bot_seed: 1 });
+    session.setAllSquadAdjutants({ kind: BotKind.Goddess });
+    session.setCustomSquadAdjutant(2, { act: () => [] }, { kind: BotKind.Goddess, bot_seed: 2 });
     expect(session.replay().adjutant_log).toEqual(logBefore);
   });
 
-  it("validates bot_seed in setCustomAdjutant", () => {
+  it("validates bot_seed in setCustomSquadAdjutant", () => {
     const session = createSession({ seed: 1 });
     expect(() =>
-      session.setCustomAdjutant({ act: () => [] }, { kind: BotKind.Gather, bot_seed: 1.5 }),
+      session.setCustomSquadAdjutant(
+        1,
+        { act: () => [] },
+        { kind: BotKind.Goddess, bot_seed: 1.5 },
+      ),
     ).toThrow(RangeError);
   });
 

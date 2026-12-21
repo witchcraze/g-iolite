@@ -1,12 +1,14 @@
-import type { Rejection, Result, Setup, View } from "@g-iolite/core";
-import type {
-  CommandInput,
-  ExternalCommandSource,
-  SessionConfig,
-  SessionEvent,
-  SessionReplay,
-  WorkerRequest,
-  WorkerResponse,
+import type { Result, Setup, View } from "@g-iolite/core";
+import {
+  DEFAULT_ADJUTANT_KIND,
+  type CommandInput,
+  type ExternalCommandSource,
+  type SessionConfig,
+  type SessionEvent,
+  type SessionRejection,
+  type SessionReplay,
+  type WorkerRequest,
+  type WorkerResponse,
 } from "@g-iolite/session";
 import { generateRunSeed } from "./url.js";
 
@@ -20,12 +22,21 @@ export interface ClientMessagePort {
 
 export type RunStatus = "idle" | "running" | "ended" | "error";
 
+export type AdjutantSquadFlags = readonly [boolean, boolean, boolean, boolean];
+
+const EMPTY_ADJUTANT_SQUADS: AdjutantSquadFlags = [false, false, false, false];
+
+function toAdjutantFlags(flags: readonly boolean[]): AdjutantSquadFlags {
+  return [Boolean(flags[0]), Boolean(flags[1]), Boolean(flags[2]), Boolean(flags[3])];
+}
+
 export interface RunClientState {
   readonly status: RunStatus;
   readonly seed: number;
   readonly setup: Setup | null;
   readonly tick: number;
   readonly view: View | null;
+  readonly adjutantSquads: AdjutantSquadFlags;
   readonly result: Result | null;
   readonly replay: SessionReplay | null;
   readonly error: string | null;
@@ -37,7 +48,7 @@ export interface RunClientCallbacks {
     events: readonly SessionEvent[],
     ticksAdvanced: number,
   ) => void;
-  readonly onRejections?: (rejections: readonly Rejection[], tick: number) => void;
+  readonly onRejections?: (rejections: readonly SessionRejection[], tick: number) => void;
   readonly onEnded?: (result: Result, replay: SessionReplay, view: View) => void;
   readonly onError?: (message: string) => void;
   readonly onStateChange?: (state: RunClientState) => void;
@@ -55,6 +66,7 @@ function isWorkerResponse(data: unknown): data is WorkerResponse {
     case "started":
     case "tick":
     case "command_ack":
+    case "adjutant_state":
     case "ended":
     case "error":
       return true;
@@ -73,6 +85,7 @@ export class RunClient {
   private readonly onMessage: (event: { readonly data: unknown }) => void;
   private lastConfig: SessionConfig | null = null;
   private pendingStarts = 0;
+  private pendingAdjutantUpdates = 0;
   private nextRequestId = 1;
   private state: RunClientState = {
     status: "idle",
@@ -80,6 +93,7 @@ export class RunClient {
     setup: null,
     tick: 0,
     view: null,
+    adjutantSquads: EMPTY_ADJUTANT_SQUADS,
     result: null,
     replay: null,
     error: null,
@@ -113,12 +127,14 @@ export class RunClient {
     };
     this.lastConfig = resolved;
     this.pendingStarts++;
+    this.pendingAdjutantUpdates = 0;
     this.setState({
       status: "running",
       seed: resolved.seed,
       setup: resolved.setup ?? null,
       tick: 0,
       view: null,
+      adjutantSquads: EMPTY_ADJUTANT_SQUADS,
       result: null,
       replay: null,
       error: null,
@@ -149,15 +165,59 @@ export class RunClient {
     return true;
   }
 
+  /**
+   * Toggles a single squad's goddess (adjutant) on or off during a run (#66).
+   * Never sends the run seed; Session deterministically derives bot_seed from setup and squad.
+   */
+  setSquadAdjutant(squad: 1 | 2 | 3 | 4, enabled: boolean): boolean {
+    if (this.disposed || this.state.status !== "running") {
+      return false;
+    }
+    this.pendingAdjutantUpdates++;
+    const next: [boolean, boolean, boolean, boolean] = [...this.state.adjutantSquads];
+    next[squad - 1] = enabled;
+    this.setState({
+      ...this.state,
+      adjutantSquads: next,
+    });
+    this.port.postMessage({
+      type: "set_squad_adjutant",
+      squad,
+      adjutant: enabled ? { kind: DEFAULT_ADJUTANT_KIND } : null,
+    });
+    return true;
+  }
+
+  /**
+   * Switches all squads' goddesses (adjutants) on or off together (#66).
+   */
+  setAllAdjutants(enabled: boolean): boolean {
+    if (this.disposed || this.state.status !== "running") {
+      return false;
+    }
+    this.pendingAdjutantUpdates++;
+    this.setState({
+      ...this.state,
+      adjutantSquads: [enabled, enabled, enabled, enabled],
+    });
+    this.port.postMessage({
+      type: "set_all_adjutants",
+      adjutant: enabled ? { kind: DEFAULT_ADJUTANT_KIND } : null,
+    });
+    return true;
+  }
+
   stop(): void {
     if (this.disposed) {
       return;
     }
     this.pendingStarts = 0;
+    this.pendingAdjutantUpdates = 0;
     this.port.postMessage({ type: "stop" });
     this.setState({
       ...this.state,
       status: "idle",
+      adjutantSquads: EMPTY_ADJUTANT_SQUADS,
     });
   }
 
@@ -167,6 +227,7 @@ export class RunClient {
       return;
     }
     this.pendingStarts = 0;
+    this.pendingAdjutantUpdates = 0;
     this.setState({
       ...this.state,
       status: "error",
@@ -181,6 +242,7 @@ export class RunClient {
     }
     this.disposed = true;
     this.pendingStarts = 0;
+    this.pendingAdjutantUpdates = 0;
     this.port.postMessage({ type: "stop" });
     this.port.removeEventListener("message", this.onMessage);
     this.port.terminate?.();
@@ -204,11 +266,28 @@ export class RunClient {
           setup: raw.setup,
           tick: raw.tick,
           view: raw.view,
+          adjutantSquads: toAdjutantFlags(raw.adjutantSquads),
           result: null,
           replay: null,
           error: null,
         });
         this.callbacks.onSnapshot?.(raw.view, raw.events, 0);
+        break;
+      }
+      case "adjutant_state": {
+        if (this.pendingStarts > 0 || this.state.status === "idle") {
+          return;
+        }
+        if (this.pendingAdjutantUpdates > 0) {
+          this.pendingAdjutantUpdates--;
+        }
+        if (this.pendingAdjutantUpdates > 0) {
+          return;
+        }
+        this.setState({
+          ...this.state,
+          adjutantSquads: toAdjutantFlags(raw.adjutantSquads),
+        });
         break;
       }
       case "tick": {
@@ -240,6 +319,7 @@ export class RunClient {
           setup: this.state.setup,
           tick: raw.tick,
           view: raw.view,
+          adjutantSquads: this.state.adjutantSquads,
           result: raw.result,
           replay: raw.replay,
           error: null,
@@ -253,6 +333,7 @@ export class RunClient {
       }
       case "error": {
         this.pendingStarts = 0;
+        this.pendingAdjutantUpdates = 0;
         this.setState({
           ...this.state,
           status: "error",

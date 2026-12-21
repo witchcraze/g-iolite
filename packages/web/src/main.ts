@@ -80,6 +80,10 @@ async function bootstrap(): Promise<void> {
   };
 
   const setOrderMode = (mode: OrderKindName): void => {
+    const state = client.getState();
+    if (state.adjutantSquads[uiState.selectedSquad - 1]) {
+      return;
+    }
     uiState = { ...uiState, orderMode: mode };
     syncHud();
   };
@@ -89,13 +93,50 @@ async function bootstrap(): Promise<void> {
     syncHud();
   };
 
+  const toggleSquadAdjutant = (squad: 1 | 2 | 3 | 4): void => {
+    const state = client.getState();
+    if (state.status !== "running") {
+      return;
+    }
+    const nextEnabled = !state.adjutantSquads[squad - 1];
+    if (client.setSquadAdjutant(squad, nextEnabled)) {
+      noticeLog.push(
+        "info",
+        state.tick,
+        `部隊${squad}の女神を${nextEnabled ? "オン" : "オフ"}にしました`,
+      );
+      syncHud();
+    }
+  };
+
+  const toggleAllAdjutants = (): void => {
+    const state = client.getState();
+    if (state.status !== "running") {
+      return;
+    }
+    const nextEnabled = !state.adjutantSquads.every(Boolean);
+    if (client.setAllAdjutants(nextEnabled)) {
+      noticeLog.push(
+        "info",
+        state.tick,
+        `全部隊の女神を${nextEnabled ? "オン" : "オフ"}にしました`,
+      );
+      syncHud();
+    }
+  };
+
   const issueMoveCommand = (point: { readonly x: number; readonly y: number }): void => {
     const state = client.getState();
     if (state.status !== "running") {
       return;
     }
-    const mode = uiState.orderMode;
     const squad = uiState.selectedSquad;
+    if (state.adjutantSquads[squad - 1]) {
+      noticeLog.push("warn", state.tick, `部隊${squad}は女神が操作中です（オフにしてください）`);
+      syncHud();
+      return;
+    }
+    const mode = uiState.orderMode;
     if (client.sendCommand({ type: mode, squad, point })) {
       noticeLog.push(
         "info",
@@ -128,6 +169,15 @@ async function bootstrap(): Promise<void> {
           return;
         }
         const squad = uiState.selectedSquad;
+        if (state.adjutantSquads[squad - 1]) {
+          noticeLog.push(
+            "warn",
+            state.tick,
+            `部隊${squad}は女神が操作中です（オフにしてください）`,
+          );
+          syncHud();
+          return;
+        }
         const sent = client.sendCommand({
           type: "buy",
           squad,
@@ -142,15 +192,17 @@ async function bootstrap(): Promise<void> {
         }
       },
       onOpenResultModal: () => {
-        const res = client.getState().result;
-        if (res !== null) {
-          resultModal.show(res);
+        const state = client.getState();
+        if (state.result !== null) {
+          resultModal.show(state.result, state.replay);
         }
       },
       onToggleLogLevel: (level) => {
         noticeLog.toggleLevel(level);
         syncHud();
       },
+      onToggleSquadAdjutant: toggleSquadAdjutant,
+      onToggleAllAdjutants: toggleAllAdjutants,
     },
   );
   hud.bindUpgradeToggle(toggleUpgrade);
@@ -174,9 +226,9 @@ async function bootstrap(): Promise<void> {
       }
       syncHud();
     },
-    onEnded: (result) => {
+    onEnded: (result, replay) => {
       syncHud();
-      resultModal.show(result);
+      resultModal.show(result, replay);
     },
     onError: (message) => {
       noticeLog.push("error", client.getState().tick, message);
@@ -223,7 +275,9 @@ async function bootstrap(): Promise<void> {
     if (resultModal.isOpen()) {
       return;
     }
-    const action = resolveKeyAction(event.key, DEFAULT_CONTROL_BINDINGS);
+    const action = resolveKeyAction(event.key, DEFAULT_CONTROL_BINDINGS, {
+      shiftKey: event.shiftKey,
+    });
     if (action === null) {
       return;
     }
@@ -245,6 +299,12 @@ async function bootstrap(): Promise<void> {
         }
         break;
       }
+      case "toggle_squad_adjutant":
+        toggleSquadAdjutant(uiState.selectedSquad);
+        break;
+      case "toggle_all_adjutants":
+        toggleAllAdjutants();
+        break;
     }
   });
 
