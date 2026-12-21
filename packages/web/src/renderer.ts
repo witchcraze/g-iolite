@@ -1,4 +1,4 @@
-import type { View } from "@g-iolite/core";
+import type { Vec, View } from "@g-iolite/core";
 import { Application, Container, Graphics } from "pixi.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 
@@ -18,6 +18,8 @@ const COLOR_GUILD_RING = 0x0ea5e9;
 const COLOR_NEST_CLOSED = 0x4c1d95;
 const COLOR_NEST_OPEN = 0xc084fc;
 const COLOR_NEST_SMALL = 0xa855f7;
+const COLOR_SPAWN_MARKER = 0xf43f5e;
+const COLOR_SPAWN_SWARM = 0xfb7185;
 const COLOR_ENEMY_NORMAL = 0xf87171;
 const COLOR_ENEMY_STRONG = 0xef4444;
 const COLOR_MIDBOSS_FORTRESS = 0xea580c;
@@ -33,16 +35,23 @@ const JOB_COLORS: Readonly<Record<string, number>> = {
   warrior: 0x60a5fa,
   archer: 0x4ade80,
   mage: 0x818cf8,
-  cleric: 0xfde047,
+  priest: 0xfde047,
 };
 const COLOR_ADV_FALLBACK = 0xe2e8f0;
+
+const SQUAD_COLORS: readonly [number, number, number, number] = [
+  0x38bdf8, // Squad 1
+  0x4ade80, // Squad 2
+  0xc084fc, // Squad 3
+  0xfbbf24, // Squad 4
+];
 
 const COLOR_HIT_ADV_ENEMY = 0x7dd3fc;
 const COLOR_HIT_ADV_NEST = 0xd8b4fe;
 const COLOR_HIT_ENEMY_ADV = 0xfca5a5;
 
 /**
- * Minimal 2D top-down placeholder renderer powered by PixiJS v8.
+ * 2D top-down placeholder renderer powered by PixiJS v8.
  * Reuses a small fixed set of Graphics layers to keep per-frame allocations near zero.
  */
 export class TopDownRenderer {
@@ -51,10 +60,12 @@ export class TopDownRenderer {
   private readonly world = new Container();
   private readonly staticBg = new Graphics();
   private readonly nestsLayer = new Graphics();
+  private readonly ordersLayer = new Graphics();
   private readonly effectsLayer = new Graphics();
   private readonly entitiesLayer = new Graphics();
   private readonly hpBarsLayer = new Graphics();
   private readonly posScratch: MutablePoint = { x: 0, y: 0 };
+  private selectedSquad = 1;
   private initialized = false;
   private destroyed = false;
 
@@ -83,6 +94,7 @@ export class TopDownRenderer {
     this.world.addChild(
       this.staticBg,
       this.nestsLayer,
+      this.ordersLayer,
       this.effectsLayer,
       this.entitiesLayer,
       this.hpBarsLayer,
@@ -93,6 +105,42 @@ export class TopDownRenderer {
     this.updateViewportTransform();
     this.initialized = true;
     this.app.render();
+  }
+
+  getCanvas(): HTMLCanvasElement | null {
+    return this.initialized ? this.app.canvas : null;
+  }
+
+  setSelectedSquad(squad: number): void {
+    this.selectedSquad = squad;
+  }
+
+  /**
+   * Converts viewport client coordinates (e.g. PointerEvent.clientX/Y) into integer world
+   * coordinates within [-WORLD_HALF_SIZE, WORLD_HALF_SIZE]. Returns null if outside map bounds.
+   */
+  screenToWorld(clientX: number, clientY: number): Vec | null {
+    if (!this.initialized || this.destroyed) {
+      return null;
+    }
+    const scale = this.world.scale.x;
+    if (scale <= 0) {
+      return null;
+    }
+    const rect = this.app.canvas.getBoundingClientRect();
+    const localX = clientX - rect.left;
+    const localY = clientY - rect.top;
+    const worldX = Math.round((localX - this.world.position.x) / scale);
+    const worldY = Math.round((localY - this.world.position.y) / scale);
+    if (
+      worldX < -WORLD_HALF_SIZE ||
+      worldX > WORLD_HALF_SIZE ||
+      worldY < -WORLD_HALF_SIZE ||
+      worldY > WORLD_HALF_SIZE
+    ) {
+      return null;
+    }
+    return { x: worldX, y: worldY };
   }
 
   resize(): void {
@@ -115,9 +163,11 @@ export class TopDownRenderer {
     }
 
     const alpha = interpolator.alphaAt(nowMs);
-    this.drawNestsAndGuild(view);
+    const pulse = 0.5 + 0.5 * Math.sin(nowMs / 180);
+    this.drawNestsGuildAndForecasts(view, pulse);
+    this.drawSquadOrders(view);
     this.drawEffects(interpolator, nowMs);
-    this.drawEntitiesAndHpBars(view, interpolator, alpha);
+    this.drawEntitiesAndHpBars(view, interpolator, alpha, pulse);
     this.app.render();
   }
 
@@ -159,7 +209,7 @@ export class TopDownRenderer {
     g.stroke({ color: COLOR_GRID, width: 24, alpha: 0.7 });
   }
 
-  private drawNestsAndGuild(view: View): void {
+  private drawNestsGuildAndForecasts(view: View, pulse: number): void {
     const g = this.nestsLayer;
     g.clear();
 
@@ -186,20 +236,103 @@ export class TopDownRenderer {
       .fill({ color: COLOR_GUILD, alpha: 0.9 })
       .stroke({ color: 0xe0f2fe, width: 45 });
 
-    // 闇だまり（巣）
+    // 闇だまり（巣）と出現予告
     for (const nest of view.nests) {
       const nx = nest.pos.x;
       const ny = nest.pos.y;
       const radius = nest.small ? 300 : 440;
       if (!nest.open) {
         g.circle(nx, ny, radius)
-          .fill({ color: COLOR_NEST_CLOSED, alpha: 0.35 })
-          .stroke({ color: COLOR_NEST_OPEN, width: 32, alpha: 0.45 });
+          .fill({ color: COLOR_NEST_CLOSED, alpha: 0.35 + pulse * 0.2 })
+          .stroke({ color: COLOR_NEST_OPEN, width: 38, alpha: 0.55 + pulse * 0.35 });
+        g.circle(nx, ny, radius + 160 + pulse * 220).stroke({
+          color: 0xe9d5ff,
+          width: 32,
+          alpha: 0.75 - pulse * 0.45,
+        });
       } else {
         const fillColor = nest.small ? COLOR_NEST_SMALL : COLOR_NEST_OPEN;
         g.circle(nx, ny, radius)
           .fill({ color: fillColor, alpha: 0.85 })
           .stroke({ color: 0xf5d0fe, width: 38, alpha: 0.9 });
+      }
+    }
+
+    // 敵の出現予告マーカー（§5.1.7）
+    for (const marker of view.markers) {
+      if (marker.tick < view.tick) {
+        continue;
+      }
+      const mx = marker.pos.x;
+      const my = marker.pos.y;
+      const baseR = marker.swarm ? 620 : 480;
+      const color = marker.swarm ? COLOR_SPAWN_SWARM : COLOR_SPAWN_MARKER;
+      g.circle(mx, my, baseR + pulse * 180).stroke({
+        color,
+        width: marker.swarm ? 48 : 34,
+        alpha: 0.5 + pulse * 0.4,
+      });
+      if (marker.swarm) {
+        const tri = 260;
+        g.poly([mx, my - tri, mx + tri, my + tri, mx - tri, my + tri], true).stroke({
+          color: 0xffe4e6,
+          width: 34,
+          alpha: 0.85,
+        });
+      }
+    }
+  }
+
+  private drawSquadOrders(view: View): void {
+    const g = this.ordersLayer;
+    g.clear();
+
+    for (let i = 0; i < view.squads.length; i++) {
+      const squad = view.squads[i]!;
+      const squadNum = i + 1;
+      const isSelected = squadNum === this.selectedSquad;
+      if (squad.members === 0 && !isSelected) {
+        continue;
+      }
+      const color = SQUAD_COLORS[i] ?? COLOR_GUILD;
+      const px = squad.point.x;
+      const py = squad.point.y;
+      const alpha = isSelected ? 0.9 : 0.45;
+      const radius = isSelected ? 340 : 250;
+
+      // Guide line from guild to destination for clarity when away from guild
+      const dx = px - view.guild.x;
+      const dy = py - view.guild.y;
+      if (dx * dx + dy * dy > 10000) {
+        g.moveTo(view.guild.x, view.guild.y)
+          .lineTo(px, py)
+          .stroke({ color, width: isSelected ? 28 : 18, alpha: isSelected ? 0.35 : 0.16 });
+      }
+
+      // Target marker: solid ring for 戦闘あり (move), double diamond for 戦闘なし (run)
+      if (squad.order === "run") {
+        g.poly([px, py - radius, px + radius, py, px, py + radius, px - radius, py], true).stroke({
+          color,
+          width: isSelected ? 44 : 30,
+          alpha,
+        });
+        g.circle(px, py, radius * 0.45).stroke({
+          color: 0xffffff,
+          width: 24,
+          alpha: alpha * 0.85,
+        });
+      } else {
+        g.circle(px, py, radius).stroke({
+          color,
+          width: isSelected ? 44 : 30,
+          alpha,
+        });
+        const cross = radius * 0.55;
+        g.moveTo(px - cross, py)
+          .lineTo(px + cross, py)
+          .moveTo(px, py - cross)
+          .lineTo(px, py + cross)
+          .stroke({ color, width: 26, alpha });
       }
     }
   }
@@ -226,6 +359,7 @@ export class TopDownRenderer {
     view: View,
     interpolator: SnapshotInterpolator,
     alpha: number,
+    pulse: number,
   ): void {
     const g = this.entitiesLayer;
     const hp = this.hpBarsLayer;
@@ -295,13 +429,20 @@ export class TopDownRenderer {
       }
     }
 
-    // 灯喰い（#99）：予告中はすべての型を輪で、立っているボス型は大きな菱形で描く。
+    // 灯喰い（#99）：予告中はすべての型を脈打つ輪で、立っているボス型は大きな菱形で描く。
     // 守りの固い巣と重装の型は上の敵のループで描いている。
     for (const apex of view.apexes) {
       const bx = apex.pos.x;
       const by = apex.pos.y;
       if (!apex.present) {
-        g.circle(bx, by, 680).stroke({ color: COLOR_BOSS_FORECAST, width: 48, alpha: 0.55 });
+        g.circle(bx, by, 680)
+          .fill({ color: COLOR_BOSS_FORECAST, alpha: 0.14 + pulse * 0.14 })
+          .stroke({ color: COLOR_BOSS_FORECAST, width: 54, alpha: 0.65 + pulse * 0.35 });
+        g.circle(bx, by, 920 + pulse * 300).stroke({
+          color: COLOR_BOSS,
+          width: 42,
+          alpha: 0.8 - pulse * 0.5,
+        });
         continue;
       }
       if (apex.kind !== "boss") {
@@ -329,6 +470,11 @@ export class TopDownRenderer {
       const x = this.posScratch.x;
       const y = this.posScratch.y;
       const color = JOB_COLORS[adv.job] ?? COLOR_ADV_FALLBACK;
+
+      if (adv.squad === this.selectedSquad && !adv.downed) {
+        const sqColor = SQUAD_COLORS[adv.squad - 1] ?? COLOR_GUILD;
+        g.circle(x, y, 275).stroke({ color: sqColor, width: 28, alpha: 0.85 });
+      }
 
       if (adv.downed) {
         g.circle(x, y, 175).stroke({ color, width: 32, alpha: 0.4 });

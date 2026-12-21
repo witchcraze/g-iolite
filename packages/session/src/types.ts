@@ -2,12 +2,18 @@ import type { BotKindValue } from "@g-iolite/bots";
 import type {
   CommandTypeValue,
   EventKindValue,
+  Rejection,
   Replay,
   Result,
   Setup,
   Vec,
   View,
 } from "@g-iolite/core";
+
+/**
+ * Named built-in setup presets that clients can select by name without importing core runtime code.
+ */
+export type SetupPresetName = "default" | "first_play";
 
 /**
  * Who issued a recorded command (docs/architecture/0002 §8).
@@ -109,6 +115,8 @@ export interface SessionStepReport {
   readonly remainingTicks: number;
   readonly view: View;
   readonly events: readonly SessionEvent[];
+  /** Command rejections recorded by core during this step (empty when none occurred). */
+  readonly rejections: readonly Rejection[];
   readonly result?: Result;
   readonly replay?: SessionReplay;
 }

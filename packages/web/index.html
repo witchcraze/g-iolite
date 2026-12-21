@@ -3,12 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>g-iolite — 最小クライアント</title>
+    <title>g-iolite — ブラウザ試作</title>
   </head>
   <body>
     <div id="app">
       <div id="stage-root" aria-label="ゲーム画面"></div>
       <aside id="hud" aria-live="polite"></aside>
+      <aside id="forecast-panel" aria-live="polite" hidden></aside>
+      <aside id="upgrade-panel" aria-label="強化ツリー" hidden></aside>
+      <aside id="log-panel" aria-live="polite"></aside>
+      <nav id="command-bar" aria-label="部隊操作"></nav>
+      <div id="result-modal-root"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

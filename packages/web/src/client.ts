@@ -1,14 +1,14 @@
-import type { Result, View } from "@g-iolite/core";
+import type { Rejection, Result, Setup, View } from "@g-iolite/core";
 import type {
+  CommandInput,
+  ExternalCommandSource,
   SessionConfig,
   SessionEvent,
   SessionReplay,
   WorkerRequest,
   WorkerResponse,
 } from "@g-iolite/session";
-
-/** Default run seed used when opening the minimal browser client. */
-export const DEFAULT_SEED = 1;
+import { generateRunSeed } from "./url.js";
 
 /** Minimal structural port contract satisfied by browser Worker and in-memory test ports. */
 export interface ClientMessagePort {
@@ -23,6 +23,7 @@ export type RunStatus = "idle" | "running" | "ended" | "error";
 export interface RunClientState {
   readonly status: RunStatus;
   readonly seed: number;
+  readonly setup: Setup | null;
   readonly tick: number;
   readonly view: View | null;
   readonly result: Result | null;
@@ -36,6 +37,7 @@ export interface RunClientCallbacks {
     events: readonly SessionEvent[],
     ticksAdvanced: number,
   ) => void;
+  readonly onRejections?: (rejections: readonly Rejection[], tick: number) => void;
   readonly onEnded?: (result: Result, replay: SessionReplay, view: View) => void;
   readonly onError?: (message: string) => void;
   readonly onStateChange?: (state: RunClientState) => void;
@@ -63,17 +65,19 @@ function isWorkerResponse(data: unknown): data is WorkerResponse {
 
 /**
  * Main-thread bridge that drives a @g-iolite/session Web Worker using structured-clone postMessage.
- * Contains no simulation logic; it only forwards lifecycle commands and exposes View/Result snapshots.
+ * Contains no simulation logic; it only forwards commands and exposes View/Result snapshots.
  */
 export class RunClient {
   private readonly port: ClientMessagePort;
   private readonly callbacks: RunClientCallbacks;
   private readonly onMessage: (event: { readonly data: unknown }) => void;
-  private lastConfig: SessionConfig = { seed: DEFAULT_SEED };
+  private lastConfig: SessionConfig | null = null;
   private pendingStarts = 0;
+  private nextRequestId = 1;
   private state: RunClientState = {
     status: "idle",
-    seed: DEFAULT_SEED,
+    seed: 0,
+    setup: null,
     tick: 0,
     view: null,
     result: null,
@@ -95,19 +99,24 @@ export class RunClient {
     return this.state;
   }
 
+  /**
+   * Starts a new run. When `config.seed` is omitted, generates a fresh seed on the web side
+   * (0002 §3.1: never use a fixed default seed for player runs, and never generate randomness in core).
+   */
   start(config?: Partial<SessionConfig>): void {
     if (this.disposed) {
       return;
     }
     const resolved: SessionConfig = {
       ...config,
-      seed: config?.seed ?? DEFAULT_SEED,
+      seed: config?.seed ?? generateRunSeed(),
     };
     this.lastConfig = resolved;
     this.pendingStarts++;
     this.setState({
       status: "running",
       seed: resolved.seed,
+      setup: resolved.setup ?? null,
       tick: 0,
       view: null,
       result: null,
@@ -118,7 +127,25 @@ export class RunClient {
   }
 
   restart(): void {
-    this.start(this.lastConfig);
+    this.start(this.lastConfig ?? undefined);
+  }
+
+  /**
+   * Sends a player (or agent) command to the active session Worker.
+   * Returns false if the client is disposed or no run is active.
+   */
+  sendCommand(command: CommandInput, source: ExternalCommandSource = "player"): boolean {
+    if (this.disposed || this.state.status !== "running") {
+      return false;
+    }
+    const requestId = this.nextRequestId++;
+    this.port.postMessage({
+      type: "command",
+      command,
+      source,
+      requestId,
+    });
+    return true;
   }
 
   stop(): void {
@@ -172,7 +199,8 @@ export class RunClient {
         }
         this.setState({
           status: "running",
-          seed: this.lastConfig.seed,
+          seed: this.lastConfig?.seed ?? this.state.seed,
+          setup: raw.setup,
           tick: raw.tick,
           view: raw.view,
           result: null,
@@ -193,6 +221,9 @@ export class RunClient {
           view: raw.view,
         });
         this.callbacks.onSnapshot?.(raw.view, raw.events, raw.ticksAdvanced);
+        if (raw.rejections !== undefined && raw.rejections.length > 0) {
+          this.callbacks.onRejections?.(raw.rejections, raw.tick);
+        }
         break;
       }
       case "ended": {
@@ -204,7 +235,8 @@ export class RunClient {
         const ticksAdvanced = prevView !== null ? Math.max(0, raw.tick - prevTick) : 0;
         this.setState({
           status: "ended",
-          seed: this.lastConfig.seed,
+          seed: this.lastConfig?.seed ?? this.state.seed,
+          setup: this.state.setup,
           tick: raw.tick,
           view: raw.view,
           result: raw.result,
@@ -212,6 +244,9 @@ export class RunClient {
           error: null,
         });
         this.callbacks.onSnapshot?.(raw.view, raw.events, ticksAdvanced);
+        if (raw.rejections !== undefined && raw.rejections.length > 0) {
+          this.callbacks.onRejections?.(raw.rejections, raw.tick);
+        }
         this.callbacks.onEnded?.(raw.result, raw.replay, raw.view);
         break;
       }

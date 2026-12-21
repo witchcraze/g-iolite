@@ -1,0 +1,284 @@
+import type { Result } from "@g-iolite/core";
+import type { SetupPresetName } from "@g-iolite/session";
+import {
+  apexKindLabel,
+  escalationLabel,
+  formatCentiLoot,
+  formatGameTime,
+  nodeLabel,
+  rejectReasonInfo,
+  setupPresetLabel,
+} from "./labels.js";
+
+export interface ResultModalCallbacks {
+  readonly onRestart: () => void;
+}
+
+/**
+ * Post-run breakdown modal displaying Result and Result.record fields directly
+ * without recalculating any simulation rules (0002 §3.3, Issue #65).
+ * Seed is intentionally hidden from players.
+ */
+export class ResultModalController {
+  private readonly root: HTMLElement;
+  private readonly callbacks: ResultModalCallbacks;
+  private open = false;
+  private currentResult: Result | null = null;
+  private currentPreset: SetupPresetName = "default";
+
+  private backdropEl!: HTMLDivElement;
+  private titleEl!: HTMLHeadingElement;
+  private subtitleEl!: HTMLParagraphElement;
+  private summaryGridEl!: HTMLDivElement;
+  private scoreGridEl!: HTMLDivElement;
+  private lootSectionEl!: HTMLDivElement;
+  private nestsSectionEl!: HTMLDivElement;
+  private apexSectionEl!: HTMLDivElement;
+  private commandSectionEl!: HTMLDivElement;
+
+  constructor(root: HTMLElement, callbacks: ResultModalCallbacks) {
+    this.root = root;
+    this.callbacks = callbacks;
+    this.mount();
+  }
+
+  show(result: Result, preset: SetupPresetName): void {
+    this.currentResult = result;
+    this.currentPreset = preset;
+    this.open = true;
+    this.render();
+    this.backdropEl.hidden = false;
+  }
+
+  hide(): void {
+    this.open = false;
+    this.backdropEl.hidden = true;
+  }
+
+  isOpen(): boolean {
+    return this.open;
+  }
+
+  reset(): void {
+    this.currentResult = null;
+    this.hide();
+  }
+
+  private mount(): void {
+    this.root.innerHTML = "";
+
+    this.backdropEl = document.createElement("div");
+    this.backdropEl.className = "modal-backdrop";
+    this.backdropEl.hidden = true;
+
+    const dialog = document.createElement("div");
+    dialog.className = "result-modal";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-label", "ラン結果の内訳");
+
+    const header = document.createElement("div");
+    header.className = "modal-header";
+    const titleWrap = document.createElement("div");
+    this.titleEl = document.createElement("h2");
+    this.titleEl.className = "modal-title";
+    this.subtitleEl = document.createElement("p");
+    this.subtitleEl.className = "modal-subtitle";
+    titleWrap.append(this.titleEl, this.subtitleEl);
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "hud-button";
+    closeBtn.textContent = "地図を見る";
+    closeBtn.addEventListener("click", () => {
+      this.hide();
+    });
+    header.append(titleWrap, closeBtn);
+
+    const body = document.createElement("div");
+    body.className = "modal-body";
+
+    const summaryCard = this.createSection("概要");
+    this.summaryGridEl = document.createElement("div");
+    this.summaryGridEl.className = "breakdown-grid";
+    summaryCard.append(this.summaryGridEl);
+
+    const scoreCard = this.createSection("スコア内訳");
+    this.scoreGridEl = document.createElement("div");
+    this.scoreGridEl.className = "breakdown-grid";
+    scoreCard.append(this.scoreGridEl);
+
+    this.lootSectionEl = this.createSection("戦利品の内訳");
+    this.nestsSectionEl = this.createSection("闇だまりの破壊履歴");
+    this.apexSectionEl = this.createSection("灯喰いの記録");
+    this.commandSectionEl = this.createSection("命令・戦闘記録");
+
+    body.append(
+      summaryCard,
+      scoreCard,
+      this.lootSectionEl,
+      this.nestsSectionEl,
+      this.apexSectionEl,
+      this.commandSectionEl,
+    );
+
+    const footer = document.createElement("div");
+    footer.className = "modal-footer";
+
+    const actionRow = document.createElement("div");
+    actionRow.className = "modal-actions";
+    const restartBtn = document.createElement("button");
+    restartBtn.type = "button";
+    restartBtn.className = "hud-button primary";
+    restartBtn.textContent = "もう一度遊ぶ";
+    restartBtn.addEventListener("click", () => {
+      this.hide();
+      this.callbacks.onRestart();
+    });
+    actionRow.append(restartBtn);
+
+    footer.append(actionRow);
+    dialog.append(header, body, footer);
+    this.backdropEl.append(dialog);
+    this.root.append(this.backdropEl);
+  }
+
+  private createSection(headingText: string): HTMLDivElement {
+    const section = document.createElement("div");
+    section.className = "breakdown-section";
+    const h3 = document.createElement("h3");
+    h3.className = "breakdown-heading";
+    h3.textContent = headingText;
+    section.append(h3);
+    return section;
+  }
+
+  private addKeyValue(parent: HTMLElement, label: string, value: string, mono = false): void {
+    const l = document.createElement("span");
+    l.className = "hud-label";
+    l.textContent = label;
+    const v = document.createElement("span");
+    v.className = mono ? "hud-value hud-hash" : "hud-value";
+    v.textContent = value;
+    parent.append(l, v);
+  }
+
+  private resetSectionContent(section: HTMLDivElement): void {
+    while (section.children.length > 1) {
+      section.removeChild(section.lastChild!);
+    }
+  }
+
+  private render(): void {
+    const res = this.currentResult;
+    if (res === null) {
+      return;
+    }
+
+    this.titleEl.textContent = res.won ? "完走（15:00 到達）" : "敗北（出張所陥落）";
+    this.titleEl.className = res.won ? "modal-title win" : "modal-title loss";
+    this.subtitleEl.textContent = `準備: ${setupPresetLabel(this.currentPreset)}`;
+
+    // Summary
+    this.summaryGridEl.innerHTML = "";
+    this.addKeyValue(this.summaryGridEl, "終了時刻", formatGameTime(res.end_tick));
+    this.addKeyValue(
+      this.summaryGridEl,
+      "陥落時刻",
+      res.fell_tick >= 0 ? formatGameTime(res.fell_tick) : "陥落なし",
+    );
+    this.addKeyValue(this.summaryGridEl, "到達した夜の深さ（段）", String(res.depth));
+    this.addKeyValue(this.summaryGridEl, "撃破した敵", String(res.kills));
+    this.addKeyValue(this.summaryGridEl, "破壊した闇だまり", String(res.nests_destroyed));
+    this.addKeyValue(this.summaryGridEl, "倒した灯喰い", String(res.apex_kills));
+    this.addKeyValue(this.summaryGridEl, "最終冒険者数", String(res.adventurers));
+    this.addKeyValue(this.summaryGridEl, "残り戦利品", String(res.loot));
+    this.addKeyValue(this.summaryGridEl, "結果ハッシュ", res.hash, true);
+
+    // Score breakdown
+    this.scoreGridEl.innerHTML = "";
+    this.addKeyValue(this.scoreGridEl, "合計スコア", String(res.score));
+    this.addKeyValue(this.scoreGridEl, "撃破スコア", String(res.score_kills));
+    this.addKeyValue(this.scoreGridEl, "闇だまり破壊スコア", String(res.score_nests));
+    this.addKeyValue(this.scoreGridEl, "灯喰い撃破スコア", String(res.score_apex));
+
+    // Loot breakdown
+    this.resetSectionContent(this.lootSectionEl);
+    const lootGrid = document.createElement("div");
+    lootGrid.className = "breakdown-grid";
+    this.addKeyValue(lootGrid, "時間獲得", formatCentiLoot(res.record.loot_time_centi));
+    this.addKeyValue(lootGrid, "撃破獲得", formatCentiLoot(res.record.loot_kills_centi));
+    for (const sp of res.record.loot_spent) {
+      this.addKeyValue(
+        lootGrid,
+        `${nodeLabel(sp.node)}（${sp.count}回）`,
+        `${formatCentiLoot(sp.loot_centi)} 消費`,
+      );
+    }
+    this.lootSectionEl.append(lootGrid);
+
+    // Nests destroyed history
+    this.resetSectionContent(this.nestsSectionEl);
+    if (res.record.nests_destroyed.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "breakdown-empty";
+      empty.textContent = "破壊した闇だまりはありません";
+      this.nestsSectionEl.append(empty);
+    } else {
+      const list = document.createElement("ul");
+      list.className = "breakdown-list";
+      for (const n of res.record.nests_destroyed) {
+        const li = document.createElement("li");
+        li.textContent = `${formatGameTime(n.tick)} — 闇だまり #${n.nest}（${escalationLabel(n.escalation)}）`;
+        list.append(li);
+      }
+      this.nestsSectionEl.append(list);
+    }
+
+    // Apex (Hikui) history
+    this.resetSectionContent(this.apexSectionEl);
+    if (res.record.apexes.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "breakdown-empty";
+      empty.textContent = "出現予告された灯喰いはありません";
+      this.apexSectionEl.append(empty);
+    } else {
+      const list = document.createElement("ul");
+      list.className = "breakdown-list";
+      for (const a of res.record.apexes) {
+        const li = document.createElement("li");
+        const appear = a.appear_tick >= 0 ? formatGameTime(a.appear_tick) : "未出現";
+        const kill = a.kill_tick >= 0 ? `撃破 ${formatGameTime(a.kill_tick)}` : "未撃破";
+        li.textContent = `段${a.tier} ${apexKindLabel(a.kind)} — 予告 ${formatGameTime(a.forecast_tick)} / 出現 ${appear} / ${kill}`;
+        list.append(li);
+      }
+      this.apexSectionEl.append(list);
+    }
+
+    // Command & combat record
+    this.resetSectionContent(this.commandSectionEl);
+    const cmdGrid = document.createElement("div");
+    cmdGrid.className = "breakdown-grid";
+    this.addKeyValue(cmdGrid, "受け付けた命令数", String(res.record.commands_accepted));
+    this.addKeyValue(cmdGrid, "却下された命令数", String(res.record.rejected.length));
+    this.addKeyValue(cmdGrid, "冒険者のダウン回数", String(res.record.downs));
+    this.addKeyValue(cmdGrid, "出張所に到達した敵", String(res.record.arrivals));
+    this.addKeyValue(cmdGrid, "出現した敵の総数", String(res.record.spawned));
+    this.commandSectionEl.append(cmdGrid);
+
+    if (res.record.rejected.length > 0) {
+      const counts = new Map<string, number>();
+      for (const r of res.record.rejected) {
+        counts.set(r.reason, (counts.get(r.reason) ?? 0) + 1);
+      }
+      const list = document.createElement("ul");
+      list.className = "breakdown-list";
+      for (const [reason, count] of counts.entries()) {
+        const li = document.createElement("li");
+        li.textContent = `${rejectReasonInfo(reason).label}: ${count}回`;
+        list.append(li);
+      }
+      this.commandSectionEl.append(list);
+    }
+  }
+}

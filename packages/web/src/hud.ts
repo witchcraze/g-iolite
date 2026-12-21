@@ -1,29 +1,54 @@
-import { MS_PER_TICK } from "@g-iolite/session";
+import type { OrderKindName, View } from "@g-iolite/core";
+import type { SetupPresetName } from "@g-iolite/session";
 import type { RunClientState } from "./client.js";
+import { extractForecasts } from "./forecasts.js";
+import { formatGameTime, jobLabel, nodeLabel, orderLabel, setupPresetLabel } from "./labels.js";
+import { LOG_LEVELS, type LogLevel, type NoticeLog } from "./log.js";
 
-const TICKS_PER_SECOND = 1000 / MS_PER_TICK;
+export { formatGameTime } from "./labels.js";
 
-/** Formats simulation ticks (10 ticks/s) as MM:SS.t without recalculating game rules. */
-export function formatGameTime(tick: number): string {
-  const safeTick = Math.max(0, Math.trunc(tick));
-  const totalTenths = Math.trunc((safeTick * 10) / TICKS_PER_SECOND);
-  const tenths = totalTenths % 10;
-  const totalSeconds = Math.trunc(totalTenths / 10);
-  const seconds = totalSeconds % 60;
-  const minutes = Math.trunc(totalSeconds / 60);
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
+export interface HudCallbacks {
+  readonly onRestart: () => void;
+  readonly onSelectSquad: (squad: 1 | 2 | 3 | 4) => void;
+  readonly onSetOrderMode: (mode: OrderKindName) => void;
+  readonly onGatherGuild: () => void;
+  readonly onBuyNode: (node: string, job?: string) => void;
+  readonly onOpenResultModal: () => void;
+  readonly onToggleLogLevel: (level: LogLevel) => void;
 }
 
+export interface HudUiState {
+  readonly selectedSquad: 1 | 2 | 3 | 4;
+  readonly orderMode: OrderKindName;
+  readonly upgradeOpen: boolean;
+  readonly setupPreset: SetupPresetName;
+}
+
+const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
+  error: "ERROR",
+  warn: "WARN",
+  info: "INFO",
+};
+
 /**
- * Minimal corner overlay displaying only View/Result fields and FPS.
- * Does not perform any game rule calculations (0002 §9.1).
+ * Overlay HUD controller managing:
+ * - Corner run status (View/Result values + command cap + FPS; seed is hidden from players)
+ * - Screen-edge forecast panel (Hikui, nests, enemy spawns)
+ * - Bottom squad & move-mode command bar
+ * - Collapsible upgrade tree drawer (View costs only, zero client-side rule math)
+ * - Color-coded leveled notice log with per-level visibility toggles
  */
 export class HudController {
-  private readonly root: HTMLElement;
-  private readonly onRestart: () => void;
+  private readonly hudRoot: HTMLElement;
+  private readonly forecastRoot: HTMLElement;
+  private readonly commandRoot: HTMLElement;
+  private readonly upgradeRoot: HTMLElement;
+  private readonly logRoot: HTMLElement;
+  private readonly callbacks: HudCallbacks;
 
+  // Top-left HUD elements
   private badgeEl!: HTMLSpanElement;
-  private seedEl!: HTMLSpanElement;
+  private presetEl!: HTMLSpanElement;
   private timeEl!: HTMLSpanElement;
   private stageEl!: HTMLSpanElement;
   private lootEl!: HTMLSpanElement;
@@ -31,20 +56,71 @@ export class HudController {
   private killsEl!: HTMLSpanElement;
   private nestsEl!: HTMLSpanElement;
   private advEl!: HTMLSpanElement;
+  private cmdCapEl!: HTMLSpanElement;
   private fpsEl!: HTMLSpanElement;
-  private resultBoxEl!: HTMLDivElement;
-  private outcomeEl!: HTMLSpanElement;
-  private scoreEl!: HTMLSpanElement;
-  private hashEl!: HTMLSpanElement;
   private errorBoxEl!: HTMLDivElement;
+  private showResultBtn!: HTMLButtonElement;
+  private upgradeToggleBtn!: HTMLButtonElement;
 
-  constructor(root: HTMLElement, onRestart: () => void) {
-    this.root = root;
-    this.onRestart = onRestart;
+  // Forecast edge panel
+  private forecastListEl!: HTMLDivElement;
+
+  // Command bar
+  private readonly squadButtons: HTMLButtonElement[] = [];
+  private moveModeBtn!: HTMLButtonElement;
+  private runModeBtn!: HTMLButtonElement;
+  private gatherBtn!: HTMLButtonElement;
+
+  // Upgrade tree drawer
+  private upgradeTitleEl!: HTMLSpanElement;
+  private upgradeLootEl!: HTMLSpanElement;
+  private recruitBtn!: HTMLButtonElement;
+  private recruitCostEl!: HTMLSpanElement;
+  private recruitSubEl!: HTMLSpanElement;
+  private upgradeBtn!: HTMLButtonElement;
+  private upgradeCostEl!: HTMLSpanElement;
+  private upgradeSubEl!: HTMLSpanElement;
+  private reviveBtn!: HTMLButtonElement;
+  private reviveCostEl!: HTMLSpanElement;
+  private reviveSubEl!: HTMLSpanElement;
+  private jobChangeCostEl!: HTMLSpanElement;
+  private jobButtonsWrapEl!: HTMLDivElement;
+  private renderedJobKey = "";
+
+  // Notice log panel
+  private readonly logFilterBtns = new Map<LogLevel, HTMLButtonElement>();
+  private logListEl!: HTMLDivElement;
+  private logCollapsed = false;
+  private logCollapseBtn!: HTMLButtonElement;
+
+  constructor(
+    roots: {
+      readonly hudRoot: HTMLElement;
+      readonly forecastRoot: HTMLElement;
+      readonly commandRoot: HTMLElement;
+      readonly upgradeRoot: HTMLElement;
+      readonly logRoot: HTMLElement;
+    },
+    callbacks: HudCallbacks,
+  ) {
+    this.hudRoot = roots.hudRoot;
+    this.forecastRoot = roots.forecastRoot;
+    this.commandRoot = roots.commandRoot;
+    this.upgradeRoot = roots.upgradeRoot;
+    this.logRoot = roots.logRoot;
+    this.callbacks = callbacks;
     this.mount();
   }
 
-  update(state: RunClientState, fps: number): void {
+  update(state: RunClientState, ui: HudUiState, log: NoticeLog, fps: number): void {
+    this.updateCornerHud(state, ui, fps);
+    this.updateForecasts(state.view);
+    this.updateCommandBar(state, ui);
+    this.updateUpgradePanel(state, ui);
+    this.updateLogPanel(log);
+  }
+
+  private updateCornerHud(state: RunClientState, ui: HudUiState, fps: number): void {
     if (state.status === "ended" && state.result !== null) {
       this.badgeEl.textContent = state.result.won ? "完走" : "敗北";
       this.badgeEl.className = state.result.won ? "hud-badge ended-win" : "hud-badge ended-loss";
@@ -59,7 +135,7 @@ export class HudController {
       this.badgeEl.className = "hud-badge";
     }
 
-    this.seedEl.textContent = String(state.seed);
+    this.presetEl.textContent = setupPresetLabel(ui.setupPreset);
     this.timeEl.textContent = formatGameTime(state.tick);
     this.fpsEl.textContent = fps > 0 ? `${Math.round(fps)} fps` : "—";
 
@@ -77,6 +153,8 @@ export class HudController {
         }
       }
       this.advEl.textContent = `${alive} / ${view.adventurers.length}`;
+      this.cmdCapEl.textContent = `${view.commands_used} / ${view.command_cap}`;
+      this.cmdCapEl.classList.toggle("cap-reached", view.commands_used >= view.command_cap);
     } else {
       this.stageEl.textContent = "—";
       this.lootEl.textContent = "—";
@@ -84,16 +162,12 @@ export class HudController {
       this.killsEl.textContent = "—";
       this.nestsEl.textContent = "—";
       this.advEl.textContent = "—";
+      this.cmdCapEl.textContent = "—";
+      this.cmdCapEl.classList.remove("cap-reached");
     }
 
-    if (state.result !== null) {
-      this.resultBoxEl.hidden = false;
-      this.outcomeEl.textContent = `${state.result.won ? "完走（15分）" : "敗北"}・夜の深さ ${state.result.depth}・灯喰い ${state.result.apex_kills}体`;
-      this.scoreEl.textContent = String(state.result.score);
-      this.hashEl.textContent = state.result.hash;
-    } else {
-      this.resultBoxEl.hidden = true;
-    }
+    this.showResultBtn.hidden = state.result === null;
+    this.upgradeToggleBtn.classList.toggle("active", ui.upgradeOpen);
 
     if (state.error !== null) {
       this.errorBoxEl.hidden = false;
@@ -103,14 +177,196 @@ export class HudController {
     }
   }
 
+  private updateForecasts(view: View | null): void {
+    if (view === null) {
+      this.forecastRoot.hidden = true;
+      return;
+    }
+    const items = extractForecasts(view);
+    if (items.length === 0) {
+      this.forecastRoot.hidden = true;
+      return;
+    }
+    this.forecastRoot.hidden = false;
+    this.forecastListEl.innerHTML = "";
+    for (const item of items) {
+      const row = document.createElement("div");
+      row.className = `forecast-item forecast-${item.kind}`;
+      const head = document.createElement("div");
+      head.className = "forecast-head";
+      const title = document.createElement("span");
+      title.className = "forecast-title";
+      title.textContent = item.title;
+      const countdown = document.createElement("span");
+      countdown.className = "forecast-time";
+      countdown.textContent = `あと ${item.remainingLabel}`;
+      head.append(title, countdown);
+
+      const detail = document.createElement("div");
+      detail.className = "forecast-detail";
+      detail.textContent = item.detail;
+      row.append(head, detail);
+      this.forecastListEl.append(row);
+    }
+  }
+
+  private updateCommandBar(state: RunClientState, ui: HudUiState): void {
+    const view = state.view;
+    const isRunning = state.status === "running";
+
+    for (let i = 0; i < this.squadButtons.length; i++) {
+      const btn = this.squadButtons[i]!;
+      const squadNum = i + 1;
+      btn.classList.toggle("selected", ui.selectedSquad === squadNum);
+      const sq = view?.squads[i];
+      const titleEl = btn.querySelector(".squad-btn-title");
+      const metaEl = btn.querySelector(".squad-btn-meta");
+      if (titleEl && metaEl) {
+        if (sq) {
+          titleEl.textContent = `[${squadNum}] 部隊${squadNum}・${jobLabel(sq.job)}`;
+          const downedPart = sq.downed > 0 ? ` (倒${sq.downed})` : "";
+          metaEl.textContent = `${sq.members}人${downedPart}・${sq.order === "run" ? "戦闘なし" : "戦闘あり"}`;
+        } else {
+          titleEl.textContent = `[${squadNum}] 部隊${squadNum}`;
+          metaEl.textContent = "—";
+        }
+      }
+    }
+
+    this.moveModeBtn.classList.toggle("active", ui.orderMode === "move");
+    this.runModeBtn.classList.toggle("active", ui.orderMode === "run");
+    this.gatherBtn.disabled = !isRunning;
+  }
+
+  private updateUpgradePanel(state: RunClientState, ui: HudUiState): void {
+    this.upgradeRoot.hidden = !ui.upgradeOpen;
+    if (!ui.upgradeOpen) {
+      return;
+    }
+
+    const view = state.view;
+    const isRunning = state.status === "running";
+    const sq = view?.squads[ui.selectedSquad - 1] ?? null;
+
+    this.upgradeTitleEl.textContent = `強化ツリー — 部隊${ui.selectedSquad}`;
+    this.upgradeLootEl.textContent = view !== null ? `戦利品: ${view.loot}` : "戦利品: —";
+
+    if (view !== null && sq !== null) {
+      this.recruitCostEl.textContent = String(view.recruit_cost);
+      this.recruitSubEl.textContent = `${jobLabel(sq.job)}を1人追加（現在 ${sq.members}人）`;
+      this.recruitBtn.disabled = !isRunning;
+      this.recruitBtn.classList.toggle("unaffordable", view.loot < view.recruit_cost);
+
+      this.upgradeCostEl.textContent = String(sq.upgrade_cost);
+      this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1段強化`;
+      this.upgradeBtn.disabled = !isRunning;
+      this.upgradeBtn.classList.toggle(
+        "unaffordable",
+        sq.members === 0 || view.loot < sq.upgrade_cost,
+      );
+
+      this.reviveCostEl.textContent = String(view.revive_cost);
+      this.reviveSubEl.textContent = `倒れている冒険者: ${sq.downed}人`;
+      this.reviveBtn.disabled = !isRunning;
+      this.reviveBtn.classList.toggle(
+        "unaffordable",
+        sq.downed === 0 || view.loot < view.revive_cost,
+      );
+
+      this.jobChangeCostEl.textContent = String(view.job_change_cost);
+
+      const unlockedJobs = state.setup?.unlocked.jobs ?? ["warrior", "archer", "mage", "priest"];
+      const key = unlockedJobs.join(",");
+      if (key !== this.renderedJobKey) {
+        this.renderedJobKey = key;
+        this.jobButtonsWrapEl.innerHTML = "";
+        for (const job of unlockedJobs) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "job-change-btn";
+          btn.dataset.job = job;
+          btn.textContent = jobLabel(job);
+          btn.addEventListener("click", () => {
+            this.callbacks.onBuyNode("job_change", job);
+          });
+          this.jobButtonsWrapEl.append(btn);
+        }
+      }
+
+      const unaffordableJob = view.loot < view.job_change_cost || sq.members === 0;
+      for (const child of Array.from(this.jobButtonsWrapEl.children)) {
+        if (child instanceof HTMLButtonElement) {
+          child.disabled = !isRunning;
+          child.classList.toggle("unaffordable", unaffordableJob);
+        }
+      }
+    } else {
+      this.recruitCostEl.textContent = "—";
+      this.upgradeCostEl.textContent = "—";
+      this.reviveCostEl.textContent = "—";
+      this.jobChangeCostEl.textContent = "—";
+      this.recruitBtn.disabled = true;
+      this.upgradeBtn.disabled = true;
+      this.reviveBtn.disabled = true;
+    }
+  }
+
+  private updateLogPanel(log: NoticeLog): void {
+    for (const level of LOG_LEVELS) {
+      const btn = this.logFilterBtns.get(level);
+      if (btn) {
+        btn.classList.toggle("active", log.isLevelVisible(level));
+      }
+    }
+
+    this.logListEl.hidden = this.logCollapsed;
+    this.logCollapseBtn.textContent = this.logCollapsed ? "開く" : "畳む";
+    if (this.logCollapsed) {
+      return;
+    }
+
+    const entries = log.visibleEntries().slice(0, 12);
+    this.logListEl.innerHTML = "";
+    if (entries.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "log-empty";
+      empty.textContent = "表示中のログはありません";
+      this.logListEl.append(empty);
+      return;
+    }
+    for (const entry of entries) {
+      const row = document.createElement("div");
+      row.className = `log-row log-${entry.level}`;
+      const time = document.createElement("span");
+      time.className = "log-time";
+      time.textContent = formatGameTime(entry.tick);
+      const tag = document.createElement("span");
+      tag.className = `log-tag log-tag-${entry.level}`;
+      tag.textContent = LOG_LEVEL_LABELS[entry.level];
+      const msg = document.createElement("span");
+      msg.className = "log-msg";
+      msg.textContent = entry.message;
+      row.append(time, tag, msg);
+      this.logListEl.append(row);
+    }
+  }
+
   private mount(): void {
-    this.root.innerHTML = "";
+    this.mountCornerHud();
+    this.mountForecastPanel();
+    this.mountCommandBar();
+    this.mountUpgradePanel();
+    this.mountLogPanel();
+  }
+
+  private mountCornerHud(): void {
+    this.hudRoot.innerHTML = "";
 
     const header = document.createElement("div");
     header.className = "hud-header";
     const title = document.createElement("span");
     title.className = "hud-title";
-    title.textContent = "g-iolite (最小試作)";
+    title.textContent = "g-iolite (試作)";
     this.badgeEl = document.createElement("span");
     this.badgeEl.className = "hud-badge";
     this.badgeEl.textContent = "待機中";
@@ -118,7 +374,7 @@ export class HudController {
 
     const grid = document.createElement("div");
     grid.className = "hud-grid";
-    this.seedEl = this.addRow(grid, "シード");
+    this.presetEl = this.addRow(grid, "準備");
     this.timeEl = this.addRow(grid, "経過時間");
     this.stageEl = this.addRow(grid, "夜の深さ（段）");
     this.lootEl = this.addRow(grid, "戦利品");
@@ -126,18 +382,8 @@ export class HudController {
     this.killsEl = this.addRow(grid, "撃破数");
     this.nestsEl = this.addRow(grid, "破壊した闇だまり");
     this.advEl = this.addRow(grid, "冒険者（生存/計）");
+    this.cmdCapEl = this.addRow(grid, "手数（今分/上限）");
     this.fpsEl = this.addRow(grid, "描画");
-
-    this.resultBoxEl = document.createElement("div");
-    this.resultBoxEl.className = "hud-result";
-    this.resultBoxEl.hidden = true;
-    const resultGrid = document.createElement("div");
-    resultGrid.className = "hud-grid";
-    this.outcomeEl = this.addRow(resultGrid, "結果");
-    this.scoreEl = this.addRow(resultGrid, "スコア");
-    this.hashEl = this.addRow(resultGrid, "結果ハッシュ");
-    this.hashEl.classList.add("hud-hash");
-    this.resultBoxEl.append(resultGrid);
 
     this.errorBoxEl = document.createElement("div");
     this.errorBoxEl.className = "hud-error";
@@ -145,14 +391,30 @@ export class HudController {
 
     const actions = document.createElement("div");
     actions.className = "hud-actions";
+
+    this.upgradeToggleBtn = document.createElement("button");
+    this.upgradeToggleBtn.type = "button";
+    this.upgradeToggleBtn.className = "hud-button";
+    this.upgradeToggleBtn.textContent = "強化ツリー (U)";
+
     const restartBtn = document.createElement("button");
     restartBtn.type = "button";
     restartBtn.className = "hud-button";
-    restartBtn.textContent = "再実行（同じシード）";
+    restartBtn.textContent = "新しいラン";
     restartBtn.addEventListener("click", () => {
-      this.onRestart();
+      this.callbacks.onRestart();
     });
-    actions.append(restartBtn);
+
+    this.showResultBtn = document.createElement("button");
+    this.showResultBtn.type = "button";
+    this.showResultBtn.className = "hud-button primary";
+    this.showResultBtn.textContent = "結果内訳";
+    this.showResultBtn.hidden = true;
+    this.showResultBtn.addEventListener("click", () => {
+      this.callbacks.onOpenResultModal();
+    });
+
+    actions.append(this.upgradeToggleBtn, restartBtn, this.showResultBtn);
 
     const legend = document.createElement("div");
     legend.className = "hud-legend";
@@ -174,7 +436,209 @@ export class HudController {
       legend.append(item);
     }
 
-    this.root.append(header, grid, this.resultBoxEl, this.errorBoxEl, actions, legend);
+    this.hudRoot.append(header, grid, this.errorBoxEl, actions, legend);
+  }
+
+  bindUpgradeToggle(onToggle: () => void): void {
+    this.upgradeToggleBtn.addEventListener("click", onToggle);
+  }
+
+  private mountForecastPanel(): void {
+    this.forecastRoot.innerHTML = "";
+    this.forecastRoot.hidden = true;
+
+    const header = document.createElement("div");
+    header.className = "panel-header";
+    header.textContent = "出現予告";
+
+    this.forecastListEl = document.createElement("div");
+    this.forecastListEl.className = "forecast-list";
+    this.forecastRoot.append(header, this.forecastListEl);
+  }
+
+  private mountCommandBar(): void {
+    this.commandRoot.innerHTML = "";
+
+    const squadRow = document.createElement("div");
+    squadRow.className = "squad-row";
+    for (let q = 1 as 1 | 2 | 3 | 4; q <= 4; q = (q + 1) as 1 | 2 | 3 | 4) {
+      const squadNum = q;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `squad-btn squad-color-${squadNum}`;
+      const title = document.createElement("span");
+      title.className = "squad-btn-title";
+      title.textContent = `[${squadNum}] 部隊${squadNum}`;
+      const meta = document.createElement("span");
+      meta.className = "squad-btn-meta";
+      meta.textContent = "—";
+      btn.append(title, meta);
+      btn.addEventListener("click", () => {
+        this.callbacks.onSelectSquad(squadNum);
+      });
+      this.squadButtons.push(btn);
+      squadRow.append(btn);
+    }
+
+    const modeRow = document.createElement("div");
+    modeRow.className = "mode-row";
+
+    this.moveModeBtn = document.createElement("button");
+    this.moveModeBtn.type = "button";
+    this.moveModeBtn.className = "mode-btn active";
+    this.moveModeBtn.textContent = `${orderLabel("move")} (M)`;
+    this.moveModeBtn.addEventListener("click", () => {
+      this.callbacks.onSetOrderMode("move");
+    });
+
+    this.runModeBtn = document.createElement("button");
+    this.runModeBtn.type = "button";
+    this.runModeBtn.className = "mode-btn";
+    this.runModeBtn.textContent = `${orderLabel("run")} (R)`;
+    this.runModeBtn.addEventListener("click", () => {
+      this.callbacks.onSetOrderMode("run");
+    });
+
+    this.gatherBtn = document.createElement("button");
+    this.gatherBtn.type = "button";
+    this.gatherBtn.className = "mode-btn";
+    this.gatherBtn.textContent = "出張所へ集結 (G)";
+    this.gatherBtn.addEventListener("click", () => {
+      this.callbacks.onGatherGuild();
+    });
+
+    const hint = document.createElement("span");
+    hint.className = "command-hint";
+    hint.textContent = "マップをクリックして行き先を指定";
+
+    modeRow.append(this.moveModeBtn, this.runModeBtn, this.gatherBtn, hint);
+    this.commandRoot.append(squadRow, modeRow);
+  }
+
+  private mountUpgradePanel(): void {
+    this.upgradeRoot.innerHTML = "";
+    this.upgradeRoot.hidden = true;
+
+    const header = document.createElement("div");
+    header.className = "panel-header upgrade-header";
+    this.upgradeTitleEl = document.createElement("span");
+    this.upgradeTitleEl.textContent = "強化ツリー";
+    this.upgradeLootEl = document.createElement("span");
+    this.upgradeLootEl.className = "upgrade-loot";
+    this.upgradeLootEl.textContent = "戦利品: —";
+    header.append(this.upgradeTitleEl, this.upgradeLootEl);
+
+    const list = document.createElement("div");
+    list.className = "upgrade-list";
+
+    const recruitCard = this.createNodeButton(nodeLabel("recruit"), () => {
+      this.callbacks.onBuyNode("recruit");
+    });
+    this.recruitBtn = recruitCard.btn;
+    this.recruitCostEl = recruitCard.costEl;
+    this.recruitSubEl = recruitCard.subEl;
+
+    const upgradeCard = this.createNodeButton(nodeLabel("upgrade"), () => {
+      this.callbacks.onBuyNode("upgrade");
+    });
+    this.upgradeBtn = upgradeCard.btn;
+    this.upgradeCostEl = upgradeCard.costEl;
+    this.upgradeSubEl = upgradeCard.subEl;
+
+    const reviveCard = this.createNodeButton(nodeLabel("revive"), () => {
+      this.callbacks.onBuyNode("revive");
+    });
+    this.reviveBtn = reviveCard.btn;
+    this.reviveCostEl = reviveCard.costEl;
+    this.reviveSubEl = reviveCard.subEl;
+
+    const jobBox = document.createElement("div");
+    jobBox.className = "upgrade-job-box";
+    const jobHead = document.createElement("div");
+    jobHead.className = "upgrade-node-head";
+    const jobName = document.createElement("span");
+    jobName.className = "upgrade-node-name";
+    jobName.textContent = nodeLabel("job_change");
+    this.jobChangeCostEl = document.createElement("span");
+    this.jobChangeCostEl.className = "upgrade-node-cost";
+    this.jobChangeCostEl.textContent = "—";
+    jobHead.append(jobName, this.jobChangeCostEl);
+
+    this.jobButtonsWrapEl = document.createElement("div");
+    this.jobButtonsWrapEl.className = "job-buttons-wrap";
+    jobBox.append(jobHead, this.jobButtonsWrapEl);
+
+    list.append(this.recruitBtn, this.upgradeBtn, jobBox, this.reviveBtn);
+    this.upgradeRoot.append(header, list);
+  }
+
+  private createNodeButton(
+    name: string,
+    onClick: () => void,
+  ): {
+    btn: HTMLButtonElement;
+    costEl: HTMLSpanElement;
+    subEl: HTMLSpanElement;
+  } {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "upgrade-node-btn";
+    const head = document.createElement("div");
+    head.className = "upgrade-node-head";
+    const nameEl = document.createElement("span");
+    nameEl.className = "upgrade-node-name";
+    nameEl.textContent = name;
+    const costEl = document.createElement("span");
+    costEl.className = "upgrade-node-cost";
+    costEl.textContent = "—";
+    head.append(nameEl, costEl);
+
+    const subEl = document.createElement("span");
+    subEl.className = "upgrade-node-sub";
+    subEl.textContent = "";
+    btn.append(head, subEl);
+    btn.addEventListener("click", onClick);
+    return { btn, costEl, subEl };
+  }
+
+  private mountLogPanel(): void {
+    this.logRoot.innerHTML = "";
+
+    const header = document.createElement("div");
+    header.className = "log-header";
+    const title = document.createElement("span");
+    title.className = "panel-header-inline";
+    title.textContent = "ログ";
+
+    const filters = document.createElement("div");
+    filters.className = "log-filters";
+    for (const level of LOG_LEVELS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `log-filter-btn log-filter-${level} active`;
+      btn.textContent = LOG_LEVEL_LABELS[level];
+      btn.addEventListener("click", () => {
+        this.callbacks.onToggleLogLevel(level);
+      });
+      this.logFilterBtns.set(level, btn);
+      filters.append(btn);
+    }
+
+    this.logCollapseBtn = document.createElement("button");
+    this.logCollapseBtn.type = "button";
+    this.logCollapseBtn.className = "log-collapse-btn";
+    this.logCollapseBtn.textContent = "畳む";
+    this.logCollapseBtn.addEventListener("click", () => {
+      this.logCollapsed = !this.logCollapsed;
+      this.logListEl.hidden = this.logCollapsed;
+      this.logCollapseBtn.textContent = this.logCollapsed ? "開く" : "畳む";
+    });
+
+    header.append(title, filters, this.logCollapseBtn);
+
+    this.logListEl = document.createElement("div");
+    this.logListEl.className = "log-list";
+    this.logRoot.append(header, this.logListEl);
   }
 
   private addRow(parent: HTMLElement, labelText: string): HTMLSpanElement {

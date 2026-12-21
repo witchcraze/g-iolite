@@ -1,4 +1,10 @@
-export { DEFAULT_MAX_CATCH_UP_TICKS, MS_PER_TICK, Session, createSession } from "./session.js";
+export {
+  DEFAULT_MAX_CATCH_UP_TICKS,
+  MS_PER_TICK,
+  Session,
+  createSession,
+  resolveSetupPreset,
+} from "./session.js";
 export {
   SessionWorkerHost,
   attachSessionWorker,
@@ -18,4 +24,5 @@ export type {
   SessionEvent,
   SessionReplay,
   SessionStepReport,
+  SetupPresetName,
 } from "./types.js";

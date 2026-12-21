@@ -1,4 +1,4 @@
-import type { Result, View } from "@g-iolite/core";
+import type { Rejection, Result, Setup, View } from "@g-iolite/core";
 import { MS_PER_TICK, Session } from "./session.js";
 import type {
   AdjutantConfig,
@@ -32,6 +32,7 @@ export type WorkerResponse =
   | {
       readonly type: "started";
       readonly tick: number;
+      readonly setup: Setup;
       readonly view: View;
       readonly events: readonly SessionEvent[];
     }
@@ -42,6 +43,7 @@ export type WorkerResponse =
       readonly remainingTicks: number;
       readonly view: View;
       readonly events: readonly SessionEvent[];
+      readonly rejections?: readonly Rejection[];
     }
   | {
       readonly type: "command_ack";
@@ -54,6 +56,7 @@ export type WorkerResponse =
       readonly tick: number;
       readonly view: View;
       readonly events: readonly SessionEvent[];
+      readonly rejections?: readonly Rejection[];
       readonly result: Result;
       readonly replay: SessionReplay;
     }
@@ -174,6 +177,7 @@ export class SessionWorkerHost {
         this.port.postMessage({
           type: "started",
           tick: session.tick(),
+          setup: session.getSetup(),
           view: session.view(),
           events: session.drainEvents(),
         });
@@ -279,6 +283,7 @@ export class SessionWorkerHost {
         tick: report.tick,
         view: report.view,
         events: report.events,
+        ...(report.rejections.length > 0 ? { rejections: report.rejections } : {}),
         result: report.result!,
         replay: report.replay!,
       });
@@ -291,6 +296,7 @@ export class SessionWorkerHost {
       remainingTicks: report.remainingTicks,
       view: report.view,
       events: report.events,
+      ...(report.rejections.length > 0 ? { rejections: report.rejections } : {}),
     });
     if (report.remainingTicks > 0) {
       this.scheduleCatchUp();

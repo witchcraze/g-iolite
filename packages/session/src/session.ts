@@ -1,11 +1,15 @@
 import { createBot, type Bot, type BotKindValue } from "@g-iolite/bots";
 import {
+  EV_REJECT,
   TICKS_PER_SECOND,
   configSetup,
   createViewBuffer,
+  defaultSetup,
+  firstPlaySetup,
   newSim,
   type Command,
   type EventKindValue,
+  type Rejection,
   type Result,
   type Setup,
   type Sim,
@@ -23,10 +27,16 @@ import type {
   SessionEvent,
   SessionReplay,
   SessionStepReport,
+  SetupPresetName,
 } from "./types.js";
 
 export const MS_PER_TICK = 1000 / TICKS_PER_SECOND;
 export const DEFAULT_MAX_CATCH_UP_TICKS = 600;
+
+/** Resolves a named built-in setup preset using @g-iolite/core definitions. */
+export function resolveSetupPreset(preset: SetupPresetName): Setup {
+  return preset === "first_play" ? firstPlaySetup() : defaultSetup();
+}
 
 interface QueuedCommand {
   readonly cmd: CommandInput;
@@ -98,6 +108,7 @@ export class Session {
   private readonly commandSources: CommandSource[] = [];
   private readonly adjutantLog: AdjutantToggle[] = [];
   private bufferedEvents: SessionEvent[] = [];
+  private emittedRejectCount = 0;
 
   constructor(cfg: SessionConfig) {
     const speed = cfg.speed ?? 1;
@@ -127,6 +138,11 @@ export class Session {
   /** Whether the run has ended (won, fell, or reached RUN_TICKS). */
   over(): boolean {
     return this.sim.over();
+  }
+
+  /** Returns a defensive copy of the resolved Setup for this run. */
+  getSetup(): Setup {
+    return cloneSetup(this.setup);
   }
 
   /** Current real-time speed multiplier (1 = 10 ticks/s). */
@@ -288,6 +304,8 @@ export class Session {
     if (this.sim.over()) {
       this.accumulatedGameMs = 0;
       const events = this.drainEvents();
+      const result = this.sim.result();
+      const rejections = this.collectRejections(events, result);
       return {
         ticksAdvanced: 0,
         tick: this.sim.tick(),
@@ -295,7 +313,8 @@ export class Session {
         remainingTicks: 0,
         view: this.sim.view(),
         events,
-        result: this.sim.result(),
+        rejections,
+        result,
         replay: this.replay(),
       };
     }
@@ -325,6 +344,8 @@ export class Session {
     const events = this.drainEvents();
     const over = this.sim.over();
     const remainingTicks = over ? 0 : Math.floor(this.accumulatedGameMs / MS_PER_TICK);
+    const result = over ? this.sim.result() : undefined;
+    const rejections = this.collectRejections(events, result);
 
     return {
       ticksAdvanced: actualTicks,
@@ -333,7 +354,8 @@ export class Session {
       remainingTicks,
       view: this.sim.view(),
       events,
-      ...(over ? { result: this.sim.result(), replay: this.replay() } : {}),
+      rejections,
+      ...(over ? { result, replay: this.replay() } : {}),
     };
   }
 
@@ -343,6 +365,8 @@ export class Session {
   stepOnce(): SessionStepReport {
     if (this.sim.over()) {
       const events = this.drainEvents();
+      const result = this.sim.result();
+      const rejections = this.collectRejections(events, result);
       return {
         ticksAdvanced: 0,
         tick: this.sim.tick(),
@@ -350,7 +374,8 @@ export class Session {
         remainingTicks: 0,
         view: this.sim.view(),
         events,
-        result: this.sim.result(),
+        rejections,
+        result,
         replay: this.replay(),
       };
     }
@@ -362,6 +387,8 @@ export class Session {
       this.accumulatedGameMs = 0;
     }
     const remainingTicks = over ? 0 : Math.floor(this.accumulatedGameMs / MS_PER_TICK);
+    const result = over ? this.sim.result() : undefined;
+    const rejections = this.collectRejections(events, result);
 
     return {
       ticksAdvanced: 1,
@@ -370,8 +397,29 @@ export class Session {
       remainingTicks,
       view: this.sim.view(),
       events,
-      ...(over ? { result: this.sim.result(), replay: this.replay() } : {}),
+      rejections,
+      ...(over ? { result, replay: this.replay() } : {}),
     };
+  }
+
+  private collectRejections(events: readonly SessionEvent[], cachedResult?: Result): Rejection[] {
+    let hasReject = false;
+    for (let i = 0; i < events.length; i++) {
+      if (events[i]!.kind === EV_REJECT) {
+        hasReject = true;
+        break;
+      }
+    }
+    if (!hasReject) {
+      return [];
+    }
+    const allRejected = (cachedResult ?? this.sim.result()).record.rejected;
+    if (allRejected.length <= this.emittedRejectCount) {
+      return [];
+    }
+    const next = allRejected.slice(this.emittedRejectCount);
+    this.emittedRejectCount = allRejected.length;
+    return next;
   }
 
   private stepOneTick(): void {
