@@ -197,6 +197,8 @@ interface Enemy {
   tier: number;
   angle: number;
   apexRec: number;
+  /** Per-mille weight: one enemy standing for weight/1000 enemies held back by max_enemies (#116). */
+  weight: number;
 }
 
 /** A Hikui announced but not yet standing. */
@@ -228,6 +230,8 @@ interface Spawn {
   detour: number;
   kinds: number[];
   position: Vec;
+  /** Per-mille weight of each enemy of this spawn (#116); 1000 unless the window hit max_enemies. */
+  weight: number;
 }
 
 interface Burst {
@@ -278,6 +282,8 @@ export class Sim {
 
   private readonly depthTab: DepthTables;
   private depth = 1;
+  /** Enemies max_enemies kept from spawning (#116). */
+  private capped = 0;
   /** Score from kills in hundredths: 100 a kill, more at deeper depths (#99). */
   private scoreKillsCenti = 0;
   private gauge = 0;
@@ -598,6 +604,11 @@ export class Sim {
       fnvInt(h, e.cooldown);
       fnvInt(h, e.leg);
       fnvInt(h, e.slowUntil);
+      if (e.weight !== 1000) {
+        // Only weighted enemies (#116) add to the hash, so runs that never reach
+        // max_enemies keep their state hashes.
+        fnvInt(h, e.weight);
+      }
       fnvInt(h, e.nextEscort);
     }
     for (let i = 0; i < this.nests.length; i++) {
@@ -651,6 +662,7 @@ export class Sim {
         spawn_windows_without_nest: this.rec.spawn_windows_without_nest,
         arrivals: this.rec.arrivals,
         downs: this.rec.downs,
+        ...(this.capped > 0 ? { spawn_capped: this.capped } : {}),
       },
     };
   }
@@ -1580,7 +1592,7 @@ export class Sim {
     this.guildHP -= apexDrain(this.apexStanding, this.overflowing(), this.tuning);
   }
 
-  private addEnemy(kind: number, stage: number, pos: Vec): number {
+  private addEnemy(kind: number, stage: number, pos: Vec, weight = 1000): number {
     const d = tables.enemies[kind]!;
     let hp = d.hp;
     let atk = d.attack;
@@ -1591,6 +1603,11 @@ export class Sim {
       atk = Math.trunc((atk * mult) / 1000);
     } else {
       st = 0;
+    }
+    if (weight !== 1000) {
+      // Stands for weight/1000 enemies (#116): as strong as they would be together.
+      hp = Math.max(1, Math.trunc((hp * weight) / 1000));
+      atk = Math.trunc((atk * weight) / 1000);
     }
     this.nextEnemyID++;
     const enemy: Enemy = {
@@ -1615,6 +1632,7 @@ export class Sim {
       tier: 0,
       angle: 0,
       apexRec: -1,
+      weight,
     };
     this.enemies.push(enemy);
     this.enemyGridStale = true;
@@ -1672,8 +1690,24 @@ export class Sim {
       this.rec.spawn_windows_without_nest++;
       return;
     }
-    const total = Math.trunc(this.carry / 1000);
+    let total = Math.trunc(this.carry / 1000);
     this.carry = this.carry % 1000;
+    // max_enemies (#116): spawn only what fits next to the enemies standing and
+    // still to come; the ones that spawn stand for the rest, so the window's
+    // strength and reward stay as without the cap. If none fit, carry them on.
+    let weight = 1000;
+    const room = this.tuning.max_enemies - this.normalEnemiesStandingOrDue();
+    if (total > room) {
+      if (room <= 0) {
+        this.carry += total * 1000;
+        this.capped += total;
+        total = 0;
+      } else {
+        weight = Math.trunc((total * 1000) / room);
+        this.capped += total - room;
+        total = room;
+      }
+    }
     this.rec.spawn_decided += total;
     this.event2(EV_WINDOW, start, total);
 
@@ -1698,7 +1732,7 @@ export class Sim {
             size++;
           }
           newSpawns.push({
-            spawn: this.newSpawn(nn, start, true, size, detourPct),
+            spawn: this.newSpawn(nn, start, true, size, detourPct, weight),
             order: newSpawns.length,
           });
         }
@@ -1706,7 +1740,7 @@ export class Sim {
         for (let s = 0; s < k; s++) {
           const t = start + this.rngSpawn.intn(length);
           newSpawns.push({
-            spawn: this.newSpawn(nn, t, false, 1, detourPct),
+            spawn: this.newSpawn(nn, t, false, 1, detourPct, weight),
             order: newSpawns.length,
           });
         }
@@ -1719,7 +1753,28 @@ export class Sim {
     }
   }
 
-  private newSpawn(n: Nest, tick: number, swarm: boolean, size: number, detourPct: number): Spawn {
+  /** Ordinary (non-Hikui) enemies standing plus those already decided but not yet spawned. */
+  private normalEnemiesStandingOrDue(): number {
+    let n = 0;
+    for (let i = 0; i < this.enemies.length; i++) {
+      if (this.enemies[i]!.tier === 0) {
+        n++;
+      }
+    }
+    for (let i = 0; i < this.pending.length; i++) {
+      n += this.pending[i]!.kinds.length;
+    }
+    return n;
+  }
+
+  private newSpawn(
+    n: Nest,
+    tick: number,
+    swarm: boolean,
+    size: number,
+    detourPct: number,
+    weight: number,
+  ): Spawn {
     let detour = 0;
     if (!n.small && this.rngSpawn.percent(detourPct)) {
       detour = this.rngSpawn.intn(2) === 0 ? -1 : 1;
@@ -1735,6 +1790,7 @@ export class Sim {
       detour,
       kinds,
       position: { x: n.pos.x, y: n.pos.y },
+      weight,
     };
   }
 
@@ -1749,7 +1805,7 @@ export class Sim {
       const sp = this.pending[p]!;
       const nn = this.nestByID(sp.nest)!;
       for (let j = 0; j < sp.kinds.length; j++) {
-        const idx = this.addEnemy(sp.kinds[j]!, stage, sp.position);
+        const idx = this.addEnemy(sp.kinds[j]!, stage, sp.position, sp.weight);
         const e = this.enemies[idx]!;
         e.nest = sp.nest;
         if (sp.detour !== 0) {
@@ -2562,7 +2618,9 @@ export class Sim {
   private kill(e: Enemy): void {
     const d = tables.enemies[e.kind]!;
     this.kills++;
-    this.scoreKillsCenti += 100 + (this.depth - 1) * this.tuning.kill_score_depth_step_percent;
+    const w = e.weight;
+    const killScore = 100 + (this.depth - 1) * this.tuning.kill_score_depth_step_percent;
+    this.scoreKillsCenti += w === 1000 ? killScore : Math.trunc((killScore * w) / 1000);
     let gain = 0;
     if (e.tier > 0) {
       this.apexStanding--;
@@ -2573,7 +2631,14 @@ export class Sim {
       this.gain(shareOfNeed(this.depthTab, this.depth, this.tuning.depth_apex_permille));
     } else if (d.role === Role.Normal) {
       gain = killLoot(e.kind, e.stage, this.destroyed, this.tuning.nest_loot_bonus);
-      this.gain(this.tuning.depth_per_kill);
+      if (w !== 1000) {
+        gain = Math.trunc((gain * w) / 1000);
+      }
+      this.gain(
+        w === 1000
+          ? this.tuning.depth_per_kill
+          : Math.trunc((this.tuning.depth_per_kill * w) / 1000),
+      );
     }
     this.loot += gain;
     this.rec.loot_kills_centi += gain;
