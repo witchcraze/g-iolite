@@ -81,6 +81,8 @@ export interface Tuning {
   readonly apex_hp_late_step_percent: number;
   readonly apex_loot: number;
   readonly apex_score: number;
+  /** Each kill's score grows by this percent per depth above 1 (#99). 0 keeps one point a kill. */
+  readonly kill_score_depth_step_percent: number;
   readonly apex_drain_per_second: number;
   readonly apex_overflow_drain_mult: number;
 
@@ -167,6 +169,7 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "apex_hp_late_step_percent", defaultValue: 20, min: 0, max: 400 },
   { key: "apex_loot", defaultValue: 50, min: 0, max: 1_000_000 },
   { key: "apex_score", defaultValue: 50, min: 0, max: 1_000_000 },
+  { key: "kill_score_depth_step_percent", defaultValue: 0, min: 0, max: 10_000 },
   { key: "apex_drain_per_second", defaultValue: 2, min: 0, max: 1_000_000 },
   { key: "apex_overflow_drain_mult", defaultValue: 3, min: 1, max: 100 },
 

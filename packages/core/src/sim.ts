@@ -278,6 +278,8 @@ export class Sim {
 
   private readonly depthTab: DepthTables;
   private depth = 1;
+  /** Score from kills in hundredths: 100 a kill, more at deeper depths (#99). */
+  private scoreKillsCenti = 0;
   private gauge = 0;
   private apexStanding = 0;
   private apexKills = 0;
@@ -607,7 +609,7 @@ export class Sim {
   }
 
   result(): Result {
-    const scoreKills = this.kills;
+    const scoreKills = Math.trunc(this.scoreKillsCenti / 100);
     const scoreNests = this.destroyed * 20;
     const scoreApex = this.scoreApex;
     return {
@@ -2557,6 +2559,7 @@ export class Sim {
   private kill(e: Enemy): void {
     const d = tables.enemies[e.kind]!;
     this.kills++;
+    this.scoreKillsCenti += 100 + (this.depth - 1) * this.tuning.kill_score_depth_step_percent;
     let gain = 0;
     if (e.tier > 0) {
       this.apexStanding--;

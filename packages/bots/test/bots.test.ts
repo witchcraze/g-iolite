@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { CommandType, NodeName, defaultSetup, newSim } from "@g-iolite/core";
-import { BOT_KINDS, BotKind, createBot, createFixed, defaultFixedScript } from "../src/index.js";
+import { CommandType, NodeName, TICKS_PER_SECOND, defaultSetup, newSim } from "@g-iolite/core";
+import {
+  BOT_KINDS,
+  BotKind,
+  DEFAULT_GODDESS,
+  GODDESS_KINDS,
+  createBot,
+  createRunBot,
+  createFixed,
+  createGoddess,
+  defaultFixedScript,
+  withGoddesses,
+  type Bot,
+} from "../src/index.js";
 
 describe("@g-iolite/bots", () => {
-  it("lists all 7 M1 bots in fixed order", () => {
+  it("lists the M1 bots and, apart from them, the goddess bots in fixed order", () => {
     expect(BOT_KINDS).toEqual([
       "gather",
       "gather_mix",
@@ -13,6 +25,7 @@ describe("@g-iolite/bots", () => {
       "reactive_no_nest",
       "reactive_no_job_change",
     ]);
+    expect(GODDESS_KINDS).toEqual(["goddess", "gather_mix_goddess", "goddess_all", "skilled_mix"]);
   });
 
   it("throws on unknown bot kind", () => {
@@ -21,10 +34,10 @@ describe("@g-iolite/bots", () => {
 
   it("is deterministic for the same bot seed and run seed", () => {
     const setup = defaultSetup();
-    for (const kind of BOT_KINDS) {
+    for (const kind of [...BOT_KINDS, ...GODDESS_KINDS]) {
       const runOnce = () => {
         const s = newSim({ seed: 7, setup });
-        const b = createBot(kind, setup, "16371180224515968467");
+        const b = createRunBot(kind, setup, "16371180224515968467");
         while (!s.over()) {
           s.step(b.act(s.view()));
         }
@@ -90,4 +103,167 @@ describe("@g-iolite/bots", () => {
     }
     expect(s2.result().nests_destroyed).toBe(0);
   }, 15_000);
+
+  describe("goddess (#107)", () => {
+    const TPS = TICKS_PER_SECOND;
+
+    function play(
+      bot: Bot,
+      seed: number,
+      onAct: (
+        v: ReturnType<ReturnType<typeof newSim>["view"]>,
+        cmds: ReturnType<Bot["act"]>,
+      ) => void,
+    ): void {
+      const s = newSim({ seed, setup: defaultSetup() });
+      while (!s.over()) {
+        const v = s.view();
+        const cmds = bot.act(v);
+        onAct(v, cmds);
+        s.step(cmds);
+      }
+    }
+
+    it("commands only her own squad", () => {
+      for (const squad of [1, 2, 3, 4]) {
+        const bot = createGoddess(5, { ...DEFAULT_GODDESS, squad });
+        let n = 0;
+        play(bot, 11, (_v, cmds) => {
+          for (const c of cmds) {
+            expect(c.squad).toBe(squad);
+            n++;
+          }
+        });
+        expect(n).toBeGreaterThan(0);
+      }
+    }, 30_000);
+
+    it("buys sparingly: once per interval and only with ともしび to spare", () => {
+      const bot = createGoddess(9);
+      const interval = DEFAULT_GODDESS.buyIntervalSeconds * TPS;
+      let lastBuy = -interval;
+      let buys = 0;
+      play(bot, 3, (v, cmds) => {
+        for (const c of cmds) {
+          if (c.type !== CommandType.Buy) {
+            continue;
+          }
+          buys++;
+          expect(v.tick - lastBuy).toBeGreaterThanOrEqual(interval);
+          lastBuy = v.tick;
+          const cost =
+            c.node === NodeName.Recruit ? v.recruit_cost : v.squads[c.squad - 1]!.upgrade_cost;
+          expect(v.loot * 100).toBeGreaterThanOrEqual(cost * DEFAULT_GODDESS.buyReservePct);
+        }
+      });
+      expect(buys).toBeGreaterThan(0);
+    }, 30_000);
+
+    it("waits her reaction time before acting", () => {
+      const bot = createGoddess(3, {
+        ...DEFAULT_GODDESS,
+        reactMinSeconds: 10,
+        reactMaxSeconds: 10,
+      });
+      let first = -1;
+      play(bot, 5, (v, cmds) => {
+        if (first < 0 && cmds.length > 0) {
+          first = v.tick;
+        }
+      });
+      expect(first).toBeGreaterThanOrEqual(10 * TICKS_PER_SECOND);
+    }, 30_000);
+
+    it("cannot build the judge pairing as a single bot (an adjutant)", () => {
+      for (const kind of ["gather_mix_goddess", "goddess_all", "skilled_mix"]) {
+        expect(() => createBot(kind, defaultSetup(), 1)).toThrow(/judge pairing/);
+        expect(() => createRunBot(kind, defaultSetup(), 1)).not.toThrow();
+      }
+    });
+
+    it("counts only other squads near the guild as its guard", () => {
+      // Squad 1 (the starters) is sent far away; it must not count as holding
+      // the guild, so the goddess on squad 2 only heads out while the squads
+      // still near the guild can hold it.
+      const r = 1500;
+      const near = (p: { x: number; y: number }, g: { x: number; y: number }): boolean =>
+        (p.x - g.x) * (p.x - g.x) + (p.y - g.y) * (p.y - g.y) <= r * r;
+      const s = newSim({ seed: 4, setup: defaultSetup() });
+      const goddess = createGoddess(6, {
+        ...DEFAULT_GODDESS,
+        reactMinSeconds: 1,
+        reactMaxSeconds: 2,
+      });
+      let checked = 0;
+      while (!s.over()) {
+        const v = s.view();
+        const cmds = [];
+        if (v.tick === 0) {
+          cmds.push({
+            tick: 0,
+            type: CommandType.Move,
+            squad: 1,
+            point: { x: v.guild.x + 4000, y: v.guild.y },
+          });
+        }
+        for (const c of goddess.act(v)) {
+          if (
+            c.type === CommandType.Run &&
+            (c.point!.x !== v.guild.x || c.point!.y !== v.guild.y)
+          ) {
+            let threat = 0;
+            for (const e of v.enemies) {
+              if (near(e.pos, v.guild)) {
+                threat += e.hp;
+              }
+            }
+            let guard = 0;
+            for (const a of v.adventurers) {
+              if (!a.downed && a.squad !== 2 && near(a.pos, v.guild)) {
+                guard += a.attack;
+              }
+            }
+            expect(threat).toBeLessThanOrEqual(guard * DEFAULT_GODDESS.dangerSeconds);
+            checked++;
+          }
+          cmds.push(c);
+        }
+        s.step(cmds);
+      }
+      expect(checked).toBeGreaterThan(0);
+    }, 30_000);
+
+    it("rejects a squad outside the run and negative settings", () => {
+      expect(() => createGoddess(1, { ...DEFAULT_GODDESS, squad: 0 })).toThrow(RangeError);
+      expect(() => createGoddess(1, { ...DEFAULT_GODDESS, squad: 5 })).toThrow(RangeError);
+      expect(() => createGoddess(1, { ...DEFAULT_GODDESS, buyReservePct: -1 })).toThrow(RangeError);
+      expect(() =>
+        createGoddess(1, { ...DEFAULT_GODDESS, reactMinSeconds: 5, reactMaxSeconds: 4 }),
+      ).toThrow(RangeError);
+    });
+
+    it("drops the person's commands for the goddess's squad and puts hers after", () => {
+      const person: Bot = {
+        act: (v) => [
+          { tick: v.tick, type: CommandType.Run, squad: 1, point: { x: 0, y: 0 } },
+          { tick: v.tick, type: CommandType.Run, squad: 2, point: { x: 0, y: 0 } },
+        ],
+      };
+      const goddess: Bot = {
+        act: (v) => [{ tick: v.tick, type: CommandType.Move, squad: 2, point: { x: 1, y: 1 } }],
+      };
+      const s = newSim({ seed: 1, setup: defaultSetup() });
+      const cmds = withGoddesses(person, [{ bot: goddess, squad: 2 }]).act(s.view());
+      expect(cmds.map((c) => [c.squad, c.type])).toEqual([
+        [1, CommandType.Run],
+        [2, CommandType.Move],
+      ]);
+      expect(() =>
+        withGoddesses(null, [
+          { bot: goddess, squad: 2 },
+          { bot: goddess, squad: 2 },
+        ]),
+      ).toThrow(RangeError);
+    });
+  });
 });
