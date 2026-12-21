@@ -23,6 +23,8 @@ export class ResultModalController {
   private readonly root: HTMLElement;
   private readonly callbacks: ResultModalCallbacks;
   private open = false;
+  private previouslyFocused: HTMLElement | null = null;
+  private restartBtnEl!: HTMLButtonElement;
   private currentResult: Result | null = null;
   private currentPreset: SetupPresetName = "default";
 
@@ -43,16 +45,25 @@ export class ResultModalController {
   }
 
   show(result: Result, preset: SetupPresetName): void {
+    if (!this.open && document.activeElement instanceof HTMLElement) {
+      this.previouslyFocused = document.activeElement;
+    }
     this.currentResult = result;
     this.currentPreset = preset;
     this.open = true;
     this.render();
     this.backdropEl.hidden = false;
+    this.restartBtnEl.focus();
   }
 
   hide(): void {
+    const wasOpen = this.open;
     this.open = false;
     this.backdropEl.hidden = true;
+    if (wasOpen && this.previouslyFocused !== null) {
+      this.previouslyFocused.focus();
+      this.previouslyFocused = null;
+    }
   }
 
   isOpen(): boolean {
@@ -128,6 +139,7 @@ export class ResultModalController {
     const actionRow = document.createElement("div");
     actionRow.className = "modal-actions";
     const restartBtn = document.createElement("button");
+    this.restartBtnEl = restartBtn;
     restartBtn.type = "button";
     restartBtn.className = "hud-button primary";
     restartBtn.textContent = "もう一度遊ぶ";

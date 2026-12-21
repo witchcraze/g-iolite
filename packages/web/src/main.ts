@@ -1,6 +1,6 @@
 import "./styles.css";
 import type { OrderKindName } from "@g-iolite/core";
-import { resolveSetupPreset } from "@g-iolite/session";
+import { EV_APEX_FORECAST, EV_DEPTH, resolveSetupPreset } from "@g-iolite/session";
 import { RunClient, type ClientMessagePort } from "./client.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "./controls.js";
 import { HudController, type HudUiState } from "./hud.js";
@@ -12,8 +12,6 @@ import { ResultModalController } from "./resultModal.js";
 import { generateRunSeed, parseRunUrl } from "./url.js";
 
 const FPS_WINDOW_MS = 500;
-const EV_APEX_FORECAST_KIND = 16;
-const EV_DEPTH_KIND = 21;
 
 function requireElement(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -140,7 +138,7 @@ async function bootstrap(): Promise<void> {
         if (sent) {
           const detail =
             job !== undefined ? `${nodeLabel(node)}→${jobLabel(job)}` : nodeLabel(node);
-          noticeLog.push("info", state.tick, `部隊${squad}: ${detail} を購入`);
+          noticeLog.push("info", state.tick, `部隊${squad}: ${detail} の購入を指示`);
           syncHud();
         }
       },
@@ -162,9 +160,9 @@ async function bootstrap(): Promise<void> {
     onSnapshot: (view, events, ticksAdvanced) => {
       interpolator.pushSnapshot(view, events, performance.now(), ticksAdvanced);
       for (const ev of events) {
-        if (ev.kind === EV_APEX_FORECAST_KIND) {
+        if (ev.kind === EV_APEX_FORECAST) {
           noticeLog.push("warn", ev.tick, `灯喰いの出現予告（段${ev.v3}）`);
-        } else if (ev.kind === EV_DEPTH_KIND) {
+        } else if (ev.kind === EV_DEPTH) {
           noticeLog.push("info", ev.tick, `夜の深さが段 ${ev.v1} に上がりました`);
         }
       }

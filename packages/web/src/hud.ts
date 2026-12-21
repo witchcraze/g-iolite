@@ -91,6 +91,8 @@ export class HudController {
   private readonly logFilterBtns = new Map<LogLevel, HTMLButtonElement>();
   private logListEl!: HTMLDivElement;
   private logCollapsed = false;
+  private lastLogRevision = -1;
+  private lastLogCollapsed = false;
   private logCollapseBtn!: HTMLButtonElement;
 
   constructor(
@@ -308,10 +310,23 @@ export class HudController {
       this.recruitBtn.disabled = true;
       this.upgradeBtn.disabled = true;
       this.reviveBtn.disabled = true;
+      for (const child of Array.from(this.jobButtonsWrapEl.children)) {
+        if (child instanceof HTMLButtonElement) {
+          child.disabled = true;
+          child.classList.remove("unaffordable");
+        }
+      }
     }
   }
 
   private updateLogPanel(log: NoticeLog): void {
+    const rev = log.version();
+    if (rev === this.lastLogRevision && this.logCollapsed === this.lastLogCollapsed) {
+      return;
+    }
+    this.lastLogRevision = rev;
+    this.lastLogCollapsed = this.logCollapsed;
+
     for (const level of LOG_LEVELS) {
       const btn = this.logFilterBtns.get(level);
       if (btn) {

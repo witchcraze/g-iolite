@@ -326,5 +326,12 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     // Next tick with no rejection must not re-emit prior rejection
     const r2 = session.stepOnce();
     expect(r2.rejections).toEqual([]);
+
+    // Multiple rejections in a single catch-up chunk are all surfaced once
+    session.enqueue({ type: CommandType.Buy, squad: 2, node: "upgrade" });
+    session.enqueue({ type: CommandType.Buy, squad: 1, node: "revive" });
+    const r3 = session.advanceBy(3 * MS_PER_TICK);
+    expect(r3.rejections.map((r) => r.reason)).toEqual(["empty_squad", "nobody_downed"]);
+    expect(session.stepOnce().rejections).toEqual([]);
   });
 });

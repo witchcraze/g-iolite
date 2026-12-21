@@ -1,3 +1,4 @@
+export { EV_APEX_FORECAST, EV_DEPTH } from "@g-iolite/core";
 export {
   DEFAULT_MAX_CATCH_UP_TICKS,
   MS_PER_TICK,

@@ -126,6 +126,7 @@ export class RunClient {
     this.port.postMessage({ type: "start", config: resolved });
   }
 
+  /** Replays the exact previous SessionConfig (including seed, primarily for tests). */
   restart(): void {
     this.start(this.lastConfig ?? undefined);
   }

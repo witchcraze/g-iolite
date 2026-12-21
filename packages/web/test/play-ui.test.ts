@@ -263,6 +263,7 @@ describe("RunClient playable commands, rejections, forecasts, and replay determi
   it("extracts enemy spawn, nest, and Hikui forecasts strictly before they appear", () => {
     const session = new Session({ seed: 1 });
     let sawSpawnForecast = false;
+    let sawNestForecast = false;
     let sawApexForecast = false;
 
     for (let t = 0; t < 4000 && !session.over(); t++) {
@@ -272,16 +273,20 @@ describe("RunClient playable commands, rejections, forecasts, and replay determi
         if (f.kind === "spawn" && f.remainingTicks > 0) {
           sawSpawnForecast = true;
         }
+        if (f.kind === "nest" && f.remainingTicks > 0) {
+          sawNestForecast = true;
+        }
         if (f.kind === "apex" && f.remainingTicks > 0) {
           sawApexForecast = true;
         }
       }
-      if (sawSpawnForecast && sawApexForecast) {
+      if (sawSpawnForecast && sawNestForecast && sawApexForecast) {
         break;
       }
     }
 
     expect(sawSpawnForecast).toBe(true);
+    expect(sawNestForecast).toBe(true);
     expect(sawApexForecast).toBe(true);
     expect(formatGameTime(9000)).toBe("15:00.0");
     expect(formatCentiLoot(12345)).toBe("123");
