@@ -1,0 +1,173 @@
+import {
+  Session,
+  SessionWorkerHost,
+  type WorkerClock,
+  type WorkerMessagePort,
+  type WorkerRequest,
+  type WorkerResponse,
+} from "@g-iolite/session";
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SEED, RunClient, type ClientMessagePort } from "../src/client.js";
+
+/**
+ * In-memory bidirectional port pair that uses structuredClone on every message,
+ * mirroring the browser Web Worker postMessage boundary.
+ */
+function createStructuredClonePortPair(): {
+  clientPort: ClientMessagePort;
+  workerPort: WorkerMessagePort;
+  terminated: () => boolean;
+} {
+  const clientListeners = new Set<(event: { readonly data: unknown }) => void>();
+  const workerListeners = new Set<(event: { readonly data: unknown }) => void>();
+  let isTerminated = false;
+
+  const clientPort: ClientMessagePort = {
+    postMessage(message: WorkerRequest) {
+      if (isTerminated) {
+        return;
+      }
+      const cloned = structuredClone(message);
+      for (const listener of workerListeners) {
+        listener({ data: cloned });
+      }
+    },
+    addEventListener(_type, listener) {
+      clientListeners.add(listener);
+    },
+    removeEventListener(_type, listener) {
+      clientListeners.delete(listener);
+    },
+    terminate() {
+      isTerminated = true;
+      clientListeners.clear();
+      workerListeners.clear();
+    },
+  };
+
+  const workerPort: WorkerMessagePort = {
+    postMessage(message: WorkerResponse) {
+      if (isTerminated) {
+        return;
+      }
+      const cloned = structuredClone(message);
+      for (const listener of clientListeners) {
+        listener({ data: cloned });
+      }
+    },
+    addEventListener(_type, listener) {
+      workerListeners.add(listener);
+    },
+    removeEventListener(_type, listener) {
+      workerListeners.delete(listener);
+    },
+  };
+
+  return { clientPort, workerPort, terminated: () => isTerminated };
+}
+
+class FakeWorkerClock implements WorkerClock {
+  private nowMs = 0;
+  private nextId = 1;
+  private readonly intervals = new Map<number, { cb: () => void; ms: number }>();
+  private readonly timeouts = new Map<number, () => void>();
+
+  now(): number {
+    return this.nowMs;
+  }
+
+  setInterval(cb: () => void, ms: number): number {
+    const id = this.nextId++;
+    this.intervals.set(id, { cb, ms });
+    return id;
+  }
+
+  clearInterval(id: unknown): void {
+    this.intervals.delete(id as number);
+  }
+
+  setTimeout(cb: () => void): number {
+    const id = this.nextId++;
+    this.timeouts.set(id, cb);
+    return id;
+  }
+
+  clearTimeout(id: unknown): void {
+    this.timeouts.delete(id as number);
+  }
+
+  step(deltaMs: number): void {
+    this.nowMs += deltaMs;
+    for (const entry of [...this.intervals.values()]) {
+      entry.cb();
+    }
+    while (this.timeouts.size > 0) {
+      const pending = [...this.timeouts.entries()];
+      this.timeouts.clear();
+      for (const [, cb] of pending) {
+        cb();
+      }
+    }
+  }
+}
+
+describe("RunClient <-> SessionWorkerHost integration", () => {
+  it("produces identical result hash across two default-seed runs and matches direct Session", () => {
+    const { clientPort, workerPort, terminated } = createStructuredClonePortPair();
+    const clock = new FakeWorkerClock();
+    const host = new SessionWorkerHost(workerPort, clock);
+
+    let snapshots = 0;
+    const client = new RunClient(clientPort, {
+      onSnapshot: () => {
+        snapshots++;
+      },
+    });
+
+    // Run 1 via Worker bridge
+    client.start({ seed: DEFAULT_SEED });
+    expect(client.getState().status).toBe("running");
+
+    // Advance in 100ms (1-tick) steps until the run ends (max 9000 ticks = 15 min)
+    for (let i = 0; i < 9100 && client.getState().status === "running"; i++) {
+      clock.step(100);
+    }
+
+    const first = client.getState();
+    expect(first.status).toBe("ended");
+    expect(first.result).not.toBeNull();
+    expect(first.replay).not.toBeNull();
+    expect(snapshots).toBeGreaterThan(100);
+
+    // Run 2 via restart() with the exact same seed & default setup
+    client.restart();
+    expect(client.getState().status).toBe("running");
+    for (let i = 0; i < 9100 && client.getState().status === "running"; i++) {
+      clock.step(100);
+    }
+
+    const second = client.getState();
+    expect(second.status).toBe("ended");
+    expect(second.result).not.toBeNull();
+    expect(second.result!.hash).toBe(first.result!.hash);
+    expect(second.result!.score).toBe(first.result!.score);
+    expect(second.result!.end_tick).toBe(first.result!.end_tick);
+    expect(second.result!.won).toBe(first.result!.won);
+    expect(second.replay!.checkpoints).toEqual(first.replay!.checkpoints);
+
+    // Direct packages/session run must match bit-for-bit
+    const direct = new Session({ seed: DEFAULT_SEED });
+    while (!direct.over()) {
+      direct.stepOnce();
+    }
+    const directResult = direct.result();
+    expect(first.result!.hash).toBe(directResult.hash);
+    expect(first.result!.score).toBe(directResult.score);
+    expect(first.result!.end_tick).toBe(directResult.end_tick);
+    expect(first.result!.won).toBe(directResult.won);
+
+    client.dispose();
+    host.dispose();
+    expect(terminated()).toBe(true);
+  });
+});

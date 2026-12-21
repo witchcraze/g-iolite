@@ -42,7 +42,7 @@
 - `node` サービスは手元の利用者と同じ uid・gid で動かし、書いたファイルが root のものにならないようにする。Linux では最初に `.env` に `UID` と `GID` を書く（`compose.yaml` の先頭に手順）。npm のキャッシュはリポジトリ内の `.cache/npm`（git の対象外）に置く。
 - イメージは公式のものを使い、タグは各ソフトウェアのサポート期間の単位と破壊的変更のリスクに合わせて系列固定する（例：Node.js はメジャー版＋OS バリアント `node:26-bookworm-slim`、Valkey はメジャー版 `valkey/valkey:9`、MariaDB は LTS マイナー系列 `mariadb:12.3`）。`latest` や `lts`、`stable` のように版を持たない動くタグは使わない。固定する系列を上げるときは PR で `compose.yaml` とこの文書の表を一緒に変える。
 - CI（GitHub Actions）も同じ `compose.yaml` を使い、手元と同じコンテナで確かめる。
-- M2 以降：クライアントのビルドも `node` コンテナで行い、できたファイルを手元のブラウザで開く。ブラウザで動く試験（Playwright）は Playwright の公式イメージを使う。
+- M2 以降：クライアントのビルドも `node` コンテナ（`docker compose run --rm node npm run build:web`）で行い、開発サーバは `web` サービス（`docker compose up web`、`http://localhost:5173`）、ビルド済み静的ファイルの配信確認は `web-preview` サービス（`docker compose up web-preview`、`http://localhost:4173`）で動かし、手元のブラウザで開く。ブラウザで動く試験（Playwright）は Playwright の公式イメージを使う。
 - MariaDB と Valkey は、初めて使うマイルストーンで `compose.yaml` に足す。そのときの設定例：
 
 ```yaml
@@ -92,8 +92,8 @@ volumes:
 | 静的検査 | ESLint（`@eslint/js`、`typescript-eslint`、`eslint-config-prettier`） | ESLint 10.17.0（`package-lock.json` で固定） | MIT | M1.5（導入済み） |
 | 整形 | Prettier | 3.10.3（`package-lock.json` で固定） | MIT | M1.5（導入済み） |
 | CI | GitHub Actions | ― | 公開リポジトリは無料 | M1（導入済み） |
-| クライアントのビルド | Vite | 採用時の最新 | MIT | M2 |
-| 2D 描画 | PixiJS v8（代わり：Phaser） | 採用時の最新 | MIT | M2 で小さな試作をして選ぶ |
+| クライアントのビルド | Vite | 8.4.5（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
+| 2D 描画 | PixiJS v8 | 8.24.0（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
 | ブラウザの試験 | Playwright | 採用時の最新 | Apache-2.0 | M2 |
 | サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3 |
 | RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログイン・開放チャート） |

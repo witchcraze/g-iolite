@@ -12,6 +12,9 @@
     },
     {
       "path": "./packages/session"
+    },
+    {
+      "path": "./packages/web"
     }
   ]
 }

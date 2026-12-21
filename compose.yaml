@@ -11,6 +11,9 @@
 #   docker compose run --rm node npm run lint
 #   docker compose run --rm node npm run typecheck
 #   docker compose run --rm node npm test
+#   docker compose run --rm node npm run build:web
+#   docker compose up web          # Vite dev server on http://localhost:5173
+#   docker compose up web-preview  # Built static preview on http://localhost:4173
 #   docker compose run --rm node npm run bench
 #   docker compose run --rm node npm run sim -- -seed 1
 #
@@ -33,3 +36,37 @@ services:
       NPM_CONFIG_CACHE: /workspace/.cache/npm
       # The image's HOME (/root) is not writable for the host user.
       HOME: /tmp
+
+  # Vite dev server for the browser client (packages/web).
+  web:
+    image: node:26-bookworm-slim
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      NPM_CONFIG_CACHE: /workspace/.cache/npm
+      HOME: /tmp
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    command:
+      - sh
+      - -c
+      - npx tsc -b packages/core packages/bots packages/session && npm run dev -w @g-iolite/web -- --host 0.0.0.0 --port 5173
+
+  # Static preview server for the built browser client bundle (packages/web/dist/app).
+  web-preview:
+    image: node:26-bookworm-slim
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      NPM_CONFIG_CACHE: /workspace/.cache/npm
+      HOME: /tmp
+    ports:
+      - "${WEB_PREVIEW_PORT:-4173}:4173"
+    command:
+      - sh
+      - -c
+      - npm run build:web && npm run preview -w @g-iolite/web -- --host 0.0.0.0 --port 4173
