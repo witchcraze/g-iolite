@@ -783,13 +783,16 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       const modal = new ResultModalController(modalRoot as unknown as HTMLElement, {
         onRestart: () => {},
       });
+      // Enqueue one accepted player command and one core-rejected player command (empty squad 3 upgrade)
       session.enqueue({ type: "buy", squad: 2, node: "recruit" }, "player");
+      session.enqueue({ type: "buy", squad: 3, node: "upgrade" }, "player");
       session.setSquadAdjutant(1, { kind: "goddess" });
       for (let i = 0; i < 600 && !session.over(); i++) {
         session.stepOnce();
       }
       const res = session.result();
       const rep = session.replay();
+      expect(res.record.rejected.length).toBeGreaterThan(0);
       modal.show(res, rep);
 
       const cmdSection = modalRoot
@@ -801,10 +804,59 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       for (let i = 0; i < cmdGrid.children.length; i += 2) {
         pairs.push([cmdGrid.children[i]!.textContent, cmdGrid.children[i + 1]!.textContent]);
       }
-      const expectedPlayer = rep.command_sources.filter((x) => x === "player").length;
-      const expectedGoddess = rep.command_sources.filter((x) => x === "adjutant").length;
+      const rejectedIdx = new Set(res.record.rejected.map((r) => r.index));
+      const expectedPlayer = rep.command_sources.filter(
+        (x, i) => x === "player" && !rejectedIdx.has(i),
+      ).length;
+      const expectedGoddess = rep.command_sources.filter(
+        (x, i) => x === "adjutant" && !rejectedIdx.has(i),
+      ).length;
+      expect(expectedPlayer + expectedGoddess).toBe(res.record.commands_accepted);
       expect(pairs).toContainEqual(["人の手数", String(expectedPlayer)]);
       expect(pairs).toContainEqual(["女神の手数", String(expectedGoddess)]);
     });
+  });
+
+  it("ignores stale adjutant_state responses during rapid consecutive toggles", () => {
+    const listeners = new Set<(event: { readonly data: unknown }) => void>();
+    const mockPort: ClientMessagePort = {
+      postMessage() {},
+      addEventListener(_type, listener) {
+        listeners.add(listener);
+      },
+      removeEventListener(_type, listener) {
+        listeners.delete(listener);
+      },
+    };
+    const emit = (msg: WorkerResponse): void => {
+      for (const listener of listeners) {
+        listener({ data: msg });
+      }
+    };
+
+    const session = new Session({ seed: 1 });
+    const client = new RunClient(mockPort);
+    client.start({ seed: 1 });
+    emit({
+      type: "started",
+      tick: 0,
+      setup: session.getSetup(),
+      view: session.view(),
+      events: [],
+      adjutantSquads: [false, false, false, false],
+    });
+
+    // Rapidly toggle squad 1 then squad 2 before Worker responds
+    client.setSquadAdjutant(1, true);
+    client.setSquadAdjutant(2, true);
+    expect(client.getState().adjutantSquads).toEqual([true, true, false, false]);
+
+    // Stale first response [true, false, false, false] must not clobber squad 2
+    emit({ type: "adjutant_state", adjutantSquads: [true, false, false, false] });
+    expect(client.getState().adjutantSquads).toEqual([true, true, false, false]);
+
+    // Final response [true, true, false, false] reconciles cleanly
+    emit({ type: "adjutant_state", adjutantSquads: [true, true, false, false] });
+    expect(client.getState().adjutantSquads).toEqual([true, true, false, false]);
   });
 });

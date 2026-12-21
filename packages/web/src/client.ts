@@ -85,6 +85,7 @@ export class RunClient {
   private readonly onMessage: (event: { readonly data: unknown }) => void;
   private lastConfig: SessionConfig | null = null;
   private pendingStarts = 0;
+  private pendingAdjutantUpdates = 0;
   private nextRequestId = 1;
   private state: RunClientState = {
     status: "idle",
@@ -126,6 +127,7 @@ export class RunClient {
     };
     this.lastConfig = resolved;
     this.pendingStarts++;
+    this.pendingAdjutantUpdates = 0;
     this.setState({
       status: "running",
       seed: resolved.seed,
@@ -171,6 +173,7 @@ export class RunClient {
     if (this.disposed || this.state.status !== "running") {
       return false;
     }
+    this.pendingAdjutantUpdates++;
     const next: [boolean, boolean, boolean, boolean] = [...this.state.adjutantSquads];
     next[squad - 1] = enabled;
     this.setState({
@@ -192,6 +195,7 @@ export class RunClient {
     if (this.disposed || this.state.status !== "running") {
       return false;
     }
+    this.pendingAdjutantUpdates++;
     this.setState({
       ...this.state,
       adjutantSquads: [enabled, enabled, enabled, enabled],
@@ -208,6 +212,7 @@ export class RunClient {
       return;
     }
     this.pendingStarts = 0;
+    this.pendingAdjutantUpdates = 0;
     this.port.postMessage({ type: "stop" });
     this.setState({
       ...this.state,
@@ -222,6 +227,7 @@ export class RunClient {
       return;
     }
     this.pendingStarts = 0;
+    this.pendingAdjutantUpdates = 0;
     this.setState({
       ...this.state,
       status: "error",
@@ -236,6 +242,7 @@ export class RunClient {
     }
     this.disposed = true;
     this.pendingStarts = 0;
+    this.pendingAdjutantUpdates = 0;
     this.port.postMessage({ type: "stop" });
     this.port.removeEventListener("message", this.onMessage);
     this.port.terminate?.();
@@ -269,6 +276,12 @@ export class RunClient {
       }
       case "adjutant_state": {
         if (this.pendingStarts > 0 || this.state.status === "idle") {
+          return;
+        }
+        if (this.pendingAdjutantUpdates > 0) {
+          this.pendingAdjutantUpdates--;
+        }
+        if (this.pendingAdjutantUpdates > 0) {
           return;
         }
         this.setState({
@@ -320,6 +333,7 @@ export class RunClient {
       }
       case "error": {
         this.pendingStarts = 0;
+        this.pendingAdjutantUpdates = 0;
         this.setState({
           ...this.state,
           status: "error",

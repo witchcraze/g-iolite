@@ -202,6 +202,28 @@ describe("Session determinism and core parity", () => {
     expect(rebuilt.replay.commands).toEqual(replay.commands);
   });
 
+  it("replays same-tick on/off/re-on toggles with explicit bot_seed identically", () => {
+    const setup = defaultSetup();
+    const session = createSession({ seed: 23, setup });
+
+    // Same tick 0: enable squad 1, disable, then re-enable with explicit seed
+    session.setSquadAdjutant(1, { kind: BotKind.Goddess, bot_seed: 100 });
+    session.setSquadAdjutant(1, null);
+    session.setSquadAdjutant(1, { kind: BotKind.Goddess, bot_seed: 202 });
+    session.advanceBy(200 * MS_PER_TICK);
+    session.setSquadAdjutant(1, null);
+
+    while (!session.over()) {
+      session.advanceBy(DEFAULT_MAX_CATCH_UP_TICKS * MS_PER_TICK);
+    }
+
+    const replay = session.replay();
+    const rebuilt = replaySession(replay);
+    expect(rebuilt.result.hash).toBe(replay.hash);
+    expect(rebuilt.replay.commands).toEqual(replay.commands);
+    expect(rebuilt.replay.adjutant_log).toEqual(replay.adjutant_log);
+  });
+
   it("derives adjutant bot_seed solely from setup and squad, independent of run seed (rule 02 §1)", () => {
     const setupDefault = defaultSetup();
     const setupFirst = firstPlaySetup();

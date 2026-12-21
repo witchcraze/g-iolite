@@ -1,4 +1,4 @@
-import type { Result, Setup, View } from "@g-iolite/core";
+import { SQUAD_COUNT, type Result, type Setup, type View } from "@g-iolite/core";
 import { MS_PER_TICK, Session } from "./session.js";
 import type {
   AdjutantConfig,
@@ -133,9 +133,19 @@ function isWorkerRequest(data: unknown): data is WorkerRequest {
         (data.requestId === undefined || typeof data.requestId === "number")
       );
     case "set_squad_adjutant":
-      return typeof data.squad === "number" && (data.adjutant === null || isRecord(data.adjutant));
+      return (
+        typeof data.squad === "number" &&
+        Number.isSafeInteger(data.squad) &&
+        data.squad >= 1 &&
+        data.squad <= SQUAD_COUNT &&
+        (data.adjutant === null ||
+          (isRecord(data.adjutant) && typeof data.adjutant.kind === "string"))
+      );
     case "set_all_adjutants":
-      return data.adjutant === null || isRecord(data.adjutant);
+      return (
+        data.adjutant === null ||
+        (isRecord(data.adjutant) && typeof data.adjutant.kind === "string")
+      );
     case "set_speed":
       return typeof data.speed === "number";
     case "stop":
