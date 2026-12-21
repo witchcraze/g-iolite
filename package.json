@@ -12,8 +12,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "typecheck": "tsc -b && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p packages/core/tsconfig.test.json && tsc --noEmit -p packages/bots/tsconfig.test.json && tsc --noEmit -p packages/batch/tsconfig.test.json && tsc --noEmit -p packages/session/tsconfig.test.json",
+    "typecheck": "tsc -b && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p packages/core/tsconfig.test.json && tsc --noEmit -p packages/bots/tsconfig.test.json && tsc --noEmit -p packages/batch/tsconfig.test.json && tsc --noEmit -p packages/session/tsconfig.test.json && tsc --noEmit -p packages/web/tsconfig.test.json",
     "test": "tsc -b && vitest run",
+    "build:web": "tsc -b && npm run build -w @g-iolite/web",
     "bench": "tsc -b && node packages/core/test/bench.ts",
     "conformance:update": "tsc -b && node scripts/update-conformance.ts",
     "sim": "node packages/batch/dist/cli.js"

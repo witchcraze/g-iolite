@@ -50,3 +50,33 @@ jobs:
       # Includes conformance tests against testdata/conformance/*.json.
       - name: Tests
         run: docker compose run --rm node npm test
+
+      - name: Build web client and report bundle sizes
+        run: |
+          docker compose run --rm node npm run build:web
+          docker compose run --rm node node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const zlib = require("node:zlib");
+            const root = "packages/web/dist/app";
+            const files = [];
+            const walk = (dir) => {
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, ent.name);
+                if (ent.isDirectory()) walk(full);
+                else if (!ent.name.endsWith(".map")) files.push(full);
+              }
+            };
+            walk(root);
+            files.sort();
+            let rawTotal = 0;
+            let gzTotal = 0;
+            for (const f of files) {
+              const buf = fs.readFileSync(f);
+              const gz = zlib.gzipSync(buf, { level: 9 });
+              rawTotal += buf.length;
+              gzTotal += gz.length;
+              console.log(`${path.relative(root, f)}: ${buf.length} B (gzip: ${gz.length} B)`);
+            }
+            console.log(`TOTAL (excluding .map): ${rawTotal} B (gzip: ${gzTotal} B, ${(gzTotal / 1024).toFixed(2)} KiB)`);
+          '

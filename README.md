@@ -54,7 +54,20 @@ docker compose run --rm node npm run sim -- stage1 \
   -code-version "$(git describe --always --dirty)"
 ```
 
-ブラウザで遊ぶ版ができたら、ブラウザだけは手元で動かします。
+### ブラウザ版（最小試作クライアント）
+
+`packages/web` を Vite 開発サーバまたは静的プレビューで起動し、手元のブラウザで開きます。既定の準備とシード（`1`）で Web Worker 上のランが始まります。
+
+```sh
+# 開発サーバ（http://localhost:5173）
+docker compose up web
+
+# 静的ファイルのビルドとプレビュー配信（http://localhost:4173）
+docker compose up web-preview
+
+# 静的ファイルだけをビルド（出力先：packages/web/dist/app）
+docker compose run --rm node npm run build:web
+```
 
 ## ライセンス
 

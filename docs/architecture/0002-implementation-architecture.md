@@ -48,7 +48,7 @@ packages/batch   ──► packages/bots ──► packages/core
 | `packages/bots` | `@g-iolite/bots` | ボット。見えるもの（View）を読み、命令を返す | `@g-iolite/core` の公開 API のみ（Node 組み込み・非決定 API 禁止） | あり |
 | `packages/batch` | `@g-iolite/batch` | シード×ボット×編成をまとめて回し、結果と集計・判定・探索・画面なし CLI（`src/cli.ts`）を提供する。設定は `packages/batch/configs/` | `@g-iolite/core`、`@g-iolite/bots`、Node 標準モジュール（`worker_threads` 等） | あり |
 | `packages/session` | `@g-iolite/session` | 1ランを Web Worker 上で実時間と命令の受け口で包む（§8） | `@g-iolite/core`、`@g-iolite/bots` | あり |
-| `packages/web` | `@g-iolite/web` | ブラウザのクライアント（描画・入力・表示名・文言） | `@g-iolite/session`、および View・命令・結果の型（ルール計算は持たない） | M2（#64〜#66） |
+| `packages/web` | `@g-iolite/web` | ブラウザのクライアント（描画・入力・表示名・文言） | `@g-iolite/session`、および View・命令・結果の型（ルール計算は持たない） | あり（#64 最小クライアント導入済み。操作 UI・副官は #65〜#66） |
 | `packages/server` | `@g-iolite/server` | Node.js（TypeScript）の HTTP サーバ。再実行の検証、保存、ログイン（§9.2） | `@g-iolite/core`（`meta/` 含む）、Node 標準モジュール、承認済み DB/Valkey ドライバ | M3【後で】 |
 
 - 矢印は「依存してよい」向き。逆向きは作らない。`packages/core` は `packages/core/src/` の外の何にも依存しない（規則 02 §1 のとおり）。
@@ -258,7 +258,7 @@ packages/batch   ──► packages/bots ──► packages/core
 ### 9.1 ブラウザ（M2）
 
 - `@g-iolite/core` と `@g-iolite/bots` は TypeScript でそのままブラウザの Web Worker（`packages/session`）上で動くため、WASM 変換や別言語ブリッジは不要。
-- `packages/web` はルールを計算しない。描画、入力、表示名と文言だけを持ち、`packages/session` の Web Worker ホスト（`attachSessionWorker`、`WorkerRequest` / `WorkerResponse`）とは、通常進行時は 1 ティックに 1 回（追いつき時はチャンク末尾の最新 View 1 回＋期間内イベント一括）の View・イベントおよび命令メッセージでやりとりする。
+- `packages/web` はルールを計算しない。ビルドに Vite（`8.4.5`）、2D 見下ろし描画に PixiJS v8（`8.24.0`）を用い、描画、入力、表示名と文言だけを持つ。`packages/session` の Web Worker ホスト（`attachSessionWorker`、`WorkerRequest` / `WorkerResponse`）とは構造化複製（`postMessage`）で通常進行時は 1 ティックに 1 回（追いつき時はチャンク末尾の最新 View 1 回＋期間内イベント一括）の View・イベントおよび命令メッセージでやりとりし、10Hz のスナップショットをエンティティ ID で 60fps 補間する（復活・瞬間移動・追いつき時は補間を切る）。`document.hidden` の間はメインスレッドの描画ループを止める（#64）。
 - 中核が出す JSON の見本（命令、View、結果、リプレイ）は `testdata/conformance/samples.json` として保持し、形を変えた PR は見本の差分として見えるようにする。
 - CI（Node.js）に加えて、M2 でブラウザ環境（Playwright）から Web Worker 上の決定性テストが一致することも確かめる。
 
@@ -294,7 +294,7 @@ packages/batch   ──► packages/bots ──► packages/core
 
 ### 11.2 後でよいこと
 
-- M2：`packages/session`（#62 実装済み）、演出用のイベントと毎分の状態のハッシュ（#63 実装済み）、`packages/web` の最小クライアント・操作 UI・副官オンオフ（#64〜#66）、表示名と文言の表、Playwright でのブラウザ決定性テスト。
+- M2：`packages/session`（#62 実装済み）、演出用のイベントと毎分の状態のハッシュ（#63 実装済み）、`packages/web` の最小クライアント（#64 実装済み）・操作 UI・副官オンオフ（#65〜#66）、表示名と文言の表、Playwright でのブラウザ決定性テスト。
 - M3：`packages/core/src/meta/`、`packages/server`、保存の口と MariaDB、ログイン、リプレイの検証。
 - その先：エージェントの中継、ルーム（ロックステップ、Valkey）。
 
