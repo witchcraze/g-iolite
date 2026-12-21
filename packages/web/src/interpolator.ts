@@ -2,10 +2,10 @@ import type { AdventurerView, EnemyView, Vec, View } from "@g-iolite/core";
 import { MS_PER_TICK, type SessionEvent } from "@g-iolite/session";
 
 /** Event kind constants matching @g-iolite/core result.ts (presentation/cut triggers only). */
-const EV_REVIVE_KIND = 10;
-const EV_ADV_HIT_KIND = 18;
-const EV_ADV_HIT_NEST_KIND = 19;
-const EV_ENEMY_HIT_KIND = 20;
+export const EV_REVIVE_KIND = 10;
+export const EV_ADV_HIT_KIND = 18;
+export const EV_ADV_HIT_NEST_KIND = 19;
+export const EV_ENEMY_HIT_KIND = 20;
 
 /**
  * Squared distance threshold above which a single-tick position jump is treated as a teleport

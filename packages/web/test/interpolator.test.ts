@@ -1,7 +1,30 @@
-import type { AdventurerView, EnemyView, View } from "@g-iolite/core";
+import {
+  DEFAULT_TUNING,
+  EV_ADV_HIT,
+  EV_ADV_HIT_NEST,
+  EV_ENEMY_HIT,
+  EV_REVIVE,
+  MAP_HALF_SIZE,
+  type AdventurerView,
+  type EnemyView,
+  type View,
+} from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
 import { formatGameTime } from "../src/hud.js";
-import { SnapshotInterpolator, TELEPORT_CUT_DISTANCE } from "../src/interpolator.js";
+import {
+  EV_ADV_HIT_KIND,
+  EV_ADV_HIT_NEST_KIND,
+  EV_ENEMY_HIT_KIND,
+  EV_REVIVE_KIND,
+  SnapshotInterpolator,
+  TELEPORT_CUT_DISTANCE,
+} from "../src/interpolator.js";
+import {
+  BOSS_RING_GUIDE_RADIUS,
+  MID_BOSS_RING_GUIDE_RADIUS,
+  NEST_RING_GUIDE_RADIUS,
+  WORLD_HALF_SIZE,
+} from "../src/renderer.js";
 
 function makeAdv(overrides: Partial<AdventurerView> = {}): AdventurerView {
   return {
@@ -181,5 +204,18 @@ describe("formatGameTime", () => {
     expect(formatGameTime(15)).toBe("00:01.5");
     expect(formatGameTime(600)).toBe("01:00.0");
     expect(formatGameTime(9000)).toBe("15:00.0");
+  });
+});
+
+describe("web constants parity with @g-iolite/core", () => {
+  it("matches core event kinds, map bounds, and default guide ring radii", () => {
+    expect(EV_REVIVE_KIND).toBe(EV_REVIVE);
+    expect(EV_ADV_HIT_KIND).toBe(EV_ADV_HIT);
+    expect(EV_ADV_HIT_NEST_KIND).toBe(EV_ADV_HIT_NEST);
+    expect(EV_ENEMY_HIT_KIND).toBe(EV_ENEMY_HIT);
+    expect(WORLD_HALF_SIZE).toBe(MAP_HALF_SIZE);
+    expect(NEST_RING_GUIDE_RADIUS).toBe(DEFAULT_TUNING.nest_ring_radius);
+    expect(MID_BOSS_RING_GUIDE_RADIUS).toBe(DEFAULT_TUNING.mid_boss_radius);
+    expect(BOSS_RING_GUIDE_RADIUS).toBe(DEFAULT_TUNING.boss_radius);
   });
 });

@@ -4,6 +4,9 @@ import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 
 /** World coordinate bounds matching @g-iolite/core MAP_HALF_SIZE ([-12000, +12000]). */
 export const WORLD_HALF_SIZE = 12000;
+export const NEST_RING_GUIDE_RADIUS = 4000;
+export const MID_BOSS_RING_GUIDE_RADIUS = 7000;
+export const BOSS_RING_GUIDE_RADIUS = 10000;
 const WORLD_SIZE = WORLD_HALF_SIZE * 2;
 const MAP_MARGIN_PX = 24;
 
@@ -155,19 +158,30 @@ export class TopDownRenderer {
       g.moveTo(-WORLD_HALF_SIZE, pos).lineTo(WORLD_HALF_SIZE, pos);
     }
     g.stroke({ color: COLOR_GRID, width: 24, alpha: 0.7 });
-
-    // Reference rings (nest ring ~6000, boss ring ~10000)
-    g.circle(0, 0, 6000).stroke({ color: COLOR_RING_GUIDE, width: 28, alpha: 0.55 });
-    g.circle(0, 0, 10000).stroke({ color: COLOR_RING_GUIDE, width: 24, alpha: 0.35 });
   }
 
   private drawNestsAndGuild(view: View): void {
     const g = this.nestsLayer;
     g.clear();
 
-    // 出張所（ギルド）
+    // 出張所（ギルド）と既定距離の目安リング（闇だまり・中ボス・灯喰い）
     const gx = view.guild.x;
     const gy = view.guild.y;
+    g.circle(gx, gy, NEST_RING_GUIDE_RADIUS).stroke({
+      color: COLOR_RING_GUIDE,
+      width: 28,
+      alpha: 0.55,
+    });
+    g.circle(gx, gy, MID_BOSS_RING_GUIDE_RADIUS).stroke({
+      color: COLOR_RING_GUIDE,
+      width: 24,
+      alpha: 0.4,
+    });
+    g.circle(gx, gy, BOSS_RING_GUIDE_RADIUS).stroke({
+      color: COLOR_RING_GUIDE,
+      width: 24,
+      alpha: 0.3,
+    });
     const guildRadius = 520;
     g.circle(gx, gy, guildRadius * 1.45).stroke({
       color: COLOR_GUILD_RING,

@@ -48,7 +48,7 @@ services:
       NPM_CONFIG_CACHE: /workspace/.cache/npm
       HOME: /tmp
     ports:
-      - "${WEB_PORT:-5173}:5173"
+      - "${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}:5173"
     command:
       - sh
       - -c
@@ -65,7 +65,7 @@ services:
       NPM_CONFIG_CACHE: /workspace/.cache/npm
       HOME: /tmp
     ports:
-      - "${WEB_PREVIEW_PORT:-4173}:4173"
+      - "${WEB_HOST:-127.0.0.1}:${WEB_PREVIEW_PORT:-4173}:4173"
     command:
       - sh
       - -c
