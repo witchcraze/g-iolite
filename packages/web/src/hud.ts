@@ -14,6 +14,8 @@ export interface HudCallbacks {
   readonly onBuyNode: (node: string, job?: string) => void;
   readonly onOpenResultModal: () => void;
   readonly onToggleLogLevel: (level: LogLevel) => void;
+  readonly onToggleSquadAdjutant: (squad: 1 | 2 | 3 | 4) => void;
+  readonly onToggleAllAdjutants: () => void;
 }
 
 export interface HudUiState {
@@ -32,7 +34,7 @@ const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
  * Overlay HUD controller managing:
  * - Corner run status (View/Result values + command cap + FPS; seed and setup preset are hidden from players)
  * - Screen-edge forecast panel (Hikui, nests, enemy spawns)
- * - Bottom squad & move-mode command bar
+ * - Bottom squad & move-mode command bar with per-squad and all-squads goddess (adjutant) toggles (#66)
  * - Collapsible upgrade tree drawer (View costs only, zero client-side rule math)
  * - Color-coded leveled notice log with per-level visibility toggles
  */
@@ -64,13 +66,18 @@ export class HudController {
 
   // Command bar
   private readonly squadButtons: HTMLButtonElement[] = [];
+  private readonly squadAdjutantBadges: HTMLSpanElement[] = [];
+  private readonly squadAdjutantButtons: HTMLButtonElement[] = [];
   private moveModeBtn!: HTMLButtonElement;
   private runModeBtn!: HTMLButtonElement;
   private gatherBtn!: HTMLButtonElement;
+  private allAdjutantBtn!: HTMLButtonElement;
+  private commandHintEl!: HTMLSpanElement;
 
   // Upgrade tree drawer
   private upgradeTitleEl!: HTMLSpanElement;
   private upgradeLootEl!: HTMLSpanElement;
+  private upgradeAdjutantNoticeEl!: HTMLDivElement;
   private recruitBtn!: HTMLButtonElement;
   private recruitCostEl!: HTMLSpanElement;
   private recruitSubEl!: HTMLSpanElement;
@@ -211,11 +218,26 @@ export class HudController {
   private updateCommandBar(state: RunClientState, ui: HudUiState): void {
     const view = state.view;
     const isRunning = state.status === "running";
+    const adjutantSquads = state.adjutantSquads;
+    const selectedAdjutantOn = Boolean(adjutantSquads[ui.selectedSquad - 1]);
+    const canControlSelected = isRunning && !selectedAdjutantOn;
 
     for (let i = 0; i < this.squadButtons.length; i++) {
       const btn = this.squadButtons[i]!;
+      const badge = this.squadAdjutantBadges[i]!;
+      const toggleBtn = this.squadAdjutantButtons[i]!;
       const squadNum = i + 1;
+      const adjOn = Boolean(adjutantSquads[i]);
+
       btn.classList.toggle("selected", ui.selectedSquad === squadNum);
+      btn.classList.toggle("adjutant-on", adjOn);
+      badge.hidden = !adjOn;
+
+      toggleBtn.disabled = !isRunning;
+      toggleBtn.classList.toggle("active", adjOn);
+      toggleBtn.setAttribute("aria-pressed", adjOn ? "true" : "false");
+      toggleBtn.textContent = adjOn ? "女神: ON" : "女神: OFF";
+
       const sq = view?.squads[i];
       const titleEl = btn.querySelector(".squad-btn-title");
       const metaEl = btn.querySelector(".squad-btn-meta");
@@ -231,9 +253,22 @@ export class HudController {
       }
     }
 
+    const allOn = adjutantSquads.every(Boolean);
+    this.allAdjutantBtn.disabled = !isRunning;
+    this.allAdjutantBtn.classList.toggle("active", allOn);
+    this.allAdjutantBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
+    this.allAdjutantBtn.textContent = allOn ? "全女神 OFF (Shift+A)" : "全女神 ON (Shift+A)";
+
     this.moveModeBtn.classList.toggle("active", ui.orderMode === "move");
     this.runModeBtn.classList.toggle("active", ui.orderMode === "run");
-    this.gatherBtn.disabled = !isRunning;
+    this.moveModeBtn.disabled = !canControlSelected;
+    this.runModeBtn.disabled = !canControlSelected;
+    this.gatherBtn.disabled = !canControlSelected;
+
+    this.commandHintEl.textContent = selectedAdjutantOn
+      ? "女神が操作中（A またはスイッチでオフにすると手動操作できます）"
+      : "マップをクリックして行き先を指定";
+    this.commandHintEl.classList.toggle("adjutant-locked", selectedAdjutantOn);
   }
 
   private updateUpgradePanel(state: RunClientState, ui: HudUiState): void {
@@ -244,20 +279,23 @@ export class HudController {
 
     const view = state.view;
     const isRunning = state.status === "running";
+    const selectedAdjutantOn = Boolean(state.adjutantSquads[ui.selectedSquad - 1]);
+    const canControlSelected = isRunning && !selectedAdjutantOn;
     const sq = view?.squads[ui.selectedSquad - 1] ?? null;
 
     this.upgradeTitleEl.textContent = `強化ツリー — 部隊${ui.selectedSquad}`;
     this.upgradeLootEl.textContent = view !== null ? `ともしび: ${view.loot}` : "ともしび: —";
+    this.upgradeAdjutantNoticeEl.hidden = !selectedAdjutantOn;
 
     if (view !== null && sq !== null) {
       this.recruitCostEl.textContent = String(view.recruit_cost);
       this.recruitSubEl.textContent = `${jobLabel(sq.job)}を1人追加（現在 ${sq.members}人）`;
-      this.recruitBtn.disabled = !isRunning;
+      this.recruitBtn.disabled = !canControlSelected;
       this.recruitBtn.classList.toggle("unaffordable", view.loot < view.recruit_cost);
 
       this.upgradeCostEl.textContent = String(sq.upgrade_cost);
       this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1段強化`;
-      this.upgradeBtn.disabled = !isRunning;
+      this.upgradeBtn.disabled = !canControlSelected;
       this.upgradeBtn.classList.toggle(
         "unaffordable",
         sq.members === 0 || view.loot < sq.upgrade_cost,
@@ -265,7 +303,7 @@ export class HudController {
 
       this.reviveCostEl.textContent = String(view.revive_cost);
       this.reviveSubEl.textContent = `倒れている冒険者: ${sq.downed}人`;
-      this.reviveBtn.disabled = !isRunning;
+      this.reviveBtn.disabled = !canControlSelected;
       this.reviveBtn.classList.toggle(
         "unaffordable",
         sq.downed === 0 || view.loot < view.revive_cost,
@@ -294,7 +332,7 @@ export class HudController {
       const unaffordableJob = view.loot < view.job_change_cost || sq.members === 0;
       for (const child of Array.from(this.jobButtonsWrapEl.children)) {
         if (child instanceof HTMLButtonElement) {
-          child.disabled = !isRunning;
+          child.disabled = !canControlSelected;
           child.classList.toggle("unaffordable", unaffordableJob);
         }
       }
@@ -473,21 +511,48 @@ export class HudController {
     squadRow.className = "squad-row";
     for (let q = 1 as 1 | 2 | 3 | 4; q <= 4; q = (q + 1) as 1 | 2 | 3 | 4) {
       const squadNum = q;
+      const slot = document.createElement("div");
+      slot.className = "squad-slot";
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `squad-btn squad-color-${squadNum}`;
+      btn.dataset.squad = String(squadNum);
+
+      const head = document.createElement("div");
+      head.className = "squad-btn-head";
       const title = document.createElement("span");
       title.className = "squad-btn-title";
       title.textContent = `[${squadNum}] 部隊${squadNum}`;
+      const adjBadge = document.createElement("span");
+      adjBadge.className = "squad-adjutant-badge";
+      adjBadge.textContent = "女神";
+      adjBadge.hidden = true;
+      head.append(title, adjBadge);
+
       const meta = document.createElement("span");
       meta.className = "squad-btn-meta";
       meta.textContent = "—";
-      btn.append(title, meta);
+      btn.append(head, meta);
       btn.addEventListener("click", () => {
         this.callbacks.onSelectSquad(squadNum);
       });
+
+      const adjBtn = document.createElement("button");
+      adjBtn.type = "button";
+      adjBtn.className = "squad-adjutant-btn";
+      adjBtn.dataset.squad = String(squadNum);
+      adjBtn.textContent = "女神: OFF";
+      adjBtn.setAttribute("aria-pressed", "false");
+      adjBtn.addEventListener("click", () => {
+        this.callbacks.onToggleSquadAdjutant(squadNum);
+      });
+
       this.squadButtons.push(btn);
-      squadRow.append(btn);
+      this.squadAdjutantBadges.push(adjBadge);
+      this.squadAdjutantButtons.push(adjBtn);
+      slot.append(btn, adjBtn);
+      squadRow.append(slot);
     }
 
     const modeRow = document.createElement("div");
@@ -517,11 +582,26 @@ export class HudController {
       this.callbacks.onGatherGuild();
     });
 
-    const hint = document.createElement("span");
-    hint.className = "command-hint";
-    hint.textContent = "マップをクリックして行き先を指定";
+    this.allAdjutantBtn = document.createElement("button");
+    this.allAdjutantBtn.type = "button";
+    this.allAdjutantBtn.className = "mode-btn all-adjutant-btn";
+    this.allAdjutantBtn.textContent = "全女神 ON (Shift+A)";
+    this.allAdjutantBtn.setAttribute("aria-pressed", "false");
+    this.allAdjutantBtn.addEventListener("click", () => {
+      this.callbacks.onToggleAllAdjutants();
+    });
 
-    modeRow.append(this.moveModeBtn, this.runModeBtn, this.gatherBtn, hint);
+    this.commandHintEl = document.createElement("span");
+    this.commandHintEl.className = "command-hint";
+    this.commandHintEl.textContent = "マップをクリックして行き先を指定";
+
+    modeRow.append(
+      this.moveModeBtn,
+      this.runModeBtn,
+      this.gatherBtn,
+      this.allAdjutantBtn,
+      this.commandHintEl,
+    );
     this.commandRoot.append(squadRow, modeRow);
   }
 
@@ -537,6 +617,11 @@ export class HudController {
     this.upgradeLootEl.className = "upgrade-loot";
     this.upgradeLootEl.textContent = "ともしび: —";
     header.append(this.upgradeTitleEl, this.upgradeLootEl);
+
+    this.upgradeAdjutantNoticeEl = document.createElement("div");
+    this.upgradeAdjutantNoticeEl.className = "upgrade-adjutant-notice";
+    this.upgradeAdjutantNoticeEl.textContent = "女神が操作中（オフにすると手動で購入できます）";
+    this.upgradeAdjutantNoticeEl.hidden = true;
 
     const list = document.createElement("div");
     list.className = "upgrade-list";
@@ -579,7 +664,7 @@ export class HudController {
     jobBox.append(jobHead, this.jobButtonsWrapEl);
 
     list.append(this.recruitBtn, this.upgradeBtn, jobBox, this.reviveBtn);
-    this.upgradeRoot.append(header, list);
+    this.upgradeRoot.append(header, this.upgradeAdjutantNoticeEl, list);
   }
 
   private createNodeButton(

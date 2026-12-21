@@ -1,4 +1,5 @@
 import type { Result } from "@g-iolite/core";
+import type { SessionReplay } from "@g-iolite/session";
 import {
   apexKindLabel,
   escalationLabel,
@@ -13,8 +14,8 @@ export interface ResultModalCallbacks {
 }
 
 /**
- * Post-run breakdown modal displaying Result and Result.record fields directly
- * without recalculating any simulation rules (0002 §3.3, Issue #65).
+ * Post-run breakdown modal displaying Result, Result.record, and outer SessionReplay source counts
+ * directly without recalculating any simulation rules (0002 §3.3, Issue #65, #66).
  * Seed, result hash, and setup preset name are intentionally hidden from players.
  */
 export class ResultModalController {
@@ -24,6 +25,7 @@ export class ResultModalController {
   private previouslyFocused: HTMLElement | null = null;
   private restartBtnEl!: HTMLButtonElement;
   private currentResult: Result | null = null;
+  private currentReplay: SessionReplay | null = null;
 
   private backdropEl!: HTMLDivElement;
   private titleEl!: HTMLHeadingElement;
@@ -40,11 +42,12 @@ export class ResultModalController {
     this.mount();
   }
 
-  show(result: Result): void {
+  show(result: Result, replay: SessionReplay | null = null): void {
     if (!this.open && document.activeElement instanceof HTMLElement) {
       this.previouslyFocused = document.activeElement;
     }
     this.currentResult = result;
+    this.currentReplay = replay;
     this.open = true;
     this.render();
     this.backdropEl.hidden = false;
@@ -67,6 +70,7 @@ export class ResultModalController {
 
   reset(): void {
     this.currentResult = null;
+    this.currentReplay = null;
     this.hide();
   }
 
@@ -261,6 +265,25 @@ export class ResultModalController {
     const cmdGrid = document.createElement("div");
     cmdGrid.className = "breakdown-grid";
     this.addKeyValue(cmdGrid, "受け付けた命令数", String(res.record.commands_accepted));
+    if (this.currentReplay !== null) {
+      let playerCount = 0;
+      let adjutantCount = 0;
+      let agentCount = 0;
+      for (const src of this.currentReplay.command_sources) {
+        if (src === "player") {
+          playerCount++;
+        } else if (src === "adjutant") {
+          adjutantCount++;
+        } else if (src === "agent") {
+          agentCount++;
+        }
+      }
+      this.addKeyValue(cmdGrid, "人の手数", String(playerCount));
+      this.addKeyValue(cmdGrid, "女神の手数", String(adjutantCount));
+      if (agentCount > 0) {
+        this.addKeyValue(cmdGrid, "エージェントの手数", String(agentCount));
+      }
+    }
     this.addKeyValue(cmdGrid, "却下された命令数", String(res.record.rejected.length));
     this.addKeyValue(cmdGrid, "冒険者のダウン回数", String(res.record.downs));
     this.addKeyValue(cmdGrid, "出張所に到達した敵", String(res.record.arrivals));

@@ -1,9 +1,12 @@
 export { EV_APEX_FORECAST, EV_DEPTH } from "@g-iolite/core";
 export {
+  DEFAULT_ADJUTANT_KIND,
   DEFAULT_MAX_CATCH_UP_TICKS,
   MS_PER_TICK,
   Session,
   createSession,
+  deriveAdjutantSeed,
+  replaySession,
   resolveSetupPreset,
 } from "./session.js";
 export {
@@ -14,16 +17,19 @@ export {
   type WorkerRequest,
   type WorkerResponse,
 } from "./worker.js";
-export type {
-  AdjutantConfig,
-  AdjutantToggle,
-  CommandInput,
-  CommandSource,
-  EnqueueReceipt,
-  ExternalCommandSource,
-  SessionConfig,
-  SessionEvent,
-  SessionReplay,
-  SessionStepReport,
-  SetupPresetName,
+export {
+  SESSION_REJECT_ADJUTANT_ACTIVE,
+  type AdjutantConfig,
+  type AdjutantToggle,
+  type CommandInput,
+  type CommandSource,
+  type EnqueueReceipt,
+  type ExternalCommandSource,
+  type SessionConfig,
+  type SessionEvent,
+  type SessionRejectReason,
+  type SessionRejection,
+  type SessionReplay,
+  type SessionStepReport,
+  type SetupPresetName,
 } from "./types.js";

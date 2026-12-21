@@ -1,7 +1,7 @@
 import type { OrderKindName } from "@g-iolite/core";
 
 /**
- * Configurable keyboard bindings for squad selection, order mode, and panels.
+ * Configurable keyboard bindings for squad selection, order mode, adjutant toggles, and panels.
  * Kept in a single table so custom keybindings can be added later without changing UI logic.
  */
 export interface ControlBindings {
@@ -10,6 +10,7 @@ export interface ControlBindings {
   readonly runModeKey: string;
   readonly toggleUpgradeKey: string;
   readonly gatherGuildKey: string;
+  readonly toggleAdjutantKey: string;
 }
 
 export const DEFAULT_CONTROL_BINDINGS: ControlBindings = {
@@ -18,13 +19,20 @@ export const DEFAULT_CONTROL_BINDINGS: ControlBindings = {
   runModeKey: "r",
   toggleUpgradeKey: "u",
   gatherGuildKey: "g",
+  toggleAdjutantKey: "a",
 };
+
+export interface KeyModifiers {
+  readonly shiftKey?: boolean;
+}
 
 export type KeyAction =
   | { readonly kind: "select_squad"; readonly squad: 1 | 2 | 3 | 4 }
   | { readonly kind: "set_order_mode"; readonly mode: OrderKindName }
   | { readonly kind: "toggle_upgrade" }
-  | { readonly kind: "gather_guild" };
+  | { readonly kind: "gather_guild" }
+  | { readonly kind: "toggle_squad_adjutant" }
+  | { readonly kind: "toggle_all_adjutants" };
 
 /**
  * Resolves a KeyboardEvent.key value into a high-level control action.
@@ -32,8 +40,14 @@ export type KeyAction =
 export function resolveKeyAction(
   key: string,
   bindings: ControlBindings = DEFAULT_CONTROL_BINDINGS,
+  modifiers: KeyModifiers = {},
 ): KeyAction | null {
   const normalized = key.toLowerCase();
+  if (normalized === bindings.toggleAdjutantKey.toLowerCase()) {
+    return modifiers.shiftKey
+      ? { kind: "toggle_all_adjutants" }
+      : { kind: "toggle_squad_adjutant" };
+  }
   for (let i = 0; i < bindings.squadKeys.length; i++) {
     if (normalized === bindings.squadKeys[i]!.toLowerCase()) {
       return { kind: "select_squad", squad: (i + 1) as 1 | 2 | 3 | 4 };

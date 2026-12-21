@@ -1,4 +1,4 @@
-import type { Rejection, Result, Setup, View } from "@g-iolite/core";
+import type { Result, Setup, View } from "@g-iolite/core";
 import { MS_PER_TICK, Session } from "./session.js";
 import type {
   AdjutantConfig,
@@ -6,6 +6,8 @@ import type {
   ExternalCommandSource,
   SessionConfig,
   SessionEvent,
+  SessionRejectReason,
+  SessionRejection,
   SessionReplay,
 } from "./types.js";
 
@@ -23,7 +25,15 @@ export type WorkerRequest =
       readonly source?: ExternalCommandSource;
       readonly requestId?: number;
     }
-  | { readonly type: "set_adjutant"; readonly adjutant: AdjutantConfig | null }
+  | {
+      readonly type: "set_squad_adjutant";
+      readonly squad: number;
+      readonly adjutant: AdjutantConfig | null;
+    }
+  | {
+      readonly type: "set_all_adjutants";
+      readonly adjutant: AdjutantConfig | null;
+    }
   | { readonly type: "set_speed"; readonly speed: number }
   | { readonly type: "stop" };
 
@@ -35,6 +45,7 @@ export type WorkerResponse =
       readonly setup: Setup;
       readonly view: View;
       readonly events: readonly SessionEvent[];
+      readonly adjutantSquads: readonly boolean[];
     }
   | {
       readonly type: "tick";
@@ -43,20 +54,25 @@ export type WorkerResponse =
       readonly remainingTicks: number;
       readonly view: View;
       readonly events: readonly SessionEvent[];
-      readonly rejections?: readonly Rejection[];
+      readonly rejections?: readonly SessionRejection[];
     }
   | {
       readonly type: "command_ack";
       readonly requestId?: number;
       readonly queued: boolean;
       readonly scheduledTick: number;
+      readonly rejectedReason?: SessionRejectReason;
+    }
+  | {
+      readonly type: "adjutant_state";
+      readonly adjutantSquads: readonly boolean[];
     }
   | {
       readonly type: "ended";
       readonly tick: number;
       readonly view: View;
       readonly events: readonly SessionEvent[];
-      readonly rejections?: readonly Rejection[];
+      readonly rejections?: readonly SessionRejection[];
       readonly result: Result;
       readonly replay: SessionReplay;
     }
@@ -116,7 +132,9 @@ function isWorkerRequest(data: unknown): data is WorkerRequest {
         (data.source === undefined || data.source === "player" || data.source === "agent") &&
         (data.requestId === undefined || typeof data.requestId === "number")
       );
-    case "set_adjutant":
+    case "set_squad_adjutant":
+      return typeof data.squad === "number" && (data.adjutant === null || isRecord(data.adjutant));
+    case "set_all_adjutants":
       return data.adjutant === null || isRecord(data.adjutant);
     case "set_speed":
       return typeof data.speed === "number";
@@ -180,6 +198,7 @@ export class SessionWorkerHost {
           setup: session.getSetup(),
           view: session.view(),
           events: session.drainEvents(),
+          adjutantSquads: session.getAdjutantSquads(),
         });
         this.startTimer();
         break;
@@ -195,15 +214,34 @@ export class SessionWorkerHost {
           ...(req.requestId !== undefined ? { requestId: req.requestId } : {}),
           queued: receipt.queued,
           scheduledTick: receipt.scheduledTick,
+          ...(receipt.rejectedReason !== undefined
+            ? { rejectedReason: receipt.rejectedReason }
+            : {}),
         });
         break;
       }
-      case "set_adjutant": {
+      case "set_squad_adjutant": {
         if (this.session === null) {
           this.postError("session worker: no active session");
           return;
         }
-        this.session.setAdjutant(req.adjutant);
+        this.session.setSquadAdjutant(req.squad, req.adjutant);
+        this.port.postMessage({
+          type: "adjutant_state",
+          adjutantSquads: this.session.getAdjutantSquads(),
+        });
+        break;
+      }
+      case "set_all_adjutants": {
+        if (this.session === null) {
+          this.postError("session worker: no active session");
+          return;
+        }
+        this.session.setAllSquadAdjutants(req.adjutant);
+        this.port.postMessage({
+          type: "adjutant_state",
+          adjutantSquads: this.session.getAdjutantSquads(),
+        });
         break;
       }
       case "set_speed": {

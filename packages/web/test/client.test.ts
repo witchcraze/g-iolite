@@ -228,11 +228,25 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     expect(snapshotTicksAdvanced).toEqual([]);
 
     // First "started" belongs to the superseded start() -> ignored
-    emit({ type: "started", tick: 0, setup: session.getSetup(), view: v0, events: [] });
+    emit({
+      type: "started",
+      tick: 0,
+      setup: session.getSetup(),
+      view: v0,
+      events: [],
+      adjutantSquads: [false, false, false, false],
+    });
     expect(snapshotTicksAdvanced).toEqual([]);
 
     // Second "started" belongs to the active restart() -> accepted
-    emit({ type: "started", tick: 0, setup: session.getSetup(), view: v0, events: [] });
+    emit({
+      type: "started",
+      tick: 0,
+      setup: session.getSetup(),
+      view: v0,
+      events: [],
+      adjutantSquads: [false, false, false, false],
+    });
     expect(snapshotTicksAdvanced).toEqual([0]);
 
     // Multi-tick catch-up ending: ended passes actual tick delta (> 1), not hardcoded 1

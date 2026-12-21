@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAX_CATCH_UP_TICKS,
   MS_PER_TICK,
+  SESSION_REJECT_ADJUTANT_ACTIVE,
   attachSessionWorker,
+  deriveAdjutantSeed,
+  replaySession,
   type WorkerClock,
   type WorkerMessagePort,
   type WorkerRequest,
@@ -83,7 +86,7 @@ class FakeClock implements WorkerClock {
 }
 
 describe("SessionWorkerHost", () => {
-  it("runs a full session over Web Worker messages including chunked catch-up and matches runSim", () => {
+  it("runs a full session over Web Worker messages including per-squad adjutant toggle, chunked catch-up, and matches runSim", () => {
     const port = new FakeWorkerPort();
     const clock = new FakeClock();
     const host = attachSessionWorker(port, clock);
@@ -102,6 +105,7 @@ describe("SessionWorkerHost", () => {
     if (started.type === "started") {
       expect(started.tick).toBe(0);
       expect(started.events.some((e) => e.kind === EV_START)).toBe(true);
+      expect(started.adjutantSquads).toEqual([false, false, false, false]);
     }
 
     // Queue a player command and an agent command before tick 0 runs.
@@ -142,21 +146,43 @@ describe("SessionWorkerHost", () => {
       expect(tick1.remainingTicks).toBe(0);
     }
 
-    // Enable adjutant, then simulate a large background-tab jump (> 600 ticks).
+    // Enable squad 1 goddess, attempt a blocked player command on squad 1, then catch up to end.
     port.receive({
-      type: "set_adjutant",
-      adjutant: { kind: BotKind.Gather, bot_seed: 77 },
+      type: "set_squad_adjutant",
+      squad: 1,
+      adjutant: { kind: BotKind.Goddess },
     } satisfies WorkerRequest);
+    expect(port.sent[4]).toEqual({
+      type: "adjutant_state",
+      adjutantSquads: [true, false, false, false],
+    });
+
+    port.receive({
+      type: "command",
+      requestId: 3,
+      source: "player",
+      command: { type: CommandType.Move, squad: 1, point: { x: 0, y: 0 } },
+    } satisfies WorkerRequest);
+    expect(port.sent[5]).toEqual({
+      type: "command_ack",
+      requestId: 3,
+      queued: false,
+      scheduledTick: 1,
+      rejectedReason: SESSION_REJECT_ADJUTANT_ACTIVE,
+    });
 
     clock.nowMs += RUN_TICKS * MS_PER_TICK;
     clock.fireIntervals();
 
     // First catch-up chunk is capped at DEFAULT_MAX_CATCH_UP_TICKS and schedules a continuation timeout.
-    const chunk1 = port.sent[4]!;
+    const chunk1 = port.sent[6]!;
     expect(chunk1.type).toBe("tick");
     if (chunk1.type === "tick") {
       expect(chunk1.ticksAdvanced).toBe(DEFAULT_MAX_CATCH_UP_TICKS);
       expect(chunk1.remainingTicks).toBeGreaterThan(0);
+      expect(chunk1.rejections?.some((r) => r.reason === SESSION_REJECT_ADJUTANT_ACTIVE)).toBe(
+        true,
+      );
     }
     expect(clock.timeouts.size).toBe(1);
 
@@ -174,13 +200,48 @@ describe("SessionWorkerHost", () => {
 
     if (ended.type === "ended") {
       const direct = runSim({ seed, setup }, ended.replay.commands);
+      const rebuilt = replaySession(ended.replay);
       expect(ended.result.hash).toBe(direct.hash);
       expect(ended.replay.hash).toBe(direct.hash);
+      expect(rebuilt.result.hash).toBe(direct.hash);
       expect(ended.replay.command_sources.slice(0, 2)).toEqual(["player", "agent"]);
       expect(ended.replay.adjutant_log).toEqual([
-        { tick: 1, enabled: true, kind: BotKind.Gather, bot_seed: 77 },
+        {
+          tick: 1,
+          squad: 1,
+          enabled: true,
+          kind: BotKind.Goddess,
+          bot_seed: deriveAdjutantSeed(setup, 1),
+        },
       ]);
     }
+
+    host.dispose();
+  });
+
+  it("supports set_all_adjutants toggle and reports synchronized adjutant_state", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+
+    port.receive({ type: "start", config: { seed: 3 } } satisfies WorkerRequest);
+    port.receive({
+      type: "set_all_adjutants",
+      adjutant: { kind: BotKind.Goddess },
+    } satisfies WorkerRequest);
+    expect(port.sent[1]).toEqual({
+      type: "adjutant_state",
+      adjutantSquads: [true, true, true, true],
+    });
+
+    port.receive({
+      type: "set_all_adjutants",
+      adjutant: null,
+    } satisfies WorkerRequest);
+    expect(port.sent[2]).toEqual({
+      type: "adjutant_state",
+      adjutantSquads: [false, false, false, false],
+    });
 
     host.dispose();
   });
@@ -228,10 +289,11 @@ describe("SessionWorkerHost", () => {
     port.receive({ type: "start", config: { seed: 1 } } satisfies WorkerRequest);
     expect(clock.intervals.size).toBe(1);
 
-    // Missing config, invalid config speed, missing adjutant, missing command must not kill active run.
+    // Missing config, invalid config speed, malformed adjutant requests, missing command must not kill active run.
     port.receive({ type: "start" });
     port.receive({ type: "start", config: { seed: 1, speed: 0 } });
-    port.receive({ type: "set_adjutant" });
+    port.receive({ type: "set_squad_adjutant" });
+    port.receive({ type: "set_all_adjutants" });
     port.receive({ type: "command" });
 
     expect(port.sent[1]).toEqual({
@@ -247,12 +309,16 @@ describe("SessionWorkerHost", () => {
       type: "error",
       message: "session worker: invalid request message",
     });
+    expect(port.sent[5]).toEqual({
+      type: "error",
+      message: "session worker: invalid request message",
+    });
 
     // Active session and timer must still be alive and advancing.
     expect(clock.intervals.size).toBe(1);
     clock.nowMs += MS_PER_TICK;
     clock.fireIntervals();
-    const tickMsg = port.sent[5]!;
+    const tickMsg = port.sent[6]!;
     expect(tickMsg.type).toBe("tick");
     if (tickMsg.type === "tick") {
       expect(tickMsg.tick).toBe(1);
@@ -261,7 +327,7 @@ describe("SessionWorkerHost", () => {
     host.dispose();
   });
 
-  it("does not re-arm timers or emit duplicate ended events on post-end set_speed / set_adjutant", () => {
+  it("does not re-arm timers or emit duplicate ended events on post-end set_speed / set_squad_adjutant", () => {
     const port = new FakeWorkerPort();
     const clock = new FakeClock();
     const host = attachSessionWorker(port, clock);
@@ -278,11 +344,12 @@ describe("SessionWorkerHost", () => {
     expect(endedCountBefore).toBe(1);
     expect(clock.intervals.size).toBe(0);
 
-    // Post-end set_speed and set_adjutant must not re-arm timers or emit another ended event.
+    // Post-end set_speed and set_squad_adjutant must not re-arm timers or emit another ended event.
     port.receive({ type: "set_speed", speed: 2 } satisfies WorkerRequest);
     port.receive({
-      type: "set_adjutant",
-      adjutant: { kind: BotKind.Gather, bot_seed: 1 },
+      type: "set_squad_adjutant",
+      squad: 1,
+      adjutant: { kind: BotKind.Goddess },
     } satisfies WorkerRequest);
 
     expect(clock.intervals.size).toBe(0);

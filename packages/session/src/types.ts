@@ -2,7 +2,7 @@ import type { BotKindValue } from "@g-iolite/bots";
 import type {
   CommandTypeValue,
   EventKindValue,
-  Rejection,
+  RejectReasonValue,
   Replay,
   Result,
   Setup,
@@ -27,6 +27,26 @@ export type CommandSource = "player" | "agent" | "adjutant";
 export type ExternalCommandSource = "player" | "agent";
 
 /**
+ * Session-level rejection reason when a player command targets a squad currently owned by a goddess (#66, #92).
+ * Rejected before entering @g-iolite/core so it does not consume the command cap or change simulation state.
+ */
+export const SESSION_REJECT_ADJUTANT_ACTIVE = "adjutant_active" as const;
+
+export type SessionRejectReason = RejectReasonValue | typeof SESSION_REJECT_ADJUTANT_ACTIVE;
+
+/**
+ * Command rejection surfaced by a Session step (either from @g-iolite/core or from session ownership rules).
+ */
+export interface SessionRejection {
+  readonly tick: number;
+  readonly index?: number;
+  readonly type: CommandTypeValue;
+  readonly squad?: number;
+  readonly node?: string;
+  readonly reason: SessionRejectReason;
+}
+
+/**
  * Command payload submitted by a player or external agent.
  * The session assigns the simulation tick when the command enters a tick.
  */
@@ -44,6 +64,7 @@ export interface CommandInput {
 export interface EnqueueReceipt {
   readonly queued: boolean;
   readonly scheduledTick: number;
+  readonly rejectedReason?: SessionRejectReason;
 }
 
 /**
@@ -58,19 +79,21 @@ export interface SessionEvent {
 }
 
 /**
- * Serializable adjutant configuration.
- * bot_seed is the adjutant's own seed; the run seed is never passed to a bot (rule 02 §1).
+ * Serializable per-squad adjutant (goddess) configuration.
+ * bot_seed is the adjutant's own seed; when omitted it is deterministically derived from setup and squad.
+ * The run seed is never passed to a bot (rule 02 §1).
  */
 export interface AdjutantConfig {
   readonly kind: BotKindValue;
-  readonly bot_seed: number;
+  readonly bot_seed?: number;
 }
 
 /**
- * Outer replay entry recording when the adjutant was enabled, switched, or disabled (0002 §4.1).
+ * Outer replay entry recording when a squad's adjutant was enabled, switched, or disabled (0002 §4.1, #66).
  */
 export interface AdjutantToggle {
   readonly tick: number;
+  readonly squad: number;
   readonly enabled: boolean;
   readonly kind?: BotKindValue;
   readonly bot_seed?: number;
@@ -99,8 +122,8 @@ export interface SessionConfig {
    * Must be a positive safe integer. Defaults to 600 (1 minute of game time).
    */
   readonly maxCatchUpTicks?: number;
-  /** Optional adjutant enabled from tick 0. */
-  readonly adjutant?: AdjutantConfig;
+  /** Optional per-squad adjutants enabled from tick 0 (keyed by squad number 1..SQUAD_COUNT). */
+  readonly adjutants?: Readonly<Partial<Record<number, AdjutantConfig>>>;
 }
 
 /**
@@ -115,8 +138,8 @@ export interface SessionStepReport {
   readonly remainingTicks: number;
   readonly view: View;
   readonly events: readonly SessionEvent[];
-  /** Command rejections recorded by core during this step (empty when none occurred). */
-  readonly rejections: readonly Rejection[];
+  /** Command rejections recorded by core or session ownership checks during this step. */
+  readonly rejections: readonly SessionRejection[];
   readonly result?: Result;
   readonly replay?: SessionReplay;
 }
