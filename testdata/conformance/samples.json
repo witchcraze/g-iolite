@@ -1,6 +1,6 @@
 {
-  "format_version": 2,
-  "rules_version": 1,
+  "format_version": 3,
+  "rules_version": 2,
   "default_setup": {
     "unlocked": {
       "jobs": [
@@ -193,42 +193,8 @@
           "max_hp": 12000
         }
       ],
-      "markers": null,
-      "enemies": [
-        {
-          "id": 1,
-          "kind": "fortress",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 60000,
-          "max_hp": 60000
-        },
-        {
-          "id": 2,
-          "kind": "fortress",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 60000,
-          "max_hp": 60000
-        },
-        {
-          "id": 3,
-          "kind": "heavy",
-          "stage": 0,
-          "pos": {
-            "x": -5298,
-            "y": 830
-          },
-          "hp": 30000,
-          "max_hp": 30000
-        }
-      ],
+      "markers": [],
+      "enemies": [],
       "adventurers": [
         {
           "id": 1,
@@ -309,6 +275,11 @@
           "upgrade_cost": 0
         }
       ],
+      "depth": 1,
+      "depth_gauge": 0,
+      "depth_need": 60,
+      "depth_stopped": false,
+      "apexes": [],
       "recruit_cost": 30,
       "job_change_cost": 20,
       "revive_cost": 45,
@@ -318,14 +289,1059 @@
       "nests_destroyed": 0
     },
     {
-      "tick": 3600,
-      "stage": 6,
-      "loot": 22,
+      "tick": 1911,
+      "stage": 1,
+      "loot": 20,
       "guild": {
         "x": 1702,
         "y": 830
       },
       "guild_durability": 10000,
+      "nests": [
+        {
+          "id": 1,
+          "small": true,
+          "pos": {
+            "x": 1640,
+            "y": -368
+          },
+          "open": true,
+          "opens_at": 0,
+          "hp": 5400,
+          "max_hp": 5400
+        },
+        {
+          "id": 2,
+          "small": false,
+          "pos": {
+            "x": 5614,
+            "y": -1
+          },
+          "open": true,
+          "opens_at": 0,
+          "hp": 12000,
+          "max_hp": 12000
+        },
+        {
+          "id": 3,
+          "small": false,
+          "pos": {
+            "x": -2288,
+            "y": 551
+          },
+          "open": true,
+          "opens_at": 0,
+          "hp": 12000,
+          "max_hp": 12000
+        },
+        {
+          "id": 4,
+          "small": false,
+          "pos": {
+            "x": 2602,
+            "y": 4727
+          },
+          "open": true,
+          "opens_at": 0,
+          "hp": 12000,
+          "max_hp": 12000
+        }
+      ],
+      "markers": [
+        {
+          "tick": 1951,
+          "nest": 2,
+          "pos": {
+            "x": 5614,
+            "y": -1
+          },
+          "swarm": false,
+          "count": 1
+        },
+        {
+          "tick": 1955,
+          "nest": 3,
+          "pos": {
+            "x": -2288,
+            "y": 551
+          },
+          "swarm": false,
+          "count": 1
+        }
+      ],
+      "enemies": [
+        {
+          "id": 56,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 1918,
+            "y": 1649
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 57,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 1944,
+            "y": 1766
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 59,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 3130,
+            "y": 538
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 60,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 3220,
+            "y": 520
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 61,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 43,
+            "y": 663
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 62,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": -272,
+            "y": 631
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 64,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 3796,
+            "y": 402
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 66,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": -902,
+            "y": 568
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 67,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 2308,
+            "y": 3404
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 68,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": -1397,
+            "y": 551
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 69,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 2438,
+            "y": 3989
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 70,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 1640,
+            "y": 37
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 71,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 5227,
+            "y": 85
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 72,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 5254,
+            "y": 79
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 73,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": -2054,
+            "y": 551
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 74,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 1640,
+            "y": -188
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 75,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 2564,
+            "y": 4556
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 76,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 2594,
+            "y": 4691
+          },
+          "hp": 200,
+          "max_hp": 200
+        }
+      ],
+      "adventurers": [
+        {
+          "id": 1,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 4,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 1390,
+          "max_hp": 2250,
+          "attack": 225,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 2,
+          "job": "archer",
+          "squad": 1,
+          "stage": 4,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 1375,
+          "max_hp": 1375,
+          "attack": 187,
+          "range": 150,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 3,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 4,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 5,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 6,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 7,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        }
+      ],
+      "squads": [
+        {
+          "order": "move",
+          "point": {
+            "x": 1702,
+            "y": 830
+          },
+          "job": "warrior",
+          "members": 7,
+          "downed": 0,
+          "upgrade_cost": 50
+        },
+        {
+          "order": "move",
+          "point": {
+            "x": 1702,
+            "y": 830
+          },
+          "job": "archer",
+          "members": 0,
+          "downed": 0,
+          "upgrade_cost": 0
+        },
+        {
+          "order": "move",
+          "point": {
+            "x": 1702,
+            "y": 830
+          },
+          "job": "mage",
+          "members": 0,
+          "downed": 0,
+          "upgrade_cost": 0
+        },
+        {
+          "order": "move",
+          "point": {
+            "x": 1702,
+            "y": 830
+          },
+          "job": "priest",
+          "members": 0,
+          "downed": 0,
+          "upgrade_cost": 0
+        }
+      ],
+      "depth": 2,
+      "depth_gauge": 0,
+      "depth_need": 75,
+      "depth_stopped": false,
+      "apexes": [
+        {
+          "id": 0,
+          "kind": "fortress",
+          "tier": 2,
+          "pos": {
+            "x": -5293,
+            "y": 1074
+          },
+          "appears_at": 2060,
+          "present": false,
+          "hp": 8100,
+          "max_hp": 8100
+        }
+      ],
+      "boss": {
+        "pos": {
+          "x": -5293,
+          "y": 1074
+        },
+        "appears_at": 2060,
+        "present": false,
+        "hp": 8100,
+        "max_hp": 8100
+      },
+      "recruit_cost": 52,
+      "job_change_cost": 20,
+      "revive_cost": 78,
+      "commands_used": 0,
+      "command_cap": 30,
+      "kills": 58,
+      "nests_destroyed": 0
+    },
+    {
+      "tick": 2061,
+      "stage": 1,
+      "loot": 39,
+      "guild": {
+        "x": 1702,
+        "y": 830
+      },
+      "guild_durability": 9998,
+      "nests": [
+        {
+          "id": 1,
+          "small": true,
+          "pos": {
+            "x": 1640,
+            "y": -368
+          },
+          "open": true,
+          "opens_at": 0,
+          "hp": 5400,
+          "max_hp": 5400
+        },
+        {
+          "id": 2,
+          "small": false,
+          "pos": {
+            "x": 5614,
+            "y": -1
+          },
+          "open": true,
+          "opens_at": 0,
+          "hp": 12000,
+          "max_hp": 12000
+        },
+        {
+          "id": 3,
+          "small": false,
+          "pos": {
+            "x": -2288,
+            "y": 551
+          },
+          "open": true,
+          "opens_at": 0,
+          "hp": 12000,
+          "max_hp": 12000
+        },
+        {
+          "id": 4,
+          "small": false,
+          "pos": {
+            "x": 2602,
+            "y": 4727
+          },
+          "open": true,
+          "opens_at": 0,
+          "hp": 12000,
+          "max_hp": 12000
+        }
+      ],
+      "markers": [
+        {
+          "tick": 2061,
+          "nest": 1,
+          "pos": {
+            "x": 1640,
+            "y": -368
+          },
+          "swarm": false,
+          "count": 1
+        },
+        {
+          "tick": 2064,
+          "nest": 2,
+          "pos": {
+            "x": 5614,
+            "y": -1
+          },
+          "swarm": false,
+          "count": 1
+        },
+        {
+          "tick": 2080,
+          "nest": 3,
+          "pos": {
+            "x": -2288,
+            "y": 551
+          },
+          "swarm": false,
+          "count": 1
+        },
+        {
+          "tick": 2103,
+          "nest": 3,
+          "pos": {
+            "x": -2288,
+            "y": 551
+          },
+          "swarm": false,
+          "count": 1
+        }
+      ],
+      "enemies": [
+        {
+          "id": 59,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 1780,
+            "y": 814
+          },
+          "hp": 13,
+          "max_hp": 200
+        },
+        {
+          "id": 60,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 1870,
+            "y": 796
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 61,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 1393,
+            "y": 799
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 62,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 1078,
+            "y": 767
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 64,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 2446,
+            "y": 678
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 66,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 448,
+            "y": 704
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 67,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 2008,
+            "y": 2054
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 68,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": -47,
+            "y": 654
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 69,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 2138,
+            "y": 2639
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 71,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 3877,
+            "y": 385
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 72,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 3904,
+            "y": 379
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 73,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": -704,
+            "y": 588
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 75,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 2264,
+            "y": 3206
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 76,
+          "kind": "normal",
+          "stage": 0,
+          "pos": {
+            "x": 2294,
+            "y": 3341
+          },
+          "hp": 200,
+          "max_hp": 200
+        },
+        {
+          "id": 77,
+          "kind": "normal",
+          "stage": 1,
+          "pos": {
+            "x": 4624,
+            "y": 219
+          },
+          "hp": 260,
+          "max_hp": 260
+        },
+        {
+          "id": 78,
+          "kind": "normal",
+          "stage": 1,
+          "pos": {
+            "x": -1334,
+            "y": 551
+          },
+          "hp": 260,
+          "max_hp": 260
+        },
+        {
+          "id": 79,
+          "kind": "normal",
+          "stage": 1,
+          "pos": {
+            "x": -1478,
+            "y": 551
+          },
+          "hp": 260,
+          "max_hp": 260
+        },
+        {
+          "id": 80,
+          "kind": "normal",
+          "stage": 1,
+          "pos": {
+            "x": 1651,
+            "y": 325
+          },
+          "hp": 260,
+          "max_hp": 260
+        },
+        {
+          "id": 81,
+          "kind": "normal",
+          "stage": 1,
+          "pos": {
+            "x": 1640,
+            "y": 73
+          },
+          "hp": 260,
+          "max_hp": 260
+        },
+        {
+          "id": 82,
+          "kind": "normal",
+          "stage": 1,
+          "pos": {
+            "x": 1640,
+            "y": -98
+          },
+          "hp": 260,
+          "max_hp": 260
+        },
+        {
+          "id": 83,
+          "kind": "fortress",
+          "stage": 0,
+          "pos": {
+            "x": -5293,
+            "y": 1074
+          },
+          "hp": 8100,
+          "max_hp": 8100
+        },
+        {
+          "id": 84,
+          "kind": "normal",
+          "stage": 1,
+          "pos": {
+            "x": -5293,
+            "y": 1074
+          },
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
+        },
+        {
+          "id": 85,
+          "kind": "normal",
+          "stage": 1,
+          "pos": {
+            "x": -5293,
+            "y": 1074
+          },
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
+        },
+        {
+          "id": 86,
+          "kind": "normal",
+          "stage": 1,
+          "pos": {
+            "x": -5293,
+            "y": 1074
+          },
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
+        }
+      ],
+      "adventurers": [
+        {
+          "id": 1,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 4,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 1310,
+          "max_hp": 2250,
+          "attack": 225,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 2,
+          "job": "archer",
+          "squad": 1,
+          "stage": 4,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 1375,
+          "max_hp": 1375,
+          "attack": 187,
+          "range": 150,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 3,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 4,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 5,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 6,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        },
+        {
+          "id": 7,
+          "job": "warrior",
+          "squad": 1,
+          "stage": 1,
+          "pos": {
+            "x": 1702,
+            "y": 830
+          },
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
+          "range": 50,
+          "interval": 10,
+          "downed": false
+        }
+      ],
+      "squads": [
+        {
+          "order": "move",
+          "point": {
+            "x": 1702,
+            "y": 830
+          },
+          "job": "warrior",
+          "members": 7,
+          "downed": 0,
+          "upgrade_cost": 50
+        },
+        {
+          "order": "move",
+          "point": {
+            "x": 1702,
+            "y": 830
+          },
+          "job": "archer",
+          "members": 0,
+          "downed": 0,
+          "upgrade_cost": 0
+        },
+        {
+          "order": "move",
+          "point": {
+            "x": 1702,
+            "y": 830
+          },
+          "job": "mage",
+          "members": 0,
+          "downed": 0,
+          "upgrade_cost": 0
+        },
+        {
+          "order": "move",
+          "point": {
+            "x": 1702,
+            "y": 830
+          },
+          "job": "priest",
+          "members": 0,
+          "downed": 0,
+          "upgrade_cost": 0
+        }
+      ],
+      "depth": 2,
+      "depth_gauge": 4,
+      "depth_need": 75,
+      "depth_stopped": false,
+      "apexes": [
+        {
+          "id": 83,
+          "kind": "fortress",
+          "tier": 2,
+          "pos": {
+            "x": -5293,
+            "y": 1074
+          },
+          "appears_at": 2060,
+          "present": true,
+          "hp": 8100,
+          "max_hp": 8100
+        }
+      ],
+      "boss": {
+        "pos": {
+          "x": -5293,
+          "y": 1074
+        },
+        "appears_at": 2060,
+        "present": true,
+        "hp": 8100,
+        "max_hp": 8100
+      },
+      "recruit_cost": 52,
+      "job_change_cost": 20,
+      "revive_cost": 78,
+      "commands_used": 0,
+      "command_cap": 30,
+      "kills": 62,
+      "nests_destroyed": 0
+    },
+    {
+      "tick": 3600,
+      "stage": 1,
+      "loot": 51,
+      "guild": {
+        "x": 1702,
+        "y": 830
+      },
+      "guild_durability": 9692,
       "nests": [
         {
           "id": 1,
@@ -384,8 +1400,8 @@
           },
           "open": true,
           "opens_at": 3150,
-          "hp": 24120,
-          "max_hp": 24120
+          "hp": 15600,
+          "max_hp": 15600
         }
       ],
       "markers": [
@@ -432,660 +1448,530 @@
       ],
       "enemies": [
         {
-          "id": 1,
+          "id": 83,
           "kind": "fortress",
           "stage": 0,
           "pos": {
-            "x": 8692,
-            "y": 1196
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 60000,
-          "max_hp": 60000
+          "hp": 8100,
+          "max_hp": 8100
         },
         {
-          "id": 2,
-          "kind": "fortress",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 60000,
-          "max_hp": 60000
-        },
-        {
-          "id": 3,
-          "kind": "heavy",
-          "stage": 0,
-          "pos": {
-            "x": -5998,
-            "y": 930
-          },
-          "hp": 30000,
-          "max_hp": 30000
-        },
-        {
-          "id": 4,
+          "id": 84,
           "kind": "normal",
-          "stage": 0,
+          "stage": 1,
           "pos": {
-            "x": 8692,
-            "y": 1196
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
         },
         {
-          "id": 5,
+          "id": 85,
           "kind": "normal",
-          "stage": 0,
+          "stage": 1,
           "pos": {
-            "x": 8692,
-            "y": 1196
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
         },
         {
-          "id": 6,
+          "id": 86,
           "kind": "normal",
-          "stage": 0,
+          "stage": 1,
           "pos": {
-            "x": 8692,
-            "y": 1196
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
         },
         {
-          "id": 7,
+          "id": 100,
           "kind": "normal",
-          "stage": 0,
+          "stage": 1,
           "pos": {
-            "x": 4880,
-            "y": 7067
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
         },
         {
-          "id": 8,
+          "id": 101,
           "kind": "normal",
-          "stage": 0,
+          "stage": 1,
           "pos": {
-            "x": 4880,
-            "y": 7067
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
         },
         {
-          "id": 9,
+          "id": 102,
           "kind": "normal",
-          "stage": 0,
+          "stage": 1,
           "pos": {
-            "x": 4880,
-            "y": 7067
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
         },
         {
-          "id": 14,
+          "id": 115,
           "kind": "normal",
-          "stage": 0,
+          "stage": 1,
           "pos": {
-            "x": 8692,
-            "y": 1196
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
         },
         {
-          "id": 15,
+          "id": 116,
           "kind": "normal",
-          "stage": 0,
+          "stage": 1,
           "pos": {
-            "x": 8692,
-            "y": 1196
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
         },
         {
-          "id": 16,
+          "id": 117,
           "kind": "normal",
-          "stage": 0,
+          "stage": 1,
           "pos": {
-            "x": 8692,
-            "y": 1196
+            "x": -5293,
+            "y": 1074
           },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
+          "hp": 260,
+          "max_hp": 260,
+          "owner": 83
         },
         {
-          "id": 17,
+          "id": 166,
           "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 18,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 19,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 26,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 27,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 28,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 29,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 30,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 31,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 177,
-          "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 544,
             "y": 1964
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 178,
+          "id": 167,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 2146,
             "y": -574
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 188,
+          "id": 177,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 1474,
             "y": 807
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 189,
+          "id": 178,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 1861,
             "y": 797
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 191,
+          "id": 180,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 2032,
             "y": 763
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 192,
+          "id": 181,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 45,
             "y": 3285
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 194,
+          "id": 183,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 1848,
             "y": 1334
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 196,
+          "id": 185,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 134,
             "y": -1618
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 197,
+          "id": 186,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": -110,
             "y": 3096
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 198,
+          "id": 187,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 1926,
             "y": 1685
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 199,
+          "id": 188,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 3076,
             "y": 549
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 200,
+          "id": 189,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 975,
             "y": -138
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 202,
+          "id": 191,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 3175,
             "y": 529
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 205,
+          "id": 194,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": -573,
             "y": -925
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 206,
+          "id": 195,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": -146,
             "y": 644
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 207,
+          "id": 196,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 2188,
             "y": 2864
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 208,
+          "id": 197,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 3769,
             "y": 408
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 209,
+          "id": 198,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 507,
             "y": -762
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 210,
+          "id": 199,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 4003,
             "y": 357
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 211,
+          "id": 200,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 4012,
             "y": 355
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 213,
+          "id": 202,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 1330,
             "y": 3932
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 214,
+          "id": 203,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 4255,
             "y": 301
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 215,
+          "id": 204,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 4309,
             "y": 289
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 216,
+          "id": 205,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 4318,
             "y": 287
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 217,
+          "id": 206,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": -844,
             "y": -1113
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 218,
+          "id": 207,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 2374,
             "y": 3701
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 219,
+          "id": 208,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": -1352,
             "y": 551
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 220,
+          "id": 209,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 4759,
             "y": 189
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 221,
+          "id": 210,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 1666,
             "y": 478
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 222,
+          "id": 211,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 96,
             "y": -2275
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 223,
+          "id": 212,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 2466,
             "y": 4115
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 224,
+          "id": 213,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": -309,
             "y": -1850
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 225,
+          "id": 214,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 1640,
             "y": 28
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 226,
+          "id": 215,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 1640,
             "y": -206
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 227,
+          "id": 216,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": -2135,
             "y": 551
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 228,
+          "id": 217,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 5497,
             "y": 25
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         },
         {
-          "id": 229,
+          "id": 218,
           "kind": "normal",
-          "stage": 5,
+          "stage": 1,
           "pos": {
             "x": 1640,
             "y": -323
           },
-          "hp": 402,
-          "max_hp": 402
+          "hp": 260,
+          "max_hp": 260
         }
       ],
       "adventurers": [
@@ -1093,14 +1979,14 @@
           "id": 1,
           "job": "warrior",
           "squad": 1,
-          "stage": 5,
+          "stage": 4,
           "pos": {
             "x": 1702,
             "y": 830
           },
-          "hp": 1754,
-          "max_hp": 2700,
-          "attack": 270,
+          "hp": 1652,
+          "max_hp": 2250,
+          "attack": 225,
           "range": 50,
           "interval": 10,
           "downed": false
@@ -1109,14 +1995,14 @@
           "id": 2,
           "job": "archer",
           "squad": 1,
-          "stage": 5,
+          "stage": 4,
           "pos": {
             "x": 1702,
             "y": 830
           },
-          "hp": 549,
-          "max_hp": 1650,
-          "attack": 225,
+          "hp": 595,
+          "max_hp": 1375,
+          "attack": 187,
           "range": 150,
           "interval": 10,
           "downed": false
@@ -1125,14 +2011,14 @@
           "id": 3,
           "job": "warrior",
           "squad": 1,
-          "stage": 2,
+          "stage": 1,
           "pos": {
             "x": 1702,
             "y": 830
           },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
           "range": 50,
           "interval": 10,
           "downed": false
@@ -1141,14 +2027,14 @@
           "id": 4,
           "job": "warrior",
           "squad": 1,
-          "stage": 2,
+          "stage": 1,
           "pos": {
             "x": 1702,
             "y": 830
           },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
           "range": 50,
           "interval": 10,
           "downed": false
@@ -1157,14 +2043,14 @@
           "id": 5,
           "job": "warrior",
           "squad": 1,
-          "stage": 2,
+          "stage": 1,
           "pos": {
             "x": 1702,
             "y": 830
           },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
           "range": 50,
           "interval": 10,
           "downed": false
@@ -1173,14 +2059,14 @@
           "id": 6,
           "job": "warrior",
           "squad": 1,
-          "stage": 2,
+          "stage": 1,
           "pos": {
             "x": 1702,
             "y": 830
           },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
           "range": 50,
           "interval": 10,
           "downed": false
@@ -1189,14 +2075,14 @@
           "id": 7,
           "job": "warrior",
           "squad": 1,
-          "stage": 2,
+          "stage": 1,
           "pos": {
             "x": 1702,
             "y": 830
           },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
+          "hp": 900,
+          "max_hp": 900,
+          "attack": 90,
           "range": 50,
           "interval": 10,
           "downed": false
@@ -1264,22 +2150,6 @@
           "range": 50,
           "interval": 10,
           "downed": false
-        },
-        {
-          "id": 12,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
         }
       ],
       "squads": [
@@ -1290,9 +2160,9 @@
             "y": 830
           },
           "job": "warrior",
-          "members": 12,
+          "members": 11,
           "downed": 0,
-          "upgrade_cost": 100
+          "upgrade_cost": 58
         },
         {
           "order": "move",
@@ -1328,4045 +2198,132 @@
           "upgrade_cost": 0
         }
       ],
-      "recruit_cost": 92,
+      "depth": 2,
+      "depth_gauge": 56,
+      "depth_need": 75,
+      "depth_stopped": false,
+      "apexes": [
+        {
+          "id": 83,
+          "kind": "fortress",
+          "tier": 2,
+          "pos": {
+            "x": -5293,
+            "y": 1074
+          },
+          "appears_at": 2060,
+          "present": true,
+          "hp": 8100,
+          "max_hp": 8100
+        }
+      ],
+      "boss": {
+        "pos": {
+          "x": -5293,
+          "y": 1074
+        },
+        "appears_at": 2060,
+        "present": true,
+        "hp": 8100,
+        "max_hp": 8100
+      },
+      "recruit_cost": 83,
       "job_change_cost": 20,
-      "revive_cost": 138,
+      "revive_cost": 124,
       "commands_used": 0,
       "command_cap": 30,
       "kills": 171,
-      "nests_destroyed": 0
-    },
-    {
-      "tick": 5701,
-      "stage": 9,
-      "loot": 85,
-      "guild": {
-        "x": 1702,
-        "y": 830
-      },
-      "guild_durability": 10000,
-      "nests": [
-        {
-          "id": 1,
-          "small": true,
-          "pos": {
-            "x": 1640,
-            "y": -368
-          },
-          "open": true,
-          "opens_at": 0,
-          "hp": 5400,
-          "max_hp": 5400
-        },
-        {
-          "id": 2,
-          "small": false,
-          "pos": {
-            "x": 5614,
-            "y": -1
-          },
-          "open": true,
-          "opens_at": 0,
-          "hp": 12000,
-          "max_hp": 12000
-        },
-        {
-          "id": 3,
-          "small": false,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "open": true,
-          "opens_at": 0,
-          "hp": 12000,
-          "max_hp": 12000
-        },
-        {
-          "id": 4,
-          "small": false,
-          "pos": {
-            "x": 2602,
-            "y": 4727
-          },
-          "open": true,
-          "opens_at": 0,
-          "hp": 12000,
-          "max_hp": 12000
-        },
-        {
-          "id": 5,
-          "small": false,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "open": true,
-          "opens_at": 3150,
-          "hp": 24120,
-          "max_hp": 24120
-        }
-      ],
-      "markers": [
-        {
-          "tick": 5702,
-          "nest": 3,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5705,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5708,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5710,
-          "nest": 1,
-          "pos": {
-            "x": 1640,
-            "y": -368
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5713,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5715,
-          "nest": 1,
-          "pos": {
-            "x": 1640,
-            "y": -368
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5719,
-          "nest": 3,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5720,
-          "nest": 3,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5727,
-          "nest": 3,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5737,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5738,
-          "nest": 4,
-          "pos": {
-            "x": 2602,
-            "y": 4727
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5743,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5746,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 5750,
-          "nest": 2,
-          "pos": {
-            "x": 5614,
-            "y": -1
-          },
-          "swarm": true,
-          "count": 5
-        },
-        {
-          "tick": 5750,
-          "nest": 3,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "swarm": true,
-          "count": 6
-        }
-      ],
-      "enemies": [
-        {
-          "id": 1,
-          "kind": "fortress",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 60000,
-          "max_hp": 60000
-        },
-        {
-          "id": 2,
-          "kind": "fortress",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 60000,
-          "max_hp": 60000
-        },
-        {
-          "id": 3,
-          "kind": "heavy",
-          "stage": 0,
-          "pos": {
-            "x": -5293,
-            "y": 35
-          },
-          "hp": 30000,
-          "max_hp": 30000
-        },
-        {
-          "id": 4,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 5,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 6,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 7,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 8,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 9,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 14,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 15,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 16,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 17,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 18,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 19,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 26,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 27,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 28,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 29,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 30,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 31,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 442,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1607,
-            "y": 638
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 445,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1433,
-            "y": 1189
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 450,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1258,
-            "y": 1264
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 456,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2336,
-            "y": 1477
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 462,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2743,
-            "y": 1157
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 468,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 790,
-            "y": 2093
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 469,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2361,
-            "y": -680
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 472,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 390,
-            "y": 2116
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 473,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 355,
-            "y": 2150
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 478,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 236,
-            "y": 2252
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 481,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 3643,
-            "y": 1441
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 483,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 138,
-            "y": 2336
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 487,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2407,
-            "y": -1357
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 492,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1474,
-            "y": 807
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 493,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2838,
-            "y": -1823
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 496,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1798,
-            "y": 1136
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 497,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2050,
-            "y": 759
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 498,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 443,
-            "y": -1754
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 499,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1810,
-            "y": 1172
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 500,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1060,
-            "y": 765
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 501,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2275,
-            "y": 713
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 502,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2347,
-            "y": 698
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 503,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2365,
-            "y": 695
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 504,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1882,
-            "y": 1487
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 505,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1888,
-            "y": 1514
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 507,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": -230,
-            "y": 2977
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 508,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 799,
-            "y": 739
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 509,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1948,
-            "y": 1784
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 510,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2725,
-            "y": 621
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 511,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 2752,
-            "y": 616
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 512,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1143,
-            "y": 86
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 513,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1994,
-            "y": 1991
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 515,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 376,
-            "y": 696
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 516,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 322,
-            "y": 691
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 517,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3040,
-            "y": 557
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 518,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 268,
-            "y": 686
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 519,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 987,
-            "y": -122
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 520,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 354,
-            "y": 3364
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 521,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1057,
-            "y": 129
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 522,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3414,
-            "y": -1435
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 523,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1048,
-            "y": 84
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 524,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4314,
-            "y": 2079
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 526,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3346,
-            "y": 494
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 527,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 801,
-            "y": -370
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 528,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 801,
-            "y": -370
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 529,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 801,
-            "y": -370
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 530,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 801,
-            "y": -370
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 531,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 801,
-            "y": -370
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 532,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -299,
-            "y": 629
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 533,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2160,
-            "y": 2738
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 535,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2162,
-            "y": 2747
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 538,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2190,
-            "y": 2873
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 540,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4006,
-            "y": -1006
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 541,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4102,
-            "y": -946
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 543,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3985,
-            "y": 361
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 545,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -686,
-            "y": 590
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 547,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1154,
-            "y": -421
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 548,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -857,
-            "y": 573
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 549,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1346,
-            "y": 3942
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 551,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4390,
-            "y": -766
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 552,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2296,
-            "y": 3350
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 558,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2324,
-            "y": 3476
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 559,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 123,
-            "y": -1274
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 560,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 123,
-            "y": -1274
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 561,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1064,
-            "y": 552
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 562,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4453,
-            "y": 257
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 563,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2356,
-            "y": 3620
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 564,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4678,
-            "y": -586
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 565,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1674,
-            "y": 4147
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 566,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4651,
-            "y": 213
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 567,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2394,
-            "y": 3791
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 568,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 213,
-            "y": -2262
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 569,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1406,
-            "y": 551
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 570,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2406,
-            "y": 3845
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 571,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -129,
-            "y": -1610
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 572,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4870,
-            "y": -466
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 573,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4867,
-            "y": 165
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 574,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1550,
-            "y": 551
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 575,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4894,
-            "y": 159
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 576,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2442,
-            "y": 4007
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 577,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2917,
-            "y": 4223
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 578,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -393,
-            "y": -1962
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 579,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1883,
-            "y": 551
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 580,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -2001,
-            "y": 305
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 581,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2530,
-            "y": 4403
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 582,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1982,
-            "y": 551
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 583,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2542,
-            "y": 4457
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 584,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1640,
-            "y": -125
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 585,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -2045,
-            "y": 551
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 586,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -555,
-            "y": -2178
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 587,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 5515,
-            "y": 21
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 588,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1640,
-            "y": -296
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 589,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 5594,
-            "y": 31
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 590,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -2261,
-            "y": 551
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 591,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2598,
-            "y": 4709
-          },
-          "hp": 702,
-          "max_hp": 702
-        }
-      ],
-      "adventurers": [
-        {
-          "id": 1,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 6,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 0,
-          "max_hp": 3150,
-          "attack": 315,
-          "range": 50,
-          "interval": 10,
-          "downed": true,
-          "revive_at": 5875
-        },
-        {
-          "id": 2,
-          "job": "archer",
-          "squad": 1,
-          "stage": 6,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 719,
-          "max_hp": 1925,
-          "attack": 262,
-          "range": 150,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 3,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 4,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1564,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 5,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 6,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 7,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 8,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 9,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 10,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 11,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 12,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 13,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 14,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 15,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 16,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 17,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 18,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 19,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 1,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 900,
-          "max_hp": 900,
-          "attack": 90,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        }
-      ],
-      "squads": [
-        {
-          "order": "move",
-          "point": {
-            "x": 1702,
-            "y": 830
-          },
-          "job": "warrior",
-          "members": 19,
-          "downed": 1,
-          "upgrade_cost": 192
-        },
-        {
-          "order": "move",
-          "point": {
-            "x": 1702,
-            "y": 830
-          },
-          "job": "archer",
-          "members": 0,
-          "downed": 0,
-          "upgrade_cost": 0
-        },
-        {
-          "order": "move",
-          "point": {
-            "x": 1702,
-            "y": 830
-          },
-          "job": "mage",
-          "members": 0,
-          "downed": 0,
-          "upgrade_cost": 0
-        },
-        {
-          "order": "move",
-          "point": {
-            "x": 1702,
-            "y": 830
-          },
-          "job": "priest",
-          "members": 0,
-          "downed": 0,
-          "upgrade_cost": 0
-        }
-      ],
-      "boss": {
-        "pos": {
-          "x": -8292,
-          "y": 1179
-        },
-        "appears_at": 6000,
-        "present": false,
-        "hp": 649440,
-        "max_hp": 649440
-      },
-      "recruit_cost": 205,
-      "job_change_cost": 20,
-      "revive_cost": 307,
-      "commands_used": 1,
-      "command_cap": 30,
-      "kills": 475,
-      "nests_destroyed": 0
-    },
-    {
-      "tick": 6001,
-      "stage": 10,
-      "loot": 169,
-      "guild": {
-        "x": 1702,
-        "y": 830
-      },
-      "guild_durability": 10000,
-      "nests": [
-        {
-          "id": 1,
-          "small": true,
-          "pos": {
-            "x": 1640,
-            "y": -368
-          },
-          "open": true,
-          "opens_at": 0,
-          "hp": 5400,
-          "max_hp": 5400
-        },
-        {
-          "id": 2,
-          "small": false,
-          "pos": {
-            "x": 5614,
-            "y": -1
-          },
-          "open": true,
-          "opens_at": 0,
-          "hp": 12000,
-          "max_hp": 12000
-        },
-        {
-          "id": 3,
-          "small": false,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "open": true,
-          "opens_at": 0,
-          "hp": 12000,
-          "max_hp": 12000
-        },
-        {
-          "id": 4,
-          "small": false,
-          "pos": {
-            "x": 2602,
-            "y": 4727
-          },
-          "open": true,
-          "opens_at": 0,
-          "hp": 12000,
-          "max_hp": 12000
-        },
-        {
-          "id": 5,
-          "small": false,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "open": true,
-          "opens_at": 3150,
-          "hp": 24120,
-          "max_hp": 24120
-        },
-        {
-          "id": 6,
-          "small": false,
-          "pos": {
-            "x": -298,
-            "y": 4294
-          },
-          "open": false,
-          "opens_at": 6150,
-          "hp": 0,
-          "max_hp": 0
-        }
-      ],
-      "markers": [
-        {
-          "tick": 6003,
-          "nest": 4,
-          "pos": {
-            "x": 2602,
-            "y": 4727
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6008,
-          "nest": 3,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6011,
-          "nest": 4,
-          "pos": {
-            "x": 2602,
-            "y": 4727
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6013,
-          "nest": 1,
-          "pos": {
-            "x": 1640,
-            "y": -368
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6016,
-          "nest": 2,
-          "pos": {
-            "x": 5614,
-            "y": -1
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6017,
-          "nest": 1,
-          "pos": {
-            "x": 1640,
-            "y": -368
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6022,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6023,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6026,
-          "nest": 1,
-          "pos": {
-            "x": 1640,
-            "y": -368
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6028,
-          "nest": 2,
-          "pos": {
-            "x": 5614,
-            "y": -1
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6029,
-          "nest": 1,
-          "pos": {
-            "x": 1640,
-            "y": -368
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6030,
-          "nest": 3,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6041,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6042,
-          "nest": 4,
-          "pos": {
-            "x": 2602,
-            "y": 4727
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6047,
-          "nest": 1,
-          "pos": {
-            "x": 1640,
-            "y": -368
-          },
-          "swarm": false,
-          "count": 1
-        },
-        {
-          "tick": 6050,
-          "nest": 2,
-          "pos": {
-            "x": 5614,
-            "y": -1
-          },
-          "swarm": true,
-          "count": 5
-        },
-        {
-          "tick": 6050,
-          "nest": 3,
-          "pos": {
-            "x": -2288,
-            "y": 551
-          },
-          "swarm": true,
-          "count": 7
-        },
-        {
-          "tick": 6050,
-          "nest": 5,
-          "pos": {
-            "x": -705,
-            "y": -2364
-          },
-          "swarm": true,
-          "count": 11
-        }
-      ],
-      "enemies": [
-        {
-          "id": 1,
-          "kind": "fortress",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 60000,
-          "max_hp": 60000
-        },
-        {
-          "id": 2,
-          "kind": "fortress",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 60000,
-          "max_hp": 60000
-        },
-        {
-          "id": 3,
-          "kind": "heavy",
-          "stage": 0,
-          "pos": {
-            "x": -5203,
-            "y": 1535
-          },
-          "hp": 30000,
-          "max_hp": 30000
-        },
-        {
-          "id": 4,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 5,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 6,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 7,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 8,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 9,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 14,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 15,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 16,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 17,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 18,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 19,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 26,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 27,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 28,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 8692,
-            "y": 1196
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 1
-        },
-        {
-          "id": 29,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 30,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 31,
-          "kind": "normal",
-          "stage": 0,
-          "pos": {
-            "x": 4880,
-            "y": 7067
-          },
-          "hp": 200,
-          "max_hp": 200,
-          "owner": 2
-        },
-        {
-          "id": 498,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1643,
-            "y": 713
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 507,
-          "kind": "normal",
-          "stage": 8,
-          "pos": {
-            "x": 1379,
-            "y": 1261
-          },
-          "hp": 611,
-          "max_hp": 611
-        },
-        {
-          "id": 520,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 866,
-            "y": 1649
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 521,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 363,
-            "y": 1013
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 522,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2028,
-            "y": -205
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 523,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 318,
-            "y": 1018
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 524,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2647,
-            "y": 1820
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 540,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2245,
-            "y": -871
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 541,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2281,
-            "y": -979
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 547,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 707,
-            "y": -1222
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 549,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -2,
-            "y": 2456
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 551,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2389,
-            "y": -1303
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 561,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1649,
-            "y": 824
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 562,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1753,
-            "y": 819
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 563,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1730,
-            "y": 920
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 564,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2497,
-            "y": -1627
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 565,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -289,
-            "y": 2702
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 566,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1951,
-            "y": 779
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 567,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1784,
-            "y": 1091
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 568,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2862,
-            "y": -1895
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 569,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1294,
-            "y": 789
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 570,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1801,
-            "y": 1145
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 572,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2569,
-            "y": -1843
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 573,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2167,
-            "y": 735
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 574,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1150,
-            "y": 774
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 575,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2194,
-            "y": 729
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 576,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1842,
-            "y": 1307
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 577,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4483,
-            "y": 1823
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 578,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1407,
-            "y": 438
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 579,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 817,
-            "y": 741
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 580,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 99,
-            "y": -1584
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 581,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1930,
-            "y": 1703
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 582,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 718,
-            "y": 731
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 583,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1942,
-            "y": 1757
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 585,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 655,
-            "y": 724
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 586,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1245,
-            "y": 222
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 587,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2815,
-            "y": 603
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 589,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4094,
-            "y": 2431
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 590,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 439,
-            "y": 703
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 591,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1998,
-            "y": 2009
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 592,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 403,
-            "y": 699
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 593,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1959,
-            "y": -2068
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 594,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1053,
-            "y": -34
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 596,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1023,
-            "y": -74
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 598,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 250,
-            "y": 684
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 599,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 241,
-            "y": 683
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 600,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -370,
-            "y": -1124
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 601,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 879,
-            "y": -266
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 602,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2076,
-            "y": 2360
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 603,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 843,
-            "y": -314
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 604,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 825,
-            "y": -338
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 605,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3355,
-            "y": 492
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 606,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3355,
-            "y": 492
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 607,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3355,
-            "y": 492
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 608,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3355,
-            "y": 492
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 609,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3355,
-            "y": 492
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 610,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -29,
-            "y": 656
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 611,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -29,
-            "y": 656
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 612,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -29,
-            "y": 656
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 613,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -29,
-            "y": 656
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 614,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -29,
-            "y": 656
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 615,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -29,
-            "y": 656
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 616,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2128,
-            "y": 2594
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 617,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -975,
-            "y": -276
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 618,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2140,
-            "y": 2648
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 619,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 615,
-            "y": -618
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 620,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2164,
-            "y": 2756
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 621,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 3682,
-            "y": 2999
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 622,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2172,
-            "y": 2792
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 623,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2222,
-            "y": 3017
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 625,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 411,
-            "y": -890
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 627,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 321,
-            "y": -1010
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 638,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4406,
-            "y": -756
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 639,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4909,
-            "y": 1127
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 640,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 510,
-            "y": -2229
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 641,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1544,
-            "y": 1419
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 642,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -45,
-            "y": -1498
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 643,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2390,
-            "y": 3773
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 644,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -801,
-            "y": -1500
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 645,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -147,
-            "y": -1634
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 646,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4894,
-            "y": -451
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 647,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2428,
-            "y": 3944
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 648,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2430,
-            "y": 3953
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 649,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 2450,
-            "y": 4043
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 650,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 4948,
-            "y": 147
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 651,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1640,
-            "y": 551
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 652,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -297,
-            "y": -1834
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 653,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 5047,
-            "y": 125
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 654,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -333,
-            "y": -1882
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 655,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1757,
-            "y": 551
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 656,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -1994,
-            "y": 299
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 657,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -471,
-            "y": -2066
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 658,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -513,
-            "y": -2122
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 659,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -513,
-            "y": -2122
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 660,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1640,
-            "y": -89
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 661,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1640,
-            "y": -107
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 662,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1640,
-            "y": -233
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 663,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": -2198,
-            "y": 551
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 664,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 5560,
-            "y": 11
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 665,
-          "kind": "normal",
-          "stage": 9,
-          "pos": {
-            "x": 1640,
-            "y": -323
-          },
-          "hp": 702,
-          "max_hp": 702
-        },
-        {
-          "id": 666,
-          "kind": "boss",
-          "stage": 0,
-          "pos": {
-            "x": -8292,
-            "y": 1179
-          },
-          "hp": 649440,
-          "max_hp": 649440
-        },
-        {
-          "id": 667,
-          "kind": "normal",
-          "stage": 10,
-          "pos": {
-            "x": 5605,
-            "y": 1
-          },
-          "hp": 807,
-          "max_hp": 807
-        },
-        {
-          "id": 668,
-          "kind": "normal",
-          "stage": 10,
-          "pos": {
-            "x": -8292,
-            "y": 1179
-          },
-          "hp": 807,
-          "max_hp": 807,
-          "owner": 666
-        },
-        {
-          "id": 669,
-          "kind": "normal",
-          "stage": 10,
-          "pos": {
-            "x": -8292,
-            "y": 1179
-          },
-          "hp": 807,
-          "max_hp": 807,
-          "owner": 666
-        },
-        {
-          "id": 670,
-          "kind": "normal",
-          "stage": 10,
-          "pos": {
-            "x": -8292,
-            "y": 1179
-          },
-          "hp": 807,
-          "max_hp": 807,
-          "owner": 666
-        },
-        {
-          "id": 671,
-          "kind": "normal",
-          "stage": 10,
-          "pos": {
-            "x": -8292,
-            "y": 1179
-          },
-          "hp": 807,
-          "max_hp": 807,
-          "owner": 666
-        }
-      ],
-      "adventurers": [
-        {
-          "id": 1,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 7,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 933,
-          "max_hp": 3600,
-          "attack": 360,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 2,
-          "job": "archer",
-          "squad": 1,
-          "stage": 7,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 2200,
-          "max_hp": 2200,
-          "attack": 300,
-          "range": 150,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 3,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 4,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 0,
-          "max_hp": 2250,
-          "attack": 225,
-          "range": 50,
-          "interval": 10,
-          "downed": true,
-          "revive_at": 6047
-        },
-        {
-          "id": 4,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 4,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1332,
-          "max_hp": 2250,
-          "attack": 225,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 5,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 4,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 2250,
-          "max_hp": 2250,
-          "attack": 225,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 6,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 4,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 2250,
-          "max_hp": 2250,
-          "attack": 225,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 7,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 4,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 2250,
-          "max_hp": 2250,
-          "attack": 225,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 8,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 9,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 10,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 11,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 12,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 13,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 3,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1800,
-          "max_hp": 1800,
-          "attack": 180,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 14,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 15,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 16,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 17,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 18,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        },
-        {
-          "id": 19,
-          "job": "warrior",
-          "squad": 1,
-          "stage": 2,
-          "pos": {
-            "x": 1702,
-            "y": 830
-          },
-          "hp": 1350,
-          "max_hp": 1350,
-          "attack": 135,
-          "range": 50,
-          "interval": 10,
-          "downed": false
-        }
-      ],
-      "squads": [
-        {
-          "order": "move",
-          "point": {
-            "x": 1702,
-            "y": 830
-          },
-          "job": "warrior",
-          "members": 19,
-          "downed": 1,
-          "upgrade_cost": 320
-        },
-        {
-          "order": "move",
-          "point": {
-            "x": 1702,
-            "y": 830
-          },
-          "job": "archer",
-          "members": 0,
-          "downed": 0,
-          "upgrade_cost": 0
-        },
-        {
-          "order": "move",
-          "point": {
-            "x": 1702,
-            "y": 830
-          },
-          "job": "mage",
-          "members": 0,
-          "downed": 0,
-          "upgrade_cost": 0
-        },
-        {
-          "order": "move",
-          "point": {
-            "x": 1702,
-            "y": 830
-          },
-          "job": "priest",
-          "members": 0,
-          "downed": 0,
-          "upgrade_cost": 0
-        }
-      ],
-      "boss": {
-        "pos": {
-          "x": -8292,
-          "y": 1179
-        },
-        "appears_at": 6000,
-        "present": true,
-        "hp": 649440,
-        "max_hp": 649440
-      },
-      "recruit_cost": 205,
-      "job_change_cost": 20,
-      "revive_cost": 307,
-      "commands_used": 0,
-      "command_cap": 30,
-      "kills": 544,
       "nests_destroyed": 0
     }
   ],
   "checkpoints": [
     {
       "tick": 0,
-      "hash": "9561f47d3394ce66"
+      "hash": "699c81620786b682"
     },
     {
       "tick": 600,
-      "hash": "e3c258ef555fa790"
+      "hash": "8117c0d8a62a8a0f"
     },
     {
       "tick": 1200,
-      "hash": "a17c9c994709af2a"
+      "hash": "e09b05d9dc5d545f"
     },
     {
       "tick": 1800,
-      "hash": "611633271cb99985"
+      "hash": "a0f3a28fec87f00a"
     },
     {
       "tick": 2400,
-      "hash": "64640aa73c227157"
+      "hash": "8d81f5c4235a7b8a"
     },
     {
       "tick": 3000,
-      "hash": "a79303c39490c725"
+      "hash": "1a202e6d762f0c43"
     },
     {
       "tick": 3600,
-      "hash": "dc80643f574ada76"
+      "hash": "f6640c1c8685ddf7"
     },
     {
       "tick": 4200,
-      "hash": "3a53d7bca7d43aeb"
+      "hash": "a97a4b6c274015f0"
     },
     {
       "tick": 4800,
-      "hash": "3a424e7d0ed20f34"
+      "hash": "a3cdf413430c1e2e"
     },
     {
       "tick": 5400,
-      "hash": "02bd408bb46e81ff"
+      "hash": "7a5cafd6fdf57539"
     },
     {
       "tick": 6000,
-      "hash": "e45f37d1fbcdd74f"
+      "hash": "ee6e477fb14c4ffe"
     },
     {
       "tick": 6600,
-      "hash": "8a3f8ac1e3112c1d"
+      "hash": "af289f3a9a98af2d"
     },
     {
-      "tick": 6717,
-      "hash": "5627d163c374de84"
+      "tick": 7200,
+      "hash": "f096094ed10529ed"
+    },
+    {
+      "tick": 7408,
+      "hash": "96974fc1b369a40a"
     }
   ],
   "result": {
-    "format_version": 2,
+    "format_version": 3,
     "seed": 1,
     "won": false,
-    "fell_tick": 6717,
-    "end_tick": 6717,
-    "boss_kill_tick": -1,
-    "score": 723,
-    "score_kills": 723,
+    "fell_tick": 7408,
+    "end_tick": 7408,
+    "depth": 4,
+    "apex_kills": 0,
+    "score": 960,
+    "score_kills": 960,
     "score_nests": 0,
-    "score_boss": 0,
-    "kills": 723,
+    "score_apex": 0,
+    "kills": 960,
     "nests_destroyed": 0,
-    "adventurers": 22,
-    "loot": 263,
-    "hash": "5627d163c374de84",
+    "adventurers": 16,
+    "loot": 651,
+    "hash": "96974fc1b369a40a",
     "record": {
-      "loot_time_centi": 67170,
-      "loot_kills_centi": 212400,
+      "loot_time_centi": 74080,
+      "loot_kills_centi": 110200,
       "loot_spent": [
         {
           "node": "recruit",
-          "count": 20,
-          "loot_centi": 214800
+          "count": 14,
+          "loot_centi": 96500
         },
         {
           "node": "upgrade",
-          "count": 6,
-          "loot_centi": 38400
+          "count": 5,
+          "loot_centi": 22600
         },
         {
           "node": "job_change",
@@ -5380,19 +2337,93 @@
         }
       ],
       "nests_destroyed": [],
-      "guild_fell_tick": 6717,
-      "destroyed_by_time": false,
-      "end_tick": 6717,
-      "boss_forecast_tick": 5700,
-      "boss_appear_tick": 6000,
-      "boss_kill_tick": -1,
-      "commands_accepted": 26,
-      "rejected": [],
-      "spawned": 922,
-      "spawn_decided": 939,
+      "guild_fell_tick": 7408,
+      "end_tick": 7408,
+      "depth_ticks": [
+        1910,
+        4130,
+        6492
+      ],
+      "apexes": [
+        {
+          "tier": 2,
+          "kind": "fortress",
+          "forecast_tick": 1910,
+          "appear_tick": 2060,
+          "kill_tick": -1
+        },
+        {
+          "tier": 3,
+          "kind": "fortress",
+          "forecast_tick": 4130,
+          "appear_tick": 4280,
+          "kill_tick": -1
+        },
+        {
+          "tier": 4,
+          "kind": "fortress",
+          "forecast_tick": 6492,
+          "appear_tick": 6642,
+          "kill_tick": -1
+        }
+      ],
+      "commands_accepted": 19,
+      "rejected": [
+        {
+          "tick": 2110,
+          "index": 0,
+          "type": "buy",
+          "node": "upgrade",
+          "reason": "not_enough_loot"
+        },
+        {
+          "tick": 3226,
+          "index": 0,
+          "type": "buy",
+          "node": "recruit",
+          "reason": "not_enough_loot"
+        },
+        {
+          "tick": 4380,
+          "index": 0,
+          "type": "buy",
+          "node": "recruit",
+          "reason": "not_enough_loot"
+        },
+        {
+          "tick": 4800,
+          "index": 0,
+          "type": "buy",
+          "node": "recruit",
+          "reason": "not_enough_loot"
+        },
+        {
+          "tick": 5627,
+          "index": 0,
+          "type": "buy",
+          "node": "recruit",
+          "reason": "not_enough_loot"
+        },
+        {
+          "tick": 6045,
+          "index": 0,
+          "type": "buy",
+          "node": "recruit",
+          "reason": "not_enough_loot"
+        },
+        {
+          "tick": 6466,
+          "index": 0,
+          "type": "buy",
+          "node": "recruit",
+          "reason": "not_enough_loot"
+        }
+      ],
+      "spawned": 1234,
+      "spawn_decided": 1263,
       "spawn_windows_without_nest": 0,
-      "arrivals": 36,
-      "downs": 40
+      "arrivals": 65,
+      "downs": 33
     }
   }
 }

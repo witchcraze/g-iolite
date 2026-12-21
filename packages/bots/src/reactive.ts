@@ -1,6 +1,5 @@
 import {
   CommandType,
-  RUN_TICKS,
   TICKS_PER_SECOND,
   defaultContent,
   dist,
@@ -74,6 +73,8 @@ const REACT_MIN_TICKS = 1 * TICKS_PER_SECOND;
 const REACT_MAX_TICKS = 2 * TICKS_PER_SECOND;
 
 const ADVENTURER_SPEED_PER_TICK = 14;
+// A Hikui kill fills a whole depth, a nest half of one (#99): weigh raid time by that.
+const HIKUI_WORTH = 2;
 const RETARGET_DIST = 300;
 
 function nestById(v: View, id: number): NestView | undefined {
@@ -114,31 +115,13 @@ function swarmTooLarge(v: View, nest: number, alive: number): boolean {
   return n > alive * SWARM_PER_RAIDER;
 }
 
-function bossTarget(v: View, from: Vec, perSecond: number): Target | undefined {
-  if (v.boss === undefined || !v.boss.present || perSecond <= 0) {
-    return undefined;
-  }
-  const need =
-    Math.trunc(dist(from, v.boss.pos) / ADVENTURER_SPEED_PER_TICK) +
-    Math.trunc((v.boss.hp * TICKS_PER_SECOND) / perSecond);
-  if (v.tick + need > RUN_TICKS) {
-    return undefined;
-  }
-  for (let i = 0; i < v.enemies.length; i++) {
-    const e = v.enemies[i]!;
-    if (e.kind === "boss") {
-      return { nest: 0, enemy: e.id };
-    }
-  }
-  return undefined;
-}
-
 function bestTarget(
   v: View,
   from: Vec,
   alive: number,
   attack: number,
   maxRaidSeconds: number,
+  nests: boolean,
 ): Target {
   if (attack <= 0) {
     return HOME;
@@ -146,39 +129,44 @@ function bestTarget(
   let best: Target = HOME;
   let bestTicks = 0;
 
-  const consider = (t: Target, pos: Vec, hp: number): void => {
+  const consider = (t: Target, pos: Vec, hp: number, worth: number): void => {
     if (hp > attack * maxRaidSeconds) {
       return;
     }
-    const ticks =
-      Math.trunc(dist(from, pos) / ADVENTURER_SPEED_PER_TICK) +
-      Math.trunc((hp * TICKS_PER_SECOND) / attack);
+    const ticks = Math.trunc(
+      (Math.trunc(dist(from, pos) / ADVENTURER_SPEED_PER_TICK) +
+        Math.trunc((hp * TICKS_PER_SECOND) / attack)) /
+        worth,
+    );
     if (isHome(best) || ticks < bestTicks) {
       best = t;
       bestTicks = ticks;
     }
   };
 
-  for (let i = 0; i < v.nests.length; i++) {
+  // While the map is full of Hikui the depth gauge stops, so only Hikui are worth a raid.
+  const nestsWorth = nests && !v.depth_stopped;
+  for (let i = 0; nestsWorth && i < v.nests.length; i++) {
     const n = v.nests[i]!;
     if (n.open && !swarmTooLarge(v, n.id, alive)) {
-      consider({ nest: n.id, enemy: 0 }, n.pos, n.hp);
+      consider({ nest: n.id, enemy: 0 }, n.pos, n.hp, 1);
     }
   }
 
-  for (let i = 0; i < v.enemies.length; i++) {
-    const e = v.enemies[i]!;
-    if (e.kind !== "fortress" && e.kind !== "heavy") {
+  // Hikui (灯喰い, #99): standing ones, counted with their escorts.
+  for (let i = 0; i < v.apexes.length; i++) {
+    const a = v.apexes[i]!;
+    if (!a.present) {
       continue;
     }
-    let hp = e.hp;
+    let hp = a.hp;
     for (let k = 0; k < v.enemies.length; k++) {
       const esc = v.enemies[k]!;
-      if (esc.owner === e.id) {
+      if (esc.owner === a.id) {
         hp += esc.hp;
       }
     }
-    consider({ nest: 0, enemy: e.id }, e.pos, hp);
+    consider({ nest: 0, enemy: a.id }, a.pos, hp, HIKUI_WORTH);
   }
 
   return best;
@@ -235,7 +223,6 @@ export function createReactiveOpts(
     let alive = 0;
     const members = v.squads[RAID_SQUAD - 1]!.members;
     let attack = 0;
-    let perSecond = 0;
     let sx = 0;
     let sy = 0;
     let guard = 0;
@@ -248,7 +235,6 @@ export function createReactiveOpts(
       if (a.squad === RAID_SQUAD) {
         alive++;
         attack += a.attack;
-        perSecond += Math.trunc((a.attack * TICKS_PER_SECOND) / Math.max(a.interval, 1));
         sx += a.pos.x;
         sy += a.pos.y;
       } else if (a.squad === GUARD_SQUAD) {
@@ -286,14 +272,7 @@ export function createReactiveOpts(
     }
 
     const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
-    const boss = bossTarget(v, from, perSecond);
-    if (boss !== undefined) {
-      return boss;
-    }
-    if (noNest) {
-      return HOME;
-    }
-    return bestTarget(v, from, alive, attack, params.maxRaidSeconds);
+    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, !noNest);
   }
 
   function move(v: View): Command | undefined {

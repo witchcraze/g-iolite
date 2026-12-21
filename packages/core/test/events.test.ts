@@ -6,8 +6,9 @@ import {
   EV_ADV_HIT,
   EV_ADV_HIT_NEST,
   EV_ARRIVE,
-  EV_BOSS_FORECAST,
+  EV_APEX_FORECAST,
   EV_COMMAND,
+  EV_DEPTH,
   EV_DOWN,
   EV_ENEMY_HIT,
   EV_FALL,
@@ -101,11 +102,12 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
       EV_ARRIVE,
       EV_FALL,
       EV_JOB_CHANGE,
-      EV_BOSS_FORECAST,
+      EV_APEX_FORECAST,
       EV_WIN,
       EV_ADV_HIT,
       EV_ADV_HIT_NEST,
       EV_ENEMY_HIT,
+      EV_DEPTH,
     ];
     for (let i = 0; i < ordered.length; i++) {
       expect(ordered[i]).toBe(i + 1);
@@ -213,7 +215,7 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
       setup: {
         ...defaultSetup(),
         no_boss: true,
-        tuning: { boss_latest_tick: 100, boss_forecast_ticks: 10 },
+        tuning: { apex_forecast_ticks: 10, apex_start_count: 2 },
       },
     };
     const sim = drive(cfg, []);
@@ -221,7 +223,7 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
     const replay = sim.replay();
 
     expect(replay.setup.no_boss).toBe(true);
-    expect(replay.setup.tuning).toEqual({ boss_latest_tick: 100, boss_forecast_ticks: 10 });
+    expect(replay.setup.tuning).toEqual({ apex_forecast_ticks: 10, apex_start_count: 2 });
     expect(replay.content_hash).toBe(res.content_hash);
 
     const replayed = runSim({ seed: replay.seed, setup: replay.setup }, replay.commands);

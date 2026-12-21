@@ -9,6 +9,7 @@ import { compound } from "./num.js";
 import {
   DEFAULT_TUNING,
   MAP_HALF_SIZE,
+  MAX_DEPTH,
   MAX_REVIVE_PRICES,
   MAX_STAGE,
   RUN_TICKS,
@@ -19,6 +20,7 @@ import {
 
 export {
   MAP_HALF_SIZE,
+  MAX_DEPTH,
   MAX_REVIVE_PRICES,
   MAX_STAGE,
   RUN_TICKS,
@@ -45,6 +47,9 @@ export const ENEMY_FORTRESS = mustIndex(enemyIndex(tables, "fortress"));
 export const ENEMY_HEAVY = mustIndex(enemyIndex(tables, "heavy"));
 export const ENEMY_BOSS = mustIndex(enemyIndex(tables, "boss"));
 
+/** Enemy rows a Hikui (灯喰い, #99) can take; each is one fixed behavior. */
+export const APEX_KINDS: readonly number[] = [ENEMY_FORTRESS, ENEMY_HEAVY, ENEMY_BOSS];
+
 export const NODE_RECRUIT_IDX = mustIndex(nodeOfKind(tables, NodeKind.Recruit));
 export const NODE_UPGRADE_IDX = mustIndex(nodeOfKind(tables, NodeKind.Upgrade));
 export const NODE_JOB_CHANGE_IDX = mustIndex(nodeOfKind(tables, NodeKind.JobChange));
@@ -53,8 +58,6 @@ export const NODE_REVIVE_IDX = mustIndex(nodeOfKind(tables, NodeKind.Revive));
 export function recruitNode(): UpgradeNode {
   return tables.nodes[NODE_RECRUIT_IDX]!;
 }
-
-export const MID_BOSS_KINDS: readonly number[] = [ENEMY_FORTRESS, ENEMY_HEAVY];
 
 export const Escalation = {
   Count: 0,
@@ -84,12 +87,13 @@ export function enemyKindName(kind: number): string {
   return tables.enemies[kind]?.name ?? "unknown";
 }
 
-export const STAT_MULT = compound(DEFAULT_TUNING.stat_step_percent, MAX_STAGE);
+// Enemy strength follows the depth (夜の深さ, #99): stage = depth - 1.
+export const STAT_MULT = compound(DEFAULT_TUNING.stat_step_percent, MAX_DEPTH);
 export const SPAWN_MULT = compound(DEFAULT_TUNING.spawn_growth_percent, MAX_STAGE);
 export const RECRUIT_MULT = compound(recruitNode().growth, recruitNode().limit);
 export const REVIVE_MULT = compound(tables.nodes[NODE_REVIVE_IDX]!.growth, MAX_REVIVE_PRICES);
 
-export function stageAt(tick: number): number {
+export function minuteAt(tick: number): number {
   const s = Math.trunc(tick / TICKS_PER_MINUTE);
   return s > MAX_STAGE ? MAX_STAGE : s;
 }

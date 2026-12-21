@@ -61,6 +61,13 @@ export interface BossView {
   readonly max_hp: number;
 }
 
+/** A Hikui (灯喰い, #99), standing or announced. `id` is its enemy id, or 0 while announced. */
+export interface ApexView extends BossView {
+  readonly id: number;
+  readonly kind: string;
+  readonly tier: number;
+}
+
 export interface View {
   readonly tick: number;
   readonly stage: number;
@@ -72,6 +79,16 @@ export interface View {
   readonly enemies: EnemyView[];
   readonly adventurers: AdventurerView[];
   readonly squads: [SquadView, SquadView, SquadView, SquadView];
+  /** Depth (夜の深さ) from 1; `stage` is depth - 1, the stage of enemies spawned now. */
+  readonly depth: number;
+  /** Depth gauge and the amount that raises the depth, in whole points. */
+  readonly depth_gauge: number;
+  readonly depth_need: number;
+  /** Whether the gauge has stopped because the map is full of Hikui. */
+  readonly depth_stopped: boolean;
+  /** Hikui standing or announced, in the order they were announced. */
+  readonly apexes: ApexView[];
+  /** The deepest Hikui in `apexes` (kept for screens written before #99). */
   readonly boss?: BossView;
   readonly recruit_cost: number;
   readonly job_change_cost: number;
@@ -148,6 +165,12 @@ export interface MutableBossView {
   max_hp: number;
 }
 
+export interface MutableApexView extends MutableBossView {
+  id: number;
+  kind: string;
+  tier: number;
+}
+
 /**
  * MutableView is the in-place mutable backing View owned by ViewBuffer and
  * populated on each Sim.viewInto() call. Callers must treat the returned View
@@ -164,6 +187,11 @@ export interface MutableView {
   enemies: MutableEnemyView[];
   adventurers: MutableAdventurerView[];
   squads: [MutableSquadView, MutableSquadView, MutableSquadView, MutableSquadView];
+  depth: number;
+  depth_gauge: number;
+  depth_need: number;
+  depth_stopped: boolean;
+  apexes: MutableApexView[];
   boss?: MutableBossView;
   recruit_cost: number;
   job_change_cost: number;
@@ -185,6 +213,7 @@ export interface ViewBuffer {
   readonly markerPool: MutableMarkerView[];
   readonly enemyPool: MutableEnemyView[];
   readonly advPool: MutableAdventurerView[];
+  readonly apexPool: MutableApexView[];
   readonly bossSlot: MutableBossView;
   /** @internal Tracks which Sim instance last populated this buffer. */
   lastSim?: unknown;
@@ -211,6 +240,11 @@ export function createViewBuffer(): ViewBuffer {
       enemies: [],
       adventurers: [],
       squads: [emptySquad(), emptySquad(), emptySquad(), emptySquad()],
+      depth: 1,
+      depth_gauge: 0,
+      depth_need: 0,
+      depth_stopped: false,
+      apexes: [],
       boss: undefined,
       recruit_cost: 0,
       job_change_cost: 0,
@@ -224,6 +258,7 @@ export function createViewBuffer(): ViewBuffer {
     markerPool: [],
     enemyPool: [],
     advPool: [],
+    apexPool: [],
     bossSlot: {
       pos: { x: 0, y: 0 },
       appears_at: 0,

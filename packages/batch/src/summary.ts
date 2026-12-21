@@ -44,7 +44,8 @@ export interface BotSummary {
   adventurers: Dist;
   max_commands_per_minute: Dist;
   cap_rejections: number;
-  boss_kill_tick: Dist;
+  depth: Dist;
+  apex_kills: Dist;
   attack_per_second_at_12: Dist;
 }
 
@@ -64,7 +65,8 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
     const nests: number[] = [];
     const advs: number[] = [];
     const cmds: number[] = [];
-    const kill: number[] = [];
+    const depth: number[] = [];
+    const apexKills: number[] = [];
     const aps: number[] = [];
 
     for (let i = 0; i < runs.length; i++) {
@@ -75,8 +77,9 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
       runCount++;
       if (r.result.won) {
         won++;
-        kill.push(r.result.boss_kill_tick);
       }
+      depth.push(r.result.depth);
+      apexKills.push(r.result.apex_kills);
       if (r.attack_per_second_at_12 >= 0) {
         aps.push(r.attack_per_second_at_12);
       }
@@ -100,7 +103,8 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
       adventurers: distOf(advs),
       max_commands_per_minute: distOf(cmds),
       cap_rejections: capRejections,
-      boss_kill_tick: distOf(kill),
+      depth: distOf(depth),
+      apex_kills: distOf(apexKills),
       attack_per_second_at_12: distOf(aps),
     });
   }
@@ -175,7 +179,8 @@ export function formatTable(s: Summary): string {
       { name: "guild fell", d: b.fell_tick, f: clock },
       { name: "nests", d: b.nests_destroyed, f: String },
       { name: "max cmd/min", d: b.max_commands_per_minute, f: String },
-      { name: "boss fell", d: b.boss_kill_tick, f: clock },
+      { name: "depth", d: b.depth, f: String },
+      { name: "hikui kills", d: b.apex_kills, f: String },
       { name: "attack/s 12:00", d: b.attack_per_second_at_12, f: String },
     ];
     for (let i = 0; i < metrics.length; i++) {
