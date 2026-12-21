@@ -101,6 +101,8 @@ export function createGoddess(
   let outPos: Vec = { x: 0, y: 0 };
   let pending: PendingMove | undefined;
   let nextBuy = 0;
+  let buyWaiting = false;
+  let buyAt = 0;
 
   function delay(): number {
     return REACT_MIN_TICKS + rng.intn(REACT_MAX_TICKS - REACT_MIN_TICKS + 1);
@@ -123,7 +125,8 @@ export function createGoddess(
         attack += a.attack;
         sx += a.pos.x;
         sy += a.pos.y;
-      } else {
+      } else if (within(a.pos, v.guild, THREAT_RADIUS)) {
+        // Only other squads near the guild hold it; one sent out does not (#107 review).
         guard += a.attack;
       }
     }
@@ -207,8 +210,18 @@ export function createGoddess(
       }
     }
     if (best === undefined || v.loot * 100 < best.cost * params.buyReservePct) {
+      buyWaiting = false;
       return undefined;
     }
+    // Same 1-2 s reaction delay as her moves and the reactive bot's buys.
+    if (!buyWaiting) {
+      buyWaiting = true;
+      buyAt = v.tick + delay();
+    }
+    if (v.tick < buyAt) {
+      return undefined;
+    }
+    buyWaiting = false;
     nextBuy = v.tick + buyInterval;
     return best.cmd;
   }

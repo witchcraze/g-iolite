@@ -22,7 +22,7 @@ import {
 } from "@g-iolite/core";
 import {
   BotKind,
-  createBot,
+  createRunBot,
   createFixed,
   defaultFixedScript,
   type Bot,
@@ -143,7 +143,7 @@ export function validateBatchConfig(cfg: BatchConfig): void {
   const seen = new Set<string>();
   for (const k of cfg.bots) {
     try {
-      createBot(k, st, 0);
+      createRunBot(k, st, 0);
     } catch (err) {
       throw new Error(
         `batch: config: bot "${k}": ${err instanceof Error ? err.message : String(err)}`,
@@ -282,7 +282,7 @@ export function play(
 ): { run: Run; inputs: Command[] } {
   validateSetup(setup);
   const seedU64 = seedToU64(bSeed);
-  const bot = createBot(kind, setup, seedU64);
+  const bot = createRunBot(kind, setup, seedU64);
   return playBotWithInputs(kind, setup, bot, runSeed, u64ToDecimal(seedU64));
 }
 

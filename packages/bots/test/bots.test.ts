@@ -4,7 +4,9 @@ import {
   BOT_KINDS,
   BotKind,
   DEFAULT_GODDESS,
+  GODDESS_KINDS,
   createBot,
+  createRunBot,
   createFixed,
   createGoddess,
   defaultFixedScript,
@@ -13,7 +15,7 @@ import {
 } from "../src/index.js";
 
 describe("@g-iolite/bots", () => {
-  it("lists the M1 bots and the goddess bots in fixed order", () => {
+  it("lists the M1 bots and, apart from them, the goddess bots in fixed order", () => {
     expect(BOT_KINDS).toEqual([
       "gather",
       "gather_mix",
@@ -22,9 +24,8 @@ describe("@g-iolite/bots", () => {
       "reactive_full",
       "reactive_no_nest",
       "reactive_no_job_change",
-      "goddess",
-      "gather_goddess",
     ]);
+    expect(GODDESS_KINDS).toEqual(["goddess", "gather_mix_goddess"]);
   });
 
   it("throws on unknown bot kind", () => {
@@ -33,10 +34,10 @@ describe("@g-iolite/bots", () => {
 
   it("is deterministic for the same bot seed and run seed", () => {
     const setup = defaultSetup();
-    for (const kind of BOT_KINDS) {
+    for (const kind of [...BOT_KINDS, ...GODDESS_KINDS]) {
       const runOnce = () => {
         const s = newSim({ seed: 7, setup });
-        const b = createBot(kind, setup, "16371180224515968467");
+        const b = createRunBot(kind, setup, "16371180224515968467");
         while (!s.over()) {
           s.step(b.act(s.view()));
         }
@@ -165,6 +166,59 @@ describe("@g-iolite/bots", () => {
           expect(v.commands_used + cmds.length).toBeLessThanOrEqual(v.command_cap - 25);
         }
       });
+    }, 30_000);
+
+    it("cannot build the judge pairing as a single bot (an adjutant)", () => {
+      expect(() => createBot("gather_mix_goddess", defaultSetup(), 1)).toThrow(/judge pairing/);
+      expect(() => createRunBot("gather_mix_goddess", defaultSetup(), 1)).not.toThrow();
+    });
+
+    it("counts only other squads near the guild as its guard", () => {
+      // Squad 1 (the starters) is sent far away; it must not count as holding
+      // the guild, so the goddess on squad 2 only heads out while the squads
+      // still near the guild can hold it.
+      const r = 1500;
+      const near = (p: { x: number; y: number }, g: { x: number; y: number }): boolean =>
+        (p.x - g.x) * (p.x - g.x) + (p.y - g.y) * (p.y - g.y) <= r * r;
+      const s = newSim({ seed: 4, setup: defaultSetup() });
+      const goddess = createGoddess(6);
+      let checked = 0;
+      while (!s.over()) {
+        const v = s.view();
+        const cmds = [];
+        if (v.tick === 0) {
+          cmds.push({
+            tick: 0,
+            type: CommandType.Move,
+            squad: 1,
+            point: { x: v.guild.x + 4000, y: v.guild.y },
+          });
+        }
+        for (const c of goddess.act(v)) {
+          if (
+            c.type === CommandType.Run &&
+            (c.point!.x !== v.guild.x || c.point!.y !== v.guild.y)
+          ) {
+            let threat = 0;
+            for (const e of v.enemies) {
+              if (near(e.pos, v.guild)) {
+                threat += e.hp;
+              }
+            }
+            let guard = 0;
+            for (const a of v.adventurers) {
+              if (!a.downed && a.squad !== 2 && near(a.pos, v.guild)) {
+                guard += a.attack;
+              }
+            }
+            expect(threat).toBeLessThanOrEqual(guard * DEFAULT_GODDESS.dangerSeconds);
+            checked++;
+          }
+          cmds.push(c);
+        }
+        s.step(cmds);
+      }
+      expect(checked).toBeGreaterThan(0);
     }, 30_000);
 
     it("rejects a squad outside the run and negative settings", () => {

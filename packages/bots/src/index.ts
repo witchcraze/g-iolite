@@ -15,7 +15,16 @@ import {
   type ReactiveOpts,
   type ReactiveParams,
 } from "./reactive.js";
-import { BOT_KINDS, BotKind, ERR_UNKNOWN_KIND, type Bot, type BotKindValue } from "./types.js";
+import {
+  BOT_KINDS,
+  BotKind,
+  ERR_PAIR_KIND,
+  ERR_UNKNOWN_KIND,
+  GODDESS_KINDS,
+  PAIR_KINDS,
+  type Bot,
+  type BotKindValue,
+} from "./types.js";
 
 /**
  * createBot builds a bot of the given kind for one run from the run setup
@@ -44,11 +53,35 @@ export function createBot(
       return createReactiveOpts(setup, seed, { noJobChange: true });
     case BotKind.Goddess:
       return createGoddess(seed);
-    case BotKind.GatherGoddess:
-      return withGoddess(createGather(), createGoddess(seed), DEFAULT_GODDESS.squad);
+    case BotKind.GatherMixGoddess:
+      throw new Error(`${ERR_PAIR_KIND}: ${kind}`);
     default:
       throw new Error(`${ERR_UNKNOWN_KIND}: ${kind}`);
   }
+}
+
+/** PAIR_GODDESS_SQUAD is the squad the goddess runs in a judge pairing: the one the run starts with. */
+export const PAIR_GODDESS_SQUAD = 1;
+
+/**
+ * createRunBot builds what plays one batch run: a single bot (createBot) or a
+ * judge pairing from PAIR_KINDS. gather_mix_goddess is the "always gather and
+ * mix" bot as the person with a goddess on squad 1, the squad the run starts
+ * with, so she has adventurers to send out from the first tick (#107).
+ */
+export function createRunBot(
+  kind: BotKindValue | (string & {}),
+  setup: Setup,
+  seed: U64 | number | bigint | string,
+): Bot {
+  if (kind === BotKind.GatherMixGoddess) {
+    return withGoddess(
+      createGatherMix(),
+      createGoddess(seed, { ...DEFAULT_GODDESS, squad: PAIR_GODDESS_SQUAD }),
+      PAIR_GODDESS_SQUAD,
+    );
+  }
+  return createBot(kind, setup, seed);
 }
 
 export {
@@ -56,7 +89,10 @@ export {
   BotKind,
   DEFAULT_GODDESS,
   DEFAULT_REACTIVE,
+  ERR_PAIR_KIND,
   ERR_UNKNOWN_KIND,
+  GODDESS_KINDS,
+  PAIR_KINDS,
   createFixed,
   createGather,
   createGatherMix,

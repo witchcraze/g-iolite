@@ -20,7 +20,7 @@ export const BotKind = {
   ReactiveNoNest: "reactive_no_nest",
   ReactiveNoJobChange: "reactive_no_job_change",
   Goddess: "goddess",
-  GatherGoddess: "gather_goddess",
+  GatherMixGoddess: "gather_mix_goddess",
 } as const;
 
 export type BotKindValue = (typeof BotKind)[keyof typeof BotKind];
@@ -33,11 +33,23 @@ export const BOT_KINDS: readonly BotKindValue[] = [
   BotKind.ReactiveFull,
   BotKind.ReactiveNoNest,
   BotKind.ReactiveNoJobChange,
-  BotKind.Goddess,
-  BotKind.GatherGoddess,
 ];
 
+/**
+ * GODDESS_KINDS are the goddess (今の副官, #107) and the judge pairing that
+ * runs her next to a person-like bot. They are not in BOT_KINDS, so a batch
+ * with no -bots runs only the M1 bots; name them to run them.
+ */
+export const GODDESS_KINDS: readonly BotKindValue[] = [BotKind.Goddess, BotKind.GatherMixGoddess];
+
+/**
+ * PAIR_KINDS run two bots in one run for the judge. They are not one bot, so
+ * createBot (and an adjutant built from it) rejects them; createRunBot builds them.
+ */
+export const PAIR_KINDS: readonly BotKindValue[] = [BotKind.GatherMixGoddess];
+
 export const ERR_UNKNOWN_KIND = "bots: unknown bot kind";
+export const ERR_PAIR_KIND = "bots: a judge pairing is not one bot";
 
 export interface Purchase {
   readonly cmd: Command;
