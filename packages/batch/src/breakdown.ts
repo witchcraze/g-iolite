@@ -1,4 +1,4 @@
-import type { Command, NodeSpend, Result } from "@g-iolite/core";
+import type { ApexRecord, Command, NodeSpend, Result } from "@g-iolite/core";
 import type { BotKindValue } from "@g-iolite/bots";
 import { commandsPerMinute, type Run } from "./batch.js";
 import { clock, formatColumns } from "./summary.js";
@@ -6,12 +6,11 @@ import { clock, formatColumns } from "./summary.js";
 export interface ScoreBreakdown {
   kills: number;
   nests: number;
-  boss: number;
+  apex: number;
   total: number;
 }
 
 export interface NestBreakdown {
-  kind: "nest" | "mid_boss";
   id: number;
   tick: number;
   time: string;
@@ -42,6 +41,9 @@ export interface Breakdown {
   end_tick: number;
   end_time: string;
   score: ScoreBreakdown;
+  depth: number;
+  depth_ticks: number[];
+  apexes: ApexRecord[];
   nests: NestBreakdown[];
   loot: LootBreakdown;
   commands: CommandsBreakdown;
@@ -53,19 +55,15 @@ export function buildBreakdown(r: Run): Breakdown {
   const score: ScoreBreakdown = {
     kills: res.score_kills,
     nests: res.score_nests,
-    boss: res.score_boss,
-    total: res.score_kills + res.score_nests + res.score_boss,
+    apex: res.score_apex,
+    total: res.score_kills + res.score_nests + res.score_apex,
   };
-  const nests: NestBreakdown[] = rec.nests_destroyed.map((n) => {
-    const isMidBoss = (n.mid_boss ?? 0) !== 0;
-    return {
-      kind: isMidBoss ? "mid_boss" : "nest",
-      id: isMidBoss ? (n.mid_boss ?? 0) : (n.nest ?? 0),
-      tick: n.tick,
-      time: clock(n.tick),
-      escalation: n.escalation,
-    };
-  });
+  const nests: NestBreakdown[] = rec.nests_destroyed.map((n) => ({
+    id: n.nest,
+    tick: n.tick,
+    time: clock(n.tick),
+    escalation: n.escalation,
+  }));
   const earnedTotal = rec.loot_time_centi + rec.loot_kills_centi;
   const spent = rec.loot_spent.map((s) => ({ ...s }));
   let spentTotal = 0;
@@ -84,6 +82,9 @@ export function buildBreakdown(r: Run): Breakdown {
     end_tick: res.end_tick,
     end_time: clock(res.end_tick),
     score,
+    depth: res.depth,
+    depth_ticks: rec.depth_ticks.slice(),
+    apexes: rec.apexes.map((a) => ({ ...a })),
     nests,
     loot: {
       earned_time_centi: rec.loot_time_centi,
@@ -150,19 +151,39 @@ export function formatBreakdown(b: Breakdown): string {
   lines.push(
     formatColumns([
       ["  kills", String(b.score.kills)],
-      ["  nests (incl. mid-bosses)", String(b.score.nests)],
-      ["  boss", String(b.score.boss)],
+      ["  nests", String(b.score.nests)],
+      ["  hikui", String(b.score.apex)],
       ["  total", String(b.score.total)],
     ]).trimEnd(),
   );
 
-  lines.push(`\nnests & mid-bosses destroyed (${b.nests.length}):`);
+  lines.push(
+    `\ndepth reached: ${b.depth} (${b.depth_ticks.map((t, i) => `${i + 2}@${clock(t)}`).join(" ") || "-"})`,
+  );
+  lines.push(`\nhikui (${b.apexes.length}):`);
+  if (b.apexes.length === 0) {
+    lines.push("  (none)");
+  } else {
+    const apexRows: string[][] = [["  tier", "kind", "announced", "appeared", "killed"]];
+    for (const a of b.apexes) {
+      apexRows.push([
+        `  ${a.tier}`,
+        a.kind,
+        clock(a.forecast_tick),
+        a.appear_tick >= 0 ? clock(a.appear_tick) : "-",
+        a.kill_tick >= 0 ? clock(a.kill_tick) : "-",
+      ]);
+    }
+    lines.push(formatColumns(apexRows).trimEnd());
+  }
+
+  lines.push(`\nnests destroyed (${b.nests.length}):`);
   if (b.nests.length === 0) {
     lines.push("  (none)");
   } else {
-    const nestRows: string[][] = [["  kind", "id", "time", "tick", "escalation"]];
+    const nestRows: string[][] = [["  id", "time", "tick", "escalation"]];
     for (const n of b.nests) {
-      nestRows.push([`  ${n.kind}`, String(n.id), n.time, String(n.tick), n.escalation]);
+      nestRows.push([`  ${n.id}`, n.time, String(n.tick), n.escalation]);
     }
     lines.push(formatColumns(nestRows).trimEnd());
   }

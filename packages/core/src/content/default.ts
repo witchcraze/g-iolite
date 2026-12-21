@@ -8,10 +8,10 @@ import {
   type Effect,
 } from "./content.js";
 
-// BossHP is 60 times the median total attack per second of the reactive bot's
-// adventurers at 12:00 in the full unlock, in runs without the boss
-// (prototype-spec §5.2, §7.1).
-export const BOSS_HP = 649440;
+// The fortress, heavy, and boss rows are the three behaviors of a Hikui (灯喰い, #99).
+// Their hp is the tier-1 value; the core scales hp by tier and attack by depth
+// (packages/core/src/depth.ts, prototype-spec §5.2.5).
+export const BOSS_HP = 8000;
 
 function eff(kind: Effect["kind"], fields: Partial<Omit<Effect, "kind">> = {}): Effect {
   return {
@@ -136,7 +136,7 @@ const DEFAULT_CONTENT: ContentSet = {
       name: "fortress",
       tag: Tag.MidBoss,
       role: Role.Fortress,
-      hp: 60000,
+      hp: 6000,
       attack: 0,
       range: 0,
       interval: 0,
@@ -155,7 +155,7 @@ const DEFAULT_CONTENT: ContentSet = {
       name: "heavy",
       tag: Tag.MidBoss,
       role: Role.Heavy,
-      hp: 30000,
+      hp: 4000,
       attack: 300,
       range: 50,
       interval: 15,
@@ -175,7 +175,7 @@ const DEFAULT_CONTENT: ContentSet = {
       tag: Tag.Boss,
       role: Role.Boss,
       hp: BOSS_HP,
-      attack: 800,
+      attack: 400,
       range: 100,
       interval: 20,
       speed: 0,

@@ -33,6 +33,7 @@ export {
   COMMANDS_PER_MIN,
   Escalation,
   MAP_HALF_SIZE,
+  MAX_DEPTH,
   RUN_TICKS,
   SQUAD_COUNT,
   TICKS_PER_MINUTE,
@@ -44,9 +45,10 @@ export {
 export {
   EV_ADV_HIT,
   EV_ADV_HIT_NEST,
+  EV_APEX_FORECAST,
   EV_ARRIVE,
-  EV_BOSS_FORECAST,
   EV_COMMAND,
+  EV_DEPTH,
   EV_DOWN,
   EV_ENEMY_HIT,
   EV_FALL,
@@ -64,6 +66,7 @@ export {
   EV_WINDOW,
   FORMAT_VERSION,
   RULES_VERSION,
+  type ApexRecord,
   type EventKindValue,
   type EventSink,
   type NestRecord,
@@ -93,6 +96,14 @@ export {
   type Config,
 } from "./sim.js";
 export {
+  apexDrain,
+  apexOverflowing,
+  atTier,
+  depthTables,
+  shareOfNeed,
+  type DepthTables,
+} from "./depth.js";
+export {
   DEFAULT_TUNING,
   TUNING_KEYS,
   defaultTuning,
@@ -119,6 +130,7 @@ export {
 export {
   createViewBuffer,
   type AdventurerView,
+  type ApexView,
   type BossView,
   type EnemyView,
   type MarkerView,

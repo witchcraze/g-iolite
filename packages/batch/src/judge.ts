@@ -1,4 +1,4 @@
-import { COMMANDS_PER_MIN, TICKS_PER_SECOND } from "@g-iolite/core";
+import { COMMANDS_PER_MIN, RUN_TICKS, TICKS_PER_SECOND } from "@g-iolite/core";
 import { BotKind } from "@g-iolite/bots";
 import type { BatchConfig, Run } from "./batch.js";
 import { clock, distOf, formatColumns, percent, ratio, type Dist } from "./summary.js";
@@ -24,13 +24,16 @@ export interface Judgment {
   gap_ratio: boolean;
   gap_spread: boolean;
   reactive_commands: Dist;
-  gather_wins: number;
+  gather_apex_seeds: number;
   reactive_wins: number;
-  reactive_boss_kill: Dist;
+  reactive_depth: Dist;
+  reactive_apex_kills: Dist;
 }
 
 export function judgmentPass(j: Judgment): boolean {
-  return j.defend_median && j.defend_long && j.gap_ratio && j.gap_spread && j.gather_wins === 0;
+  return (
+    j.defend_median && j.defend_long && j.gap_ratio && j.gap_spread && j.gather_apex_seeds === 0
+  );
 }
 
 export function judge(cfg: BatchConfig, runs: readonly Run[]): Judgment {
@@ -53,10 +56,11 @@ export function judge(cfg: BatchConfig, runs: readonly Run[]): Judgment {
   const rs: number[] = [];
   const diff: number[] = [];
   const cmds: number[] = [];
-  const kill: number[] = [];
+  const depth: number[] = [];
+  const apexKills: number[] = [];
   let gatherLong = 0;
   let reactiveAhead = 0;
-  let gatherWins = 0;
+  let gatherApex = 0;
   let reactiveWins = 0;
 
   for (let i = 0; i < cfg.seed_count; i++) {
@@ -66,8 +70,9 @@ export function judge(cfg: BatchConfig, runs: readonly Run[]): Judgment {
     if (g === undefined || r === undefined) {
       throw new Error(`batch: judge: seed ${seed} is missing a run`);
     }
-    fell.push(g.result.fell_tick);
-    if (g.result.fell_tick > DEFEND_LONG_TICK) {
+    const gFell = g.result.won ? RUN_TICKS : g.result.fell_tick;
+    fell.push(gFell);
+    if (gFell > DEFEND_LONG_TICK) {
       gatherLong++;
     }
     gs.push(g.result.score);
@@ -77,13 +82,14 @@ export function judge(cfg: BatchConfig, runs: readonly Run[]): Judgment {
       reactiveAhead++;
     }
     cmds.push(r.max_commands_per_minute);
-    if (g.result.won) {
-      gatherWins++;
+    if (g.result.apex_kills > 0) {
+      gatherApex++;
     }
     if (r.result.won) {
       reactiveWins++;
-      kill.push(r.result.boss_kill_tick);
     }
+    depth.push(r.result.depth);
+    apexKills.push(r.result.apex_kills);
   }
 
   const gatherFell = distOf(fell);
@@ -91,7 +97,6 @@ export function judge(cfg: BatchConfig, runs: readonly Run[]): Judgment {
   const reactiveScore = distOf(rs);
   const paired = distOf(diff);
   const reactiveCommands = distOf(cmds);
-  const reactiveBossKill = distOf(kill);
   const spread = Math.max(gatherScore.p75 - gatherScore.p25, reactiveScore.p75 - reactiveScore.p25);
 
   return {
@@ -108,9 +113,10 @@ export function judge(cfg: BatchConfig, runs: readonly Run[]): Judgment {
     gap_ratio: reactiveScore.p50 * 100 >= GAP_RATIO_PCT * gatherScore.p50,
     gap_spread: reactiveScore.p50 - gatherScore.p50 > spread,
     reactive_commands: reactiveCommands,
-    gather_wins: gatherWins,
+    gather_apex_seeds: gatherApex,
     reactive_wins: reactiveWins,
-    reactive_boss_kill: reactiveBossKill,
+    reactive_depth: distOf(depth),
+    reactive_apex_kills: distOf(apexKills),
   };
 }
 
@@ -160,10 +166,10 @@ export function formatJudgment(j: Judgment): string {
     "-",
   ]);
   row(
-    "boss stays (#21): always-gather wins",
-    percent(j.gather_wins, j.seeds),
+    "hikui stay (#99): always-gather kills a hikui",
+    percent(j.gather_apex_seeds, j.seeds),
     "no seed",
-    j.gather_wins === 0,
+    j.gather_apex_seeds === 0,
   );
   rows.push([
     "reference (#22): reactive max cmd/min p90",
@@ -171,10 +177,9 @@ export function formatJudgment(j: Judgment): string {
     `at most ${CMD_PER_MINUTE_MAX}`,
     passFail(j.reactive_commands.p90 <= CMD_PER_MINUTE_MAX),
   ]);
-  const kill = j.reactive_boss_kill.n > 0 ? clock(j.reactive_boss_kill.p50) : "-";
   rows.push([
-    "reference (#21): reactive wins, median boss fall",
-    `${percent(j.reactive_wins, j.seeds)}, ${kill}`,
+    "reference (#99): reactive stands to 15:00, median depth, median hikui kills",
+    `${percent(j.reactive_wins, j.seeds)}, ${j.reactive_depth.p50}, ${j.reactive_apex_kills.p50}`,
     "-",
     "-",
   ]);
