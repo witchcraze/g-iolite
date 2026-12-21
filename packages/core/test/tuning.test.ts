@@ -267,3 +267,24 @@ describe("Starting ともしび and time income (#98)", () => {
     expect(Math.trunc((earned + res.record.loot_kills_centi - spent) / 100)).toBe(res.loot);
   });
 });
+
+describe("Kill score by depth (#99, #107)", () => {
+  it("keeps one point a kill by default", () => {
+    expect(DEFAULT_TUNING.kill_score_depth_step_percent).toBe(0);
+    const res = runSim({ seed: 3, setup: defaultSetup() });
+    expect(res.score_kills).toBe(res.kills);
+  });
+
+  it("makes kills at deeper depths worth more when set", () => {
+    const base = runSim({ seed: 3, setup: defaultSetup() });
+    const res = runSim({ seed: 3, setup: setupWithTuning({ kill_score_depth_step_percent: 100 }) });
+    // Score is not read by the simulation, so the run itself is the same.
+    expect(res.kills).toBe(base.kills);
+    expect(res.depth).toBe(base.depth);
+    expect(res.depth).toBeGreaterThan(1);
+    expect(res.score_kills).toBeGreaterThan(base.score_kills);
+    // At most `depth` points a kill with a 100% step.
+    expect(res.score_kills).toBeLessThanOrEqual(res.kills * res.depth);
+    expect(res.score).toBe(res.score_kills + res.score_nests + res.score_apex);
+  });
+});

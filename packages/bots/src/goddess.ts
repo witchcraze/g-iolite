@@ -13,8 +13,6 @@ import {
   DEFAULT_REACTIVE,
   HOME,
   MIN_RAIDERS,
-  REACT_MAX_TICKS,
-  REACT_MIN_TICKS,
   RETARGET_DIST,
   THREAT_RADIUS,
   bestTarget,
@@ -38,8 +36,9 @@ export interface GoddessParams {
   readonly buyIntervalSeconds: number;
   /** She buys only when ともしび is at least this percent of the price. */
   readonly buyReservePct: number;
-  /** Commands of each minute's cap she leaves unused for the person. */
-  readonly leaveCommands: number;
+  /** She acts this many seconds after deciding, drawn from [min, max] (the reactive bot uses 1-2). */
+  readonly reactMinSeconds: number;
+  readonly reactMaxSeconds: number;
   readonly dangerSeconds: number;
   readonly safeSeconds: number;
   readonly maxRaidSeconds: number;
@@ -50,7 +49,10 @@ export const DEFAULT_GODDESS: GoddessParams = {
   squad: 2,
   buyIntervalSeconds: 10,
   buyReservePct: 200,
-  leaveCommands: 10,
+  // Slower than the reactive bot's 1-2 s, so a person who plays well still
+  // beats her (#91): with 1-2 s she matched the 4-squad skilled player (#107).
+  reactMinSeconds: 10,
+  reactMaxSeconds: 20,
   dangerSeconds: DEFAULT_REACTIVE.dangerSeconds,
   safeSeconds: DEFAULT_REACTIVE.safeSeconds,
   maxRaidSeconds: DEFAULT_REACTIVE.maxRaidSeconds,
@@ -68,7 +70,8 @@ function checkParams(p: GoddessParams): void {
   for (const [name, val] of [
     ["buyIntervalSeconds", p.buyIntervalSeconds],
     ["buyReservePct", p.buyReservePct],
-    ["leaveCommands", p.leaveCommands],
+    ["reactMinSeconds", p.reactMinSeconds],
+    ["reactMaxSeconds", p.reactMaxSeconds],
     ["dangerSeconds", p.dangerSeconds],
     ["safeSeconds", p.safeSeconds],
     ["maxRaidSeconds", p.maxRaidSeconds],
@@ -76,6 +79,9 @@ function checkParams(p: GoddessParams): void {
     if (!Number.isSafeInteger(val) || val < 0) {
       throw new RangeError(`bots: goddess ${name} must be a non-negative integer (got ${val})`);
     }
+  }
+  if (p.reactMaxSeconds < p.reactMinSeconds) {
+    throw new RangeError("bots: goddess reactMaxSeconds must not be below reactMinSeconds");
   }
 }
 
@@ -96,6 +102,8 @@ export function createGoddess(
   const rng = new BotRng(seed);
   const squad = params.squad;
   const buyInterval = params.buyIntervalSeconds * TICKS_PER_SECOND;
+  const reactMin = params.reactMinSeconds * TICKS_PER_SECOND;
+  const reactMax = params.reactMaxSeconds * TICKS_PER_SECOND;
 
   let out: Target = HOME;
   let outPos: Vec = { x: 0, y: 0 };
@@ -105,7 +113,7 @@ export function createGoddess(
   let buyAt = 0;
 
   function delay(): number {
-    return REACT_MIN_TICKS + rng.intn(REACT_MAX_TICKS - REACT_MIN_TICKS + 1);
+    return reactMin + rng.intn(reactMax - reactMin + 1);
   }
 
   function decide(v: View): Target {
@@ -229,7 +237,9 @@ export function createGoddess(
   return {
     act(v: View): Command[] {
       const cmds: Command[] = [];
-      const left = commandsLeft(v) - params.leaveCommands;
+      // The squads are split by owner (#92): she runs hers and the person
+      // runs the rest, so she holds back no commands for the person.
+      const left = commandsLeft(v);
       const m = move(v, left);
       if (m !== undefined) {
         cmds.push(m);
@@ -243,27 +253,65 @@ export function createGoddess(
   };
 }
 
+/** GoddessSeat is one goddess and the squad she is switched on for. */
+export interface GoddessSeat {
+  readonly bot: Bot;
+  readonly squad: number;
+}
+
 /**
- * withGoddess runs a person-like bot and a goddess in the same run, the way
- * the browser will (#66): the person cannot command the goddess's squad, so
- * the person's commands for it are dropped, and the goddess's commands come
- * after the person's (0002 §8). Used to judge the goddess (#107).
+ * withGoddesses runs a person-like bot (or none) and goddesses in the same
+ * run, the way the browser will (#66): a squad whose goddess is on is hers,
+ * so the person's commands for it are dropped, and the goddesses' commands
+ * come after the person's (0002 §8), in squad order. Used to judge the
+ * goddess with some or all squads switched on (#107).
  */
-export function withGoddess(person: Bot, goddess: Bot, goddessSquad: number): Bot {
+export function withGoddesses(person: Bot | null, seats: readonly GoddessSeat[]): Bot {
+  const order = [...seats].sort((a, b) => a.squad - b.squad);
+  for (let i = 1; i < order.length; i++) {
+    if (order[i]!.squad === order[i - 1]!.squad) {
+      throw new RangeError(`bots: two goddesses on squad ${order[i]!.squad}`);
+    }
+  }
   return {
     act(v: View): Command[] {
       const cmds: Command[] = [];
-      const pc = person.act(v);
-      for (let i = 0; i < pc.length; i++) {
-        if (pc[i]!.squad !== goddessSquad) {
-          cmds.push(pc[i]!);
+      if (person !== null) {
+        const pc = person.act(v);
+        for (let i = 0; i < pc.length; i++) {
+          const c = pc[i]!;
+          let owned = false;
+          for (let k = 0; k < order.length; k++) {
+            if (order[k]!.squad === c.squad) {
+              owned = true;
+              break;
+            }
+          }
+          if (!owned) {
+            cmds.push(c);
+          }
         }
       }
-      const gc = goddess.act(v);
-      for (let i = 0; i < gc.length; i++) {
-        cmds.push(gc[i]!);
+      for (let k = 0; k < order.length; k++) {
+        const gc = order[k]!.bot.act(v);
+        for (let i = 0; i < gc.length; i++) {
+          cmds.push(gc[i]!);
+        }
       }
       return cmds;
     },
   };
+}
+
+/**
+ * goddessSeeds derives one bot seed per goddess from the pairing's bot seed,
+ * so goddesses on different squads do not share a stream (rule 02 §2).
+ */
+export function goddessSeeds(seed: U64 | number | bigint | string, n: number): number[] {
+  const r = new BotRng(seed);
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    out.push(r.intn(0x7fffffff));
+  }
+  return out;
 }

@@ -21,6 +21,8 @@ export const BotKind = {
   ReactiveNoJobChange: "reactive_no_job_change",
   Goddess: "goddess",
   GatherMixGoddess: "gather_mix_goddess",
+  GoddessAll: "goddess_all",
+  SkilledMix: "skilled_mix",
 } as const;
 
 export type BotKindValue = (typeof BotKind)[keyof typeof BotKind];
@@ -36,17 +38,27 @@ export const BOT_KINDS: readonly BotKindValue[] = [
 ];
 
 /**
- * GODDESS_KINDS are the goddess (今の副官, #107) and the judge pairing that
- * runs her next to a person-like bot. They are not in BOT_KINDS, so a batch
- * with no -bots runs only the M1 bots; name them to run them.
+ * GODDESS_KINDS are the goddess (今の副官, #107), the judge pairings that
+ * switch her on for some or all squads, and the 4-squad skilled player she is
+ * judged against. They are not in BOT_KINDS, so a batch with no -bots runs
+ * only the M1 bots; name them to run them.
  */
-export const GODDESS_KINDS: readonly BotKindValue[] = [BotKind.Goddess, BotKind.GatherMixGoddess];
+export const GODDESS_KINDS: readonly BotKindValue[] = [
+  BotKind.Goddess,
+  BotKind.GatherMixGoddess,
+  BotKind.GoddessAll,
+  BotKind.SkilledMix,
+];
 
 /**
  * PAIR_KINDS run two bots in one run for the judge. They are not one bot, so
  * createBot (and an adjutant built from it) rejects them; createRunBot builds them.
  */
-export const PAIR_KINDS: readonly BotKindValue[] = [BotKind.GatherMixGoddess];
+export const PAIR_KINDS: readonly BotKindValue[] = [
+  BotKind.GatherMixGoddess,
+  BotKind.GoddessAll,
+  BotKind.SkilledMix,
+];
 
 export const ERR_UNKNOWN_KIND = "bots: unknown bot kind";
 export const ERR_PAIR_KIND = "bots: a judge pairing is not one bot";

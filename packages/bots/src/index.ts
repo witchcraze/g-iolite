@@ -1,4 +1,4 @@
-import type { Setup, U64 } from "@g-iolite/core";
+import { SQUAD_COUNT, type Setup, type U64 } from "@g-iolite/core";
 import {
   createFixed,
   defaultFixedScript,
@@ -7,7 +7,14 @@ import {
   type ScriptMove,
 } from "./fixed.js";
 import { createGather, createGatherMix } from "./gather.js";
-import { DEFAULT_GODDESS, createGoddess, withGoddess, type GoddessParams } from "./goddess.js";
+import {
+  DEFAULT_GODDESS,
+  createGoddess,
+  goddessSeeds,
+  withGoddesses,
+  type GoddessParams,
+  type GoddessSeat,
+} from "./goddess.js";
 import {
   DEFAULT_REACTIVE,
   createReactive,
@@ -54,20 +61,27 @@ export function createBot(
     case BotKind.Goddess:
       return createGoddess(seed);
     case BotKind.GatherMixGoddess:
+    case BotKind.GoddessAll:
+    case BotKind.SkilledMix:
       throw new Error(`${ERR_PAIR_KIND}: ${kind}`);
     default:
       throw new Error(`${ERR_UNKNOWN_KIND}: ${kind}`);
   }
 }
 
-/** PAIR_GODDESS_SQUAD is the squad the goddess runs in a judge pairing: the one the run starts with. */
-export const PAIR_GODDESS_SQUAD = 1;
-
 /**
  * createRunBot builds what plays one batch run: a single bot (createBot) or a
- * judge pairing from PAIR_KINDS. gather_mix_goddess is the "always gather and
- * mix" bot as the person with a goddess on squad 1, the squad the run starts
- * with, so she has adventurers to send out from the first tick (#107).
+ * judge pairing from PAIR_KINDS, which switches the goddess on for some
+ * squads (#92, #107). The run starts with squad 1 only, so a goddess there
+ * has adventurers from the first tick.
+ * - gather_mix_goddess: goddess on for squad 1, the person ("always gather
+ *   and mix") runs squads 2-4.
+ * - goddess_all: goddess on for every squad, no person.
+ * - skilled_mix: the 4-squad skilled player the goddess is judged against
+ *   (#91, #107). No goddess: the person holds the guild with squads 2-4 like
+ *   "always gather and mix" and attacks with squad 1 using the reactive bot's
+ *   raid judgment, reacting in 1-2 s and buying whenever it can. The reactive
+ *   bot itself, which uses squads 1-2 only, stays as the M1 judge's player.
  */
 export function createRunBot(
   kind: BotKindValue | (string & {}),
@@ -75,11 +89,28 @@ export function createRunBot(
   seed: U64 | number | bigint | string,
 ): Bot {
   if (kind === BotKind.GatherMixGoddess) {
-    return withGoddess(
-      createGatherMix(),
-      createGoddess(seed, { ...DEFAULT_GODDESS, squad: PAIR_GODDESS_SQUAD }),
-      PAIR_GODDESS_SQUAD,
-    );
+    return withGoddesses(createGatherMix(), [
+      { bot: createGoddess(seed, { ...DEFAULT_GODDESS, squad: 1 }), squad: 1 },
+    ]);
+  }
+  if (kind === BotKind.GoddessAll) {
+    const seeds = goddessSeeds(seed, SQUAD_COUNT);
+    const seats: GoddessSeat[] = [];
+    for (let q = 1; q <= SQUAD_COUNT; q++) {
+      seats.push({ bot: createGoddess(seeds[q - 1]!, { ...DEFAULT_GODDESS, squad: q }), squad: q });
+    }
+    return withGoddesses(null, seats);
+  }
+  if (kind === BotKind.SkilledMix) {
+    const raider: GoddessParams = {
+      ...DEFAULT_GODDESS,
+      squad: 1,
+      buyIntervalSeconds: 0,
+      buyReservePct: 100,
+      reactMinSeconds: 1,
+      reactMaxSeconds: 2,
+    };
+    return withGoddesses(createGatherMix(), [{ bot: createGoddess(seed, raider), squad: 1 }]);
   }
   return createBot(kind, setup, seed);
 }
@@ -100,11 +131,13 @@ export {
   createReactive,
   createReactiveOpts,
   defaultFixedScript,
-  withGoddess,
+  goddessSeeds,
+  withGoddesses,
   type Bot,
   type BotKindValue,
   type FixedScript,
   type GoddessParams,
+  type GoddessSeat,
   type ReactiveOpts,
   type ReactiveParams,
   type ScriptBuy,

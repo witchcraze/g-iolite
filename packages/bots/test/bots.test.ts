@@ -10,7 +10,7 @@ import {
   createFixed,
   createGoddess,
   defaultFixedScript,
-  withGoddess,
+  withGoddesses,
   type Bot,
 } from "../src/index.js";
 
@@ -25,7 +25,7 @@ describe("@g-iolite/bots", () => {
       "reactive_no_nest",
       "reactive_no_job_change",
     ]);
-    expect(GODDESS_KINDS).toEqual(["goddess", "gather_mix_goddess"]);
+    expect(GODDESS_KINDS).toEqual(["goddess", "gather_mix_goddess", "goddess_all", "skilled_mix"]);
   });
 
   it("throws on unknown bot kind", () => {
@@ -159,18 +159,26 @@ describe("@g-iolite/bots", () => {
       expect(buys).toBeGreaterThan(0);
     }, 30_000);
 
-    it("leaves the last commands of each minute to the person", () => {
-      const bot = createGoddess(2, { ...DEFAULT_GODDESS, leaveCommands: 25 });
-      play(bot, 8, (v, cmds) => {
-        if (cmds.length > 0) {
-          expect(v.commands_used + cmds.length).toBeLessThanOrEqual(v.command_cap - 25);
+    it("waits her reaction time before acting", () => {
+      const bot = createGoddess(3, {
+        ...DEFAULT_GODDESS,
+        reactMinSeconds: 10,
+        reactMaxSeconds: 10,
+      });
+      let first = -1;
+      play(bot, 5, (v, cmds) => {
+        if (first < 0 && cmds.length > 0) {
+          first = v.tick;
         }
       });
+      expect(first).toBeGreaterThanOrEqual(10 * TICKS_PER_SECOND);
     }, 30_000);
 
     it("cannot build the judge pairing as a single bot (an adjutant)", () => {
-      expect(() => createBot("gather_mix_goddess", defaultSetup(), 1)).toThrow(/judge pairing/);
-      expect(() => createRunBot("gather_mix_goddess", defaultSetup(), 1)).not.toThrow();
+      for (const kind of ["gather_mix_goddess", "goddess_all", "skilled_mix"]) {
+        expect(() => createBot(kind, defaultSetup(), 1)).toThrow(/judge pairing/);
+        expect(() => createRunBot(kind, defaultSetup(), 1)).not.toThrow();
+      }
     });
 
     it("counts only other squads near the guild as its guard", () => {
@@ -181,7 +189,11 @@ describe("@g-iolite/bots", () => {
       const near = (p: { x: number; y: number }, g: { x: number; y: number }): boolean =>
         (p.x - g.x) * (p.x - g.x) + (p.y - g.y) * (p.y - g.y) <= r * r;
       const s = newSim({ seed: 4, setup: defaultSetup() });
-      const goddess = createGoddess(6);
+      const goddess = createGoddess(6, {
+        ...DEFAULT_GODDESS,
+        reactMinSeconds: 1,
+        reactMaxSeconds: 2,
+      });
       let checked = 0;
       while (!s.over()) {
         const v = s.view();
@@ -225,6 +237,9 @@ describe("@g-iolite/bots", () => {
       expect(() => createGoddess(1, { ...DEFAULT_GODDESS, squad: 0 })).toThrow(RangeError);
       expect(() => createGoddess(1, { ...DEFAULT_GODDESS, squad: 5 })).toThrow(RangeError);
       expect(() => createGoddess(1, { ...DEFAULT_GODDESS, buyReservePct: -1 })).toThrow(RangeError);
+      expect(() =>
+        createGoddess(1, { ...DEFAULT_GODDESS, reactMinSeconds: 5, reactMaxSeconds: 4 }),
+      ).toThrow(RangeError);
     });
 
     it("drops the person's commands for the goddess's squad and puts hers after", () => {
@@ -238,11 +253,17 @@ describe("@g-iolite/bots", () => {
         act: (v) => [{ tick: v.tick, type: CommandType.Move, squad: 2, point: { x: 1, y: 1 } }],
       };
       const s = newSim({ seed: 1, setup: defaultSetup() });
-      const cmds = withGoddess(person, goddess, 2).act(s.view());
+      const cmds = withGoddesses(person, [{ bot: goddess, squad: 2 }]).act(s.view());
       expect(cmds.map((c) => [c.squad, c.type])).toEqual([
         [1, CommandType.Run],
         [2, CommandType.Move],
       ]);
+      expect(() =>
+        withGoddesses(null, [
+          { bot: goddess, squad: 2 },
+          { bot: goddess, squad: 2 },
+        ]),
+      ).toThrow(RangeError);
     });
   });
 });
