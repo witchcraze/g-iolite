@@ -282,7 +282,7 @@ export class Sim {
 
   private readonly depthTab: DepthTables;
   private depth = 1;
-  /** Enemies max_enemies kept from spawning (#116). */
+  /** Enemies that max_enemies kept from spawning as their own, each counted once (#116). */
   private capped = 0;
   /** Score from kills in hundredths: 100 a kill, more at deeper depths (#99). */
   private scoreKillsCenti = 0;
@@ -1693,18 +1693,21 @@ export class Sim {
     let total = Math.trunc(this.carry / 1000);
     this.carry = this.carry % 1000;
     // max_enemies (#116): spawn only what fits next to the enemies standing and
-    // still to come; the ones that spawn stand for the rest, so the window's
-    // strength and reward stay as without the cap. If none fit, carry them on.
+    // still to come. The ones that spawn stand for the rest of this window, up
+    // to max_enemy_weight_percent each, so strength grows a step at a time;
+    // whatever is left over, or a window with no room at all, is not spawned
+    // and is not carried on, so held-back enemies never pile up on one enemy.
     let weight = 1000;
     const room = this.tuning.max_enemies - this.normalEnemiesStandingOrDue();
     if (total > room) {
+      this.capped += total - Math.max(room, 0);
       if (room <= 0) {
-        this.carry += total * 1000;
-        this.capped += total;
         total = 0;
       } else {
-        weight = Math.trunc((total * 1000) / room);
-        this.capped += total - room;
+        weight = Math.min(
+          Math.trunc((total * 1000) / room),
+          this.tuning.max_enemy_weight_percent * 10,
+        );
         total = room;
       }
     }
