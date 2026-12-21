@@ -20,7 +20,7 @@ export interface BotRoleMetrics {
   bot: BotKindValue;
   runs: number;
   won: number;
-  boss_kill_tick: Dist;
+  depth: Dist;
   guild_fell_tick: Dist;
   guild_arrivals: Dist;
   nests_destroyed: Dist;
@@ -168,7 +168,7 @@ export function judgeStage1(
     if (gFell > DEFEND_LONG_TICK) {
       gatherLong++;
     }
-    if (g.result.won) {
+    if (g.result.apex_kills > 0) {
       gatherWins++;
     }
 
@@ -177,7 +177,7 @@ export function judgeStage1(
     if (mFell > DEFEND_LONG_TICK) {
       gatherMixLong++;
     }
-    if (gm.result.won) {
+    if (gm.result.apex_kills > 0) {
       gatherMixWins++;
     }
 
@@ -215,7 +215,7 @@ export function judgeStage1(
   for (const k of REQUIRED_BOTS) {
     const score: number[] = [];
     const fell: number[] = [];
-    const kill: number[] = [];
+    const depth: number[] = [];
     const arrivals: number[] = [];
     const nests: number[] = [];
     let won = 0;
@@ -223,9 +223,9 @@ export function judgeStage1(
     for (let i = 0; i < cfg.seed_count; i++) {
       const r = botMap.get(cfg.seed_start + i)!;
       score.push(r.result.score);
+      depth.push(r.result.depth);
       if (r.result.won) {
         won++;
-        kill.push(r.result.boss_kill_tick);
       } else {
         fell.push(fallTickForJudge(r.result));
       }
@@ -236,7 +236,7 @@ export function judgeStage1(
       bot: k,
       runs: cfg.seed_count,
       won,
-      boss_kill_tick: distOf(kill),
+      depth: distOf(depth),
       guild_fell_tick: distOf(fell),
       guild_arrivals: distOf(arrivals),
       nests_destroyed: distOf(nests),
@@ -331,7 +331,7 @@ export function formatStage1Judgment(j: Stage1Judgment): string {
     j.defend_gather_long,
   );
   row(
-    "2c. defend alone (gather): wins",
+    "2c. defend alone (gather): kills a hikui (#99)",
     percent(j.gather_wins, j.seeds),
     "no seed",
     j.defend_gather_no_win,
@@ -349,7 +349,7 @@ export function formatStage1Judgment(j: Stage1Judgment): string {
     j.defend_mix_long,
   );
   row(
-    "2f. defend alone (gather_mix): wins",
+    "2f. defend alone (gather_mix): kills a hikui (#99)",
     percent(j.gather_mix_wins, j.seeds),
     "no seed",
     j.defend_mix_no_win,
@@ -408,13 +408,12 @@ export function formatStage1Judgment(j: Stage1Judgment): string {
       "score_iqr",
       "nests_p50",
       "won%",
-      "boss_fell_p50",
+      "depth_p50",
       "guild_fell_p50",
       "arrivals_p50",
     ],
   ];
   for (const m of j.bot_metrics) {
-    const boss = m.boss_kill_tick.n > 0 ? clock(m.boss_kill_tick.p50) : "-";
     const fell = m.guild_fell_tick.n > 0 ? clock(m.guild_fell_tick.p50) : "-";
     mRows.push([
       m.bot,
@@ -422,7 +421,7 @@ export function formatStage1Judgment(j: Stage1Judgment): string {
       String(m.score.p75 - m.score.p25),
       String(m.nests_destroyed.p50),
       percent(m.won, m.runs),
-      boss,
+      String(m.depth.p50),
       fell,
       String(m.guild_arrivals.p50),
     ]);

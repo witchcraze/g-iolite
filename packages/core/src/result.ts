@@ -3,13 +3,13 @@ import type { EscalationName } from "./params.js";
 import type { Command } from "./command.js";
 import type { Setup } from "./setup.js";
 
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 /**
  * Integer version of the simulation rules and default content.
  * Bump whenever the same inputs produce a different result (docs/architecture/0002 §3.5).
  */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 
 export interface Rejection {
   readonly tick: number;
@@ -20,10 +20,18 @@ export interface Rejection {
 }
 
 export interface NestRecord {
-  readonly nest?: number;
-  readonly mid_boss?: number;
+  readonly nest: number;
   readonly tick: number;
   readonly escalation: EscalationName;
+}
+
+/** One Hikui (灯喰い, #99) from its announcement on. Ticks are -1 until they happen. */
+export interface ApexRecord {
+  readonly tier: number;
+  readonly kind: string;
+  readonly forecast_tick: number;
+  appear_tick: number;
+  kill_tick: number;
 }
 
 export interface NodeSpend {
@@ -38,11 +46,10 @@ export interface RunRecord {
   loot_spent: NodeSpend[];
   nests_destroyed: NestRecord[];
   guild_fell_tick: number;
-  destroyed_by_time: boolean;
   end_tick: number;
-  boss_forecast_tick: number;
-  boss_appear_tick: number;
-  boss_kill_tick: number;
+  /** Tick at which depth i + 2 was reached (depth 1 is the start). */
+  depth_ticks: number[];
+  apexes: ApexRecord[];
   commands_accepted: number;
   rejected: Rejection[];
   spawned: number;
@@ -55,14 +62,18 @@ export interface RunRecord {
 export interface Result {
   readonly format_version: number;
   readonly seed: number;
+  /** The guild stood until the end of the run (15:00). */
   readonly won: boolean;
+  /** Tick at which the guild fell, or -1 when it stood to the end. */
   readonly fell_tick: number;
   readonly end_tick: number;
-  readonly boss_kill_tick: number;
+  /** Depth (夜の深さ) reached, from 1. */
+  readonly depth: number;
+  readonly apex_kills: number;
   readonly score: number;
   readonly score_kills: number;
   readonly score_nests: number;
-  readonly score_boss: number;
+  readonly score_apex: number;
   readonly kills: number;
   readonly nests_destroyed: number;
   readonly adventurers: number;
@@ -88,8 +99,8 @@ export const EV_NEST_DESTROY = 12;
 export const EV_ARRIVE = 13;
 export const EV_FALL = 14;
 export const EV_JOB_CHANGE = 15;
-export const EV_BOSS_FORECAST = 16;
-export const EV_WIN = 17;
+export const EV_APEX_FORECAST = 16; // (tick, kind, x, y, tier)
+export const EV_WIN = 17; // the guild stood until the end of the run
 
 // Presentation-only events emitted to an optional EventSink.
 // They are NOT folded into the state hash, so RULES_VERSION and conformance hashes stay unchanged.
@@ -97,6 +108,9 @@ export const EV_WIN = 17;
 export const EV_ADV_HIT = 18; // (tick, kind, advId, enemyId, dmg)
 export const EV_ADV_HIT_NEST = 19; // (tick, kind, advId, nestId, dmg)
 export const EV_ENEMY_HIT = 20; // (tick, kind, enemyId, advId, dmg)
+
+// Folded into the state hash like 1–17.
+export const EV_DEPTH = 21; // (tick, kind, newDepth)
 
 export type EventKindValue =
   | typeof EV_START
@@ -114,8 +128,9 @@ export type EventKindValue =
   | typeof EV_ARRIVE
   | typeof EV_FALL
   | typeof EV_JOB_CHANGE
-  | typeof EV_BOSS_FORECAST
+  | typeof EV_APEX_FORECAST
   | typeof EV_WIN
+  | typeof EV_DEPTH
   | typeof EV_ADV_HIT
   | typeof EV_ADV_HIT_NEST
   | typeof EV_ENEMY_HIT;

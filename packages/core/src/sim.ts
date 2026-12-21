@@ -21,6 +21,15 @@ import {
   type RejectReasonValue,
   type Vec,
 } from "./command.js";
+import {
+  apexDrain,
+  apexOverflowing,
+  atTier,
+  depthTables,
+  shareOfNeed,
+  tableIndex,
+  type DepthTables,
+} from "./depth.js";
 import { applyEffectToStats, createEmptyAdvStats, hitDamage, type AdvStats } from "./effects.js";
 import {
   Rng,
@@ -38,12 +47,12 @@ import {
   within,
 } from "./num.js";
 import {
-  ENEMY_BOSS,
+  APEX_KINDS,
   ENEMY_NORMAL,
   ENEMY_STRONG,
   Escalation,
+  MAX_DEPTH,
   MAX_STAGE,
-  MID_BOSS_KINDS,
   NODE_JOB_CHANGE_IDX,
   NODE_REVIVE_IDX,
   NODE_UPGRADE_IDX,
@@ -62,7 +71,6 @@ import {
   recruitCost,
   recruitNode,
   reviveCost,
-  stageAt,
   tables,
   type EscalationValue,
 } from "./params.js";
@@ -70,9 +78,10 @@ import { DEFAULT_TUNING, type Tuning } from "./tuning.js";
 import {
   EV_ADV_HIT,
   EV_ADV_HIT_NEST,
+  EV_APEX_FORECAST,
   EV_ARRIVE,
-  EV_BOSS_FORECAST,
   EV_COMMAND,
+  EV_DEPTH,
   EV_DOWN,
   EV_ENEMY_HIT,
   EV_FALL,
@@ -90,6 +99,7 @@ import {
   EV_WINDOW,
   FORMAT_VERSION,
   RULES_VERSION,
+  type ApexRecord,
   type EventKindValue,
   type EventSink,
   type NestRecord,
@@ -118,9 +128,11 @@ import {
 } from "./u64.js";
 import type {
   AdventurerView,
+  ApexView,
   BossView,
   EnemyView,
   MarkerView,
+  MutableApexView,
   MutableVec,
   NestView,
   SquadView,
@@ -181,6 +193,20 @@ interface Enemy {
   slowUntil: number;
   slowPct: number;
   nextEscort: number;
+  /** Hikui tier (灯喰い, #99), 0 for every other enemy. */
+  tier: number;
+  angle: number;
+  apexRec: number;
+}
+
+/** A Hikui announced but not yet standing. */
+interface Announced {
+  at: number;
+  tier: number;
+  kind: number;
+  angle: number;
+  pos: Vec;
+  rec: number;
 }
 
 interface Nest {
@@ -210,14 +236,8 @@ interface Burst {
   radius: number;
 }
 
-const BOSS_NONE = 0;
-const BOSS_FORECAST = 1;
-const BOSS_PRESENT = 2;
-const BOSS_DEAD = 3;
-
 const END_FALL = 0;
 const END_TIME = 1;
-const END_BOSS = 2;
 
 export class Sim {
   private readonly seed: number;
@@ -256,10 +276,13 @@ export class Sim {
   private countEsc = 0;
   private strongPct = 0;
 
-  private bossState = BOSS_NONE;
-  private bossPos: Vec = { x: 0, y: 0 };
-  private bossAt = 0;
-  private bossEnemy: Enemy | undefined = undefined;
+  private readonly depthTab: DepthTables;
+  private depth = 1;
+  private gauge = 0;
+  private apexStanding = 0;
+  private apexKills = 0;
+  private scoreApex = 0;
+  private readonly announced: Announced[] = [];
 
   private loot = 0;
   private kills = 0;
@@ -335,12 +358,13 @@ export class Sim {
     this.statMult =
       this.tuning.stat_step_percent === DEFAULT_TUNING.stat_step_percent
         ? STAT_MULT
-        : compound(this.tuning.stat_step_percent, MAX_STAGE);
+        : compound(this.tuning.stat_step_percent, MAX_DEPTH);
     this.spawnMult =
       this.tuning.spawn_growth_percent === DEFAULT_TUNING.spawn_growth_percent
         ? SPAWN_MULT
         : compound(this.tuning.spawn_growth_percent, MAX_STAGE);
     this.guildHP = this.tuning.guild_durability;
+    this.depthTab = depthTables(this.tuning);
     this.nextWindow = this.tuning.first_window_start;
     this.windowLen = this.tuning.start_window_ticks;
     this.splashPicked = new Int32Array(this.tuning.splash_max_targets);
@@ -366,11 +390,9 @@ export class Sim {
       loot_spent: lootSpent,
       nests_destroyed: [],
       guild_fell_tick: -1,
-      destroyed_by_time: false,
       end_tick: -1,
-      boss_forecast_tick: -1,
-      boss_appear_tick: -1,
-      boss_kill_tick: -1,
+      depth_ticks: [],
+      apexes: [],
       commands_accepted: 0,
       rejected: [],
       spawned: 0,
@@ -393,7 +415,12 @@ export class Sim {
     for (let i = 0; i < this.nests.length; i++) {
       this.openNest(this.nests[i]!);
     }
-    this.placeMidBosses();
+    if (!this.setup.noBoss) {
+      for (let c = 0; c < this.tuning.apex_start_count; c++) {
+        this.announceApex(1, 0);
+      }
+      this.appearApexes();
+    }
 
     this.squads = [
       { kind: OrderKind.Move, point: { x: this.guild.x, y: this.guild.y } },
@@ -483,17 +510,14 @@ export class Sim {
       this.command(i, c);
     }
     this.updateNests();
-    this.updateBoss();
+    this.updateDepth();
     this.decideWindow();
     this.spawnDue();
     this.spawnEscorts();
     this.coolDown();
     this.move();
     this.attack();
-    if (this.wonFlag) {
-      this.endRun(this.tickNum, END_BOSS);
-      return;
-    }
+    this.apexPressure();
     if (this.arrive()) {
       return;
     }
@@ -534,8 +558,17 @@ export class Sim {
       fnvInt(h, o.point.y);
     }
     fnvInt(h, this.revivals);
-    fnvInt(h, this.bossState);
-    fnvInt(h, this.bossAt);
+    fnvInt(h, this.depth);
+    fnvInt(h, this.gauge);
+    fnvInt(h, this.apexStanding);
+    fnvInt(h, this.apexKills);
+    for (let i = 0; i < this.announced.length; i++) {
+      const a = this.announced[i]!;
+      fnvInt(h, a.at);
+      fnvInt(h, a.tier);
+      fnvInt(h, a.kind);
+      fnvInt(h, a.angle);
+    }
 
     for (let i = 0; i < this.advs.length; i++) {
       const a = this.advs[i]!;
@@ -574,21 +607,19 @@ export class Sim {
   result(): Result {
     const scoreKills = this.kills;
     const scoreNests = this.destroyed * 20;
-    const scoreBoss = this.wonFlag
-      ? Math.trunc((RUN_TICKS - this.rec.boss_kill_tick) / TICKS_PER_SECOND) *
-        this.tuning.boss_score_per_second
-      : 0;
+    const scoreApex = this.scoreApex;
     return {
       format_version: FORMAT_VERSION,
       seed: this.seed,
       won: this.wonFlag,
       fell_tick: this.fellTick,
       end_tick: this.endTick,
-      boss_kill_tick: this.rec.boss_kill_tick,
-      score: scoreKills + scoreNests + scoreBoss,
+      depth: this.depth,
+      apex_kills: this.apexKills,
+      score: scoreKills + scoreNests + scoreApex,
       score_kills: scoreKills,
       score_nests: scoreNests,
-      score_boss: scoreBoss,
+      score_apex: scoreApex,
       kills: this.kills,
       nests_destroyed: this.destroyed,
       adventurers: this.advs.length,
@@ -605,11 +636,9 @@ export class Sim {
         })),
         nests_destroyed: this.rec.nests_destroyed.map((n) => ({ ...n })),
         guild_fell_tick: this.rec.guild_fell_tick,
-        destroyed_by_time: this.rec.destroyed_by_time,
         end_tick: this.rec.end_tick,
-        boss_forecast_tick: this.rec.boss_forecast_tick,
-        boss_appear_tick: this.rec.boss_appear_tick,
-        boss_kill_tick: this.rec.boss_kill_tick,
+        depth_ticks: [...this.rec.depth_ticks],
+        apexes: this.rec.apexes.map((a) => ({ ...a })),
         commands_accepted: this.rec.commands_accepted,
         rejected: this.rec.rejected.map((r) => ({ ...r })),
         spawned: this.rec.spawned,
@@ -651,7 +680,9 @@ export class Sim {
     }
 
     const enemies: EnemyView[] = [];
+    const apexes: ApexView[] = [];
     let boss: BossView | undefined;
+    let bossTier = 0;
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i]!;
       const ev: EnemyView = {
@@ -664,25 +695,42 @@ export class Sim {
         ...(e.owner !== 0 ? { owner: e.owner } : {}),
       };
       enemies.push(ev);
-      if (e.kind === ENEMY_BOSS) {
-        boss = {
+      if (e.tier > 0) {
+        const av: ApexView = {
+          id: e.id,
+          kind: enemyKindName(e.kind),
+          tier: e.tier,
           pos: { x: e.pos.x, y: e.pos.y },
-          appears_at: this.bossAt,
+          appears_at: this.rec.apexes[e.apexRec]!.appear_tick,
           present: true,
           hp: e.hp,
           max_hp: e.maxHP,
         };
+        apexes.push(av);
+        if (e.tier > bossTier) {
+          bossTier = e.tier;
+          boss = bossOf(av);
+        }
       }
     }
-    if (this.bossState === BOSS_FORECAST) {
-      const hp = tables.enemies[ENEMY_BOSS]!.hp;
-      boss = {
-        pos: { x: this.bossPos.x, y: this.bossPos.y },
-        appears_at: this.bossAt,
+    for (let i = 0; i < this.announced.length; i++) {
+      const a = this.announced[i]!;
+      const hp = this.apexHP(a.kind, a.tier);
+      const av: ApexView = {
+        id: 0,
+        kind: enemyKindName(a.kind),
+        tier: a.tier,
+        pos: { x: a.pos.x, y: a.pos.y },
+        appears_at: a.at,
         present: false,
         hp,
         max_hp: hp,
       };
+      apexes.push(av);
+      if (a.tier > bossTier) {
+        bossTier = a.tier;
+        boss = bossOf(av);
+      }
     }
 
     const adventurers: AdventurerView[] = [];
@@ -737,7 +785,7 @@ export class Sim {
 
     return {
       tick: this.tickNum,
-      stage: stageAt(this.tickNum),
+      stage: this.stage(),
       loot: Math.trunc(this.loot / 100),
       guild: { x: this.guild.x, y: this.guild.y },
       guild_durability: this.guildHP,
@@ -746,6 +794,11 @@ export class Sim {
       enemies,
       adventurers,
       squads: [squadsArr[0]!, squadsArr[1]!, squadsArr[2]!, squadsArr[3]!],
+      depth: this.depth,
+      depth_gauge: Math.trunc(this.gauge / 100),
+      depth_need: Math.trunc(this.need() / 100),
+      depth_stopped: this.overflowing(),
+      apexes,
       ...(boss !== undefined ? { boss } : {}),
       recruit_cost: recCost,
       job_change_cost: this.nodeCost(NODE_JOB_CHANGE_IDX, 1),
@@ -857,27 +910,63 @@ export class Sim {
       }
     }
     enemies.length = ne;
-    let hasBoss = false;
-    if (this.bossState === BOSS_PRESENT && this.bossEnemy !== undefined) {
-      const b = this.bossEnemy;
-      hasBoss = true;
+    const apexes = out.apexes;
+    let apexCount = 0;
+    let bossIdx = -1;
+    let bossTier = 0;
+    if (this.apexStanding > 0) {
+      for (let i = 0; i < ne; i++) {
+        const e = simEnemies[i]!;
+        if (e.tier === 0) continue;
+        const av = this.apexSlot(buf, apexCount);
+        av.id = e.id;
+        av.kind = tables.enemies[e.kind]!.name;
+        av.tier = e.tier;
+        av.pos.x = e.pos.x;
+        av.pos.y = e.pos.y;
+        av.appears_at = this.rec.apexes[e.apexRec]!.appear_tick;
+        av.present = true;
+        av.hp = e.hp;
+        av.max_hp = e.maxHP;
+        if (e.tier > bossTier) {
+          bossTier = e.tier;
+          bossIdx = apexCount;
+        }
+        apexes[apexCount++] = av;
+      }
+    }
+    for (let i = 0; i < this.announced.length; i++) {
+      const a = this.announced[i]!;
+      const av = this.apexSlot(buf, apexCount);
+      const hp = this.apexHP(a.kind, a.tier);
+      av.id = 0;
+      av.kind = tables.enemies[a.kind]!.name;
+      av.tier = a.tier;
+      av.pos.x = a.pos.x;
+      av.pos.y = a.pos.y;
+      av.appears_at = a.at;
+      av.present = false;
+      av.hp = hp;
+      av.max_hp = hp;
+      if (a.tier > bossTier) {
+        bossTier = a.tier;
+        bossIdx = apexCount;
+      }
+      apexes[apexCount++] = av;
+    }
+    apexes.length = apexCount;
+    if (bossIdx >= 0) {
+      const b = apexes[bossIdx]!;
       buf.bossSlot.pos.x = b.pos.x;
       buf.bossSlot.pos.y = b.pos.y;
-      buf.bossSlot.appears_at = this.bossAt;
-      buf.bossSlot.present = true;
+      buf.bossSlot.appears_at = b.appears_at;
+      buf.bossSlot.present = b.present;
       buf.bossSlot.hp = b.hp;
-      buf.bossSlot.max_hp = b.maxHP;
-    } else if (this.bossState === BOSS_FORECAST) {
-      hasBoss = true;
-      const hp = tables.enemies[ENEMY_BOSS]!.hp;
-      buf.bossSlot.pos.x = this.bossPos.x;
-      buf.bossSlot.pos.y = this.bossPos.y;
-      buf.bossSlot.appears_at = this.bossAt;
-      buf.bossSlot.present = false;
-      buf.bossSlot.hp = hp;
-      buf.bossSlot.max_hp = hp;
+      buf.bossSlot.max_hp = b.max_hp;
+      out.boss = buf.bossSlot;
+    } else {
+      out.boss = undefined;
     }
-    out.boss = hasBoss ? buf.bossSlot : undefined;
 
     const adventurers = out.adventurers;
     const na = this.advs.length;
@@ -945,7 +1034,11 @@ export class Sim {
     }
 
     out.tick = this.tickNum;
-    out.stage = stageAt(this.tickNum);
+    out.stage = this.stage();
+    out.depth = this.depth;
+    out.depth_gauge = Math.trunc(this.gauge / 100);
+    out.depth_need = Math.trunc(this.need() / 100);
+    out.depth_stopped = this.overflowing();
     out.loot = Math.trunc(this.loot / 100);
     out.guild.x = this.guild.x;
     out.guild.y = this.guild.y;
@@ -960,6 +1053,24 @@ export class Sim {
     out.kills = this.kills;
     out.nests_destroyed = this.destroyed;
     return out;
+  }
+
+  private apexSlot(buf: ViewBuffer, i: number): MutableApexView {
+    let av = buf.apexPool[i];
+    if (av === undefined) {
+      av = {
+        id: 0,
+        kind: "",
+        tier: 0,
+        pos: { x: 0, y: 0 },
+        appears_at: 0,
+        present: false,
+        hp: 0,
+        max_hp: 0,
+      };
+      buf.apexPool[i] = av;
+    }
+    return av;
   }
 
   private viewRange(a: Adventurer): { rng: number; interval: number } {
@@ -1042,14 +1153,15 @@ export class Sim {
     this.overFlag = true;
     this.endTick = tick;
     this.rec.end_tick = tick;
-    if (how === END_BOSS) {
+    if (how === END_TIME) {
+      // The run is a score attack until 15:00 (#99): standing to the end is the win.
+      this.wonFlag = true;
       this.event1(EV_WIN, tick);
       this.recordCheckpoint(tick);
       return;
     }
     this.fellTick = tick;
     this.rec.guild_fell_tick = tick;
-    this.rec.destroyed_by_time = how === END_TIME;
     this.event2(EV_FALL, tick, this.guildHP);
     this.recordCheckpoint(tick);
   }
@@ -1347,36 +1459,120 @@ export class Sim {
     if (n.small) {
       n.maxHP = this.tuning.small_nest_hp;
     } else {
-      n.maxHP = Math.trunc(
-        (this.tuning.nest_base_hp * this.statMult[stageAt(this.tickNum)]!) / 1000,
-      );
+      n.maxHP = Math.trunc((this.tuning.nest_base_hp * this.statMult[this.stage()]!) / 1000);
     }
     n.hp = n.maxHP;
     this.event2(EV_NEST_OPEN, n.id, n.maxHP);
   }
 
-  private placeMidBosses(): void {
-    const angles: number[] = [];
-    for (let c = 0; c < this.tuning.mid_boss_count; c++) {
-      let n = 0;
-      for (let d = 0; d < 360; d++) {
-        let ok = true;
-        for (let i = 0; i < angles.length; i++) {
-          if (angleDiff(d, angles[i]!) < this.tuning.mid_boss_min_angle_gap) {
-            ok = false;
-            break;
-          }
-        }
-        if (ok) {
-          this.freeAngles[n] = d;
-          n++;
-        }
-      }
-      const angle = this.freeAngles[this.rngMid.intn(n)]!;
-      angles.push(angle);
-      const kind = MID_BOSS_KINDS[this.rngMid.intn(MID_BOSS_KINDS.length)]!;
-      this.addEnemy(kind, 0, polar(this.guild, this.tuning.mid_boss_radius, angle));
+  /** Enemy stage of everything spawned now: depth - 1 (#99). */
+  private stage(): number {
+    const st = this.depth - 1;
+    return st > MAX_DEPTH ? MAX_DEPTH : st;
+  }
+
+  private need(): number {
+    return this.depthTab.need[tableIndex(this.depth)]!;
+  }
+
+  private overflowing(): boolean {
+    return apexOverflowing(this.apexStanding, this.announced.length, this.tuning);
+  }
+
+  /** Adds depth gauge points unless the map is full of Hikui. */
+  private gain(points: number): void {
+    if (points <= 0 || this.overflowing()) return;
+    this.gauge += points;
+  }
+
+  private apexHP(kind: number, tier: number): number {
+    return Math.max(1, atTier(this.depthTab, tier, tables.enemies[kind]!.hp));
+  }
+
+  private updateDepth(): void {
+    if (this.tickNum > 0 && this.tickNum % TICKS_PER_SECOND === 0) {
+      this.gain(this.tuning.depth_per_second);
     }
+    while (!this.overflowing() && this.gauge >= this.need()) {
+      this.gauge -= this.need();
+      this.depth++;
+      this.rec.depth_ticks.push(this.tickNum);
+      this.event1(EV_DEPTH, this.depth);
+      if (!this.setup.noBoss) {
+        this.announceApex(this.depth, this.tuning.apex_forecast_ticks);
+      }
+    }
+    this.appearApexes();
+  }
+
+  private announceApex(tier: number, ahead: number): void {
+    let n = 0;
+    for (let d = 0; d < 360; d++) {
+      let ok = true;
+      for (let i = 0; i < this.enemies.length && ok; i++) {
+        const e = this.enemies[i]!;
+        if (e.tier > 0 && angleDiff(d, e.angle) < this.tuning.apex_min_angle_gap) ok = false;
+      }
+      for (let i = 0; i < this.announced.length && ok; i++) {
+        if (angleDiff(d, this.announced[i]!.angle) < this.tuning.apex_min_angle_gap) ok = false;
+      }
+      if (ok) {
+        this.freeAngles[n] = d;
+        n++;
+      }
+    }
+    // Tuning validation guarantees room for the most Hikui that can stand at once;
+    // fall back to any angle rather than fail if a deeper map ever crowds them.
+    const angle = n > 0 ? this.freeAngles[this.rngBoss.intn(n)]! : this.rngBoss.intn(360);
+    const kind = APEX_KINDS[this.rngMid.intn(APEX_KINDS.length)]!;
+    const pos = polar(this.guild, this.tuning.apex_radius, angle);
+    const rec: ApexRecord = {
+      tier,
+      kind: enemyKindName(kind),
+      forecast_tick: this.tickNum,
+      appear_tick: -1,
+      kill_tick: -1,
+    };
+    this.rec.apexes.push(rec);
+    this.announced.push({
+      at: this.tickNum + ahead,
+      tier,
+      kind,
+      angle,
+      pos,
+      rec: this.rec.apexes.length - 1,
+    });
+    this.event3(EV_APEX_FORECAST, pos.x, pos.y, tier);
+  }
+
+  private appearApexes(): void {
+    let write = 0;
+    const n = this.announced.length;
+    for (let i = 0; i < n; i++) {
+      const a = this.announced[i]!;
+      if (a.at > this.tickNum) {
+        this.announced[write++] = a;
+        continue;
+      }
+      // A Hikui's HP grows by tier; its attack stays the row's value, and its escorts
+      // take the current stage like every other spawn.
+      const idx = this.addEnemy(a.kind, 0, a.pos);
+      const e = this.enemies[idx]!;
+      e.hp = this.apexHP(a.kind, a.tier);
+      e.maxHP = e.hp;
+      e.tier = a.tier;
+      e.angle = a.angle;
+      e.apexRec = a.rec;
+      this.apexStanding++;
+      this.rec.apexes[a.rec]!.appear_tick = this.tickNum;
+    }
+    this.announced.length = write;
+  }
+
+  /** Standing Hikui drain the guild once a second, more while the map overflows. */
+  private apexPressure(): void {
+    if (this.apexStanding === 0 || this.tickNum % TICKS_PER_SECOND !== 0) return;
+    this.guildHP -= apexDrain(this.apexStanding, this.overflowing(), this.tuning);
   }
 
   private addEnemy(kind: number, stage: number, pos: Vec): number {
@@ -1411,6 +1607,9 @@ export class Sim {
       slowUntil: 0,
       slowPct: 0,
       nextEscort: this.tickNum,
+      tier: 0,
+      angle: 0,
+      apexRec: -1,
     };
     this.enemies.push(enemy);
     this.enemyGridStale = true;
@@ -1436,29 +1635,6 @@ export class Sim {
     while (live < target) {
       this.newNest(false);
       live++;
-    }
-  }
-
-  private updateBoss(): void {
-    if (this.setup.noBoss) return;
-    if (this.bossState === BOSS_NONE) {
-      if (
-        this.destroyed < this.tuning.boss_nests &&
-        this.tickNum < this.tuning.boss_latest_tick - this.tuning.boss_forecast_ticks
-      ) {
-        return;
-      }
-      this.bossState = BOSS_FORECAST;
-      this.bossAt = this.tickNum + this.tuning.boss_forecast_ticks;
-      this.bossPos = polar(this.guild, this.tuning.boss_radius, this.rngBoss.intn(360));
-      this.rec.boss_forecast_tick = this.tickNum;
-      this.event2(EV_BOSS_FORECAST, this.bossPos.x, this.bossPos.y);
-    } else if (this.bossState === BOSS_FORECAST) {
-      if (this.tickNum < this.bossAt) return;
-      this.bossState = BOSS_PRESENT;
-      this.rec.boss_appear_tick = this.tickNum;
-      const bi = this.addEnemy(ENEMY_BOSS, 0, this.bossPos);
-      this.bossEnemy = this.enemies[bi];
     }
   }
 
@@ -1560,7 +1736,7 @@ export class Sim {
       n++;
     }
     if (n === 0) return;
-    const stage = stageAt(this.tickNum);
+    const stage = this.stage();
     for (let p = 0; p < n; p++) {
       const sp = this.pending[p]!;
       const nn = this.nestByID(sp.nest)!;
@@ -1597,7 +1773,7 @@ export class Sim {
       }
       const d = tables.enemies[o.kind]!;
       o.nextEscort = this.tickNum + d.escortEvery;
-      if (stage < 0) stage = stageAt(this.tickNum);
+      if (stage < 0) stage = this.stage();
       const owner = o.id;
       const home = o.pos;
       const leash = d.leash;
@@ -2379,16 +2555,16 @@ export class Sim {
     const d = tables.enemies[e.kind]!;
     this.kills++;
     let gain = 0;
-    if (d.role === Role.Normal) {
+    if (e.tier > 0) {
+      this.apexStanding--;
+      this.apexKills++;
+      gain = atTier(this.depthTab, e.tier, this.tuning.apex_loot * 100);
+      this.scoreApex += atTier(this.depthTab, e.tier, this.tuning.apex_score);
+      this.rec.apexes[e.apexRec]!.kill_tick = this.tickNum;
+      this.gain(shareOfNeed(this.depthTab, this.depth, this.tuning.depth_apex_permille));
+    } else if (d.role === Role.Normal) {
       gain = killLoot(e.kind, e.stage, this.destroyed, this.tuning.nest_loot_bonus);
-    } else if (d.role === Role.Fortress || d.role === Role.Heavy) {
-      gain = d.loot * 100;
-      this.credit(0, e.id);
-    } else if (d.role === Role.Boss) {
-      this.bossState = BOSS_DEAD;
-      this.bossEnemy = undefined;
-      this.wonFlag = true;
-      this.rec.boss_kill_tick = this.tickNum;
+      this.gain(this.tuning.depth_per_kill);
     }
     this.loot += gain;
     this.rec.loot_kills_centi += gain;
@@ -2533,7 +2709,7 @@ export class Sim {
   private destroyNest(n: Nest): void {
     n.destroyed = true;
     n.open = false;
-    this.credit(n.id, 0);
+    this.credit(n.id);
     let write = 0;
     for (let i = 0; i < this.pending.length; i++) {
       const sp = this.pending[i]!;
@@ -2545,8 +2721,9 @@ export class Sim {
     this.pending.length = write;
   }
 
-  private credit(nestID: number, midBossID: number): void {
+  private credit(nestID: number): void {
     this.destroyed++;
+    this.gain(shareOfNeed(this.depthTab, this.depth, this.tuning.depth_nest_permille));
     const choices: EscalationValue[] = [Escalation.Count];
     if (this.windowLen > this.tuning.min_window_ticks) {
       choices.push(Escalation.Interval);
@@ -2563,13 +2740,12 @@ export class Sim {
       this.strongPct += this.tuning.strong_esc_points;
     }
     const rec: NestRecord = {
-      ...(nestID !== 0 ? { nest: nestID } : {}),
-      ...(midBossID !== 0 ? { mid_boss: midBossID } : {}),
+      nest: nestID,
       tick: this.tickNum,
       escalation: escalationName(esc),
     };
     this.rec.nests_destroyed.push(rec);
-    this.event3(EV_NEST_DESTROY, nestID, esc, midBossID);
+    this.event3(EV_NEST_DESTROY, nestID, esc, 0);
   }
 
   private arrive(): boolean {
@@ -2636,6 +2812,16 @@ function cloneSetup(s: Setup): Setup {
     abilities: s.abilities.map((a) => ({ ...a })),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
+  };
+}
+
+function bossOf(a: ApexView): BossView {
+  return {
+    pos: { x: a.pos.x, y: a.pos.y },
+    appears_at: a.appears_at,
+    present: a.present,
+    hp: a.hp,
+    max_hp: a.max_hp,
   };
 }
 

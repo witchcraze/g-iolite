@@ -13,6 +13,8 @@ export const TICKS_PER_SECOND = 10;
 export const TICKS_PER_MINUTE = 60 * TICKS_PER_SECOND;
 export const RUN_TICKS = 15 * TICKS_PER_MINUTE;
 export const MAX_STAGE = 14;
+/** Highest depth (夜の深さ) with its own multiplier; deeper tiers reuse this one (#99). */
+export const MAX_DEPTH = 200;
 export const MAP_HALF_SIZE = 12000;
 export const SQUAD_COUNT = 4;
 export const MAX_REVIVE_PRICES = 60;
@@ -20,7 +22,7 @@ export const MAX_REVIVE_PRICES = 60;
 /**
  * Tuning values from docs/design/prototype-spec.md §5.1 (all 【仮】).
  * Structural constants (TICKS_PER_SECOND, TICKS_PER_MINUTE, RUN_TICKS,
- * MAX_STAGE, MAP_HALF_SIZE, SQUAD_COUNT, MAX_REVIVE_PRICES) remain fixed outside Tuning.
+ * MAX_STAGE, MAX_DEPTH, MAP_HALF_SIZE, SQUAD_COUNT, MAX_REVIVE_PRICES) remain fixed outside Tuning.
  */
 export interface Tuning {
   readonly guild_max_radius: number;
@@ -61,14 +63,25 @@ export interface Tuning {
   readonly upgrade_step_percent: number;
   readonly stat_step_percent: number;
 
-  readonly mid_boss_radius: number;
-  readonly mid_boss_count: number;
-  readonly mid_boss_min_angle_gap: number;
-  readonly boss_radius: number;
-  readonly boss_forecast_ticks: number;
-  readonly boss_nests: number;
-  readonly boss_latest_tick: number;
-  readonly boss_score_per_second: number;
+  readonly depth_need: number;
+  readonly depth_need_step_percent: number;
+  readonly depth_per_second: number;
+  readonly depth_per_kill: number;
+  readonly depth_nest_permille: number;
+  readonly depth_apex_permille: number;
+
+  readonly apex_radius: number;
+  readonly apex_min_angle_gap: number;
+  readonly apex_forecast_ticks: number;
+  readonly apex_start_count: number;
+  readonly apex_overflow: number;
+  readonly apex_hp_step_percent: number;
+  readonly apex_hp_soft_tier: number;
+  readonly apex_hp_late_step_percent: number;
+  readonly apex_loot: number;
+  readonly apex_score: number;
+  readonly apex_drain_per_second: number;
+  readonly apex_overflow_drain_mult: number;
 
   readonly at_guild_radius: number;
   readonly order_start_ticks: number;
@@ -132,16 +145,29 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "nest_loot_bonus", defaultValue: 65, min: 0, max: 1000 },
   { key: "recruit_base_count", defaultValue: 2, min: 0, max: 40 },
   { key: "upgrade_step_percent", defaultValue: 50, min: 0, max: 1000 },
-  { key: "stat_step_percent", defaultValue: 15, min: 0, max: 100 },
+  { key: "stat_step_percent", defaultValue: 30, min: 0, max: 100 },
 
-  { key: "mid_boss_radius", defaultValue: 7000, min: 1, max: 10000 },
-  { key: "mid_boss_count", defaultValue: 3, min: 0, max: 12 },
-  { key: "mid_boss_min_angle_gap", defaultValue: 60, min: 1, max: 180 },
-  { key: "boss_radius", defaultValue: 10000, min: 1, max: 10000 },
-  { key: "boss_forecast_ticks", defaultValue: 30 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
-  { key: "boss_nests", defaultValue: 8, min: 1, max: 1000 },
-  { key: "boss_latest_tick", defaultValue: 10 * TICKS_PER_MINUTE, min: 0, max: RUN_TICKS },
-  { key: "boss_score_per_second", defaultValue: 2, min: 0, max: 1000 },
+  // Depth gauge (夜の深さ, #99). Gauge amounts are in 1/100 points.
+  { key: "depth_need", defaultValue: 6000, min: 1, max: 100_000_000 },
+  { key: "depth_need_step_percent", defaultValue: 25, min: 0, max: 400 },
+  { key: "depth_per_second", defaultValue: 30, min: 0, max: 1_000_000 },
+  { key: "depth_per_kill", defaultValue: 5, min: 0, max: 1_000_000 },
+  { key: "depth_nest_permille", defaultValue: 500, min: 0, max: 10_000 },
+  { key: "depth_apex_permille", defaultValue: 1000, min: 0, max: 10_000 },
+
+  // Hikui (灯喰い), the tiered strong enemies (#99).
+  { key: "apex_radius", defaultValue: 7000, min: 1, max: 10000 },
+  { key: "apex_min_angle_gap", defaultValue: 60, min: 1, max: 180 },
+  { key: "apex_forecast_ticks", defaultValue: 15 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
+  { key: "apex_start_count", defaultValue: 0, min: 0, max: 12 },
+  { key: "apex_overflow", defaultValue: 3, min: 1, max: 12 },
+  { key: "apex_hp_step_percent", defaultValue: 35, min: 0, max: 400 },
+  { key: "apex_hp_soft_tier", defaultValue: 20, min: 1, max: MAX_DEPTH },
+  { key: "apex_hp_late_step_percent", defaultValue: 20, min: 0, max: 400 },
+  { key: "apex_loot", defaultValue: 50, min: 0, max: 1_000_000 },
+  { key: "apex_score", defaultValue: 50, min: 0, max: 1_000_000 },
+  { key: "apex_drain_per_second", defaultValue: 2, min: 0, max: 1_000_000 },
+  { key: "apex_overflow_drain_mult", defaultValue: 3, min: 1, max: 100 },
 
   { key: "at_guild_radius", defaultValue: 100, min: 0, max: 5000 },
   { key: "order_start_ticks", defaultValue: 5 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
@@ -275,17 +301,11 @@ export function resolveTuning(overrides?: TuningOverrides): ResolvedTuning {
   if (t.swarm_min > t.swarm_max) {
     add(`swarm_min (${t.swarm_min}) must be <= swarm_max (${t.swarm_max})`);
   }
-  if (t.boss_forecast_ticks > t.boss_latest_tick) {
-    add(
-      `boss_forecast_ticks (${t.boss_forecast_ticks}) must be <= boss_latest_tick (${t.boss_latest_tick})`,
-    );
-  }
 
   const radiusChecks: readonly [string, number][] = [
     ["nest_ring_radius", t.nest_ring_radius],
     ["small_nest_radius", t.small_nest_radius],
-    ["mid_boss_radius", t.mid_boss_radius],
-    ["boss_radius", t.boss_radius],
+    ["apex_radius", t.apex_radius],
     ["detour_radius", t.detour_radius],
   ];
   for (let i = 0; i < radiusChecks.length; i++) {
@@ -301,9 +321,11 @@ export function resolveTuning(overrides?: TuningOverrides): ResolvedTuning {
       `nest_min_angle_gap (${t.nest_min_angle_gap}) is too large to guarantee placing ${maxActiveNests} active nests`,
     );
   }
-  if (t.mid_boss_count > 1 && (t.mid_boss_count - 1) * (2 * t.mid_boss_min_angle_gap - 1) >= 360) {
+  // At most max(apex_start_count, apex_overflow) Hikui stand or wait at once.
+  const maxApex = Math.max(t.apex_start_count, t.apex_overflow);
+  if (maxApex > 1 && (maxApex - 1) * (2 * t.apex_min_angle_gap - 1) >= 360) {
     add(
-      `mid_boss_min_angle_gap (${t.mid_boss_min_angle_gap}) is too large to guarantee placing ${t.mid_boss_count} mid-bosses`,
+      `apex_min_angle_gap (${t.apex_min_angle_gap}) is too large to guarantee placing ${maxApex} Hikui`,
     );
   }
 

@@ -40,7 +40,7 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
     expect(t1.guild_durability).toBe(10000);
     expect(t1.spawn_per_window).toBe(3000);
     expect(t1.commands_per_min).toBe(30);
-    expect(t1.boss_nests).toBe(8);
+    expect(t1.apex_overflow).toBe(3);
   });
 
   it("omits content_hash and matches baseline bit-for-bit when no overrides differ from defaults", () => {
@@ -230,12 +230,7 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
       ),
     ).toBe(true);
     expect(
-      validateTuningOverrides({ boss_forecast_ticks: 500, boss_latest_tick: 400 }).some((e) =>
-        e.includes("boss_forecast_ticks"),
-      ),
-    ).toBe(true);
-    expect(
-      validateTuningOverrides({ guild_max_radius: 3000, boss_radius: 10000 }).some((e) =>
+      validateTuningOverrides({ guild_max_radius: 3000, apex_radius: 10000 }).some((e) =>
         e.includes(`${MAP_HALF_SIZE}`),
       ),
     ).toBe(true);
@@ -245,8 +240,8 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
       ),
     ).toBe(true);
     expect(
-      validateTuningOverrides({ mid_boss_count: 4, mid_boss_min_angle_gap: 70 }).some((e) =>
-        e.includes("mid_boss_min_angle_gap"),
+      validateTuningOverrides({ apex_overflow: 4, apex_min_angle_gap: 70 }).some((e) =>
+        e.includes("apex_min_angle_gap"),
       ),
     ).toBe(true);
   });
