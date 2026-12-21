@@ -57,6 +57,7 @@ export interface Tuning {
   readonly detour_radius: number;
   readonly detour_angle: number;
 
+  readonly start_loot: number;
   readonly loot_per_tick: number;
   readonly nest_loot_bonus: number;
   readonly recruit_base_count: number;
@@ -136,12 +137,12 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "detour_radius", defaultValue: 3000, min: 0, max: 10000 },
   { key: "detour_angle", defaultValue: 60, min: 0, max: 180 },
 
-  {
-    key: "loot_per_tick",
-    defaultValue: Math.trunc(100 / TICKS_PER_SECOND),
-    min: 0,
-    max: 1_000_000,
-  },
+  // ともしび a run starts with, in whole units (#98). Unlocks in the formation
+  // screen raise it later (M3); the default is the minimum for a first run.
+  { key: "start_loot", defaultValue: 150, min: 0, max: 1_000_000 },
+  // Time income in 1/100 units per tick. 0 by default since #98; unlocks in the
+  // formation screen add it later (M3). 10 means 1 per second.
+  { key: "loot_per_tick", defaultValue: 0, min: 0, max: 1_000_000 },
   { key: "nest_loot_bonus", defaultValue: 65, min: 0, max: 1000 },
   { key: "recruit_base_count", defaultValue: 2, min: 0, max: 40 },
   { key: "upgrade_step_percent", defaultValue: 50, min: 0, max: 1000 },

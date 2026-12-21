@@ -384,7 +384,9 @@ export class Sim {
       count: 0,
       loot_centi: 0,
     }));
+    this.loot = this.tuning.start_loot * 100;
     this.rec = {
+      loot_start_centi: this.loot,
       loot_time_centi: 0,
       loot_kills_centi: 0,
       loot_spent: lootSpent,
@@ -627,6 +629,7 @@ export class Sim {
       hash: this.stateHashHex(),
       ...(this.contentHash !== "" ? { content_hash: this.contentHash } : {}),
       record: {
+        loot_start_centi: this.rec.loot_start_centi,
         loot_time_centi: this.rec.loot_time_centi,
         loot_kills_centi: this.rec.loot_kills_centi,
         loot_spent: this.rec.loot_spent.map((s) => ({
