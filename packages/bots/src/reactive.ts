@@ -41,18 +41,18 @@ export const DEFAULT_REACTIVE: ReactiveParams = {
   maxRaidSeconds: 40,
 };
 
-interface Target {
+export interface Target {
   readonly nest: number;
   readonly enemy: number;
 }
 
-const HOME: Target = { nest: 0, enemy: 0 };
+export const HOME: Target = { nest: 0, enemy: 0 };
 
-function sameTarget(a: Target, b: Target): boolean {
+export function sameTarget(a: Target, b: Target): boolean {
   return a.nest === b.nest && a.enemy === b.enemy;
 }
 
-function isHome(t: Target): boolean {
+export function isHome(t: Target): boolean {
   return t.nest === 0 && t.enemy === 0;
 }
 
@@ -64,20 +64,20 @@ interface PendingMove {
 const RAID_SQUAD = 2;
 const GUARD_SQUAD = 1;
 
-const THREAT_RADIUS = 1500;
+export const THREAT_RADIUS = 1500;
 const SWARM_PER_RAIDER = 3;
-const MIN_RAIDERS = 2;
+export const MIN_RAIDERS = 2;
 const MIN_GUARDS_FOR_MAGE = 4;
 
-const REACT_MIN_TICKS = 1 * TICKS_PER_SECOND;
-const REACT_MAX_TICKS = 2 * TICKS_PER_SECOND;
+export const REACT_MIN_TICKS = 1 * TICKS_PER_SECOND;
+export const REACT_MAX_TICKS = 2 * TICKS_PER_SECOND;
 
 const ADVENTURER_SPEED_PER_TICK = 14;
 // A Hikui kill fills a whole depth, a nest half of one (#99): weigh raid time by that.
 const HIKUI_WORTH = 2;
-const RETARGET_DIST = 300;
+export const RETARGET_DIST = 300;
 
-function nestById(v: View, id: number): NestView | undefined {
+export function nestById(v: View, id: number): NestView | undefined {
   for (let i = 0; i < v.nests.length; i++) {
     const n = v.nests[i]!;
     if (n.id === id) {
@@ -87,7 +87,7 @@ function nestById(v: View, id: number): NestView | undefined {
   return undefined;
 }
 
-function targetPos(v: View, t: Target): Vec | undefined {
+export function targetPos(v: View, t: Target): Vec | undefined {
   if (t.nest !== 0) {
     const n = nestById(v, t.nest);
     return n !== undefined ? n.pos : undefined;
@@ -104,7 +104,7 @@ function targetPos(v: View, t: Target): Vec | undefined {
   return v.guild;
 }
 
-function swarmTooLarge(v: View, nest: number, alive: number): boolean {
+export function swarmTooLarge(v: View, nest: number, alive: number): boolean {
   let n = 0;
   for (let i = 0; i < v.markers.length; i++) {
     const m = v.markers[i]!;
@@ -115,7 +115,7 @@ function swarmTooLarge(v: View, nest: number, alive: number): boolean {
   return n > alive * SWARM_PER_RAIDER;
 }
 
-function bestTarget(
+export function bestTarget(
   v: View,
   from: Vec,
   alive: number,

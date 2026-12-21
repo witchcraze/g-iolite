@@ -7,6 +7,7 @@ import {
   type ScriptMove,
 } from "./fixed.js";
 import { createGather, createGatherMix } from "./gather.js";
+import { DEFAULT_GODDESS, createGoddess, withGoddess, type GoddessParams } from "./goddess.js";
 import {
   DEFAULT_REACTIVE,
   createReactive,
@@ -41,6 +42,10 @@ export function createBot(
       return createReactiveOpts(setup, seed, { noNest: true });
     case BotKind.ReactiveNoJobChange:
       return createReactiveOpts(setup, seed, { noJobChange: true });
+    case BotKind.Goddess:
+      return createGoddess(seed);
+    case BotKind.GatherGoddess:
+      return withGoddess(createGather(), createGoddess(seed), DEFAULT_GODDESS.squad);
     default:
       throw new Error(`${ERR_UNKNOWN_KIND}: ${kind}`);
   }
@@ -49,17 +54,21 @@ export function createBot(
 export {
   BOT_KINDS,
   BotKind,
+  DEFAULT_GODDESS,
   DEFAULT_REACTIVE,
   ERR_UNKNOWN_KIND,
   createFixed,
   createGather,
   createGatherMix,
+  createGoddess,
   createReactive,
   createReactiveOpts,
   defaultFixedScript,
+  withGoddess,
   type Bot,
   type BotKindValue,
   type FixedScript,
+  type GoddessParams,
   type ReactiveOpts,
   type ReactiveParams,
   type ScriptBuy,

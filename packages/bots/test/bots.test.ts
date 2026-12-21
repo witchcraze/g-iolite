@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { CommandType, NodeName, defaultSetup, newSim } from "@g-iolite/core";
-import { BOT_KINDS, BotKind, createBot, createFixed, defaultFixedScript } from "../src/index.js";
+import { CommandType, NodeName, TICKS_PER_SECOND, defaultSetup, newSim } from "@g-iolite/core";
+import {
+  BOT_KINDS,
+  BotKind,
+  DEFAULT_GODDESS,
+  createBot,
+  createFixed,
+  createGoddess,
+  defaultFixedScript,
+  withGoddess,
+  type Bot,
+} from "../src/index.js";
 
 describe("@g-iolite/bots", () => {
-  it("lists all 7 M1 bots in fixed order", () => {
+  it("lists the M1 bots and the goddess bots in fixed order", () => {
     expect(BOT_KINDS).toEqual([
       "gather",
       "gather_mix",
@@ -12,6 +22,8 @@ describe("@g-iolite/bots", () => {
       "reactive_full",
       "reactive_no_nest",
       "reactive_no_job_change",
+      "goddess",
+      "gather_goddess",
     ]);
   });
 
@@ -90,4 +102,93 @@ describe("@g-iolite/bots", () => {
     }
     expect(s2.result().nests_destroyed).toBe(0);
   }, 15_000);
+
+  describe("goddess (#107)", () => {
+    const TPS = TICKS_PER_SECOND;
+
+    function play(
+      bot: Bot,
+      seed: number,
+      onAct: (
+        v: ReturnType<ReturnType<typeof newSim>["view"]>,
+        cmds: ReturnType<Bot["act"]>,
+      ) => void,
+    ): void {
+      const s = newSim({ seed, setup: defaultSetup() });
+      while (!s.over()) {
+        const v = s.view();
+        const cmds = bot.act(v);
+        onAct(v, cmds);
+        s.step(cmds);
+      }
+    }
+
+    it("commands only her own squad", () => {
+      for (const squad of [1, 2, 3, 4]) {
+        const bot = createGoddess(5, { ...DEFAULT_GODDESS, squad });
+        let n = 0;
+        play(bot, 11, (_v, cmds) => {
+          for (const c of cmds) {
+            expect(c.squad).toBe(squad);
+            n++;
+          }
+        });
+        expect(n).toBeGreaterThan(0);
+      }
+    }, 30_000);
+
+    it("buys sparingly: once per interval and only with ともしび to spare", () => {
+      const bot = createGoddess(9);
+      const interval = DEFAULT_GODDESS.buyIntervalSeconds * TPS;
+      let lastBuy = -interval;
+      let buys = 0;
+      play(bot, 3, (v, cmds) => {
+        for (const c of cmds) {
+          if (c.type !== CommandType.Buy) {
+            continue;
+          }
+          buys++;
+          expect(v.tick - lastBuy).toBeGreaterThanOrEqual(interval);
+          lastBuy = v.tick;
+          const cost =
+            c.node === NodeName.Recruit ? v.recruit_cost : v.squads[c.squad - 1]!.upgrade_cost;
+          expect(v.loot * 100).toBeGreaterThanOrEqual(cost * DEFAULT_GODDESS.buyReservePct);
+        }
+      });
+      expect(buys).toBeGreaterThan(0);
+    }, 30_000);
+
+    it("leaves the last commands of each minute to the person", () => {
+      const bot = createGoddess(2, { ...DEFAULT_GODDESS, leaveCommands: 25 });
+      play(bot, 8, (v, cmds) => {
+        if (cmds.length > 0) {
+          expect(v.commands_used + cmds.length).toBeLessThanOrEqual(v.command_cap - 25);
+        }
+      });
+    }, 30_000);
+
+    it("rejects a squad outside the run and negative settings", () => {
+      expect(() => createGoddess(1, { ...DEFAULT_GODDESS, squad: 0 })).toThrow(RangeError);
+      expect(() => createGoddess(1, { ...DEFAULT_GODDESS, squad: 5 })).toThrow(RangeError);
+      expect(() => createGoddess(1, { ...DEFAULT_GODDESS, buyReservePct: -1 })).toThrow(RangeError);
+    });
+
+    it("drops the person's commands for the goddess's squad and puts hers after", () => {
+      const person: Bot = {
+        act: (v) => [
+          { tick: v.tick, type: CommandType.Run, squad: 1, point: { x: 0, y: 0 } },
+          { tick: v.tick, type: CommandType.Run, squad: 2, point: { x: 0, y: 0 } },
+        ],
+      };
+      const goddess: Bot = {
+        act: (v) => [{ tick: v.tick, type: CommandType.Move, squad: 2, point: { x: 1, y: 1 } }],
+      };
+      const s = newSim({ seed: 1, setup: defaultSetup() });
+      const cmds = withGoddess(person, goddess, 2).act(s.view());
+      expect(cmds.map((c) => [c.squad, c.type])).toEqual([
+        [1, CommandType.Run],
+        [2, CommandType.Move],
+      ]);
+    });
+  });
 });

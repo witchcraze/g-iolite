@@ -19,6 +19,8 @@ export const BotKind = {
   ReactiveFull: "reactive_full",
   ReactiveNoNest: "reactive_no_nest",
   ReactiveNoJobChange: "reactive_no_job_change",
+  Goddess: "goddess",
+  GatherGoddess: "gather_goddess",
 } as const;
 
 export type BotKindValue = (typeof BotKind)[keyof typeof BotKind];
@@ -31,6 +33,8 @@ export const BOT_KINDS: readonly BotKindValue[] = [
   BotKind.ReactiveFull,
   BotKind.ReactiveNoNest,
   BotKind.ReactiveNoJobChange,
+  BotKind.Goddess,
+  BotKind.GatherGoddess,
 ];
 
 export const ERR_UNKNOWN_KIND = "bots: unknown bot kind";
