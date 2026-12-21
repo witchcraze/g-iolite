@@ -1656,6 +1656,9 @@ export class Sim {
     const minute = Math.trunc(start / TICKS_PER_MINUTE);
     let amount = Math.trunc((this.tuning.spawn_per_window * this.spawnMult[minute]!) / 1000);
     amount = Math.trunc((amount * (100 + this.tuning.count_esc_percent * this.countEsc)) / 100);
+    amount = Math.trunc(
+      (amount * (100 + this.tuning.spawn_depth_step_percent * this.stage())) / 100,
+    );
     this.carry += amount;
 
     const open: number[] = [];

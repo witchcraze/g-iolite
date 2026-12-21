@@ -288,3 +288,27 @@ describe("Kill score by depth (#99, #107)", () => {
     expect(res.score).toBe(res.score_kills + res.score_nests + res.score_apex);
   });
 });
+
+describe("Spawns by depth (#111)", () => {
+  it("keeps time-only spawn growth by default", () => {
+    expect(DEFAULT_TUNING.spawn_depth_step_percent).toBe(0);
+  });
+
+  it("spawns more enemies at deeper depths when set", () => {
+    // Step both runs side by side until the first has been past depth 1 for a
+    // while, then compare how many enemies were decided so far.
+    const base = newSim({ seed: 3, setup: defaultSetup() });
+    const more = newSim({ seed: 3, setup: setupWithTuning({ spawn_depth_step_percent: 50 }) });
+    let deepFor = 0;
+    while (!base.over() && !more.over() && deepFor < 120 * 10) {
+      base.step([]);
+      more.step([]);
+      if (base.view().depth > 1) {
+        deepFor++;
+      }
+    }
+    expect(base.view().depth).toBeGreaterThan(1);
+    expect(more.result().record.spawn_decided).toBeGreaterThan(base.result().record.spawn_decided);
+    expect(more.result().content_hash).toBeDefined();
+  });
+});
