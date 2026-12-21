@@ -1,0 +1,166 @@
+import type { OrderKindName, RejectReasonValue } from "@g-iolite/core";
+import { MS_PER_TICK, type SetupPresetName } from "@g-iolite/session";
+import type { LogLevel } from "./log.js";
+
+export const TICKS_PER_SECOND = 1000 / MS_PER_TICK;
+
+/** Provisional display names for jobs (0002 §6.3; unified table tracked in #42). */
+const JOB_LABELS: Readonly<Record<string, string>> = {
+  warrior: "戦士",
+  archer: "弓使い",
+  mage: "魔法使い",
+  priest: "僧侶",
+};
+
+const NODE_LABELS: Readonly<Record<string, string>> = {
+  recruit: "増員",
+  upgrade: "強化",
+  job_change: "転職",
+  revive: "その場の復活",
+};
+
+const ORDER_LABELS: Readonly<Record<OrderKindName, string>> = {
+  move: "戦闘あり移動",
+  run: "戦闘なし移動",
+};
+
+const ESCALATION_LABELS: Readonly<Record<string, string>> = {
+  count: "出現数 +15%",
+  interval: "出現間隔短縮",
+  strong: "強い敵の割合増",
+};
+
+const APEX_KIND_LABELS: Readonly<Record<string, string>> = {
+  fortress: "守りの固い巣",
+  heavy: "重装の種族",
+  boss: "灯喰い（主）",
+};
+
+const SETUP_PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
+  default: "標準（全開放）",
+  first_play: "初回状態",
+};
+
+const REJECT_REASON_META: Readonly<
+  Record<string, { readonly label: string; readonly level: LogLevel }>
+> = {
+  command_cap: {
+    label: "手数の上限に達しました（毎分の上限超過）",
+    level: "error",
+  },
+  not_enough_loot: {
+    label: "ともしびが足りません",
+    level: "warn",
+  },
+  empty_squad: {
+    label: "部隊に冒険者がいません",
+    level: "warn",
+  },
+  adventurer_limit: {
+    label: "冒険者の人数上限に達しています",
+    level: "warn",
+  },
+  nobody_to_change: {
+    label: "転職できる冒険者がいません",
+    level: "warn",
+  },
+  nobody_downed: {
+    label: "倒れている冒険者がいません",
+    level: "warn",
+  },
+  outside_map: {
+    label: "マップ外の座標です",
+    level: "warn",
+  },
+  job_locked: {
+    label: "未開放のジョブです",
+    level: "warn",
+  },
+  missing_point: {
+    label: "行き先が指定されていません",
+    level: "warn",
+  },
+  unknown_squad: {
+    label: "存在しない部隊です",
+    level: "warn",
+  },
+  unknown_node: {
+    label: "存在しない強化項目です",
+    level: "warn",
+  },
+  unknown_job: {
+    label: "存在しないジョブです",
+    level: "warn",
+  },
+  unknown_type: {
+    label: "不明な命令です",
+    level: "warn",
+  },
+};
+
+export function jobLabel(job: string): string {
+  return JOB_LABELS[job] ?? job;
+}
+
+export function nodeLabel(node: string): string {
+  return NODE_LABELS[node] ?? node;
+}
+
+export function orderLabel(order: OrderKindName): string {
+  return ORDER_LABELS[order];
+}
+
+export function escalationLabel(escalation: string): string {
+  return ESCALATION_LABELS[escalation] ?? escalation;
+}
+
+export function apexKindLabel(kind: string): string {
+  return APEX_KIND_LABELS[kind] ?? kind;
+}
+
+export function setupPresetLabel(preset: SetupPresetName): string {
+  return SETUP_PRESET_LABELS[preset];
+}
+
+export function rejectReasonInfo(reason: RejectReasonValue | string): {
+  readonly label: string;
+  readonly level: LogLevel;
+} {
+  return REJECT_REASON_META[reason] ?? { label: `命令が却下されました (${reason})`, level: "warn" };
+}
+
+/** Formats simulation ticks (10 ticks/s) as MM:SS.t without recalculating game rules. */
+export function formatGameTime(tick: number): string {
+  const safeTick = Math.max(0, Math.trunc(tick));
+  const totalTenths = Math.trunc((safeTick * 10) / TICKS_PER_SECOND);
+  const tenths = totalTenths % 10;
+  const totalSeconds = Math.trunc(totalTenths / 10);
+  const seconds = totalSeconds % 60;
+  const minutes = Math.trunc(totalSeconds / 60);
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
+}
+
+/** Formats remaining ticks until a scheduled tick as seconds (e.g. "12.5秒"). */
+export function formatRemainingSeconds(targetTick: number, currentTick: number): string {
+  const diff = Math.max(0, targetTick - currentTick);
+  const sec = diff / TICKS_PER_SECOND;
+  return `${sec.toFixed(1)}秒`;
+}
+
+/** Formats internal centi-loot (1/100 unit) from Result.record as whole loot units. */
+export function formatCentiLoot(centi: number): string {
+  return String(Math.trunc(centi / 100));
+}
+
+const DIRECTIONS_8 = ["東", "南東", "南", "南西", "西", "北西", "北", "北東"] as const;
+
+/** Returns an 8-way compass label from origin (guild) to target position. */
+export function compassDirection(dx: number, dy: number): string {
+  if (dx === 0 && dy === 0) {
+    return "中央";
+  }
+  const rad = Math.atan2(dy, dx);
+  const octant = Math.round((rad / (Math.PI * 2)) * 8);
+  const index = ((octant % 8) + 8) % 8;
+  return DIRECTIONS_8[index]!;
+}

@@ -7,7 +7,9 @@ import {
   type WorkerResponse,
 } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SEED, RunClient, type ClientMessagePort } from "../src/client.js";
+import { RunClient, type ClientMessagePort } from "../src/client.js";
+
+const TEST_SEED = 1;
 
 /**
  * In-memory bidirectional port pair that uses structuredClone on every message,
@@ -125,7 +127,7 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     });
 
     // Run 1 via Worker bridge
-    client.start({ seed: DEFAULT_SEED });
+    client.start({ seed: TEST_SEED });
     expect(client.getState().status).toBe("running");
 
     // Advance in 100ms (1-tick) steps until the run ends (max 9000 ticks = 15 min)
@@ -156,7 +158,7 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     expect(second.replay!.checkpoints).toEqual(first.replay!.checkpoints);
 
     // Direct packages/session run must match bit-for-bit
-    const direct = new Session({ seed: DEFAULT_SEED });
+    const direct = new Session({ seed: TEST_SEED });
     while (!direct.over()) {
       direct.stepOnce();
     }
@@ -191,7 +193,7 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
       }
     };
 
-    const session = new Session({ seed: DEFAULT_SEED });
+    const session = new Session({ seed: TEST_SEED });
     const v0 = session.view();
     session.stepOnce();
     const v1 = session.view();
@@ -210,7 +212,7 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     });
 
     // Double start (rapid restart): stale tick/ended and first started must be ignored
-    client.start({ seed: DEFAULT_SEED });
+    client.start({ seed: TEST_SEED });
     client.restart();
     emit({ type: "tick", ticksAdvanced: 1, tick: 1, remainingTicks: 0, view: v1, events: [] });
     emit({
@@ -226,11 +228,11 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     expect(snapshotTicksAdvanced).toEqual([]);
 
     // First "started" belongs to the superseded start() -> ignored
-    emit({ type: "started", tick: 0, view: v0, events: [] });
+    emit({ type: "started", tick: 0, setup: session.getSetup(), view: v0, events: [] });
     expect(snapshotTicksAdvanced).toEqual([]);
 
     // Second "started" belongs to the active restart() -> accepted
-    emit({ type: "started", tick: 0, view: v0, events: [] });
+    emit({ type: "started", tick: 0, setup: session.getSetup(), view: v0, events: [] });
     expect(snapshotTicksAdvanced).toEqual([0]);
 
     // Multi-tick catch-up ending: ended passes actual tick delta (> 1), not hardcoded 1

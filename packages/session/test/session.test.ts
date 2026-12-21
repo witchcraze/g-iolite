@@ -15,6 +15,7 @@ import {
   MS_PER_TICK,
   Session,
   createSession,
+  resolveSetupPreset,
   type CommandInput,
 } from "../src/index.js";
 
@@ -309,5 +310,28 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(() =>
       session.setCustomAdjutant({ act: () => [] }, { kind: BotKind.Gather, bot_seed: 1.5 }),
     ).toThrow(RangeError);
+  });
+
+  it("reports per-step core rejections without duplicating prior rejections and resolves setup presets", () => {
+    expect(resolveSetupPreset("default").unlocked.jobs).toHaveLength(4);
+    expect(resolveSetupPreset("first_play").unlocked.jobs).toEqual(["warrior", "archer"]);
+
+    const session = createSession({ seed: 1, setup: resolveSetupPreset("default") });
+    // Empty squad upgrade -> rejected with empty_squad
+    session.enqueue({ type: CommandType.Buy, squad: 2, node: "upgrade" });
+    const r1 = session.stepOnce();
+    expect(r1.rejections).toHaveLength(1);
+    expect(r1.rejections[0]!.reason).toBe("empty_squad");
+
+    // Next tick with no rejection must not re-emit prior rejection
+    const r2 = session.stepOnce();
+    expect(r2.rejections).toEqual([]);
+
+    // Multiple rejections in a single catch-up chunk are all surfaced once
+    session.enqueue({ type: CommandType.Buy, squad: 2, node: "upgrade" });
+    session.enqueue({ type: CommandType.Buy, squad: 1, node: "revive" });
+    const r3 = session.advanceBy(3 * MS_PER_TICK);
+    expect(r3.rejections.map((r) => r.reason)).toEqual(["empty_squad", "nobody_downed"]);
+    expect(session.stepOnce().rejections).toEqual([]);
   });
 });
