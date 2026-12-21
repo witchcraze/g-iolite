@@ -50,7 +50,6 @@ async function bootstrap(): Promise<void> {
     selectedSquad: 1,
     orderMode: "move",
     upgradeOpen: false,
-    setupPreset: parsedUrl.setupPreset,
   };
 
   if (parsedUrl.seedWasInvalid) {
@@ -145,7 +144,7 @@ async function bootstrap(): Promise<void> {
       onOpenResultModal: () => {
         const res = client.getState().result;
         if (res !== null) {
-          resultModal.show(res, uiState.setupPreset);
+          resultModal.show(res);
         }
       },
       onToggleLogLevel: (level) => {
@@ -177,7 +176,7 @@ async function bootstrap(): Promise<void> {
     },
     onEnded: (result) => {
       syncHud();
-      resultModal.show(result, uiState.setupPreset);
+      resultModal.show(result);
     },
     onError: (message) => {
       noticeLog.push("error", client.getState().tick, message);

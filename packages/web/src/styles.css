@@ -129,12 +129,6 @@ body,
   font-weight: 700;
 }
 
-.hud-hash {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
-  word-break: break-all;
-}
-
 .hud-error {
   margin-top: 8px;
   padding: 6px 8px;
@@ -630,12 +624,6 @@ body,
 
 .modal-title.loss {
   color: var(--loss);
-}
-
-.modal-subtitle {
-  margin: 2px 0 0;
-  color: var(--text-muted);
-  font-size: 12px;
 }
 
 .modal-body {

@@ -1,8 +1,7 @@
 import type { OrderKindName, View } from "@g-iolite/core";
-import type { SetupPresetName } from "@g-iolite/session";
 import type { RunClientState } from "./client.js";
 import { extractForecasts } from "./forecasts.js";
-import { formatGameTime, jobLabel, nodeLabel, orderLabel, setupPresetLabel } from "./labels.js";
+import { formatGameTime, jobLabel, nodeLabel, orderLabel } from "./labels.js";
 import { LOG_LEVELS, type LogLevel, type NoticeLog } from "./log.js";
 
 export { formatGameTime } from "./labels.js";
@@ -21,7 +20,6 @@ export interface HudUiState {
   readonly selectedSquad: 1 | 2 | 3 | 4;
   readonly orderMode: OrderKindName;
   readonly upgradeOpen: boolean;
-  readonly setupPreset: SetupPresetName;
 }
 
 const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
@@ -32,7 +30,7 @@ const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
 
 /**
  * Overlay HUD controller managing:
- * - Corner run status (View/Result values + command cap + FPS; seed is hidden from players)
+ * - Corner run status (View/Result values + command cap + FPS; seed and setup preset are hidden from players)
  * - Screen-edge forecast panel (Hikui, nests, enemy spawns)
  * - Bottom squad & move-mode command bar
  * - Collapsible upgrade tree drawer (View costs only, zero client-side rule math)
@@ -48,7 +46,6 @@ export class HudController {
 
   // Top-left HUD elements
   private badgeEl!: HTMLSpanElement;
-  private presetEl!: HTMLSpanElement;
   private timeEl!: HTMLSpanElement;
   private stageEl!: HTMLSpanElement;
   private lootEl!: HTMLSpanElement;
@@ -137,7 +134,6 @@ export class HudController {
       this.badgeEl.className = "hud-badge";
     }
 
-    this.presetEl.textContent = setupPresetLabel(ui.setupPreset);
     this.timeEl.textContent = formatGameTime(state.tick);
     this.fpsEl.textContent = fps > 0 ? `${Math.round(fps)} fps` : "—";
 
@@ -389,7 +385,6 @@ export class HudController {
 
     const grid = document.createElement("div");
     grid.className = "hud-grid";
-    this.presetEl = this.addRow(grid, "準備");
     this.timeEl = this.addRow(grid, "経過時間");
     this.stageEl = this.addRow(grid, "夜の深さ（段）");
     this.lootEl = this.addRow(grid, "ともしび");
