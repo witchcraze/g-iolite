@@ -52,7 +52,8 @@
     ],
     "tuning": {
       "start_loot": 2400,
-      "kill_score_depth_step_percent": 50
+      "kill_score_depth_step_percent": 50,
+      "spawn_depth_step_percent": 5
     }
   }
 }

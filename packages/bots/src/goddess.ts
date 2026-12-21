@@ -133,8 +133,13 @@ export function createGoddess(
         attack += a.attack;
         sx += a.pos.x;
         sy += a.pos.y;
-      } else if (within(a.pos, v.guild, THREAT_RADIUS)) {
-        // Only other squads near the guild hold it; one sent out does not (#107 review).
+      } else if (
+        within(a.pos, v.guild, THREAT_RADIUS) &&
+        within(v.squads[a.squad - 1]!.point, v.guild, THREAT_RADIUS)
+      ) {
+        // Only other squads near the guild and ordered to stay there hold it:
+        // one sent out does not (#107), even before it has left, so goddesses
+        // on several squads do not all head out at once (#111).
         guard += a.attack;
       }
     }
