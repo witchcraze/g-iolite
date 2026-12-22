@@ -1,0 +1,56 @@
+import { BotKind, type BotKindValue } from "@g-iolite/bots";
+import {
+  defaultSetup,
+  firstPlaySetup,
+  firstStateSetup,
+  moreSquadsSetup,
+  type Setup,
+} from "@g-iolite/core";
+import { DEFAULT_ADJUTANT_KIND } from "./session.js";
+
+interface SetupPreset {
+  /** Builds the setup anew for each caller. */
+  readonly setup: () => Setup;
+  /** The goddess a squad gets when its goddess is switched on. */
+  readonly goddess: BotKindValue;
+}
+
+/**
+ * The built-in setups by name, and the only list of them in code: a row here is
+ * enough to start a run with `?setup=<name>` in the browser (#206). Names are
+ * lowercase, since the URL is read without regard to case. README.md describes
+ * them for people.
+ */
+const SETUP_PRESETS = {
+  default: { setup: defaultSetup, goddess: DEFAULT_ADJUTANT_KIND },
+  first_play: { setup: firstPlaySetup, goddess: DEFAULT_ADJUTANT_KIND },
+  // Unlock steps (prototype-spec §4.4). Names and values are 【仮】. The apprentice
+  // goddess plays until stronger goddesses open at step 7 (#153, #143).
+  // The state before any unlock (#121).
+  first_state: { setup: firstStateSetup, goddess: BotKind.ApprenticeGoddess },
+  // Step 2: one squad more each (#143).
+  squads_2: { setup: () => moreSquadsSetup(2), goddess: BotKind.ApprenticeGoddess },
+  squads_3: { setup: () => moreSquadsSetup(3), goddess: BotKind.ApprenticeGoddess },
+  squads_4: { setup: () => moreSquadsSetup(4), goddess: BotKind.ApprenticeGoddess },
+} as const satisfies Readonly<Record<string, SetupPreset>>;
+
+/** Name of a built-in setup, which clients can select without importing core runtime code. */
+export type SetupPresetName = keyof typeof SETUP_PRESETS;
+
+/** Every built-in setup name, in the order of the table. */
+export const SETUP_PRESET_NAMES = Object.keys(SETUP_PRESETS) as readonly SetupPresetName[];
+
+/** Whether `name` is a built-in setup. */
+export function isSetupPresetName(name: string): name is SetupPresetName {
+  return Object.hasOwn(SETUP_PRESETS, name);
+}
+
+/** The goddess a built-in setup uses. */
+export function adjutantKindForPreset(preset: SetupPresetName): BotKindValue {
+  return SETUP_PRESETS[preset].goddess;
+}
+
+/** Resolves a named built-in setup using @g-iolite/core definitions. */
+export function resolveSetupPreset(preset: SetupPresetName): Setup {
+  return SETUP_PRESETS[preset].setup();
+}
