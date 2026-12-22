@@ -670,6 +670,50 @@ body,
   font-weight: 600;
 }
 
+/* Login: a line in the HUD and a dialog. Empty where there is no login. */
+.account-line {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.account-line:empty {
+  display: none;
+}
+
+.account-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: #0f172a;
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.account-dialog::backdrop {
+  background: rgba(6, 10, 18, 0.72);
+}
+
+.account-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.account-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.account-actions a {
+  text-decoration: none;
+}
+
 /* Result Breakdown Modal */
 .modal-backdrop {
   position: fixed;

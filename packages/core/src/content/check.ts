@@ -253,10 +253,10 @@ function checkEnemy(add: (msg: string) => void, s: ContentSet, e: EnemyDef): voi
     add(`${where}: tag ${e.tag}`);
   }
   rangeCheck(add, where, "hp", e.hp, 1, 100000000);
-  if (e.role === Role.Boss) {
-    zeroCheck(add, where, "loot", e.loot);
-  } else {
-    rangeCheck(add, where, "loot", e.loot, 1, 1000);
+  if (e.role === Role.Normal) {
+    rangeCheck(add, where, "loot", e.loot ?? 0, 1, 1000);
+  } else if (e.loot !== undefined) {
+    add(`${where}: loot ${e.loot} (only normal enemies have loot; a Hikui pays apex_loot)`);
   }
   const fights = e.role !== Role.Fortress;
   if (fights) {

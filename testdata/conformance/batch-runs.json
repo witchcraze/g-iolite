@@ -1,5 +1,5 @@
 {
-  "format_version": 3,
+  "format_version": 4,
   "rules_version": 7,
   "config": {
     "bots": [
@@ -73,7 +73,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 6477,
@@ -170,7 +170,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 7738,
@@ -276,7 +276,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 7876,
@@ -383,7 +383,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": true,
         "fell_tick": -1,
@@ -499,7 +499,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 7700,
@@ -613,7 +613,7 @@
       "max_commands_per_minute": 8,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 6222,
@@ -712,7 +712,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": true,
         "fell_tick": -1,
@@ -827,7 +827,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 6631,
@@ -934,7 +934,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 8687,
@@ -1041,7 +1041,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": true,
         "fell_tick": -1,
@@ -1148,7 +1148,7 @@
       "max_commands_per_minute": 11,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": true,
         "fell_tick": -1,
@@ -1279,7 +1279,7 @@
       "max_commands_per_minute": 13,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 8831,
@@ -1406,7 +1406,7 @@
       "max_commands_per_minute": 11,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 6496,
@@ -1505,7 +1505,7 @@
       "max_commands_per_minute": 12,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 8665,
@@ -1627,7 +1627,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": false,
         "fell_tick": 6561,
@@ -1733,7 +1733,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": false,
         "fell_tick": 7931,
@@ -1840,7 +1840,7 @@
       "max_commands_per_minute": 7,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": true,
         "fell_tick": -1,
@@ -1947,7 +1947,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": true,
         "fell_tick": -1,
@@ -2065,7 +2065,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": true,
         "fell_tick": -1,
@@ -2180,7 +2180,7 @@
       "max_commands_per_minute": 8,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": false,
         "fell_tick": 6901,
@@ -2287,7 +2287,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": true,
         "fell_tick": -1,
@@ -2403,7 +2403,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 7318,
@@ -2509,7 +2509,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 8390,
@@ -2616,7 +2616,7 @@
       "max_commands_per_minute": 7,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": true,
         "fell_tick": -1,
@@ -2723,7 +2723,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 8485,
@@ -2841,7 +2841,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": true,
         "fell_tick": -1,
@@ -2956,7 +2956,7 @@
       "max_commands_per_minute": 8,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 6762,
@@ -3063,7 +3063,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 8470,
@@ -3177,7 +3177,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 6283,
@@ -3276,7 +3276,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 8430,
@@ -3383,7 +3383,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": true,
         "fell_tick": -1,
@@ -3489,7 +3489,7 @@
       "max_commands_per_minute": 14,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 8142,
@@ -3613,7 +3613,7 @@
       "max_commands_per_minute": 14,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 7520,
@@ -3735,7 +3735,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 6137,
@@ -3841,7 +3841,7 @@
       "max_commands_per_minute": 14,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 8110,
@@ -3963,7 +3963,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": false,
         "fell_tick": 6529,
@@ -4061,7 +4061,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": false,
         "fell_tick": 8088,
@@ -4168,7 +4168,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": true,
         "fell_tick": -1,
@@ -4275,7 +4275,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": true,
         "fell_tick": -1,
@@ -4393,7 +4393,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": true,
         "fell_tick": -1,
@@ -4507,7 +4507,7 @@
       "max_commands_per_minute": 8,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": false,
         "fell_tick": 6541,
@@ -4614,7 +4614,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": true,
         "fell_tick": -1,
@@ -4729,7 +4729,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 6823,
@@ -4836,7 +4836,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 8441,
@@ -4943,7 +4943,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 8869,
@@ -5050,7 +5050,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": true,
         "fell_tick": -1,
@@ -5168,7 +5168,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": true,
         "fell_tick": -1,
@@ -5282,7 +5282,7 @@
       "max_commands_per_minute": 8,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 6021,
@@ -5389,7 +5389,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": true,
         "fell_tick": -1,
@@ -5505,7 +5505,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 7583,
@@ -5610,7 +5610,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 7634,
@@ -5717,7 +5717,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": true,
         "fell_tick": -1,
@@ -5819,7 +5819,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 5670,
@@ -5937,7 +5937,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": true,
         "fell_tick": -1,
@@ -6051,7 +6051,7 @@
       "max_commands_per_minute": 8,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 6018,
@@ -6150,7 +6150,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": true,
         "fell_tick": -1,
@@ -6264,7 +6264,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 6274,
@@ -6362,7 +6362,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 8177,
@@ -6468,7 +6468,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 8269,
@@ -6575,7 +6575,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": true,
         "fell_tick": -1,
@@ -6693,7 +6693,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": true,
         "fell_tick": -1,
@@ -6807,7 +6807,7 @@
       "max_commands_per_minute": 8,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 6274,
@@ -6906,7 +6906,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": true,
         "fell_tick": -1,
@@ -7021,7 +7021,7 @@
       "max_commands_per_minute": 6,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 6927,
@@ -7126,7 +7126,7 @@
       "max_commands_per_minute": 9,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 7573,
@@ -7231,7 +7231,7 @@
       "max_commands_per_minute": 7,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 7663,
@@ -7338,7 +7338,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 8860,
@@ -7461,7 +7461,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 8850,
@@ -7579,7 +7579,7 @@
       "max_commands_per_minute": 8,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 5756,
@@ -7678,7 +7678,7 @@
       "max_commands_per_minute": 10,
       "cap_rejections": 0,
       "result": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 8860,

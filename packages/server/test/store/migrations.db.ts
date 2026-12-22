@@ -23,7 +23,7 @@ describe("the versions of the tables", () => {
 
   it("makes the tables once and keeps the data when the server starts again", async () => {
     const first = await openMariaDbStore(testDatabase());
-    const user = await first.createUser();
+    const user = await first.createUser({ provider: "google", subject: "s" });
     await first.saveProfile(user, { stars: 3, opened: [] });
     await first.close();
     expect(await versions()).toEqual(ALL_VERSIONS);

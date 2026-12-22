@@ -161,19 +161,19 @@ export function buildSamplesData(
   const views: View[] = [];
   const checkpoints: TickCheckpoint[] = [];
   let recordedForecast = false;
-  let recordedBoss = false;
+  let recordedHikui = false;
   let idx = 0;
 
   while (!sim.over()) {
     const v = sim.view();
     if (v.tick === 0 || v.tick === 3600) {
       views.push(v);
-    } else if (!recordedForecast && v.boss !== undefined && !v.boss.present) {
+    } else if (!recordedForecast && v.apexes.some((x) => !x.present)) {
       views.push(v);
       recordedForecast = true;
-    } else if (!recordedBoss && v.boss !== undefined && v.boss.present) {
+    } else if (!recordedHikui && v.apexes.some((x) => x.present)) {
       views.push(v);
-      recordedBoss = true;
+      recordedHikui = true;
     }
     if (v.tick % 600 === 0) {
       checkpoints.push({ tick: v.tick, hash: sim.stateHashHex() });

@@ -12,12 +12,27 @@ export interface StoredRun extends NewRun {
 }
 
 /**
+ * How a user is recognized (0002 §9.3): the name of the login provider and the
+ * "sub" of its ID token. Compared exactly, upper and lower case included.
+ */
+export interface Identity {
+  readonly provider: string;
+  readonly subject: string;
+}
+
+/**
  * Everything the server keeps for good (0002 §9.2, §9.4). The store keeps and
  * returns values; it knows no game rules.
  */
 export interface Store {
-  /** Adds a user and returns the ID. How users are recognized comes with login (#209). */
-  createUser(): Promise<number>;
+  /** The ID of the user with this identity, or null when there is none. */
+  findUser(identity: Identity): Promise<number | null>;
+
+  /**
+   * Adds a user with this identity and returns the ID. When one was there first,
+   * for example from another tab, returns that one's ID.
+   */
+  createUser(identity: Identity): Promise<number>;
 
   /**
    * The user's saved profile, or null when there is none. The store does not

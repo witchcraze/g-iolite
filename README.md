@@ -31,7 +31,7 @@ docker compose run --rm db-test
 
 `e2e` はブラウザの自動テスト（Playwright）です。画面をビルドし、Playwright の公式イメージに入っている Chromium で開いて、1ランが結果画面まで進むことと、結果が Node.js で動かしたときと一致することを確かめます。手元のブラウザは使いません。初回はイメージ（約1GB）を取得します。1つの準備だけを回すときは、ビルドしたあとに `docker compose run --rm e2e npm run test:e2e -w @g-iolite/web -- -g first_state` のように絞れます。失敗したときの画面は `.cache/playwright/` に残ります。
 
-最後の `db-test` は、サーバの保存（`packages/server/src/store/`）を使い捨ての MariaDB で確かめます。`npm test` には入っていません。
+最後の `db-test` は、サーバの保存（`packages/server/src/store/` と `shortTerm/`）を使い捨ての MariaDB と Valkey で確かめます。`npm test` には入っていません。
 
 画面なしの実行ツールは `docker compose run --rm node npm run typecheck`（または `npm test`）でビルドしたあと、`docker compose run --rm node npm run sim -- -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。`-bot reactive -bot-seed <数>` ならボットが遊び、`-breakdown` を付けると点数・届いた段と灯喰い・破壊した巣・戦利品の獲得と使い道・毎分の命令数の内訳を表で出します。
 
@@ -100,12 +100,33 @@ docker compose up web
 docker compose up web-preview
 
 # ゲームの配信と API を1つにまとめたサーバ（http://localhost:8080。動いているかは /api/health）。
-# MariaDB も一緒に起きる。手元以外で動かすときは、先に .env で MARIADB_PASSWORD と MARIADB_ROOT_PASSWORD を決める
+# MariaDB と Valkey も一緒に起きる。手元以外で動かすときは、先に .env で MARIADB_PASSWORD と MARIADB_ROOT_PASSWORD を決める
 docker compose up server
 
 # 静的ファイルだけをビルド（出力先：packages/web/dist/app）
 docker compose run --rm node npm run build:web
 ```
+
+#### ログインの設定（任意）
+
+設定しなければ画面にログインは出ず、全員がゲストとして今までどおり遊べます。使うには、自分で提供元にアプリを登録し、もらった値を `.env`（git の対象外）に書いて `server` を起こし直します。片方の提供元だけでも動きます。
+
+1. **登録する**（画面の名前は変わることがあるので、公式の手順に従う）
+   - Google：[OpenID Connect の手順](https://developers.google.com/identity/openid-connect/openid-connect)で、種類が「ウェブ アプリケーション」の OAuth クライアントを作る
+   - Microsoft：[アプリの登録の手順](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)で、アカウントの種類を「個人用 Microsoft アカウントのみ」、プラットフォームを「Web」にして登録し、クライアント シークレットを作る。公開したあとに登録を作り直すと、同じ人を見分けられなくなる
+2. **戻り先（リダイレクト URI）を登録する**：`<PUBLIC_URL>/api/login/google/callback` と `<PUBLIC_URL>/api/login/microsoft/callback`。手元なら `http://localhost:8080/api/login/google/callback` など
+3. **`.env` に書く**
+
+```sh
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+MICROSOFT_CLIENT_ID=...
+MICROSOFT_CLIENT_SECRET=...
+# 遊ぶ人が開くアドレス。手元の http://localhost:8080 なら要らない。ほかは https だけ
+PUBLIC_URL=https://game.example
+```
+
+ゲームは `PUBLIC_URL` と同じアドレスで開きます（`localhost` のかわりに `127.0.0.1` で開くと、ログインが完了しません）。本物の提供元とのやりとりは自動のテストでは確かめていないので、登録したら一度ログインとログアウトを試してください。公開の前には、年齢の確かめ方と個人の情報の扱いについて法律の確認が要ります（[0002 §9.3](docs/architecture/0002-implementation-architecture.md#93-ログインm344) の L4、[§9.4](docs/architecture/0002-implementation-architecture.md#94-保存するデータの分け方m345)）。
 
 #### 操作方法
 

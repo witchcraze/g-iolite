@@ -131,6 +131,15 @@ describe("API", () => {
   });
 });
 
+describe("a server without login", () => {
+  it("tells the page that everybody is a guest", async () => {
+    const res = await ask("/api/me");
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body)).toEqual({ status: "guest", providers: [] });
+    expect((await ask("/api/login/google")).status).toBe(404);
+  });
+});
+
 describe("settings", () => {
   it("listens only on this machine unless told otherwise", () => {
     expect(readServerConfig({})).toMatchObject({ host: "127.0.0.1", port: 8080 });
@@ -155,6 +164,60 @@ describe("settings", () => {
     });
     for (const name of ["DB_NAME", "DB_USER", "DB_PASSWORD"]) {
       expect(() => readServerConfig({ ...env, [name]: "" })).toThrow(name);
+    }
+  });
+
+  it("runs without login, but not with half of its settings", () => {
+    expect(readServerConfig({}).login).toBeNull();
+    // compose.yaml passes the variables that are not set as empty ones.
+    expect(readServerConfig({ GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }).login).toBeNull();
+    const env = {
+      DB_HOST: "db",
+      DB_NAME: "n",
+      DB_USER: "u",
+      DB_PASSWORD: "p",
+      VALKEY_HOST: "valkey",
+      PUBLIC_URL: "https://game.example/",
+      MICROSOFT_CLIENT_ID: "id",
+      MICROSOFT_CLIENT_SECRET: "hush",
+    };
+    expect(readServerConfig(env).login).toEqual({
+      publicOrigin: "https://game.example",
+      valkeyHost: "valkey",
+      providers: [
+        {
+          name: "microsoft",
+          issuer: "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+          clientId: "id",
+          clientSecret: "hush",
+        },
+      ],
+    });
+    for (const name of [
+      "DB_HOST",
+      "VALKEY_HOST",
+      "PUBLIC_URL",
+      "MICROSOFT_CLIENT_ID",
+      "MICROSOFT_CLIENT_SECRET",
+    ]) {
+      expect(() => readServerConfig({ ...env, [name]: "" })).toThrow(new RegExp(`${name} is not`));
+    }
+  });
+
+  it("takes a public URL only where browsers keep the login's cookies", () => {
+    const env = {
+      DB_HOST: "db",
+      DB_NAME: "n",
+      DB_USER: "u",
+      DB_PASSWORD: "p",
+      VALKEY_HOST: "valkey",
+      GOOGLE_CLIENT_ID: "id",
+      GOOGLE_CLIENT_SECRET: "hush",
+    };
+    const origin = (PUBLIC_URL: string) => readServerConfig({ ...env, PUBLIC_URL }).login;
+    expect(origin("http://localhost:8080")?.publicOrigin).toBe("http://localhost:8080");
+    for (const bad of ["game.example", "http://game.example", "https://game.example/path", "x:y"]) {
+      expect(() => origin(bad), bad).toThrow(/PUBLIC_URL/);
     }
   });
 
