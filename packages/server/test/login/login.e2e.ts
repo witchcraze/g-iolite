@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { createRequestListener } from "../../src/app.js";
 import { LoginApi } from "../../src/login/loginApi.js";
+import { ProfileApi } from "../../src/profileApi.js";
 import { MemoryShortTermStore } from "../../src/shortTerm/memoryShortTermStore.js";
 import { loadStaticFiles } from "../../src/staticFiles.js";
 import { MemoryStore } from "../../src/store/memoryStore.js";
@@ -21,13 +22,20 @@ test.beforeEach(async () => {
   server = createServer();
   await new Promise<void>((resolve) => server.listen(0, resolve));
   origin = `http://localhost:${(server.address() as AddressInfo).port}`;
+  const store = new MemoryStore();
   const login = new LoginApi({
     publicOrigin: origin,
     providers: [provider.config("google"), provider.config("microsoft")],
-    store: new MemoryStore(),
+    store,
     shortTerm: new MemoryShortTermStore(),
   });
-  server.on("request", createRequestListener(loadStaticFiles(CLIENT_DIR), login));
+  server.on(
+    "request",
+    createRequestListener(loadStaticFiles(CLIENT_DIR), {
+      login,
+      profile: new ProfileApi(login, store),
+    }),
+  );
 });
 
 test.afterEach(async () => {
