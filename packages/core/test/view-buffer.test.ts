@@ -47,23 +47,24 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
     expect(actual, context).toEqual(expected);
   }
 
-  if (expected.boss === undefined) {
-    if (actual.boss !== undefined) {
-      expect(actual.boss, `${context} boss`).toBeUndefined();
-    }
-  } else {
-    const ab = actual.boss;
-    const eb = expected.boss;
+  if (actual.apexes.length !== expected.apexes.length) {
+    expect(actual.apexes, `${context} apexes`).toEqual(expected.apexes);
+  }
+  for (let i = 0; i < expected.apexes.length; i++) {
+    const a = actual.apexes[i]!;
+    const e = expected.apexes[i]!;
     if (
-      ab === undefined ||
-      ab.pos.x !== eb.pos.x ||
-      ab.pos.y !== eb.pos.y ||
-      ab.appears_at !== eb.appears_at ||
-      ab.present !== eb.present ||
-      ab.hp !== eb.hp ||
-      ab.max_hp !== eb.max_hp
+      a.id !== e.id ||
+      a.kind !== e.kind ||
+      a.tier !== e.tier ||
+      a.pos.x !== e.pos.x ||
+      a.pos.y !== e.pos.y ||
+      a.appears_at !== e.appears_at ||
+      a.present !== e.present ||
+      a.hp !== e.hp ||
+      a.max_hp !== e.max_hp
     ) {
-      expect(ab, `${context} boss`).toEqual(eb);
+      expect(a, `${context} apexes[${i}]`).toEqual(e);
     }
   }
 
@@ -191,8 +192,8 @@ describe("ViewBuffer / Sim.viewInto parity (#30)", () => {
       const sim = newSim(c.config);
       let idx = 0;
 
-      let checkedBossForecast = false;
-      let checkedBossPresent = false;
+      let checkedHikuiForecast = false;
+      let checkedHikuiPresent = false;
 
       while (!sim.over()) {
         const fresh = sim.view();
@@ -213,14 +214,13 @@ describe("ViewBuffer / Sim.viewInto parity (#30)", () => {
 
         assertViewsEqual(reused, fresh, `${c.name} seed=${c.seed} tick=${fresh.tick}`);
 
-        // Also check JSON serialization identity at key checkpoints (every 600 ticks + boss forecast/appearance).
-        const bossForecastTransition =
-          !checkedBossForecast && fresh.boss !== undefined && !fresh.boss.present;
-        const bossPresentTransition =
-          !checkedBossPresent && fresh.boss !== undefined && fresh.boss.present;
-        if (fresh.tick % 600 === 0 || bossForecastTransition || bossPresentTransition) {
-          if (bossForecastTransition) checkedBossForecast = true;
-          if (bossPresentTransition) checkedBossPresent = true;
+        // Also check JSON serialization identity at key checkpoints (every 600 ticks + Hikui forecast/appearance).
+        const hikuiForecastTransition =
+          !checkedHikuiForecast && fresh.apexes.some((x) => !x.present);
+        const hikuiPresentTransition = !checkedHikuiPresent && fresh.apexes.some((x) => x.present);
+        if (fresh.tick % 600 === 0 || hikuiForecastTransition || hikuiPresentTransition) {
+          if (hikuiForecastTransition) checkedHikuiForecast = true;
+          if (hikuiPresentTransition) checkedHikuiPresent = true;
           expect(JSON.stringify(reused)).toBe(JSON.stringify(fresh));
         }
 

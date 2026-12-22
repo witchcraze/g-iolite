@@ -72,4 +72,15 @@ describe("content tables and strict-upgrade checks", () => {
     expect(errs.some((m) => m.includes("repeated name"))).toBe(true);
     expect(errs.some((m) => m.includes("hp 0 is outside"))).toBe(true);
   });
+
+  it("allows loot on normal enemies only, since a Hikui pays apex_loot (#203)", () => {
+    const s = cloneContent(defaultContent());
+    s.enemies = s.enemies.map((e) => ({ ...e, loot: 5 }));
+    const errs = checkContent(s).filter((m) => m.includes("loot"));
+    expect(errs.map((m) => m.split(":")[0])).toEqual([
+      "enemy fortress",
+      "enemy heavy",
+      "enemy boss",
+    ]);
+  });
 });

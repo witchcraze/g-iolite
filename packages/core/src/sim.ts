@@ -137,7 +137,6 @@ import {
 import type {
   AdventurerView,
   ApexView,
-  BossView,
   EnemyView,
   MarkerView,
   MutableApexView,
@@ -740,8 +739,6 @@ export class Sim {
 
     const enemies: EnemyView[] = [];
     const apexes: ApexView[] = [];
-    let boss: BossView | undefined;
-    let bossTier = 0;
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i]!;
       const ev: EnemyView = {
@@ -766,10 +763,6 @@ export class Sim {
           max_hp: e.maxHP,
         };
         apexes.push(av);
-        if (e.tier > bossTier) {
-          bossTier = e.tier;
-          boss = bossOf(av);
-        }
       }
     }
     for (let i = 0; i < this.announced.length; i++) {
@@ -786,10 +779,6 @@ export class Sim {
         max_hp: hp,
       };
       apexes.push(av);
-      if (a.tier > bossTier) {
-        bossTier = a.tier;
-        boss = bossOf(av);
-      }
     }
 
     const adventurers: AdventurerView[] = [];
@@ -859,7 +848,6 @@ export class Sim {
       depth_need: Math.trunc(this.need() / 100),
       depth_stopped: this.overflowing(),
       apexes,
-      ...(boss !== undefined ? { boss } : {}),
       recruit_cost: recCost,
       job_change_cost: this.nodeCost(NODE_JOB_CHANGE_IDX, 1),
       revive_cost: this.nodeCost(NODE_REVIVE_IDX, 1),
@@ -874,8 +862,8 @@ export class Sim {
    * viewInto populates a reusable ViewBuffer in place without per-tick
    * allocations (docs/architecture/0002 §3.3). Callers must not retain
    * references to the returned View or its arrays across ticks. Pooled objects
-   * retain optional properties (`owner`, `revive_at`, `stopped_until`, `boss`)
-   * as `undefined` when absent to avoid hidden-class transitions.
+   * retain optional properties (`owner`, `revive_at`, `stopped_until`) as
+   * `undefined` when absent to avoid hidden-class transitions.
    */
   viewInto(buf: ViewBuffer): View {
     const sameSim = buf.lastSim === this;
@@ -972,8 +960,6 @@ export class Sim {
     enemies.length = ne;
     const apexes = out.apexes;
     let apexCount = 0;
-    let bossIdx = -1;
-    let bossTier = 0;
     if (this.apexStanding > 0) {
       for (let i = 0; i < ne; i++) {
         const e = simEnemies[i]!;
@@ -988,10 +974,6 @@ export class Sim {
         av.present = true;
         av.hp = e.hp;
         av.max_hp = e.maxHP;
-        if (e.tier > bossTier) {
-          bossTier = e.tier;
-          bossIdx = apexCount;
-        }
         apexes[apexCount++] = av;
       }
     }
@@ -1008,25 +990,9 @@ export class Sim {
       av.present = false;
       av.hp = hp;
       av.max_hp = hp;
-      if (a.tier > bossTier) {
-        bossTier = a.tier;
-        bossIdx = apexCount;
-      }
       apexes[apexCount++] = av;
     }
     apexes.length = apexCount;
-    if (bossIdx >= 0) {
-      const b = apexes[bossIdx]!;
-      buf.bossSlot.pos.x = b.pos.x;
-      buf.bossSlot.pos.y = b.pos.y;
-      buf.bossSlot.appears_at = b.appears_at;
-      buf.bossSlot.present = b.present;
-      buf.bossSlot.hp = b.hp;
-      buf.bossSlot.max_hp = b.max_hp;
-      out.boss = buf.bossSlot;
-    } else {
-      out.boss = undefined;
-    }
 
     const adventurers = out.adventurers;
     const na = this.advs.length;
@@ -3115,18 +3081,9 @@ function cloneSetup(s: Setup): Setup {
   };
 }
 
-function bossOf(a: ApexView): BossView {
-  return {
-    pos: { x: a.pos.x, y: a.pos.y },
-    appears_at: a.appears_at,
-    present: a.present,
-    hp: a.hp,
-    max_hp: a.max_hp,
-  };
-}
-
+/** Loot (1/100) for killing a normal enemy; only those rows have `loot`. */
 function killLoot(kind: number, stage: number, destroyed: number, nestLootBonus: number): number {
-  const base = (1 + Math.trunc(stage / 3)) * tables.enemies[kind]!.loot;
+  const base = (1 + Math.trunc(stage / 3)) * (tables.enemies[kind]!.loot ?? 0);
   return base * (100 + nestLootBonus * destroyed);
 }
 
