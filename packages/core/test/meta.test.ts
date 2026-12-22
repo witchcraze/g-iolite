@@ -3,6 +3,7 @@ import {
   defaultSetup,
   firstStateSetup,
   moreSquadsSetup,
+  resolveTuning,
   runSim,
   validateSetup,
 } from "../src/index.js";
@@ -85,6 +86,30 @@ describe("unlock chart checks (#167)", () => {
     ]);
   });
 
+  // The first state is still 【仮】 (#122). If one of its values reaches or passes
+  // a step here, a player would pay for nothing, or for less than before.
+  it("makes the next run better with every item, starting from the first state", () => {
+    const amounts = (opened: readonly string[]): number[] => {
+      const r = value(openRange({ stars: 0, opened }));
+      const { start_loot, loot_per_tick } = resolveTuning(r.tuning).tuning;
+      return [r.squads, r.squadLimit, r.jobs.length, r.abilities.length, start_loot, loot_per_tick];
+    };
+    const opened: string[] = [];
+    for (const i of defaultChart().filter(isAvailable)) {
+      const before = amounts(opened);
+      opened.push(i.id);
+      const after = amounts(opened);
+      expect(
+        after.every((x, n) => x >= before[n]!),
+        i.id,
+      ).toBe(true);
+      expect(
+        after.some((x, n) => x > before[n]!),
+        i.id,
+      ).toBe(true);
+    }
+  });
+
   const bad: readonly (readonly [string, Chart, RegExp])[] = [
     [
       "a requirement that does not exist",
@@ -122,8 +147,8 @@ describe("unlock chart checks (#167)", () => {
     ],
     [
       "a requirement of a later stage",
-      withItem("squad_limit_5", { stage: 4 }),
-      /item "squad_limit_10": requires an item of a later stage/,
+      withItem("squad_limit_up_3", { stage: 4 }),
+      /item "squad_limit_up_4": requires an item of a later stage/,
     ],
     [
       "an open item behind one that is not available yet",
@@ -142,8 +167,8 @@ describe("unlock chart checks (#167)", () => {
     ],
     [
       "steps of one line that do not follow each other",
-      withItem("income_10", { requires: ["squads_4"] }),
-      /item "income_10": sets tuning loot_per_tick like "income_5" but does not require it/,
+      withItem("income_up_2", { requires: ["squads_4"] }),
+      /item "income_up_2": sets tuning loot_per_tick like "income_up_1" but does not require it/,
     ],
     [
       "more squads than the core takes",
@@ -152,8 +177,8 @@ describe("unlock chart checks (#167)", () => {
     ],
     [
       "a tuning value the core refuses",
-      withItem("income_10", { effect: { kind: "tuning", key: "loot_per_tick", value: -1 } }),
-      /item "income_10": .*loot_per_tick/,
+      withItem("income_up_2", { effect: { kind: "tuning", key: "loot_per_tick", value: -1 } }),
+      /item "income_up_2": .*loot_per_tick/,
     ],
   ];
   for (const [name, chart, want] of bad) {
@@ -199,8 +224,8 @@ describe("profile (#167)", () => {
   it("gives the same profile whatever order items are opened in", () => {
     const start: Profile = { ...upToStage(2), stars: 1000 };
     const open = (ids: string[]): Profile => ids.reduce((p, id) => value(openItem(p, id)), start);
-    expect(open(["income_5", "squad_limit_2", "start_loot_300"])).toEqual(
-      open(["start_loot_300", "income_5", "squad_limit_2"]),
+    expect(open(["income_up_1", "squad_limit_up_1", "start_loot_up_1"])).toEqual(
+      open(["start_loot_up_1", "income_up_1", "squad_limit_up_1"]),
     );
   });
 

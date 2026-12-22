@@ -33,7 +33,10 @@ export const WAITING_EFFECTS: readonly ChartEffectKind[] = [
 ];
 
 export interface ChartItem {
-  /** Saved in profiles: never rename. Display names live in packages/web (0002 §6.3). */
+  /**
+   * Saved in profiles: never rename. So it names the step, not a 【仮】 amount
+   * that may still change. Display names live in packages/web (0002 §6.3).
+   */
   readonly id: string;
   /** Unlock stage of prototype-spec §4.4, 2 to 7. Stage 1 is the first state and has no item. */
   readonly stage: number;
@@ -79,7 +82,9 @@ const ABILITIES = [
   "retreat",
 ];
 
-const jobItems = JOBS.map((job) => item(4, `job_${job}`, ["squad_limit_10"], { kind: "job", job }));
+const jobItems = JOBS.map((job) =>
+  item(4, `job_${job}`, ["squad_limit_up_4"], { kind: "job", job }),
+);
 const abilityItems = ABILITIES.map((ability) =>
   item(5, `ability_${ability}`, ids(jobItems), { kind: "ability", ability }),
 );
@@ -113,15 +118,19 @@ const DEFAULT_CHART: Chart = [
 
   // Stage 3: adventurers per squad (#144). The steps are 【仮】; four squads of
   // ten reach the limit of the whole party (40, §4.1).
-  item(3, "squad_limit_2", ["squads_4"], { kind: "squad_limit", limit: 2 }),
-  item(3, "squad_limit_3", ["squad_limit_2"], { kind: "squad_limit", limit: 3 }),
-  item(3, "squad_limit_5", ["squad_limit_3"], { kind: "squad_limit", limit: 5 }),
-  item(3, "squad_limit_10", ["squad_limit_5"], { kind: "squad_limit", limit: 10 }),
+  item(3, "squad_limit_up_1", ["squads_4"], { kind: "squad_limit", limit: 2 }),
+  item(3, "squad_limit_up_2", ["squad_limit_up_1"], { kind: "squad_limit", limit: 3 }),
+  item(3, "squad_limit_up_3", ["squad_limit_up_2"], { kind: "squad_limit", limit: 5 }),
+  item(3, "squad_limit_up_4", ["squad_limit_up_3"], { kind: "squad_limit", limit: 10 }),
   // Starting ともしび and income, placed in stage 3 for now (§4.4, #145). 【仮】
-  item(3, "start_loot_300", ["squads_4"], { kind: "tuning", key: "start_loot", value: 300 }),
-  item(3, "start_loot_600", ["start_loot_300"], { kind: "tuning", key: "start_loot", value: 600 }),
-  item(3, "income_5", ["squads_4"], { kind: "tuning", key: "loot_per_tick", value: 5 }),
-  item(3, "income_10", ["income_5"], { kind: "tuning", key: "loot_per_tick", value: 10 }),
+  item(3, "start_loot_up_1", ["squads_4"], { kind: "tuning", key: "start_loot", value: 300 }),
+  item(3, "start_loot_up_2", ["start_loot_up_1"], {
+    kind: "tuning",
+    key: "start_loot",
+    value: 600,
+  }),
+  item(3, "income_up_1", ["squads_4"], { kind: "tuning", key: "loot_per_tick", value: 5 }),
+  item(3, "income_up_2", ["income_up_1"], { kind: "tuning", key: "loot_per_tick", value: 10 }),
 
   // Stage 4: jobs (#146). Stage 5: abilities and slots (#147).
   ...jobItems,
