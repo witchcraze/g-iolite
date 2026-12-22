@@ -178,6 +178,17 @@ describe("SnapshotInterpolator", () => {
     expect(pt).toEqual({ x: TELEPORT_CUT_DISTANCE + 600, y: 0 });
   });
 
+  it("moves between ticks in less time when they come faster (#132)", () => {
+    const interp = new SnapshotInterpolator(100);
+    interp.pushSnapshot(makeView({ tick: 0 }), [], 1000, 0);
+    interp.pushSnapshot(makeView({ tick: 1 }), [], 1100, 1);
+    expect(interp.alphaAt(1110)).toBeCloseTo(0.1);
+    interp.setSpeed(4);
+    expect(interp.alphaAt(1110)).toBeCloseTo(0.4);
+    interp.setSpeed(1);
+    expect(interp.alphaAt(1110)).toBeCloseTo(0.1);
+  });
+
   it("records and expires hit pulses from presentation events", () => {
     const interp = new SnapshotInterpolator(100);
     const v1 = makeView({

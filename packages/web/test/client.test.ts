@@ -1,6 +1,7 @@
 import {
   Session,
   SessionWorkerHost,
+  type SessionReplay,
   type WorkerClock,
   type WorkerMessagePort,
   type WorkerRequest,
@@ -8,6 +9,7 @@ import {
 } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
 import { RunClient, type ClientMessagePort } from "../src/client.js";
+import { SPEEDS } from "../src/controls.js";
 
 const TEST_SEED = 1;
 
@@ -268,5 +270,56 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     emit({ type: "tick", ticksAdvanced: 1, tick: 2, remainingTicks: 0, view: v1, events: [] });
     expect(client.getState().status).toBe("idle");
     expect(sent.map((m) => m.type)).toEqual(["start", "start", "stop"]);
+  });
+
+  it("gives the same result when the speed changes during a run with the same orders (#132)", () => {
+    const play = (speedAt: (tick: number) => number): SessionReplay => {
+      const { clientPort, workerPort } = createStructuredClonePortPair();
+      const clock = new FakeWorkerClock();
+      const host = new SessionWorkerHost(workerPort, clock);
+      const client = new RunClient(clientPort);
+      client.start({ seed: TEST_SEED });
+      while (client.getState().status === "running") {
+        const { tick, view } = client.getState();
+        const speed = speedAt(tick);
+        if (tick % 100 === 0) {
+          client.setSpeed(speed);
+        }
+        if (tick === 150) {
+          client.sendCommand({ type: "move", squad: 1, point: view!.nests[0]!.pos });
+        } else if (tick === 450) {
+          client.setSquadAdjutant(1, true);
+        } else if (tick === 1250) {
+          client.setSquadAdjutant(1, false);
+          client.sendCommand({ type: "run", squad: 1, point: view!.guild });
+        }
+        clock.step(100 / speed);
+        if (client.getState().status === "running") {
+          expect(client.getState().tick).toBe(tick + 1);
+        }
+      }
+      host.dispose();
+      return client.getState().replay!;
+    };
+    const normal = play(() => 1);
+    expect(normal.command_sources).toContain("player");
+    expect(normal.command_sources).toContain("adjutant");
+    expect(play((tick) => SPEEDS[Math.floor(tick / 100) % SPEEDS.length]!)).toEqual(normal);
+  });
+
+  it("starts the next run at the speed set last (#132)", () => {
+    const { clientPort } = createStructuredClonePortPair();
+    const sent: WorkerRequest[] = [];
+    const client = new RunClient({ ...clientPort, postMessage: (m) => void sent.push(m) });
+    // There is no run to speed up yet.
+    client.setSpeed(2);
+    client.start({ seed: TEST_SEED });
+    client.setSpeed(4);
+    client.start({ seed: TEST_SEED });
+    expect(sent).toEqual([
+      { type: "start", config: { seed: TEST_SEED, speed: 2 } },
+      { type: "set_speed", speed: 4 },
+      { type: "start", config: { seed: TEST_SEED, speed: 4 } },
+    ]);
   });
 });

@@ -108,6 +108,7 @@ export class RunClient {
   private readonly port: ClientMessagePort;
   private readonly callbacks: RunClientCallbacks;
   private readonly adjutantKind: AdjutantConfig["kind"];
+  private speed = 1;
   private readonly onMessage: (event: { readonly data: unknown }) => void;
   private lastConfig: SessionConfig | null = null;
   private pendingStarts = 0;
@@ -151,12 +152,14 @@ export class RunClient {
   /**
    * Starts a new run. When `config.seed` is omitted, generates a fresh seed on the web side
    * (0002 §3.1: never use a fixed default seed for player runs, and never generate randomness in core).
+   * A run goes at the speed set last, unless the config has its own.
    */
   start(config?: Partial<SessionConfig>): void {
     if (this.disposed) {
       return;
     }
     const resolved: SessionConfig = {
+      speed: this.speed,
       ...config,
       seed: config?.seed ?? generateRunSeed(),
     };
@@ -240,6 +243,14 @@ export class RunClient {
       adjutant: enabled ? { kind: this.adjutantKind } : null,
     });
     return true;
+  }
+
+  /** Sets how many times as fast as normal this run and the next ones go; results stay the same. */
+  setSpeed(speed: number): void {
+    this.speed = speed;
+    if (!this.disposed && this.state.status === "running") {
+      this.port.postMessage({ type: "set_speed", speed });
+    }
   }
 
   stop(): void {
