@@ -325,7 +325,12 @@ describe("run plan from a profile and a formation (#167)", () => {
     expect(setupAt(2, four).squad_limit).toBe(1);
     const s3 = setupAt(3, four);
     expect(s3.squad_limit).toBe(10);
-    expect(s3.tuning).toEqual({ ...firstStateSetup().tuning, start_loot: 600, loot_per_tick: 10 });
+    // Step 3 replaces the starting ともしび of step 2 and keeps the rest (#134).
+    expect(s3.tuning).toEqual({
+      ...moreSquadsSetup(4).tuning,
+      start_loot: 600,
+      loot_per_tick: 10,
+    });
     expect(s3.unlocked.jobs).toEqual(["warrior"]);
     expect(setupAt(4, four).unlocked.jobs).toEqual(["warrior", "archer", "mage", "priest"]);
     for (let stage = 1; stage <= LAST_OPEN_STAGE; stage++) {
