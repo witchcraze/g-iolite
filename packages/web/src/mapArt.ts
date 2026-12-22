@@ -17,13 +17,21 @@ const PIT_EDGE = 0xc084fc;
 const PIT_HAZE = 0xa855f7;
 const SPAWN_LIGHT = 0xf43f5e;
 
-/** Half the width of the guild's house. */
-export const GUILD_SIZE = 520;
+/** How many times as wide as an adventurer the guild's house is, and its least width on the screen. */
+const HOUSE_FIGURES = 2.2;
+const HOUSE_MIN_PX = 34;
 
-/** 出張所: a house with lit windows. */
-export function drawGuild(g: Graphics, at: Vec, pulse: number): void {
+/**
+ * Half the width of the guild's house on the map, from the drawn radius of an adventurer
+ * and the pixels a world unit takes, so that the house stays in proportion to the people (#301).
+ */
+export function houseSize(figureRadius: number, scale: number): number {
+  return Math.max(figureRadius * HOUSE_FIGURES, HOUSE_MIN_PX / 2 / scale);
+}
+
+/** 出張所: a house with lit windows, `u` wide to each side. */
+export function drawGuild(g: Graphics, at: Vec, u: number, pulse: number): void {
   const { x, y } = at;
-  const u = GUILD_SIZE;
   g.circle(x, y, u * 1.5).fill({ color: LAMP, alpha: 0.08 + pulse * 0.05 });
   g.rect(x - u * 0.75, y - u * 0.25, u * 1.5, u * 1.05).fill({ color: WALL });
   g.poly([x - u, y - u * 0.2, x, y - u * 1.05, x + u, y - u * 0.2], true).fill({ color: ROOF });
