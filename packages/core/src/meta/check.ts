@@ -1,0 +1,180 @@
+import { abilityIndex, jobIndex } from "../content/index.js";
+import { tables } from "../params.js";
+import { validateSetup } from "../setup.js";
+import {
+  FIRST_ITEM_STAGE,
+  LAST_STAGE,
+  isAvailable,
+  type Chart,
+  type ChartEffect,
+  type ChartItem,
+} from "./chart.js";
+import { openRange, planRun } from "./plan.js";
+
+/** The thing an effect sets. Items with the same target form one line of steps. */
+function target(e: ChartEffect): string {
+  switch (e.kind) {
+    case "tuning":
+      return `tuning ${e.key}`;
+    case "job":
+    case "job_level":
+      return `${e.kind} ${e.job}`;
+    case "ability":
+    case "ability_level":
+      return `${e.kind} ${e.ability}`;
+    default:
+      return e.kind;
+  }
+}
+
+/** The step an effect sets, or undefined for effects without steps to grow. */
+function step(e: ChartEffect): number | undefined {
+  switch (e.kind) {
+    case "squads":
+      return e.count;
+    case "squad_limit":
+      return e.limit;
+    case "ability_slots":
+      return e.slots;
+    case "job_level":
+    case "ability_level":
+      return e.level;
+    case "goddess_rank":
+      return e.rank;
+    default:
+      return undefined;
+  }
+}
+
+/** Every item reachable through requires, or the item where the walk came back to a cycle. */
+function requirementsOf(
+  chart: Chart,
+  start: ChartItem,
+): { all: readonly ChartItem[]; cycle: boolean } {
+  const all: ChartItem[] = [];
+  const queue = [start];
+  for (let i = 0; i < queue.length; i++) {
+    for (const id of queue[i]!.requires) {
+      const need = chart.find((c) => c.id === id);
+      if (need !== undefined && !all.includes(need)) {
+        all.push(need);
+        queue.push(need);
+      }
+    }
+  }
+  return { all, cycle: all.includes(start) };
+}
+
+/** Reports every problem of an unlock chart. Run by the tests on every CI run (0002 §5.2). */
+export function checkChart(chart: Chart): string[] {
+  const errs: string[] = [];
+
+  for (let i = 0; i < chart.length; i++) {
+    const it = chart[i]!;
+    const add = (msg: string): void => {
+      errs.push(`item "${it.id}": ${msg}`);
+    };
+
+    if (it.id === "") {
+      add("empty id");
+    }
+    if (chart.findIndex((c) => c.id === it.id) !== i) {
+      add("repeated id");
+      continue;
+    }
+    if (!Number.isSafeInteger(it.price) || it.price < 1) {
+      add(`price ${it.price}, want an integer of 1 or more`);
+    }
+    if (!Number.isSafeInteger(it.stage) || it.stage < FIRST_ITEM_STAGE || it.stage > LAST_STAGE) {
+      add(`stage ${it.stage} is outside ${FIRST_ITEM_STAGE}..${LAST_STAGE}`);
+    }
+
+    const e = it.effect;
+    if ((e.kind === "job" || e.kind === "job_level") && jobIndex(tables, e.job) < 0) {
+      add(`unknown job "${e.job}"`);
+    }
+    if (
+      (e.kind === "ability" || e.kind === "ability_level") &&
+      abilityIndex(tables, e.ability) < 0
+    ) {
+      add(`unknown ability "${e.ability}"`);
+    }
+    const s = step(e);
+    if (s !== undefined && (!Number.isSafeInteger(s) || s < 1)) {
+      add(`${target(e)} ${s}, want an integer of 1 or more`);
+    }
+
+    for (const id of it.requires) {
+      const at = chart.findIndex((c) => c.id === id);
+      if (at < 0) {
+        add(`requires "${id}", which does not exist`);
+      } else if (at > i) {
+        add(`is listed before "${id}", which it requires`);
+      }
+    }
+    const { all, cycle } = requirementsOf(chart, it);
+    if (cycle) {
+      add("requires itself (cycle)");
+      continue;
+    }
+
+    // The stages open in order (prototype-spec §4.4): no item skips a stage or
+    // waits for a later one.
+    if (all.some((c) => c.stage > it.stage)) {
+      add("requires an item of a later stage");
+    }
+    if (it.stage > FIRST_ITEM_STAGE && !all.some((c) => c.stage === it.stage - 1)) {
+      add(`requires no item of stage ${it.stage - 1}`);
+    }
+    if (isAvailable(it) && all.some((c) => !isAvailable(c))) {
+      add("requires an item that is not available yet");
+    }
+
+    // One line per target: the later step requires the earlier one and goes
+    // further, so the last opened step is the one that counts.
+    for (const before of chart.slice(0, i)) {
+      if (target(before.effect) !== target(e)) {
+        continue;
+      }
+      const b = step(before.effect);
+      if (e.kind === "job" || e.kind === "ability") {
+        add(`opens the same thing as "${before.id}"`);
+      } else if (!all.includes(before)) {
+        add(`sets ${target(e)} like "${before.id}" but does not require it`);
+      } else if (b !== undefined && s !== undefined && s <= b) {
+        add(`does not raise ${target(e)} above "${before.id}"`);
+      }
+    }
+  }
+  if (errs.length > 0) {
+    return errs;
+  }
+
+  // Open the items one by one and let the core check each setup: tuning ranges,
+  // squad counts, limits.
+  const opened: string[] = [];
+  for (const it of chart) {
+    if (!isAvailable(it)) {
+      continue;
+    }
+    opened.push(it.id);
+    const profile = { stars: 0, opened: [...opened] };
+    const range = openRange(profile, chart);
+    if (!range.ok) {
+      errs.push(...range.errors.map((x) => `item "${it.id}": ${x.detail}`));
+      continue;
+    }
+    const plan = planRun(
+      profile,
+      {
+        squad_jobs: new Array<string>(range.value.squads).fill(range.value.jobs[0]!),
+        abilities: [],
+        goddess_squads: [],
+      },
+      chart,
+    );
+    const problems = plan.ok ? validateSetup(plan.value.setup) : plan.errors.map((x) => x.detail);
+    errs.push(...problems.map((p) => `item "${it.id}": ${p}`));
+  }
+  return errs;
+}
