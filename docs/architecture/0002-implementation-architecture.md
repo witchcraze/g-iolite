@@ -214,7 +214,7 @@ packages/batch   ──► packages/bots ──► packages/core
 | 段 | 中身 | 予算 |
 |---|---|---|
 | 1ラン | 中身がそろった試作の全開放で、ボットが回すランの中央値 | 150ms 以下（#74 後に全 7 ボット合算 p50 77.5ms、`reactive` 系 3 種も 130.0〜142.1ms で達成。#150 の地形のあとは約1.4〜1.5倍で超える見込み。試作仕様 §3.5） |
-| PR ごとの CI | 整形、ESLint（境界・決定性検査）、型検査、単体テスト、適合テスト、表の検査（§5.2） | Node.js（TypeScript）のジョブ全体で5分以内（今のテスト全体は手元で数秒） |
+| PR ごとの CI | 整形、ESLint（境界・決定性検査）、型検査、単体テスト、適合テスト、表の検査（§5.2） | Node.js（TypeScript）のジョブ全体で5分以内（今のテスト全体は手元で数秒）。ブラウザの試験（#102）は並行する別のジョブで、これも5分以内 |
 | 掃引（手動か定期） | 試作仕様 §6.3 と §7 で回すもの全部（下の表） | 4コアの機械で1時間以内（現行 `stage1` フル実行は4コア換算で約13.7分） |
 
 1回の掃引で回すランの数の見積もり（例の数字は試作仕様 §6.3 のもの）：
@@ -272,7 +272,7 @@ packages/batch   ──► packages/bots ──► packages/core
 - `@g-iolite/core` と `@g-iolite/bots` は TypeScript でそのままブラウザの Web Worker（`packages/session`）上で動くため、WASM 変換や別言語ブリッジは不要。
 - `packages/web` はルールを計算しない。ビルドに Vite（`8.4.5`）、2D 見下ろし描画に PixiJS v8（`8.24.0`）を用い、描画、入力、表示名と文言だけを持つ。`packages/session` の Web Worker ホスト（`attachSessionWorker`、`WorkerRequest` / `WorkerResponse`）とは構造化複製（`postMessage`）で通常進行時は 1 ティックに 1 回（追いつき時はチャンク末尾の最新 View 1 回＋期間内イベント一括）の View・イベントおよび命令メッセージでやりとりし、10Hz のスナップショットをエンティティ ID で 60fps 補間する（復活・瞬間移動・追いつき時は補間を切る）。`document.hidden` の間はメインスレッドの描画ループを止める（#64）。
 - 中核が出す JSON の見本（命令、View、結果、リプレイ）は `testdata/conformance/samples.json` として保持し、形を変えた PR は見本の差分として見えるようにする。
-- CI（Node.js）に加えて、M2 でブラウザ環境（Playwright）から Web Worker 上の決定性テストが一致することも確かめる。
+- CI では Node.js のテストに加えて、Playwright（`packages/web/test/e2e/`、#102）で、ビルドした画面を Chromium で開き、準備ごとに命令なしの1ランが結果画面まで進むこと、同じシードの2回の結果が `packages/session` を Node.js で動かした結果とハッシュまで一致すること、コンソールのエラーと未処理の例外がないことを確かめる。待ち時間を縮めるため、試験は Worker へ送る `start` の `speed`（`SessionConfig`）だけを上げる。描画の fps はログに出すだけで、合否には使わない（CI はソフトウェア描画のため）。
 
 ### 9.2 サーバ（M3 以降）
 
@@ -382,7 +382,7 @@ Valkey が止まっている間も、静的ファイルの配信とゲストの�
 
 ### 11.2 後でよいこと
 
-- M2：`packages/session`（#62 実装済み）、演出用のイベントと毎分の状態のハッシュ（#63 実装済み）、`packages/web` の最小クライアント（#64 実装済み）・操作 UI・副官オンオフ（#65〜#66）、表示名と文言の表、Playwright でのブラウザ決定性テスト。
+- M2：`packages/session`（#62 実装済み）、演出用のイベントと毎分の状態のハッシュ（#63 実装済み）、`packages/web` の最小クライアント（#64 実装済み）・操作 UI・副官オンオフ（#65〜#66）、表示名と文言の表、Playwright でのブラウザ決定性テスト（#102 実装済み）。
 - M3：`packages/core/src/meta/`（表と関数は #167 で実装済み）、`packages/server`、保存の口と MariaDB、短期のデータの Valkey、ログイン、リプレイの検証。
 - その先：エージェントの中継、ルーム（ロックステップ）。
 

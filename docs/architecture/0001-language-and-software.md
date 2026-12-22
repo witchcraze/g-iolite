@@ -44,7 +44,7 @@
 - `node` サービスは手元の利用者と同じ uid・gid で動かし、書いたファイルが root のものにならないようにする。Linux では最初に `.env` に `UID` と `GID` を書く（`compose.yaml` の先頭に手順）。npm のキャッシュはリポジトリ内の `.cache/npm`（git の対象外）に置く。
 - イメージは公式のものを使い、タグは各ソフトウェアのサポート期間の単位と破壊的変更のリスクに合わせて系列固定する（例：Node.js はメジャー版＋OS バリアント `node:26-bookworm-slim`、Valkey はメジャー版 `valkey/valkey:9`、MariaDB は LTS マイナー系列 `mariadb:12.3`）。`latest` や `lts`、`stable` のように版を持たない動くタグは使わない。固定する系列を上げるときは PR で `compose.yaml` とこの文書の表を一緒に変える。
 - CI（GitHub Actions）も同じ `compose.yaml` を使い、手元と同じコンテナで確かめる。
-- M2 以降：クライアントのビルドも `node` コンテナ（`docker compose run --rm node npm run build:web`）で行い、開発サーバは `web` サービス（`docker compose up web`、`http://localhost:5173`）、ビルド済み静的ファイルの配信確認は `web-preview` サービス（`docker compose up web-preview`、`http://localhost:4173`）で動かし、手元のブラウザで開く。ブラウザで動く試験（Playwright）は Playwright の公式イメージを使う。
+- M2 以降：クライアントのビルドも `node` コンテナ（`docker compose run --rm node npm run build:web`）で行い、開発サーバは `web` サービス（`docker compose up web`、`http://localhost:5173`）、ビルド済み静的ファイルの配信確認は `web-preview` サービス（`docker compose up web-preview`、`http://localhost:4173`）で動かし、手元のブラウザで開く。ブラウザで動く試験（Playwright、#102）は、公式イメージ `mcr.microsoft.com/playwright:v1.66.1-noble` の `e2e` サービス（`docker compose run --rm e2e`）で動かす。試験のブラウザはこのコンテナの中の Chromium で、手元のブラウザは使わない。
 - MariaDB と Valkey は、初めて使う PR（M3）で `compose.yaml` に足す。Valkey は短期のデータだけを置くので、ディスクに書かない設定にし、ボリュームも付けない。そのときの設定例：
 
 ```yaml
@@ -94,7 +94,7 @@ volumes:
 | CI | GitHub Actions | ― | 公開リポジトリは無料 | M1（導入済み） |
 | クライアントのビルド | Vite | 8.4.5（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
 | 2D 描画 | PixiJS v8 | 8.24.0（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
-| ブラウザの試験 | Playwright | 採用時の最新 | Apache-2.0 | M2 |
+| ブラウザの試験 | Playwright（`@playwright/test` と公式イメージ `mcr.microsoft.com/playwright:v1.66.1-noble`） | 1.66.1（`package-lock.json` で固定） | Apache-2.0 | M2（#102 導入済み） |
 | サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3 |
 | ログイン（OIDC のクライアント） | `openid-client`（選んだ理由は下の「OIDC のクライアントの候補」） | 導入する PR で固定 | MIT | M3（ログイン） |
 | RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログインした人の保存・ランキング） |
@@ -135,7 +135,7 @@ npm の登録情報と各パッケージの README を 2026-12-22 に確かめ�
 
 ### 版の決め方
 
-- コンテナイメージの固定粒度は、サポート期間の単位と破壊的変更のリスクで決める（Node.js はメジャー版＋OS バリアント、Valkey はメジャー版、MariaDB は LTS マイナー系列）。パッチ版ごとの手動更新は求めず、版を持たない動くタグ（`latest`、`lts`、`stable` 等）を禁止する。
+- コンテナイメージの固定粒度は、サポート期間の単位と破壊的変更のリスクで決める（Node.js はメジャー版＋OS バリアント、Valkey はメジャー版、MariaDB は LTS マイナー系列）。Playwright だけは、イメージの中のブラウザと `@playwright/test` の版が同じでないと起動しないので、パッチ版まで固定し、上げるときは `compose.yaml` と `packages/web/package.json` を一緒に変える。パッチ版ごとの手動更新は求めず、版を持たない動くタグ（`latest`、`lts`、`stable` 等）を禁止する。
 - MariaDB は最新の LTS 系列に固定し、サポート期間内に次の LTS へ上げる。
 - Valkey には LTS がない。各マイナー版は最初の公開から3年間バグとセキュリティの修正を受け、メジャーごとの最後のマイナー版だけがセキュリティ修正を5年間受ける。そのためメジャー固定（`valkey/valkey:9`）で同一メジャー内の最新マイナー版に追従し、保守期間内に次のメジャーへ上げる（9.3 が出れば 9.2 のセキュリティ修正は3年で終わる）。
 - DB は、それを初めて使うマイルストーンで入れる。そのときにサポート期限を確かめ直し、新しい LTS（Valkey なら新しいメジャーまたはマイナー版）が出ていればそちらにする。
