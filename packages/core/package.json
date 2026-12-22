@@ -11,6 +11,10 @@
     "./content": {
       "types": "./dist/content/index.d.ts",
       "default": "./dist/content/index.js"
+    },
+    "./meta": {
+      "types": "./dist/meta/index.d.ts",
+      "default": "./dist/meta/index.js"
     }
   },
   "files": [
