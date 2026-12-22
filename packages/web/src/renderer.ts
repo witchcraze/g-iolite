@@ -1,21 +1,24 @@
 import type { TerrainView, Vec, View } from "@g-iolite/core";
 import { Ground, routeToGuild } from "@g-iolite/session";
 import { Application, Container, Graphics } from "pixi.js";
+import {
+  APEX_VIEW_RADIUS,
+  MapCamera,
+  NEST_VIEW_RADIUS,
+  WORLD_HALF_SIZE,
+  clampToWorld,
+} from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 import { groundRects } from "./terrain.js";
 
-/** World coordinate bounds matching @g-iolite/core MAP_HALF_SIZE ([-12000, +12000]). */
-export const WORLD_HALF_SIZE = 12000;
 export const NEST_RING_GUIDE_RADIUS = 4000;
 export const APEX_RING_GUIDE_RADIUS = 7000;
-const WORLD_SIZE = WORLD_HALF_SIZE * 2;
-const MAP_MARGIN_PX = 24;
-/** On a stage as narrow as a phone's (styles.css), where the map needs the room. */
-const NARROW_STAGE_PX = 600;
-const NARROW_MAP_MARGIN_PX = 4;
+/** The ground is drawn this far, so that no edge shows on a wide or tall screen. */
+const GROUND_HALF_SIZE = WORLD_HALF_SIZE * 4;
+/** How long the home view takes to widen when the first 灯喰い is announced. */
+const WIDEN_MS = 1200;
 
 const COLOR_MAP_BG = 0x111827;
-const COLOR_MAP_BORDER = 0x334155;
 const COLOR_GRID = 0x1e293b;
 const COLOR_RING_GUIDE = 0x263449;
 const COLOR_BLOCKED = 0x64748b;
@@ -74,6 +77,9 @@ export class TopDownRenderer {
   private readonly effectsLayer = new Graphics();
   private readonly entitiesLayer = new Graphics();
   private readonly hpBarsLayer = new Graphics();
+  private readonly camera = new MapCamera();
+  /** When the first 灯喰い of the run was announced, by the clock of the frames. */
+  private widenSinceMs: number | null = null;
   private readonly posScratch: MutablePoint = { x: 0, y: 0 };
   private terrain: TerrainView | null = null;
   /** The View and the open nests the drawn routes belong to. */
@@ -93,7 +99,7 @@ export class TopDownRenderer {
     }
     await this.app.init({
       resizeTo: this.host,
-      background: 0x0c1018,
+      background: COLOR_MAP_BG,
       antialias: true,
       autoDensity: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2),
@@ -118,7 +124,8 @@ export class TopDownRenderer {
     this.app.stage.addChild(this.world);
 
     this.drawStaticMap();
-    this.updateViewportTransform();
+    this.camera.setViewport(this.app.screen.width, this.app.screen.height);
+    this.applyCamera();
     this.initialized = true;
     this.app.render();
   }
@@ -133,6 +140,8 @@ export class TopDownRenderer {
       return;
     }
     this.terrain = terrain;
+    this.widenSinceMs = null;
+    this.camera.goHome();
     this.routesView = null;
     this.routesKey = null;
     this.routesLayer.clear();
@@ -158,39 +167,50 @@ export class TopDownRenderer {
   }
 
   /**
-   * Converts viewport client coordinates (e.g. PointerEvent.clientX/Y) into integer world
-   * coordinates within [-WORLD_HALF_SIZE, WORLD_HALF_SIZE]. Returns null if outside map bounds.
+   * Converts client coordinates (e.g. PointerEvent.clientX/Y) into the integer world
+   * coordinates of the place shown there, or the nearest one on the map.
    */
   screenToWorld(clientX: number, clientY: number): Vec | null {
     if (!this.initialized || this.destroyed) {
       return null;
     }
-    const scale = this.world.scale.x;
-    if (scale <= 0) {
-      return null;
-    }
     const rect = this.app.canvas.getBoundingClientRect();
-    const localX = clientX - rect.left;
-    const localY = clientY - rect.top;
-    const worldX = Math.round((localX - this.world.position.x) / scale);
-    const worldY = Math.round((localY - this.world.position.y) / scale);
-    if (
-      worldX < -WORLD_HALF_SIZE ||
-      worldX > WORLD_HALF_SIZE ||
-      worldY < -WORLD_HALF_SIZE ||
-      worldY > WORLD_HALF_SIZE
-    ) {
-      return null;
-    }
-    return { x: worldX, y: worldY };
+    const { x, y } = this.camera.screenToWorld(clientX - rect.left, clientY - rect.top);
+    return { x: Math.round(clampToWorld(x)), y: Math.round(clampToWorld(y)) };
   }
 
-  resize(): void {
+  /** Moves the map by a distance on the screen. */
+  panBy(dx: number, dy: number): void {
+    this.camera.panBy(dx, dy);
+  }
+
+  /** Zooms the map around a point in client coordinates. */
+  zoomAt(clientX: number, clientY: number, factor: number): void {
+    if (!this.initialized || this.destroyed) {
+      return;
+    }
+    const rect = this.app.canvas.getBoundingClientRect();
+    this.camera.zoomAt(clientX - rect.left, clientY - rect.top, factor);
+  }
+
+  /** Goes back to the view the game chooses by itself. */
+  goHome(): void {
+    this.camera.goHome();
+  }
+
+  /** Whether the view is the one the game chooses by itself. */
+  isHome(): boolean {
+    return this.camera.isHome();
+  }
+
+  /** Fits the map to its host, whose bottom `coveredBottom` pixels a panel covers. */
+  resize(coveredBottom: number): void {
     if (!this.initialized || this.destroyed) {
       return;
     }
     this.app.resize();
-    this.updateViewportTransform();
+    this.camera.setViewport(this.app.screen.width, this.app.screen.height, coveredBottom);
+    this.applyCamera();
     this.app.render();
   }
 
@@ -203,6 +223,9 @@ export class TopDownRenderer {
       this.app.render();
       return;
     }
+
+    this.camera.setHome(view.guild, this.homeRadius(view, nowMs));
+    this.applyCamera();
 
     const alpha = interpolator.alphaAt(nowMs);
     const pulse = 0.5 + 0.5 * Math.sin(nowMs / 180);
@@ -225,30 +248,32 @@ export class TopDownRenderer {
     }
   }
 
-  private updateViewportTransform(): void {
-    const w = Math.max(1, this.app.screen.width);
-    const h = Math.max(1, this.app.screen.height);
-    const margin = w <= NARROW_STAGE_PX ? NARROW_MAP_MARGIN_PX : MAP_MARGIN_PX;
-    const usableW = Math.max(1, w - margin * 2);
-    const usableH = Math.max(1, h - margin * 2);
-    const scale = Math.min(usableW / WORLD_SIZE, usableH / WORLD_SIZE);
-    this.world.scale.set(scale);
-    this.world.position.set(w / 2, h / 2);
+  /** The 闇だまり fill the view until the run announces a 灯喰い, which stands farther out. */
+  private homeRadius(view: View, nowMs: number): number {
+    if (this.widenSinceMs === null) {
+      if (view.apexes.length === 0) {
+        return NEST_VIEW_RADIUS;
+      }
+      this.widenSinceMs = nowMs;
+    }
+    const t = Math.max(0, Math.min(1, (nowMs - this.widenSinceMs) / WIDEN_MS));
+    const eased = t * t * (3 - 2 * t);
+    return NEST_VIEW_RADIUS + (APEX_VIEW_RADIUS - NEST_VIEW_RADIUS) * eased;
+  }
+
+  private applyCamera(): void {
+    this.world.scale.set(this.camera.scale);
+    this.world.position.set(this.camera.x, this.camera.y);
   }
 
   private drawStaticMap(): void {
     const g = this.staticBg;
     g.clear();
 
-    // Map bounds
-    g.rect(-WORLD_HALF_SIZE, -WORLD_HALF_SIZE, WORLD_SIZE, WORLD_SIZE)
-      .fill({ color: COLOR_MAP_BG })
-      .stroke({ color: COLOR_MAP_BORDER, width: 60 });
-
     // Subtle grid lines every 3000 world units
-    for (let pos = -9000; pos <= 9000; pos += 3000) {
-      g.moveTo(pos, -WORLD_HALF_SIZE).lineTo(pos, WORLD_HALF_SIZE);
-      g.moveTo(-WORLD_HALF_SIZE, pos).lineTo(WORLD_HALF_SIZE, pos);
+    for (let pos = -GROUND_HALF_SIZE; pos <= GROUND_HALF_SIZE; pos += 3000) {
+      g.moveTo(pos, -GROUND_HALF_SIZE).lineTo(pos, GROUND_HALF_SIZE);
+      g.moveTo(-GROUND_HALF_SIZE, pos).lineTo(GROUND_HALF_SIZE, pos);
     }
     g.stroke({ color: COLOR_GRID, width: 24, alpha: 0.7 });
   }

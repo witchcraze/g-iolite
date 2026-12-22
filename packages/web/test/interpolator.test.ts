@@ -19,11 +19,8 @@ import {
   SnapshotInterpolator,
   TELEPORT_CUT_DISTANCE,
 } from "../src/interpolator.js";
-import {
-  APEX_RING_GUIDE_RADIUS,
-  NEST_RING_GUIDE_RADIUS,
-  WORLD_HALF_SIZE,
-} from "../src/renderer.js";
+import { WORLD_HALF_SIZE } from "../src/camera.js";
+import { APEX_RING_GUIDE_RADIUS, NEST_RING_GUIDE_RADIUS } from "../src/renderer.js";
 
 function makeAdv(overrides: Partial<AdventurerView> = {}): AdventurerView {
   return {

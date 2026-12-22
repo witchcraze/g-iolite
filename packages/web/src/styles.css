@@ -44,9 +44,30 @@ body,
   position: relative;
 }
 
+#stage-root {
+  position: relative;
+}
+
+/* The page handles one and two fingers itself. */
 #stage-root canvas {
   display: block;
   cursor: crosshair;
+  touch-action: none;
+}
+
+#stage-root canvas.moving {
+  cursor: grabbing;
+}
+
+/* Back to the view the game chooses; shown only when the player left it. */
+.map-home-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+
+.map-home-btn[hidden] {
+  display: none;
 }
 
 #hud,

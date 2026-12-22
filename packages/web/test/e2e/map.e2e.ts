@@ -1,0 +1,117 @@
+import {
+  Session,
+  resolveSetupPreset,
+  type CommandInput,
+  type WorkerRequest,
+} from "@g-iolite/session";
+import { expect, test, type Page } from "@playwright/test";
+import { NEST_VIEW_RADIUS } from "../../src/camera.js";
+
+const SEED = 1;
+
+declare global {
+  interface Window {
+    /** The commands the page sent to the session Worker, in order. */
+    e2eCommands: CommandInput[];
+  }
+}
+
+function recordCommands(): void {
+  window.e2eCommands = [];
+  const post = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+    if (message.type === "command") {
+      window.e2eCommands.push(message.command);
+    }
+    post.call(this, message);
+  };
+}
+
+async function start(page: Page): Promise<void> {
+  await page.addInitScript(recordCommands);
+  await page.goto(`/?seed=${SEED}&setup=first_state`);
+  // The draw loop runs. A phone keeps the frame rate behind 詳細.
+  await expect(page.getByText(/^\d+ fps$/)).toBeAttached();
+}
+
+const commands = (page: Page): Promise<CommandInput[]> => page.evaluate(() => window.e2eCommands);
+
+test("a drag moves the map without an order, and a click orders to the place shown there", async ({
+  page,
+}) => {
+  await start(page);
+  const { guild } = new Session({ seed: SEED, setup: resolveSetupPreset("first_state") }).view();
+  const { width } = page.viewportSize()!;
+  const room = (await page.locator("#command-bar").boundingBox())!.y;
+  const home = page.getByRole("button", { name: "全体表示" });
+  await expect(home).toBeHidden();
+
+  // The guild is in the middle of the room above the command bar.
+  const at = { x: width / 2, y: room / 2 };
+  const scale = Math.min(width, room) / (NEST_VIEW_RADIUS * 2);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y + 20, { steps: 4 });
+  await page.mouse.move(at.x + 90, at.y - 60, { steps: 4 });
+  await page.mouse.up();
+  await expect(home).toBeVisible();
+  expect(await commands(page)).toEqual([]);
+
+  // The guild went along. Zooming in there keeps it under the cursor.
+  await page.mouse.wheel(0, -200);
+  await page.waitForTimeout(300);
+  await page.mouse.down();
+  expect(await commands(page)).toEqual([]);
+  await page.mouse.up();
+  await page.mouse.click(at.x + 90 + 100, at.y - 60);
+  await expect.poll(() => commands(page)).toHaveLength(2);
+  const [onGuild, beside] = await commands(page);
+  expect(onGuild).toMatchObject({ type: "move", squad: 1 });
+  const px = 1 / scale;
+  expect(Math.abs(onGuild!.point!.x - guild.x)).toBeLessThan(2 * px);
+  expect(Math.abs(onGuild!.point!.y - guild.y)).toBeLessThan(2 * px);
+  // 100 px are less of the world now than they were.
+  const distance = beside!.point!.x - onGuild!.point!.x;
+  expect(distance).toBeGreaterThan(60 * px);
+  expect(distance).toBeLessThan(80 * px);
+
+  await home.click();
+  await expect(home).toBeHidden();
+  await page.mouse.click(at.x, at.y);
+  await expect.poll(() => commands(page)).toHaveLength(3);
+  const back = (await commands(page))[2]!.point!;
+  expect(Math.abs(back.x - guild.x)).toBeLessThan(2 * px);
+  expect(Math.abs(back.y - guild.y)).toBeLessThan(2 * px);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
+
+  test("two fingers zoom the map without an order", async ({ page }) => {
+    await start(page);
+    const { x, y, width, height } = (await page.locator("#stage-root").boundingBox())!;
+    const cx = x + width / 2;
+    const cy = y + height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", half: number): Promise<unknown> =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints:
+          type === "touchEnd"
+            ? []
+            : [
+                { x: cx - half, y: cy, id: 0 },
+                { x: cx + half, y: cy, id: 1 },
+              ],
+      });
+    await touch("touchStart", 40);
+    for (const half of [55, 70, 85, 100]) {
+      await touch("touchMove", half);
+    }
+    await touch("touchEnd", 0);
+    await expect(page.getByRole("button", { name: "全体表示" })).toBeVisible();
+    expect(await commands(page)).toEqual([]);
+    // The browser itself did not zoom the page.
+    expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
+  });
+});
