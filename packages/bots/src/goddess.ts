@@ -18,6 +18,7 @@ import {
   bestTarget,
   isHome,
   sameTarget,
+  slowest,
   swarmTooLarge,
   targetPos,
   type Target,
@@ -122,6 +123,7 @@ export function createGoddess(
     let attack = 0;
     let sx = 0;
     let sy = 0;
+    let speed = 0;
     let guard = 0;
     for (let i = 0; i < v.adventurers.length; i++) {
       const a = v.adventurers[i]!;
@@ -133,6 +135,7 @@ export function createGoddess(
         attack += a.attack;
         sx += a.pos.x;
         sy += a.pos.y;
+        speed = slowest(speed, a.job);
       } else if (
         within(a.pos, v.guild, THREAT_RADIUS) &&
         within(v.squads[a.squad - 1]!.point, v.guild, THREAT_RADIUS)
@@ -170,7 +173,7 @@ export function createGoddess(
     }
 
     const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
-    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, true);
+    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, true, speed);
   }
 
   function tooRisky(v: View, nest: number, alive: number): boolean {

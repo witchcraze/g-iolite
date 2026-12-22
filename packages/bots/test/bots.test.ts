@@ -337,3 +337,19 @@ describe("@g-iolite/bots", () => {
     });
   });
 });
+
+describe("raid estimates use each job's speed (#125)", () => {
+  it("reads job speeds from the content table and takes a squad's slowest", async () => {
+    const { jobSpeed, slowest } = await import("../src/reactive.js");
+    const { defaultContent } = await import("@g-iolite/core");
+    for (const j of defaultContent().jobs) {
+      expect(jobSpeed(j.name), j.name).toBe(j.speed);
+    }
+    expect(jobSpeed("no_such_job")).toBe(14);
+    let s = 0;
+    for (const job of ["archer", "warrior", "mage"]) {
+      s = slowest(s, job);
+    }
+    expect(s).toBe(jobSpeed("mage"));
+  });
+});

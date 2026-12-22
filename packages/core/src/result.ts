@@ -9,7 +9,7 @@ export const FORMAT_VERSION = 3;
  * Integer version of the simulation rules and default content.
  * Bump whenever the same inputs produce a different result (docs/architecture/0002 §3.5).
  */
-export const RULES_VERSION = 3;
+export const RULES_VERSION = 4;
 
 export interface Rejection {
   readonly tick: number;
