@@ -420,6 +420,7 @@ export class Session {
       config.bot_seed !== undefined ? config.bot_seed : deriveAdjutantSeed(this.setup, squad);
     assertValidBotSeed(botSeed);
     this.adjutants[idx] = buildSquadAdjutant(config.kind, this.setup, squad, botSeed);
+    this.adjutants[idx]!.useTerrain?.(this.sim.terrainView());
     this.adjutantKinds[idx] = config.kind;
     this.adjutantLog.push({
       tick: this.sim.tick(),
@@ -480,6 +481,7 @@ export class Session {
       assertValidBotSeed(meta.bot_seed);
     }
     this.adjutants[idx] = bot;
+    bot.useTerrain?.(this.sim.terrainView());
     this.adjutantKinds[idx] = meta?.kind ?? null;
     this.adjutantLog.push({
       tick: this.sim.tick(),

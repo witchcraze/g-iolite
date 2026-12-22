@@ -250,6 +250,7 @@ function playBotWithInputs(
   bSeedStr: string,
 ): { run: Run; inputs: Command[] } {
   const s = newSim({ seed: runSeed, setup });
+  bot.useTerrain?.(s.terrainView());
   const viewBuf = createViewBuffer();
   let perSecond = -1;
   // Downed flags by adventurer id, to count each fall once (#122).

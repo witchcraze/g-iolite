@@ -57,6 +57,12 @@ export interface TerrainView {
   readonly route: Int16Array;
   /** 1 where an enemy walks straight to the guild instead of following `route`. */
   readonly direct: Uint8Array;
+  /**
+   * Walking cost from each cell's center to the guild along `route`, in map units at
+   * full speed (slow ground counts longer). Empty on a map without terrain. Read it
+   * through walkToGuild.
+   */
+  readonly walk: Int32Array;
 }
 
 const SPAN = 2 * MAP_HALF_SIZE;
@@ -535,8 +541,10 @@ export class Terrain {
     if (this.viewCache !== null) return this.viewCache;
     let route = new Int16Array(0);
     let direct = new Uint8Array(0);
+    let walk = new Int32Array(0);
     if (!this.flat) {
       const f = this.guildField(guild);
+      walk = f.cost.slice();
       route = new Int16Array(CELLS).fill(-1);
       direct = new Uint8Array(CELLS);
       for (let i = 0; i < CELLS; i++) {
@@ -554,9 +562,28 @@ export class Terrain {
       cells: this.cells.slice(),
       route,
       direct,
+      walk,
     };
     return this.viewCache;
   }
+}
+
+/**
+ * Walking cost from p to the guild in map units at full speed (prototype-spec §3.5):
+ * the straight distance where the guild is in plain sight from p's cell (and on a map
+ * without terrain), otherwise the route cost of p's cell. Never less than the straight
+ * distance by more than half a cell.
+ */
+export function walkToGuild(t: TerrainView, guild: Vec, p: Vec): number {
+  const dx = p.x - guild.x;
+  const dy = p.y - guild.y;
+  if (t.walk.length === 0) return isqrt(dx * dx + dy * dy);
+  const c = cellOf(p.x, p.y);
+  if (t.direct[c] === 1 || c === cellOf(guild.x, guild.y)) return isqrt(dx * dx + dy * dy);
+  const w = t.walk[c]!;
+  // A blocked cell has no walk (a squad's center can fall in one): straight then.
+  if (w === UNREACHED) return isqrt(dx * dx + dy * dy);
+  return w;
 }
 
 /**

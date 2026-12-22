@@ -4,6 +4,7 @@ import {
   TICKS_PER_SECOND,
   within,
   type Command,
+  type TerrainView,
   type U64,
   type Vec,
   type View,
@@ -126,6 +127,7 @@ export function createGoddess(
   const reactMin = params.reactMinSeconds * TICKS_PER_SECOND;
   const reactMax = params.reactMaxSeconds * TICKS_PER_SECOND;
 
+  let terrain: TerrainView | null = null;
   let out: Target = HOME;
   let outPos: Vec = { x: 0, y: 0 };
   let pending: PendingMove | undefined;
@@ -199,7 +201,7 @@ export function createGoddess(
     }
 
     const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
-    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, true, speed);
+    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, true, speed, terrain);
   }
 
   function tooRisky(v: View, nest: number, alive: number): boolean {
@@ -270,6 +272,9 @@ export function createGoddess(
   }
 
   return {
+    useTerrain(t: TerrainView): void {
+      terrain = t;
+    },
     act(v: View): Command[] {
       const cmds: Command[] = [];
       if (squad > v.squads.length) {
@@ -313,6 +318,12 @@ export function withGoddesses(person: Bot | null, seats: readonly GoddessSeat[])
     }
   }
   return {
+    useTerrain(t: TerrainView): void {
+      person?.useTerrain?.(t);
+      for (let k = 0; k < order.length; k++) {
+        order[k]!.bot.useTerrain?.(t);
+      }
+    },
     act(v: View): Command[] {
       const cmds: Command[] = [];
       if (person !== null) {
