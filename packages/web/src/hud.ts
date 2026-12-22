@@ -1,7 +1,7 @@
 import type { OrderKindName, View } from "@g-iolite/core";
 import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
 import { extractForecasts } from "./forecasts.js";
-import { formatGameTime, jobLabel, nodeLabel, orderLabel } from "./labels.js";
+import { formatGameTime, jobLabel, nodeLabel, orderLabel, squadPower } from "./labels.js";
 import { LOG_LEVELS, type LogLevel, type NoticeLog } from "./log.js";
 
 export { formatGameTime } from "./labels.js";
@@ -245,6 +245,13 @@ export class HudController {
       const sq = view?.squads[i];
       const titleEl = btn.querySelector(".squad-btn-title");
       const metaEl = btn.querySelector(".squad-btn-meta");
+      const levelEl = btn.querySelector(".squad-btn-level");
+      const statsEl = btn.querySelector(".squad-btn-stats");
+      const power = view !== null ? squadPower(view, squadNum) : undefined;
+      if (levelEl && statsEl) {
+        levelEl.textContent = power?.level ?? "—";
+        statsEl.textContent = power?.stats ?? "—";
+      }
       if (titleEl && metaEl) {
         if (sq) {
           titleEl.textContent = `[${squadNum}] 部隊${squadNum}・${jobLabel(sq.job)}`;
@@ -302,7 +309,10 @@ export class HudController {
       this.recruitBtn.classList.toggle("unaffordable", view.loot < view.recruit_cost);
 
       this.upgradeCostEl.textContent = String(sq.upgrade_cost);
-      this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1段強化`;
+      const power = squadPower(view, ui.selectedSquad);
+      this.upgradeSubEl.textContent =
+        `部隊${ui.selectedSquad}の全員を1Lv強化` +
+        (power !== undefined ? `（今 ${power.level}・${power.stats}）` : "");
       this.upgradeBtn.disabled = !canControlSelected;
       this.upgradeBtn.classList.toggle(
         "unaffordable",
@@ -347,6 +357,7 @@ export class HudController {
     } else {
       this.recruitCostEl.textContent = "—";
       this.upgradeCostEl.textContent = "—";
+      this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1Lv強化`;
       this.reviveCostEl.textContent = "—";
       this.jobChangeCostEl.textContent = "—";
       this.recruitBtn.disabled = true;
@@ -541,7 +552,13 @@ export class HudController {
       const meta = document.createElement("span");
       meta.className = "squad-btn-meta";
       meta.textContent = "—";
-      btn.append(head, meta);
+      const level = document.createElement("span");
+      level.className = "squad-btn-level";
+      level.textContent = "—";
+      const stats = document.createElement("span");
+      stats.className = "squad-btn-stats";
+      stats.textContent = "—";
+      btn.append(head, meta, level, stats);
       btn.addEventListener("click", () => {
         this.callbacks.onSelectSquad(squadNum);
       });

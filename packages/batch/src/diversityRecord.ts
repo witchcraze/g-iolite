@@ -2,6 +2,7 @@ import { resolveTuning, type Setup } from "@g-iolite/core";
 import { BotKind, type BotKindValue } from "@g-iolite/bots";
 import {
   checkBudget,
+  comparePairs,
   confirmGroups,
   confirmSeeds,
   countOptions,
@@ -16,6 +17,8 @@ import {
   withLoadout,
   type DiversityReport,
   type OnEstimate,
+  type OptionPair,
+  type SeedCounts,
   type StageReport,
   type TopEntry,
   type Versions,
@@ -75,8 +78,17 @@ export async function replayRecord(
     ...s,
     content_hash: resolveTuning(s.setup.tuning).contentHash,
     bots: s.bots.map((b) => {
-      const top = tops[at++]!;
-      return { bot: b.bot, top, options: countOptions(s.setup.unlocked, top) };
+      const { top, scores } = tops[at++]!;
+      const u = s.setup.unlocked;
+      return {
+        bot: b.bot,
+        top,
+        options: countOptions(u, top),
+        // Which candidates stayed out of the top is known only from the record.
+        ...(b.pairs === undefined
+          ? {}
+          : { pairs: b.pairs === null ? null : comparePairs(u, top, scores) }),
+      };
     }),
   }));
   return {
@@ -108,6 +120,11 @@ export interface GrowthDiff {
   p10_step: number;
 }
 
+export interface PairDiff extends Pick<OptionPair, "kind" | "first" | "second" | "sets"> {
+  /** Suspected strict upgrades of the pair in the record and now. */
+  never_worse: { record: string[]; now: string[] };
+}
+
 export interface Comparison {
   versions: VersionChange;
   stages: {
@@ -116,9 +133,34 @@ export interface Comparison {
       bot: BotKindValue;
       top: { loadout: Loadout; sets: [StatDiff, StatDiff] }[];
       options: { kind: OptionKind; name: string; counts: [number, number] }[];
+      /** As BotReport.pairs: null without a pair table, absent when the record is older. */
+      pairs?: PairDiff[] | null;
     }[];
   }[];
   growth: { bot: BotKindValue; sets: [GrowthDiff[], GrowthDiff[]] }[];
+}
+
+/** Pairs that only one side could compare count as 0 on the other. */
+function comparePairTables(record: readonly OptionPair[], now: readonly OptionPair[]): PairDiff[] {
+  const same = (a: OptionPair) => (b: OptionPair) =>
+    a.kind === b.kind && a.first === b.first && a.second === b.second;
+  const all = [...record, ...now.filter((n) => !record.some(same(n)))];
+  return all.map((p) => {
+    const a = record.find(same(p));
+    const b = now.find(same(p));
+    const diff = (i: 0 | 1): SeedCounts => {
+      const change = (key: keyof SeedCounts): number =>
+        (b?.sets[i][key] ?? 0) - (a?.sets[i][key] ?? 0);
+      return { higher: change("higher"), equal: change("equal"), lower: change("lower") };
+    };
+    return {
+      kind: p.kind,
+      first: p.first,
+      second: p.second,
+      sets: [diff(0), diff(1)],
+      never_worse: { record: a?.never_worse ?? [], now: b?.never_worse ?? [] },
+    };
+  });
 }
 
 /** compareReports lists now minus record; `now` comes from replayRecord. */
@@ -159,6 +201,9 @@ export function compareReports(record: DiversityReport, now: DiversityReport): C
               n.options[oi]!.counts[1] - o.counts[1],
             ] as [number, number],
           })),
+          ...(b.pairs === undefined
+            ? {}
+            : { pairs: b.pairs === null ? null : comparePairTables(b.pairs, n.pairs ?? []) }),
         };
       }),
     })),
@@ -395,7 +440,7 @@ export async function checkAddition(
       candidates: s.cands.length,
       bots: cfg.bots.map((bot, bi) => ({
         bot,
-        top: tops[si * cfg.bots.length + bi]!,
+        top: tops[si * cfg.bots.length + bi]!.top,
         recorded: s.old.bots[bi]!.top,
       })),
     })),
