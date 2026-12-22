@@ -1,4 +1,11 @@
-export { EV_APEX_FORECAST, EV_DEPTH, Ground, routeToGuild } from "@g-iolite/core";
+export {
+  EV_APEX_FORECAST,
+  EV_DEPTH,
+  Ground,
+  defaultContent,
+  resolveTuning,
+  routeToGuild,
+} from "@g-iolite/core";
 export {
   SETUP_PRESET_NAMES,
   adjutantKindForPreset,

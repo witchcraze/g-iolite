@@ -26,7 +26,8 @@ for (const [name, viewport] of [
     page,
   }, testInfo) => {
     await page.setViewportSize(viewport);
-    await page.goto("/?seed=1&setup=squads_4&debug");
+    // A run that lasts: the first steps' guild falls in under a minute if nobody guards it (#133).
+    await page.goto("/?seed=1&setup=default&debug");
     await expect(page.locator("#stage-root canvas")).toBeVisible();
     await expect(speedButton(page)).toHaveAccessibleName(/^速さ 1倍/);
     await expect(speedButton(page)).toBeInViewport({ ratio: 1 });

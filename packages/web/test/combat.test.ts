@@ -88,6 +88,18 @@ describe("CombatEffects (#131)", () => {
     expect(combat.isHit("adventurer", 2)).toBe(false);
   });
 
+  it("shows the guild as hit by what it lost, and not at the start of a run", () => {
+    const at = (tick: number, guild_durability: number) => ({
+      ...viewOf(tick, [], []),
+      guild_durability,
+    });
+    const hit = afterTick(at(0, 4000), at(1, 3880), []);
+    expect(hit.isHit("guild", 0)).toBe(true);
+    expect(hit.numbers.map((n) => [n.side, n.amount])).toEqual([["guild", 120]]);
+    const whole = afterTick(at(0, 4000), at(1, 4000), []);
+    expect(whole.isHit("guild", 0)).toBe(false);
+  });
+
   it("shows the others in an area attack as hit, from the hp they lost", () => {
     const advs = [adventurer(3, "mage")];
     const combat = afterTick(
@@ -214,8 +226,9 @@ describe("CombatEffects (#131)", () => {
 describe("Crowd (#131)", () => {
   const RADIUS = 100;
   const placed = (crowd: Crowd, adv: AdventurerView) => {
-    const point = { x: 0, y: 0 };
-    crowd.placeAdventurer(adv, RADIUS, point);
+    const point = { x: 0, y: 0, radius: 0 };
+    crowd.placeSquad(adv, RADIUS, point);
+    crowd.placeMember(adv, RADIUS, point);
     return point;
   };
 
@@ -223,31 +236,33 @@ describe("Crowd (#131)", () => {
     const crowd = new Crowd();
     const one = adventurer(1);
     crowd.update(viewOf(0, [one], []));
-    expect(placed(crowd, one)).toEqual({ x: 0, y: 0 });
+    expect(placed(crowd, one)).toEqual({ x: 0, y: 0, radius: RADIUS });
 
     const squad = Array.from({ length: 6 }, (_, i) => adventurer(i + 1));
     crowd.update(viewOf(1, squad, []));
     const points = squad.map((adv) => placed(crowd, adv));
     for (const [i, a] of points.entries()) {
       expect(Math.hypot(a.x, a.y)).toBeLessThanOrEqual(3 * RADIUS + 1);
+      expect(Math.hypot(a.x, a.y) + RADIUS).toBeLessThanOrEqual(a.radius + 1);
       for (const b of points.slice(i + 1)) {
         expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(RADIUS);
       }
     }
   });
 
-  it("moves an enemy back from the adventurers it fights, and never makes it jump", () => {
+  it("lets an enemy come no closer than touching, and never makes it jump", () => {
     const crowd = new Crowd();
-    const spots = [{ x: 0, y: 0 }];
+    const spots = [{ x: 0, y: 0, radius: 3 * RADIUS }];
     const at = (x: number) => {
       const point = { x, y: 0 };
       // An id whose place in the crowd is the spot itself.
       crowd.placeEnemy(7, RADIUS, spots, point);
       return Math.hypot(point.x, point.y);
     };
-    expect(at(0)).toBeGreaterThan(3 * RADIUS);
+    expect(at(0)).toBeCloseTo(4 * RADIUS);
     expect(at(2000)).toBe(2000);
     for (let x = 0; x < 1000; x += 10) {
+      expect(at(x)).toBeGreaterThanOrEqual(4 * RADIUS - 1e-6);
       expect(at(x + 10)).toBeGreaterThan(at(x));
       expect(at(x + 10) - at(x)).toBeLessThan(11);
     }

@@ -1,5 +1,4 @@
 import {
-  DEFAULT_TUNING,
   EV_REVIVE,
   MAP_HALF_SIZE,
   type AdventurerView,
@@ -12,7 +11,7 @@ import {
   SnapshotInterpolator,
   TELEPORT_CUT_DISTANCE,
 } from "../src/interpolator.js";
-import { APEX_VIEW_RADIUS, NEST_VIEW_RADIUS, WORLD_HALF_SIZE } from "../src/camera.js";
+import { WORLD_HALF_SIZE } from "../src/camera.js";
 import { formatGameTime } from "../src/labels.js";
 
 function makeAdv(overrides: Partial<AdventurerView> = {}): AdventurerView {
@@ -190,10 +189,8 @@ describe("formatGameTime", () => {
 });
 
 describe("web constants parity with @g-iolite/core", () => {
-  it("matches core event kinds, map bounds, and views that hold what stands on their rings", () => {
+  it("matches core event kinds and map bounds", () => {
     expect(EV_REVIVE_KIND).toBe(EV_REVIVE);
     expect(WORLD_HALF_SIZE).toBe(MAP_HALF_SIZE);
-    expect(NEST_VIEW_RADIUS).toBeGreaterThan(DEFAULT_TUNING.nest_ring_radius);
-    expect(APEX_VIEW_RADIUS).toBeGreaterThan(DEFAULT_TUNING.apex_radius);
   });
 });

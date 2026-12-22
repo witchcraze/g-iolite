@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
-import {
-  APEX_VIEW_RADIUS,
-  MAX_ZOOM,
-  MapCamera,
-  NEST_VIEW_RADIUS,
-  WORLD_HALF_SIZE,
-} from "../src/camera.js";
+import { HomeView, MAX_ZOOM, MapCamera, WIDEN_MS, WORLD_HALF_SIZE } from "../src/camera.js";
 
 const GUILD = { x: 1200, y: -700 };
+const RADIUS = 4600;
+const WIDEST = 7600;
+const square = (radius: number) => ({ x: radius, y: radius });
 
 function desktop(): MapCamera {
   const camera = new MapCamera();
   camera.setViewport(1280, 720, 120);
-  camera.setHome(GUILD, NEST_VIEW_RADIUS);
+  camera.setHome(GUILD, square(RADIUS), WIDEST);
   return camera;
 }
 
@@ -21,10 +18,10 @@ describe("MapCamera", () => {
     const camera = desktop();
     expect(camera.isHome()).toBe(true);
     expect(camera.worldToScreen(GUILD)).toEqual({ x: 640, y: 300 });
-    const south = camera.worldToScreen({ x: GUILD.x, y: GUILD.y + NEST_VIEW_RADIUS });
+    const south = camera.worldToScreen({ x: GUILD.x, y: GUILD.y + RADIUS });
     expect(south.y).toBeCloseTo(600);
-    camera.setHome(GUILD, APEX_VIEW_RADIUS);
-    const north = camera.worldToScreen({ x: GUILD.x, y: GUILD.y - APEX_VIEW_RADIUS });
+    camera.setHome(GUILD, square(WIDEST), WIDEST);
+    const north = camera.worldToScreen({ x: GUILD.x, y: GUILD.y - WIDEST });
     expect(north.y).toBeCloseTo(0);
   });
 
@@ -62,7 +59,7 @@ describe("MapCamera", () => {
     const camera = desktop();
     camera.zoomAt(640, 300, 1e-6);
     const widest = camera.scale;
-    expect(widest).toBeCloseTo(600 / (2 * APEX_VIEW_RADIUS));
+    expect(widest).toBeCloseTo(600 / (2 * WIDEST));
     camera.zoomAt(640, 300, 1e6);
     expect(camera.scale).toBeCloseTo(widest * MAX_ZOOM);
   });
@@ -80,13 +77,50 @@ describe("MapCamera", () => {
     camera.zoomAt(300, 300, 2);
     const middle = camera.screenToWorld(640, 360);
     const { scale } = camera;
-    camera.setHome(GUILD, APEX_VIEW_RADIUS);
+    camera.setHome(GUILD, square(WIDEST), WIDEST);
     camera.setViewport(1000, 500, 80);
     expect(camera.scale).toBe(scale);
     expect(camera.screenToWorld(500, 250).x).toBeCloseTo(middle.x);
     expect(camera.screenToWorld(500, 250).y).toBeCloseTo(middle.y);
     camera.goHome();
-    expect(camera.scale).toBeCloseTo(420 / (2 * APEX_VIEW_RADIUS));
+    expect(camera.scale).toBeCloseTo(420 / (2 * WIDEST));
     expect(camera.worldToScreen(GUILD).y).toBeCloseTo(210);
+  });
+});
+
+describe("HomeView", () => {
+  const settled = (home: HomeView, apexes: { pos: { x: number; y: number } }[]) => {
+    home.reach(GUILD, apexes, 1000);
+    return home.reach(GUILD, apexes, 1000 + WIDEN_MS);
+  };
+  const west = { pos: { x: GUILD.x - 7000, y: GUILD.y + 100 } };
+
+  it("widens only in the direction a 灯喰い stands in", () => {
+    const home = new HomeView(RADIUS);
+    expect(home.reach(GUILD, [], 0)).toEqual(square(RADIUS));
+    const reach = settled(home, [west]);
+    expect(reach.x).toBeGreaterThan(7000);
+    expect(reach.y).toBe(RADIUS);
+    // A wide screen has the room already, so nothing gets smaller.
+    const camera = desktop();
+    camera.setViewport(1800, 720, 120);
+    const { scale } = camera;
+    camera.setHome(GUILD, reach, WIDEST);
+    expect(camera.scale).toBeGreaterThan(scale * 0.98);
+    expect(camera.worldToScreen(west.pos).x).toBeGreaterThan(0);
+  });
+
+  it("widens smoothly, starts anew from where it is, and never narrows", () => {
+    const home = new HomeView(RADIUS);
+    let last = home.reach(GUILD, [west], 0).x;
+    expect(last).toBe(RADIUS);
+    for (let ms = 50; ms <= WIDEN_MS * 3; ms += 50) {
+      const farther = { pos: { x: GUILD.x + 9000, y: GUILD.y } };
+      const { x } = home.reach(GUILD, ms < 600 ? [west] : [west, farther], ms);
+      expect(x).toBeGreaterThanOrEqual(last);
+      expect(x - last).toBeLessThan(400);
+      last = x;
+    }
+    expect(home.reach(GUILD, [], WIDEN_MS * 4).x).toBe(last);
   });
 });

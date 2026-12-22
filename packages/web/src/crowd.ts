@@ -3,9 +3,9 @@ import type { MutablePoint } from "./interpolator.js";
 
 /**
  * Where to draw the figures of a crowd (#131). Members of a squad stand on one spot and
- * fight enemies a few pixels away, so drawn in place they would hide each other. This
- * moves only the drawing: a squad spreads around its spot, and enemies near it step back.
- * Lengths are in world units; `radius` is the drawn radius of an adventurer.
+ * enemies can walk onto it, so drawn in place they would hide each other. This moves only
+ * the drawing: a squad spreads around its spot, and enemies step back until they touch it.
+ * Lengths are in world units; `radius` is the drawn radius of a figure.
  */
 
 /** The angle between neighbours of a sunflower's seeds, which fill a disc evenly. */
@@ -14,8 +14,11 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const MAX_SPREAD = 3;
 /** Radii from the spot to the middle of each squad once several have members. */
 const SQUAD_SHIFT = 1.5;
-/** Radii an enemy steps back from the nearest adventurer at most. */
-const MAX_STEP_BACK = 3.2;
+
+/** A squad as drawn: its middle, and how far its figures reach. */
+export interface Spot extends MutablePoint {
+  radius: number;
+}
 
 export class Crowd {
   private view: View | null = null;
@@ -39,42 +42,49 @@ export class Crowd {
     this.filledSquads = this.sizes.filter((size) => size > 0).length;
   }
 
-  /** Moves the spot of an adventurer to its place in the squad. */
-  placeAdventurer(adv: AdventurerView, radius: number, point: MutablePoint): void {
+  /** Moves the spot of an adventurer to the middle of the squad as drawn. */
+  placeSquad(adv: AdventurerView, radius: number, spot: Spot): void {
+    if (this.filledSquads > 1) {
+      const angle = Math.PI * (0.75 + adv.squad / 2);
+      spot.x += Math.cos(angle) * SQUAD_SHIFT * radius;
+      spot.y += Math.sin(angle) * SQUAD_SHIFT * radius;
+    }
+    const size = this.sizes[adv.squad] ?? 1;
+    spot.radius = (1 + this.spread(size, size)) * radius;
+  }
+
+  /** Moves the middle of a squad to the place of one of its members. */
+  placeMember(adv: AdventurerView, radius: number, point: MutablePoint): void {
     const slot = this.slots.get(adv.id) ?? 0;
     const spread = this.spread(slot + 1, this.sizes[adv.squad] ?? 1) * radius;
     point.x += Math.cos(slot * GOLDEN_ANGLE) * spread;
     point.y += Math.sin(slot * GOLDEN_ANGLE) * spread;
-    if (this.filledSquads > 1) {
-      const angle = Math.PI * (0.75 + adv.squad / 2);
-      point.x += Math.cos(angle) * SQUAD_SHIFT * radius;
-      point.y += Math.sin(angle) * SQUAD_SHIFT * radius;
-    }
   }
 
   /**
-   * Moves the spot of an enemy off its neighbours and back from the nearest of `spots`,
-   * the spots of the adventurers. How far it steps back falls to nothing with the
-   * distance, so that it never jumps.
+   * Moves the spot of an enemy off its neighbours, and back from the nearest of the squads
+   * at `spots`. It never comes closer than touching, and how far it steps back falls to
+   * nothing at twice that distance, so that it never jumps.
    */
   placeEnemy(
     id: number,
     radius: number,
-    spots: readonly Readonly<MutablePoint>[],
+    spots: readonly Readonly<Spot>[],
     point: MutablePoint,
   ): void {
     const angle = id * GOLDEN_ANGLE;
-    const jitter = radius * 0.9 * Math.sqrt((id % 7) / 6);
+    const jitter = radius * 1.2 * Math.sqrt((id % 7) / 6);
     point.x += Math.cos(angle) * jitter;
     point.y += Math.sin(angle) * jitter;
 
-    const reach = MAX_STEP_BACK * radius * 2;
-    let nearest: Readonly<MutablePoint> | null = null;
-    let nearestSq = reach * reach;
+    let nearest: Readonly<Spot> | null = null;
+    // The distance against that of twice touching.
+    let nearestSq = 1;
     for (const spot of spots) {
       const dx = point.x - spot.x;
       const dy = point.y - spot.y;
-      const sq = dx * dx + dy * dy;
+      const reach = 2 * (spot.radius + radius);
+      const sq = (dx * dx + dy * dy) / (reach * reach);
       if (sq < nearestSq) {
         nearest = spot;
         nearestSq = sq;
@@ -83,8 +93,10 @@ export class Crowd {
     if (nearest === null) {
       return;
     }
-    const distance = Math.sqrt(nearestSq);
-    const back = MAX_STEP_BACK * radius * (1 - distance / reach);
+    const touch = nearest.radius + radius;
+    const share = Math.sqrt(nearestSq);
+    const distance = share * 2 * touch;
+    const back = touch * (1 - share) ** 2;
     const dx = distance > 0 ? (point.x - nearest.x) / distance : Math.cos(angle);
     const dy = distance > 0 ? (point.y - nearest.y) / distance : Math.sin(angle);
     point.x += dx * back;

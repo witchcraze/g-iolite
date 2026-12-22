@@ -43,6 +43,7 @@ export class SnapshotInterpolator {
     enemy: (id) => this.currEnemyById.get(id) ?? this.prevEnemyById.get(id),
     nest: (id) => this.nestById.get(id),
     enemyHpBefore: (id) => this.prevEnemyById.get(id)?.hp,
+    guildBefore: () => this.prevView?.guild_durability,
   };
 
   constructor(tickDurationMs: number = MS_PER_TICK) {

@@ -19,7 +19,8 @@ export const MAX_ATTACKS = 48;
 export const MAX_FALLS = 32;
 export const MAX_NUMBERS = 24;
 
-export type Side = "adventurer" | "enemy" | "nest";
+/** The guild has no id of its own; it goes by 0. */
+export type Side = "adventurer" | "enemy" | "nest" | "guild";
 export type AttackStyle = "melee" | "ranged" | "area";
 
 /** One blow, from the one that strikes to the one it hits. */
@@ -67,6 +68,8 @@ export interface CombatScene {
   nest(id: number): Vec | undefined;
   /** The hp of the enemy before the tick; undefined for a new one. */
   enemyHpBefore(id: number): number | undefined;
+  /** The durability of the guild before the tick; undefined at the start. */
+  guildBefore(): number | undefined;
 }
 
 /**
@@ -80,7 +83,8 @@ export class CombatEffects {
   private readonly advHitAt = new Map<number, number>();
   private readonly enemyHitAt = new Map<number, number>();
   private readonly nestHitAt = new Map<number, number>();
-  private readonly damage: Record<Side, Map<number, number>> = {
+  private readonly guildHitAt = new Map<number, number>();
+  private readonly damage: Record<Exclude<Side, "guild">, Map<number, number>> = {
     adventurer: new Map(),
     enemy: new Map(),
     nest: new Map(),
@@ -93,6 +97,7 @@ export class CombatEffects {
     this.advHitAt.clear();
     this.enemyHitAt.clear();
     this.nestHitAt.clear();
+    this.guildHitAt.clear();
   }
 
   record(view: View, events: readonly SessionEvent[], scene: CombatScene, nowMs: number): void {
@@ -178,6 +183,11 @@ export class CombatEffects {
       this.nestHitAt.set(id, nowMs);
       this.addNumber("nest", id, scene.nest(id), amount, nowMs);
     }
+    const guildLost = (scene.guildBefore() ?? 0) - view.guild_durability;
+    if (guildLost > 0) {
+      this.guildHitAt.set(0, nowMs);
+      this.addNumber("guild", 0, view.guild, guildLost, nowMs);
+    }
   }
 
   /** Drops the effects whose time is over. */
@@ -185,7 +195,7 @@ export class CombatEffects {
     dropBefore(this.attacks, nowMs - ATTACK_MS);
     dropBefore(this.falls, nowMs - FALL_MS);
     dropBefore(this.numbers, nowMs - NUMBER_MS);
-    for (const hits of [this.advHitAt, this.enemyHitAt, this.nestHitAt]) {
+    for (const hits of [this.advHitAt, this.enemyHitAt, this.nestHitAt, this.guildHitAt]) {
       for (const [id, atMs] of hits) {
         if (atMs <= nowMs - FLASH_MS) {
           hits.delete(id);
@@ -196,9 +206,13 @@ export class CombatEffects {
 
   /** Whether it was hit a moment ago; `prune` ends the moment. */
   isHit(side: Side, id: number): boolean {
-    const hits =
-      side === "adventurer" ? this.advHitAt : side === "enemy" ? this.enemyHitAt : this.nestHitAt;
-    return hits.has(id);
+    const hits = {
+      adventurer: this.advHitAt,
+      enemy: this.enemyHitAt,
+      nest: this.nestHitAt,
+      guild: this.guildHitAt,
+    };
+    return hits[side].has(id);
   }
 
   private addAttack(attack: Attack): void {

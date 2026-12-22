@@ -24,6 +24,7 @@ import { SnapshotInterpolator } from "./interpolator.js";
 import { nodeLabel, rejectReasonInfo } from "./labels.js";
 import { NoticeLog } from "./log.js";
 import { MapGestures } from "./mapGestures.js";
+import { mapScale } from "./mapScale.js";
 import { PressGuard } from "./pressGuard.js";
 import { TopDownRenderer } from "./renderer.js";
 import { ResultModalController } from "./resultModal.js";
@@ -236,7 +237,8 @@ async function bootstrap(): Promise<void> {
     worker as unknown as ClientMessagePort,
     {
       onTerrain: (terrain) => {
-        renderer.startRun(terrain, client.getState().guildMax);
+        const { guildMax, setup } = client.getState();
+        renderer.startRun(terrain, guildMax, mapScale(setup?.tuning));
       },
       onSnapshot: (view, events, ticksAdvanced) => {
         interpolator.pushSnapshot(view, events, performance.now(), ticksAdvanced);
