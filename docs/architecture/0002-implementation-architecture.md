@@ -159,7 +159,7 @@ packages/batch   ──► packages/bots ──► packages/core
 | `schema_version` | 形の版。1から始める |
 | `stars` | 残りの星章 |
 | `opened` | 開けた項目の ID（`packages/core/src/meta/chart.ts`） |
-| `formation` | 最後に選んだ編成（`planRun()` に渡すもの）。まだ選んでいなければ `null` |
+| `formation` | 最後に選んだ編成（`planRun()` に渡すもの）。まだ選んでいなければ `null`。`goddess_squads` は、女神を最初からオンにする部隊の番号（1から）。女神は部隊ごとに1人 |
 
 - **開放の中身は保存しない。** 部隊の人数の段（2・3・5・10）や値段は、読むたびに開放チャートの表から引く。ID は「何段目か」を指すので、中身の数字を変えても保存はそのまま読める。星章の稼ぎ方と値段（[#163](https://github.com/witchcraze/g-iolite/issues/163)）が決まっても、形は変わらない。
 - **シードとリプレイは入れない。** シードは遊ぶ人に見せない（§3.1）。
@@ -182,7 +182,7 @@ packages/batch   ──► packages/bots ──► packages/core
 分担は次のとおり。ログインもサーバも要らないので、開放は最後までブラウザだけで進められる（§9.3）。
 
 - `packages/core/src/meta/save.ts`：形、版、読み方（`readProfile()`）、直す関数の列（`UPGRADES`）。保存先は知らない。版ごとのテストのデータは `packages/core/test/fixtures/`。
-- `packages/session/src/profile.ts`：それをブラウザに渡し、初めての人のプロフィール（`firstProfile()`）と、プロフィールからランを始める材料を作る（`runFromProfile()`）。編成が `null` なら、開いている部隊をすべて、最初の職で出す。項目を開けて部隊が増えたら、選んである編成にもその部隊を足す（`openForNextRun()`）。`packages/web` は中核を型としてしか読めないため（§2）。
+- `packages/session/src/profile.ts`：それをブラウザに渡し、初めての人のプロフィール（`firstProfile()`）と、プロフィールからランを始める材料を作る（`runFromProfile()`）。編成が `null` なら、開いている部隊をすべて、最初の職で出す。項目を開けて部隊が増えたら、選んである編成にもその部隊を足す（`openForNextRun()`）。女神を最初からオンにする部隊は `withGoddess()` で変える（#269）。`packages/web` は中核を型としてしか読めないため（§2）。
 - `packages/web/src/save.ts`：ブラウザへの読み書き、控え、知らせ。保存は `g-iolite.profile`、控えは `g-iolite.profile.backup.<番号>` に置く。文字列の出し入れは、編成画面と結果画面から開く `saveDialog.ts`。
 - `packages/web/src/formation.ts`：編成画面。開けられる項目と表示名は `chartRows.ts` の表にあり、遊べるようになった項目を1行足せば画面に出る（#168）。開けられるかどうかは中核の `openItem()` が決める。
 - `packages/server`：渡された JSON をそのまま置く（§9.2）。今の検査（`checkProfile()`）はこの形も通す。版まで見る検査に替えるのは #209 の残り。
@@ -551,7 +551,7 @@ Valkey が止まっている間も、静的ファイルの配信とゲストの�
 ### 11.2 後でよいこと
 
 - M2：`packages/session`（#62 実装済み）、演出用のイベントと毎分の状態のハッシュ（#63 実装済み）、`packages/web` の最小クライアント（#64 実装済み）・操作 UI（#65 実装済み）・副官オンオフ（#66 実装済み）、表示名と文言の表、Playwright でのブラウザ決定性テスト（#102 実装済み）。
-- M3：`packages/core/src/meta/`（表と関数は #167 で実装済み）、`packages/server`（配信と API の入口、保存の口と MariaDB は #208 で実装済み）、短期のデータの Valkey とログイン（#209 実装済み）、プロフィールのブラウザへの保存（#207 実装済み）、編成画面（#168。段2までの開放チャートを実装済み）、リプレイの検証とランキング。
+- M3：`packages/core/src/meta/`（表と関数は #167 で実装済み）、`packages/server`（配信と API の入口、保存の口と MariaDB は #208 で実装済み）、短期のデータの Valkey とログイン（#209 実装済み）、プロフィールのブラウザへの保存（#207 実装済み）、編成画面（#168。段2までの開放チャートと、部隊ごとの女神のオン・オフを実装済み）、リプレイの検証とランキング。
 - その先：エージェントの中継、ルーム（ロックステップ）。
 
 ## 12. 本人の決定（2026-12-19）

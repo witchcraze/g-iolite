@@ -1,12 +1,14 @@
 import { BotKind, type BotKindValue } from "@g-iolite/bots";
-import type { Setup } from "@g-iolite/core";
+import { TUNING_KEYS, resolveTuning, type Setup, type TuningKey } from "@g-iolite/core";
 import {
   PROFILE_SCHEMA_VERSION,
+  defaultChart,
   firstFormation,
   newProfile,
   openItem,
   openRange,
   planRun,
+  type Formation,
   type SavedProfile,
 } from "@g-iolite/core/meta";
 import type { SessionConfig } from "./types.js";
@@ -33,12 +35,60 @@ export interface ProfileRun {
   readonly adjutants: NonNullable<SessionConfig["adjutants"]>;
 }
 
+/**
+ * The formation of the next run: the one picked last, or else every open squad
+ * with the first open job. Expects a profile that readProfile accepted.
+ */
+export function formationOf(profile: SavedProfile): Formation {
+  if (profile.formation !== null) {
+    return profile.formation;
+  }
+  const range = openRange(profile);
+  if (!range.ok) {
+    throw new Error(`session: the profile gives no formation: ${range.errors[0]!.detail}`);
+  }
+  return firstFormation(range.value);
+}
+
+/** Picks whether a squad starts its runs with the goddess on. */
+export function withGoddess(profile: SavedProfile, squad: number, on: boolean): SavedProfile {
+  const formation = formationOf(profile);
+  const goddess_squads = formation.squad_jobs
+    .map((_, i) => i + 1)
+    .filter((s) => (s === squad ? on : formation.goddess_squads.includes(s)));
+  return { ...profile, formation: { ...formation, goddess_squads } };
+}
+
+/** A value of the run that changes with a chart item. */
+export interface TuningChange {
+  readonly key: TuningKey;
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * What a chart item changes in a run besides what it is named after: the values
+ * of the run with everything it needs open, and with the item open too.
+ */
+export function tuningChanges(id: string): TuningChange[] {
+  const chart = defaultChart();
+  const needs = (itemId: string): string[] =>
+    chart.find((it) => it.id === itemId)!.requires.flatMap((need) => [...needs(need), need]);
+  const opened = [...new Set(needs(id))];
+  const tuningWith = (items: readonly string[]) =>
+    resolveTuning(runFromProfile({ ...firstProfile(), opened: items }).setup.tuning).tuning;
+  const before = tuningWith(opened);
+  const after = tuningWith([...opened, id]);
+  return TUNING_KEYS.filter((key) => before[key] !== after[key]).map((key) => ({
+    key,
+    from: before[key],
+    to: after[key],
+  }));
+}
+
 /** Expects a profile that readProfile accepted. */
 export function runFromProfile(profile: SavedProfile): ProfileRun {
-  const range = openRange(profile);
-  const plan = range.ok
-    ? planRun(profile, profile.formation ?? firstFormation(range.value))
-    : range;
+  const plan = planRun(profile, formationOf(profile));
   if (!plan.ok) {
     throw new Error(`session: the profile gives no run: ${plan.errors[0]!.detail}`);
   }

@@ -11,14 +11,18 @@ export {
   applyRunResult,
   defaultChart,
   firstProfile,
+  formationOf,
   openForNextRun,
   openItem,
   readProfile,
   runFromProfile,
+  tuningChanges,
+  withGoddess,
   writeProfile,
   type MetaReasonValue,
   type ProfileRun,
   type SavedProfile,
+  type TuningChange,
 } from "./profile.js";
 export {
   DEFAULT_ADJUTANT_KIND,

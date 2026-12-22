@@ -734,6 +734,11 @@ body,
   border-top: 1px solid var(--panel-border);
 }
 
+.formation-change {
+  display: block;
+  font-size: 12px;
+}
+
 .formation-state {
   display: block;
   color: var(--text-muted);
