@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TICKS_PER_MINUTE, defaultSetup, firstStateSetup, moreSquadsSetup } from "@g-iolite/core";
 import { BOT_KINDS, BotKind } from "@g-iolite/bots";
@@ -18,6 +18,7 @@ import {
   formatTable,
   runMemorization,
   searchFixed,
+  validateBatchConfig,
   type BatchConfig,
 } from "../src/index.js";
 
@@ -79,6 +80,92 @@ describe("@g-iolite/batch", () => {
         }),
       ),
     ).toThrow(/unknown field/);
+  });
+
+  describe("config checks before the runs (#197)", () => {
+    const base = { bots: ["gather"], seed_start: 1, seed_count: 1, bot_seed: 1 };
+    const setup = defaultSetup();
+    const parse = (over: object): BatchConfig =>
+      parseConfigJson(JSON.stringify({ ...base, ...over }));
+
+    it("reads every batch config in configs/", () => {
+      const dir = new URL("../configs/", import.meta.url);
+      const names = readdirSync(dir).filter((n) => !n.startsWith("diversity"));
+      expect(names.length).toBeGreaterThan(0);
+      for (const name of names) {
+        expect(() => parseConfigJson(readFileSync(new URL(name, dir), "utf8")), name).not.toThrow();
+      }
+    });
+
+    it("reports every setup error the core finds", () => {
+      expect(() => parse({ setup: { ...setup, squad_limit: 99 } })).toThrow(/squad_limit is 99/);
+      expect(() => parse({ fixed_setup: { ...setup, squad_jobs: ["nobody"] } })).toThrow(
+        /fixed_setup: .*unknown job "nobody"/,
+      );
+      const both = { ...setup, squad_limit: 99, squad_jobs: ["nobody"], squad_limt: 1 };
+      expect(() => parse({ setup: both })).toThrow(
+        /unknown field "squad_limt".*unknown job "nobody".*squad_limit is 99/,
+      );
+    });
+
+    it.each(["setup", "fixed_setup"])("rejects unknown fields anywhere in %s", (field) => {
+      const cases: [object, string][] = [
+        [{ squad_limt: 1 }, 'unknown field "squad_limt"'],
+        [{ unlocked: { ...setup.unlocked, job: [] } }, 'unlocked: unknown field "job"'],
+        [{ start: [{ squad: 1, job: "warrior", n: 2 }] }, 'start 0: unknown field "n"'],
+        [
+          { abilities: [{ job: "warrior", ability: "brace", rank: 1 }] },
+          'abilities 0: unknown field "rank"',
+        ],
+        [{ tuning: { start_lot: 1 } }, 'unknown field "start_lot"'],
+      ];
+      for (const [over, want] of cases) {
+        expect(() => parse({ [field]: { ...setup, ...over } }), want).toThrow(want);
+      }
+    });
+
+    it("rejects values of the wrong type instead of replacing or ignoring them", () => {
+      expect(() => parse({ bot_seed: "5" })).toThrow('bot_seed must be a number, got "5"');
+      expect(() => parse({ seed_start: "5" })).toThrow('seed_start must be a number, got "5"');
+      expect(() => parse({ seed_count: null })).toThrow("seed_count must be a number, got null");
+      expect(() => parse({ bot_seed: 1.5 })).toThrow(
+        /bot_seed must be a non-negative safe integer/,
+      );
+      expect(() => parse({ setup: null })).toThrow(/config: setup: must be an object/);
+      expect(() => parse({ fixed_setup: null })).toThrow(/config: fixed_setup: must be an object/);
+      const cases: [object, string][] = [
+        [{ unlocked: undefined }, "unlocked must be an object"],
+        [{ unlocked: { jobs: "warrior", abilities: [] } }, "unlocked: jobs must be a list"],
+        [{ squad_jobs: "warrior" }, "squad_jobs must be a list"],
+        [{ start: [1] }, "start 0 must be an object"],
+        [{ no_boss: "true" }, "no_boss must be true or false"],
+        [{ squad_limit: "1" }, "squad_limit is 1, want an integer"],
+        [{ start: [{ squad: "1", job: "warrior" }] }, "starting member 0: squad 1"],
+        [{ tuning: { start_loot: "150" } }, "start_loot: must be a safe integer"],
+      ];
+      for (const [over, want] of cases) {
+        expect(() => parse({ setup: { ...setup, ...over } }), want).toThrow(want);
+      }
+    });
+
+    it("checks setups given without a config file too", async () => {
+      const bad = { ...setup, squad_limit: 99 };
+      const want = /squad_limit is 99/;
+      expect(() => validateBatchConfig({ ...base, bots: [BotKind.Gather], setup: bad })).toThrow(
+        want,
+      );
+      const memo = {
+        source_seed_start: 1,
+        source_seed_count: 2,
+        bot_seed: 1,
+        search_seed: 1,
+        per_seed_budget: 0,
+        setup: bad,
+      };
+      await expect(runMemorization(memo)).rejects.toThrow(
+        /memorization: setup: .*squad_limit is 99/,
+      );
+    });
   });
 
   it("produces identical runs with workers=1 and workers=2 (worker_threads)", async () => {

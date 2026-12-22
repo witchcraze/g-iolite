@@ -6,7 +6,6 @@ import {
   MAX_SQUADS,
   defaultSetup,
   runSim,
-  validateSetup,
   type Command,
   type Setup,
   type Unlocked,
@@ -18,7 +17,7 @@ import {
   type ScriptBuy,
   type ScriptMove,
 } from "@g-iolite/bots";
-import { botSeed, play, playFixed } from "./batch.js";
+import { botSeed, checkSetup, play, playFixed } from "./batch.js";
 import { runInWorkerPool } from "./pool.js";
 import { distOf, type Dist } from "./summary.js";
 
@@ -607,7 +606,7 @@ export async function runMemorization(
     throw new Error("batch: memorization: source_seed_count must be at least 2");
   }
   const setup = cfg.setup ?? defaultSetup();
-  validateSetup(setup);
+  checkSetup(setup, "batch: memorization: setup");
 
   const logs: { seed: number; setup: Setup; inputs: Command[]; score: number }[] = [];
 
