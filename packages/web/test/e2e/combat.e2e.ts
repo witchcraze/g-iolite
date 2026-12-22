@@ -66,7 +66,7 @@ function holdInFight(args: { fromTick: number; kinds: readonly number[]; holdMs:
 /** How many pixels of the map, drawn without its panels, are close to each color. */
 async function countPixels(page: Page, colors: readonly number[]): Promise<number[]> {
   const png = await page.locator("#stage-root canvas").screenshot({
-    style: "#hud, #forecast-panel, #log-panel, #command-bar { visibility: hidden; }",
+    style: "#info-panel, #debug-panel, #control-panel { visibility: hidden; }",
   });
   return page.evaluate(
     async ({ base64, wanted }) => {
@@ -95,6 +95,11 @@ async function countPixels(page: Page, colors: readonly number[]): Promise<numbe
 const WARRIOR = 0x60a5fa;
 const ENEMY = 0xf87171;
 const DAMAGE = 0xfef3c7;
+/** The lit windows of the house have a few pixels of that color at their edges. */
+const DAMAGE_PIXELS = 10;
+
+// Twice the pixels, so that the small numbers of a phone have enough of their full color.
+test.use({ deviceScaleFactor: 2 });
 
 for (const [name, viewport, figurePixels] of [
   ["desktop", { width: 1280, height: 720 }, 60],
@@ -113,11 +118,12 @@ for (const [name, viewport, figurePixels] of [
     await page.setViewportSize(viewport);
 
     // One warrior at the start of a run, and nobody to fight yet.
-    await page.goto("/?seed=1&setup=first_state");
-    await expect(page.getByText(/^\d+ fps$/)).toBeAttached();
+    await page.goto("/?seed=1&setup=first_state&debug");
+    await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
     const [warrior, noDamage] = await countPixels(page, [WARRIOR, DAMAGE]);
     expect(warrior).toBeGreaterThan(figurePixels);
-    expect(noDamage).toBe(0);
+    // A few edge pixels of the house happen to have the color.
+    expect(noDamage).toBeLessThan(DAMAGE_PIXELS);
 
     await page.addInitScript(holdInFight, {
       fromTick: FROM_TICK,
@@ -129,7 +135,7 @@ for (const [name, viewport, figurePixels] of [
     await page.waitForFunction(() => window.e2eHeld, null, { polling: 100 });
     const [enemies, damage] = await countPixels(page, [ENEMY, DAMAGE]);
     expect(enemies).toBeGreaterThan(figurePixels);
-    expect(damage).toBeGreaterThan(0);
+    expect(damage).toBeGreaterThan(DAMAGE_PIXELS);
     await page.screenshot({ path: testInfo.outputPath(`combat-${name}.png`) });
     expect(errors).toEqual([]);
   });

@@ -89,15 +89,15 @@ for (const { setup, squads } of PRESETS) {
   }) => {
     const errors = collectErrors(page);
     await page.addInitScript(hookSessionWorker, SPEED);
-    await page.goto(`/?seed=${SEED}&setup=${setup}`);
+    await page.goto(`/?seed=${SEED}&setup=${setup}&debug`);
 
     // The page is up with the squads of the chosen setup, and the draw loop runs.
     await expect(page.locator("#stage-root canvas")).toBeVisible();
     await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(squads);
     // Squad 1 always has someone, so its strength shows (#227).
-    await expect(page.getByRole("button", { name: /部隊1・/ })).toContainText(
-      /Lv\d+\s*攻撃\d+・体力\d+/,
-    );
+    await expect(
+      page.getByRole("button", { name: /部隊1・.* Lv\d+ 攻撃\d+・体力\d+/ }),
+    ).toBeVisible();
     const fps = page.getByText(/^\d+ fps$/);
     await expect(fps).toBeVisible();
     // For reference only: CI draws in software, so there is no threshold (#102).
@@ -136,13 +136,13 @@ test("an unknown ?seed= or ?setup= starts a run with the default setup, and the 
   page,
 }) => {
   await page.addInitScript(hookSessionWorker, SPEED);
-  await page.goto("/?seed=abc&setup=unknown");
+  await page.goto("/?seed=abc&setup=unknown&debug");
   const expected = resolveSetupPreset("default");
   await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
     expected.squad_jobs.length,
   );
   expect(await page.evaluate(() => window.e2eSetups)).toEqual([expected]);
-  const log = page.locator("#log-panel");
+  const log = page.locator("#debug-panel");
   await expect(log.getByText(/seed 指定が不正/)).toBeVisible();
   await expect(log.getByText(/setup 指定が不正/)).toBeVisible();
 });

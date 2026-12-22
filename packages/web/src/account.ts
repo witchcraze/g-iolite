@@ -51,7 +51,7 @@ export function withoutLoginFailure(href: string): string | null {
 }
 
 /**
- * The way in and out of login: one line below the run status, and one dialog.
+ * The way in and out of login: one line in the menu, and one dialog.
  * Shows nothing where there is no login, and never stands between a guest and
  * the game.
  */
@@ -61,7 +61,8 @@ export class AccountController {
   private account: Account = NO_LOGIN;
 
   constructor(
-    root: HTMLElement,
+    lineRoot: HTMLElement,
+    dialogRoot: HTMLElement,
     private readonly onProblem: (message: string) => void,
   ) {
     this.lineEl.className = "account-line";
@@ -69,7 +70,8 @@ export class AccountController {
     this.dialogEl.setAttribute("aria-labelledby", "account-dialog-title");
     // The keys of the game must not act behind the dialog.
     this.dialogEl.addEventListener("keydown", (event) => event.stopPropagation());
-    root.append(this.lineEl, this.dialogEl);
+    lineRoot.append(this.lineEl);
+    dialogRoot.append(this.dialogEl);
   }
 
   async start(): Promise<void> {

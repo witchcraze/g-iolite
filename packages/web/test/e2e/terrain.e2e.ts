@@ -7,7 +7,7 @@ const SEED = 1;
 test("first_state: blocked, slow, and open ground have their own colors on the map (#152)", async ({
   page,
 }) => {
-  await page.goto(`/?seed=${SEED}&setup=first_state`);
+  await page.goto(`/?seed=${SEED}&setup=first_state&debug`);
   const canvas = page.locator("#stage-root canvas");
   await expect(canvas).toBeVisible();
   // The frame rate shows once the draw loop has run with the first snapshot.
@@ -17,9 +17,9 @@ test("first_state: blocked, slow, and open ground have their own colors on the m
   const session = new Session({ seed: SEED, setup: resolveSetupPreset("first_state") });
   const terrain = session.terrainView();
   const { guild } = session.view();
-  const barTop = (await page.locator("#command-bar").boundingBox())!.y;
+  const barTop = (await page.locator("#control-panel").boundingBox())!.y;
   const png = await canvas.screenshot({
-    style: "#hud, #forecast-panel, #log-panel, #command-bar { visibility: hidden; }",
+    style: "#info-panel, #debug-panel, #control-panel { visibility: hidden; }",
   });
   const colors = await page.evaluate(
     async ({ base64, size, cells, grounds, guild, room, radius, half }) => {
@@ -27,7 +27,7 @@ test("first_state: blocked, slow, and open ground have their own colors on the m
       const image = await createImageBitmap(blob);
       const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
       ctx.drawImage(image, 0, 0);
-      // Everything within `radius` of the guild fits above the command bar.
+      // Everything within `radius` of the guild fits above the control panel.
       const scale = Math.min(image.width, room) / (radius * 2);
       const cell = (half * 2) / size;
       const counts = grounds.map(() => new Map<string, number>());

@@ -12,10 +12,9 @@ import {
   clampToWorld,
 } from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
+import { GUILD_SIZE, drawGuild, drawNest, drawSpawnLight } from "./mapArt.js";
 import { groundRects } from "./terrain.js";
 
-export const NEST_RING_GUIDE_RADIUS = 4000;
-export const APEX_RING_GUIDE_RADIUS = 7000;
 /** The ground is drawn this far, so that no edge shows on a wide or tall screen. */
 const GROUND_HALF_SIZE = WORLD_HALF_SIZE * 4;
 /** How long the home view takes to widen when the first 灯喰い is announced. */
@@ -23,17 +22,11 @@ const WIDEN_MS = 1200;
 
 const COLOR_MAP_BG = 0x111827;
 const COLOR_GRID = 0x1e293b;
-const COLOR_RING_GUIDE = 0x263449;
 const COLOR_BLOCKED = 0x64748b;
 const COLOR_SLOW = 0x3f3a24;
 const COLOR_ROUTE = 0x7f3b45;
 const COLOR_GUILD = 0x38bdf8;
-const COLOR_GUILD_RING = 0x0ea5e9;
-const COLOR_NEST_CLOSED = 0x4c1d95;
 const COLOR_NEST_OPEN = 0xc084fc;
-const COLOR_NEST_SMALL = 0xa855f7;
-const COLOR_SPAWN_MARKER = 0xf43f5e;
-const COLOR_SPAWN_SWARM = 0xfb7185;
 const COLOR_MIDBOSS_FORTRESS = 0xea580c;
 const COLOR_MIDBOSS_HEAVY = 0xfb923c;
 const COLOR_BOSS = 0xfacc15;
@@ -128,11 +121,14 @@ export class TopDownRenderer {
   private routesView: View | null = null;
   private routesKey: string | null = null;
   private selectedSquad = 1;
+  private guildMax = 0;
+  private readonly debug: boolean;
   private initialized = false;
   private destroyed = false;
 
-  constructor(host: HTMLElement) {
+  constructor(host: HTMLElement, debug = false) {
     this.host = host;
+    this.debug = debug;
   }
 
   async init(): Promise<void> {
@@ -181,12 +177,13 @@ export class TopDownRenderer {
     return this.initialized ? this.app.canvas : null;
   }
 
-  /** Draws a new run's terrain (prototype-spec §3.5) and drops the last run's routes. */
-  setTerrain(terrain: TerrainView): void {
+  /** Draws a new run's terrain (prototype-spec §3.5) and drops what is left of the last run. */
+  startRun(terrain: TerrainView, guildMax: number): void {
     if (this.destroyed) {
       return;
     }
     this.terrain = terrain;
+    this.guildMax = guildMax;
     this.widenSinceMs = null;
     this.camera.goHome();
     this.routesView = null;
@@ -351,81 +348,33 @@ export class TopDownRenderer {
         g.lineTo(route[i]!.x, route[i]!.y);
       }
     }
-    g.stroke({ color: COLOR_ROUTE, width: 60, cap: "round", join: "round" });
+    // Faint: it only has to explain why enemies walk around the blocked ground.
+    const line = this.debug ? { width: 60, alpha: 1 } : { width: 34, alpha: 0.28 };
+    g.stroke({ color: COLOR_ROUTE, ...line, cap: "round", join: "round" });
   }
 
   private drawNestsGuildAndForecasts(view: View, pulse: number): void {
     const g = this.nestsLayer;
     g.clear();
 
-    // 出張所（ギルド）と既定距離の目安リング（闇だまり 4000・灯喰い 7000）
-    const gx = view.guild.x;
-    const gy = view.guild.y;
-    g.circle(gx, gy, NEST_RING_GUIDE_RADIUS).stroke({
-      color: COLOR_RING_GUIDE,
-      width: 28,
-      alpha: 0.55,
-    });
-    g.circle(gx, gy, APEX_RING_GUIDE_RADIUS).stroke({
-      color: COLOR_RING_GUIDE,
-      width: 24,
-      alpha: 0.35,
-    });
-    const guildRadius = 520;
-    g.circle(gx, gy, guildRadius * 1.45).stroke({
-      color: COLOR_GUILD_RING,
-      width: 40,
-      alpha: 0.45,
-    });
-    g.rect(gx - guildRadius, gy - guildRadius, guildRadius * 2, guildRadius * 2)
-      .fill({ color: COLOR_GUILD, alpha: 0.9 })
-      .stroke({ color: 0xe0f2fe, width: 45 });
-
-    // 闇だまり（巣）と出現予告
     for (const nest of view.nests) {
-      const nx = nest.pos.x;
-      const ny = nest.pos.y;
-      const radius = nest.small ? 300 : 440;
-      if (!nest.open) {
-        g.circle(nx, ny, radius)
-          .fill({ color: COLOR_NEST_CLOSED, alpha: 0.35 + pulse * 0.2 })
-          .stroke({ color: COLOR_NEST_OPEN, width: 38, alpha: 0.55 + pulse * 0.35 });
-        g.circle(nx, ny, radius + 160 + pulse * 220).stroke({
-          color: 0xe9d5ff,
-          width: 32,
-          alpha: 0.75 - pulse * 0.45,
-        });
-      } else {
-        const fillColor = nest.small ? COLOR_NEST_SMALL : COLOR_NEST_OPEN;
-        g.circle(nx, ny, radius)
-          .fill({ color: fillColor, alpha: 0.85 })
-          .stroke({ color: 0xf5d0fe, width: 38, alpha: 0.9 });
-      }
+      drawNest(g, nest.pos, nest.small ? 300 : 440, nest.open, pulse);
     }
-
-    // 敵の出現予告マーカー（§5.1.7）
     for (const marker of view.markers) {
-      if (marker.tick < view.tick) {
-        continue;
-      }
-      const mx = marker.pos.x;
-      const my = marker.pos.y;
-      const baseR = marker.swarm ? 620 : 480;
-      const color = marker.swarm ? COLOR_SPAWN_SWARM : COLOR_SPAWN_MARKER;
-      g.circle(mx, my, baseR + pulse * 180).stroke({
-        color,
-        width: marker.swarm ? 48 : 34,
-        alpha: 0.5 + pulse * 0.4,
-      });
-      if (marker.swarm) {
-        const tri = 260;
-        g.poly([mx, my - tri, mx + tri, my + tri, mx - tri, my + tri], true).stroke({
-          color: 0xffe4e6,
-          width: 34,
-          alpha: 0.85,
-        });
+      if (marker.tick >= view.tick) {
+        drawSpawnLight(g, marker.pos, marker.swarm, pulse);
       }
     }
+    drawGuild(g, view.guild, pulse);
+    this.drawHpBar(
+      g,
+      view.guild.x,
+      view.guild.y + GUILD_SIZE,
+      GUILD_SIZE * 2,
+      120,
+      view.guild_durability / Math.max(1, this.guildMax),
+      COLOR_HP_FRIENDLY,
+    );
   }
 
   private drawSquadOrders(view: View): void {
@@ -454,31 +403,13 @@ export class TopDownRenderer {
           .stroke({ color, width: isSelected ? 28 : 18, alpha: isSelected ? 0.35 : 0.16 });
       }
 
-      // Target marker: solid ring for 戦闘あり (move), double diamond for 戦闘なし (run)
-      if (squad.order === "run") {
-        g.poly([px, py - radius, px + radius, py, px, py + radius, px - radius, py], true).stroke({
-          color,
-          width: isSelected ? 44 : 30,
-          alpha,
-        });
-        g.circle(px, py, radius * 0.45).stroke({
-          color: 0xffffff,
-          width: 24,
-          alpha: alpha * 0.85,
-        });
-      } else {
-        g.circle(px, py, radius).stroke({
-          color,
-          width: isSelected ? 44 : 30,
-          alpha,
-        });
-        const cross = radius * 0.55;
-        g.moveTo(px - cross, py)
-          .lineTo(px + cross, py)
-          .moveTo(px, py - cross)
-          .lineTo(px, py + cross)
-          .stroke({ color, width: 26, alpha });
-      }
+      g.circle(px, py, radius).stroke({ color, width: isSelected ? 44 : 30, alpha });
+      const cross = radius * 0.55;
+      g.moveTo(px - cross, py)
+        .lineTo(px + cross, py)
+        .moveTo(px, py - cross)
+        .lineTo(px, py + cross)
+        .stroke({ color, width: 26, alpha });
     }
   }
 
