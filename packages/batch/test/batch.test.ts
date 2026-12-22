@@ -14,6 +14,7 @@ import {
   play,
   runCli,
   summarize,
+  formatTable,
   runMemorization,
   searchFixed,
   type BatchConfig,
@@ -38,6 +39,22 @@ describe("@g-iolite/batch", () => {
     expect(Object.keys(sum.bots[0]!)).not.toContain("downs_first_3min");
     expect(sum.growth[0]!.downs_first_3min.p50).toBe(run.downs_first_3min);
     expect(sum.growth[0]!.enemies_per_minute.p50).toEqual(run.enemies_per_minute);
+    expect(sum.growth[0]!.enemies_per_minute.n.every((n) => n === 1)).toBe(true);
+    const table = formatTable(sum);
+    expect(table).toMatch(/downs <3:00/);
+    expect(table).toContain(`enemies at 1:00..${run.enemies_per_minute.length}:00 median`);
+  });
+
+  it("counts no falls after 3:00 as early falls (#122)", () => {
+    // Nobody falls before the first enemies arrive, so with enemies that only
+    // start after 3:00 every fall is late.
+    const setup = {
+      ...firstStateSetup(),
+      tuning: { ...firstStateSetup().tuning, first_window_start: 4 * TICKS_PER_MINUTE },
+    };
+    const { run } = play(BotKind.ApprenticeAll, setup, 3, 1);
+    expect(run.result.record.downs).toBeGreaterThan(0);
+    expect(run.downs_first_3min).toBe(0);
   });
 
   it("rejects unknown fields in config JSON", () => {

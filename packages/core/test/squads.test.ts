@@ -126,7 +126,10 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
   });
 
   it("drops a job change in the first state, which opens the warrior only (§4.4)", () => {
-    const setup: Setup = { ...firstStateSetup(), tuning: { start_loot: 1000 } };
+    const setup: Setup = {
+      ...firstStateSetup(),
+      tuning: { ...firstStateSetup().tuning, start_loot: 1000 },
+    };
     const a = newSim({ seed: 6, setup });
     const b = newSim({ seed: 6, setup });
     a.step([
@@ -142,7 +145,10 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
   });
 
   it("drops a recruit into a squad at squad_limit, with a reason and no state change", () => {
-    const setup: Setup = { ...firstStateSetup(), tuning: { start_loot: 1000 } };
+    const setup: Setup = {
+      ...firstStateSetup(),
+      tuning: { ...firstStateSetup().tuning, start_loot: 1000 },
+    };
     const a = newSim({ seed: 9, setup });
     const b = newSim({ seed: 9, setup });
     a.step([{ tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.Recruit }]);

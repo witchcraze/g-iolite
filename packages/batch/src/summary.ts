@@ -59,9 +59,9 @@ export interface GrowthSummary {
   downs_first_3min: Dist;
   /**
    * Enemies on the map at each minute from 1:00: the median and p90 over the
-   * runs still going then. Entry m-1 is m:00.
+   * runs still going then, and how many runs those are. Entry m-1 is m:00.
    */
-  enemies_per_minute: { p50: number[]; p90: number[] };
+  enemies_per_minute: { n: number[]; p50: number[]; p90: number[] };
 }
 
 export interface Summary {
@@ -134,6 +134,7 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
       bot: k,
       downs_first_3min: distOf(downs),
       enemies_per_minute: {
+        n: enemies.map((vals) => vals.length),
         p50: enemies.map((vals) => distOf(vals).p50),
         p90: enemies.map((vals) => distOf(vals).p90),
       },
@@ -240,9 +241,16 @@ export function formatTable(s: Summary): string {
     }
   }
   let enemyLines = "";
-  for (const g of s.growth) {
-    if (g.enemies_per_minute.p50.length > 0) {
-      enemyLines += `${g.bot} enemies at 1:00.. median ${g.enemies_per_minute.p50.join(" ")} / p90 ${g.enemies_per_minute.p90.join(" ")}\n`;
+  // Only the minutes at which at least half of the runs are still going.
+  for (let bi = 0; bi < s.growth.length; bi++) {
+    const g = s.growth[bi]!;
+    const e = g.enemies_per_minute;
+    let m = 0;
+    while (m < e.n.length && e.n[m]! * 2 >= s.bots[bi]!.runs) {
+      m++;
+    }
+    if (m > 0) {
+      enemyLines += `${g.bot} enemies at 1:00..${m}:00 median ${e.p50.slice(0, m).join(" ")} / p90 ${e.p90.slice(0, m).join(" ")}\n`;
     }
   }
   return headerLine + formatColumns(tableRows, true) + enemyLines;

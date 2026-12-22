@@ -53,8 +53,8 @@ export interface Run {
   downs_first_3min: number;
   /**
    * Enemies on the map at the start of each minute from 1:00 (#122): entry
-   * m-1 is the count at m:00, up to the end of the run. Hikui are not counted;
-   * beyond max_enemies one enemy stands for several (#116).
+   * m-1 is the count at m:00, up to the end of the run. Standing Hikui are
+   * not counted; beyond max_enemies one enemy stands for several (#116).
    */
   enemies_per_minute: number[];
   result: Result;
@@ -261,7 +261,8 @@ function playBotWithInputs(
     if (v.tick === MEASURE_TICK) {
       perSecond = attackPerSecond(v);
     }
-    if (v.tick < EARLY_DOWNS_TICKS) {
+    // The View at 3:00 shows the falls of the last tick before it.
+    if (v.tick <= EARLY_DOWNS_TICKS) {
       for (let i = 0; i < v.adventurers.length; i++) {
         const a = v.adventurers[i]!;
         if (a.downed && wasDowned[a.id] !== true) {
@@ -271,7 +272,13 @@ function playBotWithInputs(
       }
     }
     if (v.tick > 0 && v.tick % TICKS_PER_MINUTE === 0) {
-      enemies.push(v.enemies.length);
+      let n = v.enemies.length;
+      for (let i = 0; i < v.apexes.length; i++) {
+        if (v.apexes[i]!.present) {
+          n--;
+        }
+      }
+      enemies.push(n);
     }
     s.step(bot.act(v));
   }
