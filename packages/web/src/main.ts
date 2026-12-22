@@ -13,7 +13,7 @@ import {
 } from "@g-iolite/session";
 import { AccountController, withoutLoginFailure } from "./account.js";
 import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
-import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "./controls.js";
+import { DEFAULT_CONTROL_BINDINGS, nextSpeed, resolveKeyAction } from "./controls.js";
 import { FormationScreen } from "./formation.js";
 import { HudController, type HudUiState } from "./hud.js";
 import { SnapshotInterpolator } from "./interpolator.js";
@@ -73,6 +73,7 @@ async function bootstrap(): Promise<void> {
     selectedSquad: 1,
     orderMode: "move",
     upgradeOpen: false,
+    speed: 1,
   };
 
   const syncHud = (): void => {
@@ -111,6 +112,14 @@ async function bootstrap(): Promise<void> {
 
   const toggleUpgrade = (): void => {
     uiState = { ...uiState, upgradeOpen: !uiState.upgradeOpen };
+    syncHud();
+  };
+
+  const changeSpeed = (): void => {
+    const speed = nextSpeed(uiState.speed);
+    uiState = { ...uiState, speed };
+    client.setSpeed(speed);
+    interpolator.setSpeed(speed);
     syncHud();
   };
 
@@ -189,6 +198,7 @@ async function bootstrap(): Promise<void> {
     { hudRoot, forecastRoot, commandRoot, upgradeRoot, logRoot },
     {
       onRestart: startNewRun,
+      onNextSpeed: changeSpeed,
       onSelectSquad: selectSquad,
       onSetOrderMode: setOrderMode,
       onGatherGuild: () => {
@@ -335,6 +345,9 @@ async function bootstrap(): Promise<void> {
         break;
       case "toggle_upgrade":
         toggleUpgrade();
+        break;
+      case "next_speed":
+        changeSpeed();
         break;
       case "gather_guild": {
         const view = client.getState().view;

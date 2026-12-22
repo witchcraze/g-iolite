@@ -1,5 +1,6 @@
 import type { OrderKindName, View } from "@g-iolite/core";
 import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
+import type { Speed } from "./controls.js";
 import { extractForecasts } from "./forecasts.js";
 import { formatGameTime, jobLabel, nodeLabel, orderLabel, squadPower } from "./labels.js";
 import { LOG_LEVELS, type LogLevel, type NoticeLog } from "./log.js";
@@ -13,6 +14,7 @@ export interface HudCallbacks {
   readonly onGatherGuild: () => void;
   readonly onBuyNode: (node: string) => void;
   readonly onOpenResultModal: () => void;
+  readonly onNextSpeed: () => void;
   readonly onToggleLogLevel: (level: LogLevel) => void;
   readonly onToggleSquadAdjutant: (squad: 1 | 2 | 3 | 4) => void;
   readonly onToggleAllAdjutants: () => void;
@@ -22,6 +24,7 @@ export interface HudUiState {
   readonly selectedSquad: 1 | 2 | 3 | 4;
   readonly orderMode: OrderKindName;
   readonly upgradeOpen: boolean;
+  readonly speed: Speed;
 }
 
 const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
@@ -83,6 +86,8 @@ export class HudController {
   private showResultBtn!: HTMLButtonElement;
   private upgradeToggleBtn!: HTMLButtonElement;
   private detailsBtn!: HTMLButtonElement;
+  private speedBtn!: HTMLButtonElement;
+  private speedLabelEl!: HTMLSpanElement;
   private noticeEl!: HTMLSpanElement;
   private noticeId = 0;
   private noticeUntil = 0;
@@ -196,6 +201,9 @@ export class HudController {
       this.cmdCapEl.textContent = "—";
       this.cmdCapEl.classList.remove("cap-reached");
     }
+
+    this.speedLabelEl.textContent = `速さ ${ui.speed}倍`;
+    this.speedBtn.classList.toggle("active", ui.speed !== 1);
 
     this.showResultBtn.hidden = state.result === null;
     this.upgradeToggleBtn.classList.toggle("active", ui.upgradeOpen);
@@ -496,11 +504,20 @@ export class HudController {
       this.detailsBtn.setAttribute("aria-expanded", String(open));
     });
 
+    this.speedBtn = document.createElement("button");
+    this.speedBtn.type = "button";
+    this.speedBtn.className = "hud-button";
+    this.speedLabelEl = setKeyedLabel(this.speedBtn, "速さ 1倍", "F");
+    this.speedBtn.addEventListener("click", () => {
+      this.callbacks.onNextSpeed();
+    });
+
     this.noticeEl = document.createElement("span");
     this.noticeEl.className = "hud-notice";
 
     actions.append(
       this.upgradeToggleBtn,
+      this.speedBtn,
       this.detailsBtn,
       restartBtn,
       this.showResultBtn,
