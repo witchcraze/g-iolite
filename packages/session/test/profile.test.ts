@@ -1,6 +1,15 @@
 import { firstStateSetup, moreSquadsSetup } from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
-import { Session, readProfile, runFromProfile, type SavedProfile } from "../src/index.js";
+import {
+  Session,
+  firstProfile,
+  openForNextRun,
+  readProfile,
+  resolveSetupPreset,
+  runFromProfile,
+  type SavedProfile,
+  type SetupPresetName,
+} from "../src/index.js";
 
 function saved(data: object): SavedProfile {
   const r = readProfile(JSON.stringify({ schema_version: 1, stars: 0, opened: [], ...data }));
@@ -36,5 +45,52 @@ describe("runFromProfile (#207)", () => {
     expect(session.replay().adjutant_log).toMatchObject([
       { tick: 0, squad: 2, enabled: true, kind: "apprentice_goddess" },
     ]);
+  });
+});
+
+describe("the first profile, and opening items (#168)", () => {
+  it("begins with nothing, in a form that can be saved", () => {
+    const first = firstProfile();
+    expect(readProfile(JSON.stringify(first))).toEqual({ ok: true, value: first });
+    expect(first).toMatchObject({ stars: 0, opened: [] });
+  });
+
+  it("plays the runs that ?setup= gives for the same items", () => {
+    let profile: SavedProfile = { ...firstProfile(), stars: 30 };
+    const steps: [string | null, SetupPresetName][] = [
+      [null, "first_state"],
+      ["squads_2", "squads_2"],
+      ["squads_3", "squads_3"],
+      ["squads_4", "squads_4"],
+    ];
+    for (const [id, preset] of steps) {
+      profile = id === null ? profile : openForNextRun(profile, id);
+      for (let seed = 1; seed <= 10; seed++) {
+        const end = (setup = resolveSetupPreset(preset)): string => {
+          const session = new Session({ seed, setup });
+          while (!session.over()) {
+            session.stepOnce();
+          }
+          return JSON.stringify(session.result());
+        };
+        expect(end(runFromProfile(profile).setup)).toBe(end());
+      }
+    }
+    expect(profile).toMatchObject({ stars: 0, opened: ["squads_2", "squads_3", "squads_4"] });
+  });
+
+  it("leaves a profile that cannot open the item as it is", () => {
+    const poor = saved({ stars: 9 });
+    expect(openForNextRun(poor, "squads_2")).toBe(poor);
+    const early = saved({ stars: 99 });
+    expect(openForNextRun(early, "squads_3")).toBe(early);
+  });
+
+  it("brings a squad it opened beside the formation picked last", () => {
+    const formation = { squad_jobs: ["warrior"], abilities: [], goddess_squads: [1] };
+    expect(openForNextRun(saved({ stars: 10, formation }), "squads_2").formation).toEqual({
+      ...formation,
+      squad_jobs: ["warrior", "warrior"],
+    });
   });
 });

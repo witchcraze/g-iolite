@@ -702,6 +702,48 @@ body,
   font-family: monospace;
 }
 
+/* Formation screen (#168) */
+.formation-screen {
+  width: min(480px, calc(100% - 24px));
+}
+
+.formation-screen h3 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+
+.formation-screen .hud-button {
+  flex: none;
+  min-height: 40px;
+  padding: 4px 14px;
+}
+
+.formation-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.formation-list > li {
+  min-height: 52px;
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.formation-state {
+  display: block;
+  color: var(--text-muted);
+}
+
+.formation-screen .hud-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* Result Breakdown Modal */
 .modal-backdrop {
   position: fixed;
@@ -805,6 +847,8 @@ body,
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -891,6 +935,10 @@ body,
   .hud-button {
     min-height: 32px;
     padding: 4px 8px;
+  }
+
+  .modal-actions .hud-button {
+    min-height: 40px;
   }
 
   .hud-details-btn {
