@@ -36,6 +36,9 @@ export interface Tuning {
   readonly small_nest_hp: number;
 
   readonly adventurer_speed_percent: number;
+  readonly adventurer_hp_percent: number;
+  readonly carry_max_targets: number;
+  readonly range_percent: number;
   readonly nest_attack_range: number;
   readonly aggro_range: number;
   readonly guild_reach_range: number;
@@ -67,6 +70,8 @@ export interface Tuning {
   readonly nest_score: number;
   readonly recruit_base_count: number;
   readonly upgrade_step_percent: number;
+  readonly upgrade_growth_percent: number;
+  readonly upgrade_cost_growth_percent: number;
   readonly stat_step_percent: number;
 
   readonly depth_need: number;
@@ -80,6 +85,7 @@ export interface Tuning {
   readonly apex_min_angle_gap: number;
   readonly apex_forecast_ticks: number;
   readonly apex_start_count: number;
+  readonly apex_depth_interval: number;
   readonly apex_overflow: number;
   readonly apex_hp_step_percent: number;
   readonly apex_hp_soft_tier: number;
@@ -142,6 +148,14 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
 
   // Scales every job's speed (content table, prototype-spec §5.2.1); 100 keeps the table (#125).
   { key: "adventurer_speed_percent", defaultValue: 100, min: 1, max: 1000 },
+  // Scales every job's hp and not its attack; 100 keeps the table.
+  { key: "adventurer_hp_percent", defaultValue: 100, min: 1, max: 1000 },
+  // What an attack has left after its target falls goes on to the next nearest enemies in
+  // range, up to this many of them; 0 wastes it (prototype-spec §5.1.2).
+  { key: "carry_max_targets", defaultValue: 0, min: 0, max: 64 },
+  // Scales the combat distances of the content tables: attack ranges of both sides and the
+  // radii of splash, burst, taunt, heal, and aura. 100 keeps the tables.
+  { key: "range_percent", defaultValue: 100, min: 10, max: 2000 },
   { key: "nest_attack_range", defaultValue: 100, min: 1, max: 5000 },
   { key: "aggro_range", defaultValue: 200, min: 0, max: 5000 },
   { key: "guild_reach_range", defaultValue: 30, min: 1, max: 5000 },
@@ -175,6 +189,10 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "nest_score", defaultValue: 20, min: 0, max: 1_000_000 },
   { key: "recruit_base_count", defaultValue: 2, min: 0, max: 40 },
   { key: "upgrade_step_percent", defaultValue: 50, min: 0, max: 1000 },
+  // Each upgrade also multiplies hp and attack, and its price, by this much more; 0 keeps
+  // the additive steps of upgrade_step_percent and the price alone (prototype-spec §5.1.3).
+  { key: "upgrade_growth_percent", defaultValue: 0, min: 0, max: 400 },
+  { key: "upgrade_cost_growth_percent", defaultValue: 0, min: 0, max: 400 },
   { key: "stat_step_percent", defaultValue: 30, min: 0, max: 100 },
 
   // Depth gauge (夜の深さ, #99). Gauge amounts are in 1/100 points.
@@ -190,6 +208,8 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "apex_min_angle_gap", defaultValue: 60, min: 1, max: 180 },
   { key: "apex_forecast_ticks", defaultValue: 15 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
   { key: "apex_start_count", defaultValue: 0, min: 0, max: 12 },
+  // A Hikui is announced at depth 1 + a multiple of this; 1 is every depth.
+  { key: "apex_depth_interval", defaultValue: 1, min: 1, max: 100 },
   { key: "apex_overflow", defaultValue: 3, min: 1, max: 12 },
   { key: "apex_hp_step_percent", defaultValue: 35, min: 0, max: 400 },
   { key: "apex_hp_soft_tier", defaultValue: 20, min: 1, max: MAX_DEPTH },

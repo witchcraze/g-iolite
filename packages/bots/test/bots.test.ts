@@ -8,6 +8,7 @@ import {
   TERRAIN_SIZE,
   TICKS_PER_SECOND,
   defaultSetup,
+  dist,
   firstStateSetup,
   moreSquadsSetup,
   newSim,
@@ -211,15 +212,23 @@ describe("@g-iolite/bots", () => {
       expect(first).toBeGreaterThanOrEqual(10 * TICKS_PER_SECOND);
     }, 30_000);
 
-    it("has the apprentice goddess react and buy less often than the M2 goddess (#153)", () => {
+    it("scores below a person who acts and buys at once, as the apprentice (#153)", () => {
       expect(APPRENTICE_GODDESS.squad).toBe(1);
-      expect(APPRENTICE_GODDESS.buyIntervalSeconds).toBeGreaterThan(
-        DEFAULT_GODDESS.buyIntervalSeconds,
-      );
-      expect(APPRENTICE_GODDESS.reactMinSeconds).toBeGreaterThan(DEFAULT_GODDESS.reactMinSeconds);
-      expect(APPRENTICE_GODDESS.reactMaxSeconds).toBeGreaterThan(DEFAULT_GODDESS.reactMaxSeconds);
-      expect(APPRENTICE_GODDESS.buyReservePct).toBe(DEFAULT_GODDESS.buyReservePct);
-    });
+      const setup = firstStateSetup();
+      const total = (kind: string): number => {
+        let sum = 0;
+        for (let seed = 1; seed <= 20; seed++) {
+          const s = newSim({ seed, setup });
+          const bot = createRunBot(kind, setup, seed);
+          while (!s.over()) {
+            s.step(bot.act(s.view()));
+          }
+          sum += s.result().score;
+        }
+        return sum;
+      };
+      expect(total(BotKind.ApprenticeAll)).toBeLessThan(total(BotKind.RaidOnce));
+    }, 60_000);
 
     it("plays the apprentice goddess the same from the same seeds (#153)", () => {
       const run = (): string => {
@@ -408,7 +417,7 @@ describe("@g-iolite/bots", () => {
       let headOuts = 0;
       for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
         const s = newSim({ seed, setup });
-        const bot = createRunBot(BotKind.GoddessAll, setup, seed);
+        const bot = createRunBot(BotKind.ApprenticeAll, setup, seed);
         while (!s.over()) {
           const v = s.view();
           const holds = (p: { x: number; y: number }): boolean =>
@@ -416,6 +425,10 @@ describe("@g-iolite/bots", () => {
           const cmds = bot.act(v);
           for (const c of cmds) {
             if (c.point === undefined || holds(c.point) || !holds(v.squads[c.squad - 1]!.point)) {
+              continue;
+            }
+            // While no other squad has anyone, she is on her own.
+            if (v.adventurers.every((a) => a.squad === c.squad)) {
               continue;
             }
             headOuts++;
@@ -430,18 +443,26 @@ describe("@g-iolite/bots", () => {
       expect(headOuts).toBeGreaterThan(0);
     }, 60_000);
 
-    it("raids at unlock step 2 and stays home in the first state (#143)", () => {
+    it("raids at unlock step 2, and alone only as the apprentice, close to the guild (#143, #133)", () => {
       const away = (kind: string, setup: Setup): number => {
         let n = 0;
         for (const seed of [1, 2, 3, 4, 5, 6]) {
           const s = newSim({ seed, setup });
           const bot = createRunBot(kind, setup, seed);
+          let left = false;
           while (!s.over()) {
             const v = s.view();
             const cmds = bot.act(v);
             for (const c of cmds) {
               if (c.point !== undefined && (c.point.x !== v.guild.x || c.point.y !== v.guild.y)) {
                 n++;
+                // The first order leaves from the guild, so its distance can be read here.
+                if (setup.squad_jobs.length === 1 && !left) {
+                  left = true;
+                  expect(dist(c.point, v.guild)).toBeLessThanOrEqual(
+                    APPRENTICE_GODDESS.alone!.maxTravel,
+                  );
+                }
               }
             }
             s.step(cmds);
@@ -453,8 +474,7 @@ describe("@g-iolite/bots", () => {
         expect(away(kind, firstStateSetup()), kind).toBe(0);
         expect(away(kind, moreSquadsSetup(2)), kind).toBeGreaterThan(0);
       }
-      expect(away(BotKind.ApprenticeAll, firstStateSetup())).toBe(0);
-      // The starting ともしび of step 2 (#134) is enough for her to head out.
+      expect(away(BotKind.ApprenticeAll, firstStateSetup())).toBeGreaterThan(0);
       expect(away(BotKind.ApprenticeAll, moreSquadsSetup(4))).toBeGreaterThan(0);
     }, 60_000);
 

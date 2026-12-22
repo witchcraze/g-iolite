@@ -164,6 +164,8 @@ export function bestTarget(
   nests: boolean,
   speed: number,
   terrain: TerrainView | null = null,
+  /** Targets farther to walk than this are left alone. */
+  maxTravel = Number.MAX_SAFE_INTEGER,
 ): Target {
   const perTick = speed > 0 ? speed : FALLBACK_SPEED_PER_TICK;
   if (attack <= 0) {
@@ -176,10 +178,12 @@ export function bestTarget(
     if (hp > attack * maxRaidSeconds) {
       return;
     }
+    const way = travel(v, terrain, from, pos);
+    if (way > maxTravel) {
+      return;
+    }
     const ticks = Math.trunc(
-      (Math.trunc(travel(v, terrain, from, pos) / perTick) +
-        Math.trunc((hp * TICKS_PER_SECOND) / attack)) /
-        worth,
+      (Math.trunc(way / perTick) + Math.trunc((hp * TICKS_PER_SECOND) / attack)) / worth,
     );
     if (isHome(best) || ticks < bestTicks) {
       best = t;

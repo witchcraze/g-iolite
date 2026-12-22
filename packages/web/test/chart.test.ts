@@ -31,10 +31,7 @@ describe("the unlock chart on the screen (#168)", () => {
       runFromProfile({ ...firstProfile(), opened }).setup.tuning!;
     const before = tuning([]);
     const after = tuning(["squads_2"]);
-    expect(rows[0]!.changes).toEqual([
-      `最初のともしび ${before.start_loot}→${after.start_loot}`,
-      `闇だまりを1つ壊すごとに、撃破のともしび +65%→+${after.nest_loot_bonus}%`,
-    ]);
+    expect(rows[0]!.changes).toEqual([`最初のともしび ${before.start_loot}→${after.start_loot}`]);
     // The third and the fourth squad bring nothing else.
     expect(rows.slice(1).map((row) => row.changes)).toEqual([[], []]);
   });
@@ -48,15 +45,15 @@ describe("the unlock chart on the screen (#168)", () => {
   });
 
   it("says where each item stands", () => {
-    expect(texts({ stars: 19 })).toEqual([
-      "星章 20・星章が足りない",
+    expect(texts({ stars: 2 })).toEqual([
+      "星章 3・星章が足りない",
       "星章 80・先に「部隊の数：2つ」が要る",
-      "星章 170・先に「部隊の数：3つ」が要る",
+      "星章 250・先に「部隊の数：3つ」が要る",
     ]);
     expect(texts({ stars: 80, opened: ["squads_2"] })).toEqual([
       "開いている",
       "星章 80 で開けられる",
-      "星章 170・先に「部隊の数：3つ」が要る",
+      "星章 250・先に「部隊の数：3つ」が要る",
     ]);
   });
 });
