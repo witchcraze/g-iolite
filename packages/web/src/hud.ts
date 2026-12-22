@@ -32,6 +32,25 @@ const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
 
 const JOB_CHANGE_NOTE = "部隊の1人を選んだ職に変える";
 
+/** How long the notice line of a phone shows a message. */
+const NOTICE_MS = 4000;
+
+/**
+ * Sets a button's label with its key, which a phone does not show (styles.css, #258),
+ * and returns the label's element. Change a label there: replacing the button's elements
+ * under a held pointer loses the click.
+ */
+function setKeyedLabel(btn: HTMLButtonElement, label: string, key: string): HTMLSpanElement {
+  const name = document.createElement("span");
+  name.textContent = label;
+  const hint = document.createElement("span");
+  hint.className = "key-hint";
+  hint.textContent = ` (${key})`;
+  btn.textContent = "";
+  btn.append(name, hint);
+  return name;
+}
+
 /**
  * Whether the squad has someone who can change to the job now: standing, not
  * stopped by an earlier change, and in another job, all as the View says (#199).
@@ -49,6 +68,9 @@ function hasJobChangeCandidate(view: View, squad: number, job: string): boolean 
  * - Bottom squad & move-mode command bar with per-squad and all-squads goddess (adjutant) toggles (#66)
  * - Collapsible upgrade tree drawer (View costs only, zero client-side rule math)
  * - Color-coded leveled notice log with per-level visibility toggles
+ *
+ * On a phone held upright, styles.css stacks the panels around the map, and the
+ * finer numbers and the legend wait behind 詳細 (#258).
  */
 export class HudController {
   private readonly hudRoot: HTMLElement;
@@ -72,6 +94,10 @@ export class HudController {
   private errorBoxEl!: HTMLDivElement;
   private showResultBtn!: HTMLButtonElement;
   private upgradeToggleBtn!: HTMLButtonElement;
+  private detailsBtn!: HTMLButtonElement;
+  private noticeEl!: HTMLSpanElement;
+  private noticeId = 0;
+  private noticeUntil = 0;
 
   // Forecast edge panel
   private forecastListEl!: HTMLDivElement;
@@ -85,6 +111,7 @@ export class HudController {
   private runModeBtn!: HTMLButtonElement;
   private gatherBtn!: HTMLButtonElement;
   private allAdjutantBtn!: HTMLButtonElement;
+  private allAdjutantLabelEl!: HTMLSpanElement;
   private commandHintEl!: HTMLSpanElement;
 
   // Upgrade tree drawer
@@ -137,6 +164,7 @@ export class HudController {
     this.updateForecasts(state.view);
     this.updateCommandBar(state, ui);
     this.updateUpgradePanel(state, ui);
+    this.updateNotice(log);
     this.updateLogPanel(log);
   }
 
@@ -256,7 +284,7 @@ export class HudController {
       toggleBtn.textContent = adjOn ? "女神: ON" : "女神: OFF";
 
       const sq = view?.squads[i];
-      const titleEl = btn.querySelector(".squad-btn-title");
+      const titleEl = btn.querySelector(".squad-btn-name");
       const metaEl = btn.querySelector(".squad-btn-meta");
       const levelEl = btn.querySelector(".squad-btn-level");
       const statsEl = btn.querySelector(".squad-btn-stats");
@@ -267,11 +295,11 @@ export class HudController {
       }
       if (titleEl && metaEl) {
         if (sq) {
-          titleEl.textContent = `[${squadNum}] 部隊${squadNum}・${jobLabel(sq.job)}`;
+          titleEl.textContent = `部隊${squadNum}・${jobLabel(sq.job)}`;
           const downedPart = sq.downed > 0 ? ` (倒${sq.downed})` : "";
           metaEl.textContent = `${sq.members}人${downedPart}・${sq.order === "run" ? "戦闘なし" : "戦闘あり"}`;
         } else {
-          titleEl.textContent = `[${squadNum}] 部隊${squadNum}`;
+          titleEl.textContent = `部隊${squadNum}`;
           metaEl.textContent = "—";
         }
       }
@@ -281,7 +309,7 @@ export class HudController {
     this.allAdjutantBtn.disabled = !isRunning;
     this.allAdjutantBtn.classList.toggle("active", allOn);
     this.allAdjutantBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
-    this.allAdjutantBtn.textContent = allOn ? "全女神 OFF (Shift+A)" : "全女神 ON (Shift+A)";
+    this.allAdjutantLabelEl.textContent = allOn ? "全女神 OFF" : "全女神 ON";
 
     this.moveModeBtn.classList.toggle("active", ui.orderMode === "move");
     this.runModeBtn.classList.toggle("active", ui.orderMode === "run");
@@ -325,24 +353,22 @@ export class HudController {
       this.recruitBtn.disabled = !canControlSelected || squadFull || allFull;
       this.recruitBtn.classList.toggle("unaffordable", view.loot < view.recruit_cost);
 
-      this.upgradeCostEl.textContent = String(sq.upgrade_cost);
+      // Nobody to upgrade or to revive is not the same as too little loot (#249).
+      // The View's cost for an empty squad is 0.
+      this.upgradeCostEl.textContent = sq.members === 0 ? "—" : String(sq.upgrade_cost);
       const power = squadPower(view, ui.selectedSquad);
       this.upgradeSubEl.textContent =
-        `部隊${ui.selectedSquad}の全員を1Lv強化` +
-        (power !== undefined ? `（今 ${power.level}・${power.stats}）` : "");
-      this.upgradeBtn.disabled = !canControlSelected;
-      this.upgradeBtn.classList.toggle(
-        "unaffordable",
-        sq.members === 0 || view.loot < sq.upgrade_cost,
-      );
+        power === undefined
+          ? `部隊${ui.selectedSquad}に強化できる冒険者がいません`
+          : `部隊${ui.selectedSquad}の全員を1Lv強化（今 ${power.level}・${power.stats}）`;
+      this.upgradeBtn.disabled = !canControlSelected || sq.members === 0;
+      this.upgradeBtn.classList.toggle("unaffordable", view.loot < sq.upgrade_cost);
 
       this.reviveCostEl.textContent = String(view.revive_cost);
-      this.reviveSubEl.textContent = `倒れている冒険者: ${sq.downed}人`;
-      this.reviveBtn.disabled = !canControlSelected;
-      this.reviveBtn.classList.toggle(
-        "unaffordable",
-        sq.downed === 0 || view.loot < view.revive_cost,
-      );
+      this.reviveSubEl.textContent =
+        sq.downed === 0 ? "倒れている冒険者がいません" : `倒れている冒険者: ${sq.downed}人`;
+      this.reviveBtn.disabled = !canControlSelected || sq.downed === 0;
+      this.reviveBtn.classList.toggle("unaffordable", view.loot < view.revive_cost);
 
       this.jobChangeCostEl.textContent = String(view.job_change_cost);
 
@@ -402,6 +428,18 @@ export class HudController {
         }
       }
     }
+  }
+
+  /** Shows the newest warning or error for a while where a phone has no log (styles.css, #258). */
+  private updateNotice(log: NoticeLog): void {
+    const newest = log.allEntries().find((entry) => entry.level !== "info");
+    const now = performance.now();
+    if (newest !== undefined && newest.id !== this.noticeId) {
+      this.noticeId = newest.id;
+      this.noticeUntil = now + NOTICE_MS;
+    }
+    this.noticeEl.textContent =
+      newest !== undefined && now < this.noticeUntil ? newest.message : "";
   }
 
   private updateLogPanel(log: NoticeLog): void {
@@ -478,11 +516,11 @@ export class HudController {
     this.stageEl = this.addRow(grid, "夜の深さ（段）");
     this.lootEl = this.addRow(grid, "ともしび");
     this.durabilityEl = this.addRow(grid, "出張所耐久");
-    this.killsEl = this.addRow(grid, "撃破数");
-    this.nestsEl = this.addRow(grid, "破壊した闇だまり");
-    this.advEl = this.addRow(grid, "冒険者（生存/計）");
-    this.cmdCapEl = this.addRow(grid, "手数（今分/上限）");
-    this.fpsEl = this.addRow(grid, "描画");
+    this.killsEl = this.addRow(grid, "撃破数", true);
+    this.nestsEl = this.addRow(grid, "破壊した闇だまり", true);
+    this.advEl = this.addRow(grid, "冒険者（生存/計）", true);
+    this.cmdCapEl = this.addRow(grid, "手数（今分/上限）", true);
+    this.fpsEl = this.addRow(grid, "描画", true);
 
     this.errorBoxEl = document.createElement("div");
     this.errorBoxEl.className = "hud-error";
@@ -494,11 +532,11 @@ export class HudController {
     this.upgradeToggleBtn = document.createElement("button");
     this.upgradeToggleBtn.type = "button";
     this.upgradeToggleBtn.className = "hud-button";
-    this.upgradeToggleBtn.textContent = "強化ツリー (U)";
+    setKeyedLabel(this.upgradeToggleBtn, "強化ツリー", "U");
 
     const restartBtn = document.createElement("button");
     restartBtn.type = "button";
-    restartBtn.className = "hud-button";
+    restartBtn.className = "hud-button hud-detail";
     restartBtn.textContent = "新しいラン";
     restartBtn.addEventListener("click", () => {
       this.callbacks.onRestart();
@@ -513,7 +551,27 @@ export class HudController {
       this.callbacks.onOpenResultModal();
     });
 
-    actions.append(this.upgradeToggleBtn, restartBtn, this.showResultBtn);
+    this.detailsBtn = document.createElement("button");
+    this.detailsBtn.type = "button";
+    this.detailsBtn.className = "hud-button hud-details-btn";
+    this.detailsBtn.textContent = "詳細";
+    this.detailsBtn.setAttribute("aria-expanded", "false");
+    this.detailsBtn.addEventListener("click", () => {
+      const open = this.hudRoot.classList.toggle("details-open");
+      this.detailsBtn.classList.toggle("active", open);
+      this.detailsBtn.setAttribute("aria-expanded", String(open));
+    });
+
+    this.noticeEl = document.createElement("span");
+    this.noticeEl.className = "hud-notice";
+
+    actions.append(
+      this.upgradeToggleBtn,
+      this.detailsBtn,
+      restartBtn,
+      this.showResultBtn,
+      this.noticeEl,
+    );
 
     const legend = document.createElement("div");
     legend.className = "hud-legend";
@@ -577,7 +635,13 @@ export class HudController {
       head.className = "squad-btn-head";
       const title = document.createElement("span");
       title.className = "squad-btn-title";
-      title.textContent = `[${squadNum}] 部隊${squadNum}`;
+      const key = document.createElement("span");
+      key.className = "key-hint";
+      key.textContent = `[${squadNum}] `;
+      const name = document.createElement("span");
+      name.className = "squad-btn-name";
+      name.textContent = `部隊${squadNum}`;
+      title.append(key, name);
       const adjBadge = document.createElement("span");
       adjBadge.className = "squad-adjutant-badge";
       adjBadge.textContent = "女神";
@@ -622,7 +686,7 @@ export class HudController {
     this.moveModeBtn = document.createElement("button");
     this.moveModeBtn.type = "button";
     this.moveModeBtn.className = "mode-btn active";
-    this.moveModeBtn.textContent = `${orderLabel("move")} (M)`;
+    setKeyedLabel(this.moveModeBtn, orderLabel("move"), "M");
     this.moveModeBtn.addEventListener("click", () => {
       this.callbacks.onSetOrderMode("move");
     });
@@ -630,7 +694,7 @@ export class HudController {
     this.runModeBtn = document.createElement("button");
     this.runModeBtn.type = "button";
     this.runModeBtn.className = "mode-btn";
-    this.runModeBtn.textContent = `${orderLabel("run")} (R)`;
+    setKeyedLabel(this.runModeBtn, orderLabel("run"), "R");
     this.runModeBtn.addEventListener("click", () => {
       this.callbacks.onSetOrderMode("run");
     });
@@ -638,7 +702,7 @@ export class HudController {
     this.gatherBtn = document.createElement("button");
     this.gatherBtn.type = "button";
     this.gatherBtn.className = "mode-btn";
-    this.gatherBtn.textContent = "出張所へ集結 (G)";
+    setKeyedLabel(this.gatherBtn, "出張所へ集結", "G");
     this.gatherBtn.addEventListener("click", () => {
       this.callbacks.onGatherGuild();
     });
@@ -646,7 +710,7 @@ export class HudController {
     this.allAdjutantBtn = document.createElement("button");
     this.allAdjutantBtn.type = "button";
     this.allAdjutantBtn.className = "mode-btn all-adjutant-btn";
-    this.allAdjutantBtn.textContent = "全女神 ON (Shift+A)";
+    this.allAdjutantLabelEl = setKeyedLabel(this.allAdjutantBtn, "全女神 ON", "Shift+A");
     this.allAdjutantBtn.setAttribute("aria-pressed", "false");
     this.allAdjutantBtn.addEventListener("click", () => {
       this.callbacks.onToggleAllAdjutants();
@@ -700,6 +764,7 @@ export class HudController {
     this.upgradeBtn = upgradeCard.btn;
     this.upgradeCostEl = upgradeCard.costEl;
     this.upgradeSubEl = upgradeCard.subEl;
+    this.upgradeSubEl.className = "upgrade-node-sub two-lines";
 
     const reviveCard = this.createNodeButton(nodeLabel("revive"), () => {
       this.callbacks.onBuyNode("revive");
@@ -800,12 +865,14 @@ export class HudController {
     this.logRoot.append(header, this.logListEl);
   }
 
-  private addRow(parent: HTMLElement, labelText: string): HTMLSpanElement {
+  /** Adds a label and its value. A phone shows a `detail` only behind 詳細. */
+  private addRow(parent: HTMLElement, labelText: string, detail = false): HTMLSpanElement {
+    const extra = detail ? " hud-detail" : "";
     const label = document.createElement("span");
-    label.className = "hud-label";
+    label.className = `hud-label${extra}`;
     label.textContent = labelText;
     const value = document.createElement("span");
-    value.className = "hud-value";
+    value.className = `hud-value${extra}`;
     value.textContent = "—";
     parent.append(label, value);
     return value;

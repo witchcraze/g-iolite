@@ -167,6 +167,12 @@ body,
   color: #f0f9ff;
 }
 
+/* Only a phone has details to open, and no log to read (below). */
+.hud-details-btn,
+.hud-notice {
+  display: none;
+}
+
 .hud-legend {
   margin-top: 8px;
   padding-top: 6px;
@@ -326,6 +332,12 @@ body,
 .upgrade-node-sub {
   color: var(--text-muted);
   font-size: 11px;
+}
+
+/* The panel grows upward: a text that gets shorter must not move the buttons above it. */
+.upgrade-node-sub.two-lines {
+  line-height: 1.45;
+  min-height: 2lh;
 }
 
 .job-buttons-wrap {
@@ -825,5 +837,255 @@ body,
   }
   .command-hint {
     display: none;
+  }
+}
+
+/*
+ * A phone held upright (#258): the panels are stacked above and below the map
+ * instead of lying on it, and the map takes the room that is left.
+ */
+@media (max-width: 600px) and (orientation: portrait) {
+  #app {
+    display: flex;
+    flex-direction: column;
+    touch-action: manipulation;
+  }
+
+  #stage-root {
+    order: 2;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+
+  #hud,
+  #forecast-panel,
+  #upgrade-panel,
+  #command-bar {
+    position: static;
+    flex: none;
+    width: 100%;
+    max-width: none;
+    padding: 5px 6px;
+    border-width: 0;
+    border-radius: 0;
+    transform: none;
+    font-size: 11px;
+  }
+
+  .key-hint {
+    display: none;
+  }
+
+  /* Status: time, depth, loot, and durability stay; the rest opens with 詳細. */
+  #hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  #hud > :not(dialog) {
+    margin: 0;
+  }
+
+  #hud:not(.details-open) :is(.hud-header, .hud-detail, .hud-legend, .account-line) {
+    display: none;
+  }
+
+  /* Each on its own line, so that a longer number does not wrap the buttons. */
+  .hud-header,
+  .hud-grid,
+  .hud-error,
+  .hud-legend,
+  .account-line {
+    flex: 1 0 100%;
+  }
+
+  .hud-grid {
+    grid-template-columns: auto 1fr auto 1fr;
+    gap: 2px 6px;
+  }
+
+  .hud-button {
+    min-height: 32px;
+    padding: 4px 8px;
+  }
+
+  .hud-details-btn {
+    display: inline-block;
+  }
+
+  /* The latest warning, beside the buttons: two lines at most, so that the map does not move. */
+  .hud-actions {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  .hud-actions > .hud-button {
+    flex: none;
+  }
+
+  .hud-notice {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    max-height: 2lh;
+    overflow: hidden;
+    line-height: 1.4;
+    color: #fde047;
+  }
+
+  /*
+   * Forecasts: one line, the rare ones first. It keeps its place while there is
+   * nothing to announce, so that the map does not move under the finger.
+   */
+  #forecast-panel {
+    order: 1;
+    height: 24px;
+    padding: 0 6px;
+    overflow: hidden;
+  }
+
+  #forecast-panel[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+
+  #forecast-panel .panel-header {
+    display: none;
+  }
+
+  .forecast-list {
+    flex-flow: row wrap;
+  }
+
+  .forecast-item {
+    display: flex;
+    gap: 8px;
+    height: 24px;
+    padding: 3px 6px;
+    white-space: nowrap;
+  }
+
+  .forecast-nest {
+    order: 1;
+  }
+
+  .forecast-spawn {
+    order: 2;
+  }
+
+  /* Upgrade tree: three purchases in a row, and the job changes below them. */
+  #upgrade-panel {
+    order: 3;
+  }
+
+  .upgrade-header {
+    display: none;
+  }
+
+  .upgrade-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .upgrade-node-btn,
+  .upgrade-job-box {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+
+  .upgrade-node-sub {
+    font-size: 10px;
+  }
+
+  .upgrade-node-btn .upgrade-node-sub {
+    line-height: 1.3;
+    min-height: 3lh;
+  }
+
+  .upgrade-job-box {
+    order: 1;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px 10px;
+  }
+
+  .upgrade-job-box .upgrade-node-head {
+    gap: 8px;
+  }
+
+  .job-buttons-wrap {
+    grid-column: 1 / -1;
+    margin: 0;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .job-change-btn {
+    min-height: 30px;
+    padding: 2px;
+  }
+
+  /* Squads side by side, each with less text; the upgrade tree tells the rest. */
+  #command-bar {
+    order: 4;
+    gap: 5px;
+  }
+
+  .squad-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .squad-slot {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .squad-btn {
+    min-width: 0;
+    padding: 4px 3px;
+    font-size: 11px;
+  }
+
+  .squad-btn-title,
+  .squad-btn-meta {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 10px;
+  }
+
+  /* Fixed, so that a longer text such as Lv1〜4 does not move the map. */
+  .squad-btn > * {
+    line-height: 1.45;
+  }
+
+  .squad-btn-stats,
+  .squad-adjutant-badge {
+    display: none;
+  }
+
+  .squad-adjutant-btn {
+    min-height: 28px;
+  }
+
+  .mode-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .mode-btn {
+    flex: 1 1 auto;
+    min-height: 32px;
+    padding: 2px 4px;
+    font-size: 11px;
+    white-space: nowrap;
   }
 }
