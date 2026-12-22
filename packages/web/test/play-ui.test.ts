@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import { RunClient, type ClientMessagePort } from "../src/client.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "../src/controls.js";
 import { extractForecasts } from "../src/forecasts.js";
-import { formatCentiLoot, formatGameTime, rejectReasonInfo } from "../src/labels.js";
+import { formatCentiLoot, formatGameTime, rejectReasonInfo, squadPower } from "../src/labels.js";
 import { HudController } from "../src/hud.js";
 import { NoticeLog } from "../src/log.js";
 import { ResultModalController } from "../src/resultModal.js";
@@ -851,6 +851,16 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       const squadBtns = commandRoot.findAll((el) => el.classList.contains("squad-btn"));
       expect(squadBtns[0]!.classList.contains("adjutant-on")).toBe(true);
       expect(squadBtns[1]!.classList.contains("adjutant-on")).toBe(false);
+      // Each squad button shows how strong the squad is now (#227).
+      const textsOf = (cls: string) =>
+        commandRoot.findAll((el) => el.classList.contains(cls)).map((el) => el.textContent);
+      const power = squadPower(view, 1)!;
+      expect(textsOf("squad-btn-level").slice(0, 2)).toEqual(["Lv1", "—"]);
+      expect(textsOf("squad-btn-stats").slice(0, 2)).toEqual([power.stats, "—"]);
+      const nodeSubs = upgradeRoot.findAll((el) => el.textContent.startsWith("部隊1の全員を1Lv"));
+      expect(nodeSubs.some((el) => el.textContent.endsWith(`（今 Lv1・${power.stats}）`))).toBe(
+        true,
+      );
       const badges = commandRoot.findAll((el) => el.classList.contains("squad-adjutant-badge"));
       expect(badges[0]!.hidden).toBe(false);
       expect(badges[1]!.hidden).toBe(true);
@@ -921,6 +931,31 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       expect(expectedGoddess).toBeGreaterThan(0);
       expect(pairs).toContainEqual(["人の手数", String(expectedPlayer)]);
       expect(pairs).toContainEqual(["女神の手数", String(expectedGoddess)]);
+    });
+  });
+
+  it("shows a squad's levels and summed attack and health, and raises them after an upgrade (#227)", () => {
+    const session = new Session({ seed: 1, setup: resolveSetupPreset("squads_2") });
+    const before = session.view();
+    const a = before.adventurers[0]!;
+    expect(squadPower(before, 1)).toEqual({
+      level: "Lv1",
+      stats: `攻撃${a.attack}・体力${a.max_hp}`,
+    });
+    expect(squadPower(before, 2)).toBeUndefined();
+    session.enqueue({ type: "buy", squad: 1, node: "upgrade" }, "player");
+    session.stepOnce();
+    const after = session.view();
+    const b = after.adventurers[0]!;
+    expect(b.attack).toBeGreaterThan(a.attack);
+    expect(squadPower(after, 1)).toEqual({
+      level: "Lv2",
+      stats: `攻撃${b.attack}・体力${b.max_hp}`,
+    });
+    const mixed = { ...after, adventurers: [b, { ...b, stage: 4 }, { ...b, squad: 2, stage: 9 }] };
+    expect(squadPower(mixed, 1)).toEqual({
+      level: "Lv2〜4",
+      stats: `攻撃${b.attack * 2}・体力${b.max_hp * 2}`,
     });
   });
 
