@@ -35,7 +35,7 @@
 | `packages/batch` | 一括実行・判定・画面なし CLI（`@g-iolite/batch`、Node.js `worker_threads` 並列実行）。設定ファイルは `packages/batch/configs/` | M1.5（実装済み） |
 | `packages/session` | ブラウザ用ランセッション管理。Web Worker で実時間進行と命令の順序化を担う | M2 |
 | `packages/web` | TypeScript のブラウザクライアント（描画・入力・表示名・文言） | M2 |
-| `packages/server` | Node.js（TypeScript）の HTTP サーバ。`packages/web` のビルド結果の配信、再実行の検証・ランキング・ログイン・保存・（将来の）ルーム | M3 |
+| `packages/server` | Node.js（TypeScript）の HTTP サーバ。`packages/web` のビルド結果の配信、再実行の検証・ランキング・ログイン・保存・（将来の）ルーム | M3（配信と API の入口、保存の口と MariaDB は #208 で実装済み） |
 
 リポジトリは1つ。ルートの `package.json` で `packages/*` を管理する npm workspaces 構成とする。
 
@@ -46,26 +46,12 @@
 - イメージは公式のものを使い、タグは各ソフトウェアのサポート期間の単位と破壊的変更のリスクに合わせて系列固定する（例：Node.js はメジャー版＋OS バリアント `node:26-bookworm-slim`、Valkey はメジャー版 `valkey/valkey:9`、MariaDB は LTS マイナー系列 `mariadb:12.3`）。`latest` や `lts`、`stable` のように版を持たない動くタグは使わない。固定する系列を上げるときは PR で `compose.yaml` とこの文書の表を一緒に変える。
 - CI（GitHub Actions）も同じ `compose.yaml` を使い、手元と同じコンテナで確かめる。
 - M2 以降：クライアントのビルドも `node` コンテナ（`docker compose run --rm node npm run build:web`）で行い、開発サーバは `web` サービス（`docker compose up web`、`http://localhost:5173`）、ビルド済み静的ファイルの配信確認は `web-preview` サービス（`docker compose up web-preview`、`http://localhost:4173`）で動かし、手元のブラウザで開く。ブラウザで動く試験（Playwright、#102）は、公式イメージ `mcr.microsoft.com/playwright:v1.66.1-noble` の `e2e` サービス（`docker compose run --rm e2e`）で動かす。試験のブラウザはこのコンテナの中の Chromium で、手元のブラウザは使わない。
-- MariaDB と Valkey は、初めて使う PR（M3）で `compose.yaml` に足す。Valkey は短期のデータだけを置くので、ディスクに書かない設定にし、ボリュームも付けない。そのときの設定例：
+- M3 以降：ゲームの配信と API を1つにまとめたサーバは `server` サービス（`docker compose up server`、`http://localhost:8080`）で動かす（#208）。起動のときにクライアントをビルドし、MariaDB の表を今の版まで上げる。
+- MariaDB は `compose.yaml` の `mariadb` サービスで動かし、データはボリューム `mariadb-data` に残る（#208）。表のテスト（`docker compose run --rm db-test`）は中身を消すので、メモリの上だけに置く別の `mariadb-test` を使う。
+- Valkey は、初めて使う PR（M3）で `compose.yaml` に足す。短期のデータだけを置くので、ディスクに書かない設定にし、ボリュームも付けない。そのときの設定例：
 
 ```yaml
 services:
-  mariadb:
-    image: mariadb:12.3
-    environment:
-      MARIADB_DATABASE: giolite
-      MARIADB_USER: giolite
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-giolite-dev}
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-giolite-dev-root}
-    volumes:
-      - mariadb-data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      start_period: 30s
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   valkey:
     image: valkey/valkey:9
     command: ["valkey-server", "--save", "", "--appendonly", "no"]
@@ -74,12 +60,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
-volumes:
-  mariadb-data:
 ```
 
-  既定のパスワードは手元の開発用で、ポートは手元に公開せず同じ compose の中のサービスからだけつなぐ。本番の値は `.env`（git の対象外）で上書きする。`${VAR:?}` のように値を必須にすると、`.env` のない人は `node` サービスも動かせなくなる（compose はファイル全体の変数を先に展開する）ので使わない。
+- MariaDB の既定のパスワードは手元の開発用で、ポートは手元に公開せず同じ compose の中のサービスからだけつなぐ。本番の値は `.env`（git の対象外）で上書きする。`${VAR:?}` のように値を必須にすると、`.env` のない人は `node` サービスも動かせなくなる（compose はファイル全体の変数を先に展開する）ので使わない。
 
 ## 使うソフトウェア
 
@@ -96,10 +79,10 @@ volumes:
 | クライアントのビルド | Vite | 8.4.5（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
 | 2D 描画 | PixiJS v8 | 8.24.0（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
 | ブラウザの試験 | Playwright（`@playwright/test` と公式イメージ `mcr.microsoft.com/playwright:v1.66.1-noble`） | 1.66.1（`package-lock.json` で固定） | Apache-2.0 | M2（#102 導入済み） |
-| サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3 |
+| サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3（#208 導入済み） |
 | ログイン（OIDC のクライアント） | `openid-client`（選んだ理由は下の「OIDC のクライアントの候補」） | 導入する PR で固定 | MIT | M3（ログイン） |
-| RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログインした人の保存・ランキング） |
-| RDB の接続 | 候補は `mysql2`（MariaDB 公式の `mariadb` は LGPL-2.1-or-later なので使わない） | 採用する PR で固定 | MIT | M3（MariaDB と同時） |
+| RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログインした人の保存・ランキング。#208 導入済み） |
+| RDB の接続 | `mysql2`（MariaDB 公式の `mariadb` は LGPL-2.1-or-later なので使わない） | 3.27.0（`package-lock.json` で固定） | MIT（依存は MIT と Apache-2.0） | M3（#208 導入済み） |
 | 短期のデータ | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | M3（短期のデータ。ログインと同時） |
 | Valkey の接続 | 候補は `redis`（node-redis）【おすすめ】か `ioredis`（下の「DB と Valkey のクライアントの候補」） | 採用する PR で固定 | どちらも MIT | Valkey と同時 |
 | コンテナ | Docker Engine と Compose プラグイン、または Docker Desktop | 手元の最新 | Apache-2.0（Docker Engine） | M1（導入済み） |
@@ -123,20 +106,20 @@ volumes:
 
 ### DB と Valkey のクライアントの候補
 
-npm の登録情報と各パッケージの README を 2026-12-22 に確かめた。採用と版の固定は、初めて使う PR で行う。
+npm の登録情報と各パッケージの README を 2026-12-22 に確かめた。`mysql2` は #208 で採用した。Valkey 用の採用と版の固定は、初めて使う PR で行う。
 
 | 用途 | 候補 | 最新版 | ライセンス | 状態 |
 |---|---|---|---|---|
 | Valkey | `redis`（node-redis）【おすすめ】 | 6.4.0 | MIT（依存も MIT） | 保守されている |
 | Valkey | `ioredis` | 6.2.0 | MIT（依存は MIT と Apache-2.0） | 保守はできる範囲で行うとし、新しいプロジェクトには node-redis をすすめると README に書いてある |
-| MariaDB | `mysql2` | 3.27.0 | MIT（依存は MIT と Apache-2.0） | 保守されている |
+| MariaDB | `mysql2`【採用、#208】 | 3.27.0 | MIT（依存は MIT と Apache-2.0） | 保守されている |
 
-- 上の設定例のコンテナ（Valkey 9.2.2、MariaDB 12.3.4）に、3つとも Node.js 22 からつなぎ、期限つきの書き込み・取り出して消す操作・JSON の列の読み書きができた。Node.js 26 では採用する PR で確かめる。
+- 上の設定例のコンテナ（Valkey 9.2.2、MariaDB 12.3.4）に、3つとも Node.js 22 からつなぎ、期限つきの書き込み・取り出して消す操作・JSON の列の読み書きができた。`mysql2` は Node.js 26 でも、`db-test` で毎回の CI が確かめる（#208）。Valkey 用の2つは採用する PR で確かめる。
 - 2つの Valkey 用クライアントの README が対応をうたうのは Redis の版で、Valkey は挙げていない。採用した PR のテストで、使う命令が Valkey で動くことを確かめ続ける。
 
 ### 版の決め方
 
-- コンテナイメージの固定粒度は、サポート期間の単位と破壊的変更のリスクで決める（Node.js はメジャー版＋OS バリアント、Valkey はメジャー版、MariaDB は LTS マイナー系列）。Playwright だけは、イメージの中のブラウザと `@playwright/test` の版が同じでないと起動しないので、パッチ版まで固定し、上げるときは `compose.yaml` と `packages/web/package.json` を一緒に変える。パッチ版ごとの手動更新は求めず、版を持たない動くタグ（`latest`、`lts`、`stable` 等）を禁止する。
+- コンテナイメージの固定粒度は、サポート期間の単位と破壊的変更のリスクで決める（Node.js はメジャー版＋OS バリアント、Valkey はメジャー版、MariaDB は LTS マイナー系列）。Playwright だけは、イメージの中のブラウザと `@playwright/test` の版が同じでないと起動しないので、パッチ版まで固定し、上げるときは `compose.yaml` と `packages/web/package.json`・`packages/server/package.json` を一緒に変える。パッチ版ごとの手動更新は求めず、版を持たない動くタグ（`latest`、`lts`、`stable` 等）を禁止する。
 - MariaDB は最新の LTS 系列に固定し、サポート期間内に次の LTS へ上げる。
 - Valkey には LTS がない。各マイナー版は最初の公開から3年間バグとセキュリティの修正を受け、メジャーごとの最後のマイナー版だけがセキュリティ修正を5年間受ける。そのためメジャー固定（`valkey/valkey:9`）で同一メジャー内の最新マイナー版に追従し、保守期間内に次のメジャーへ上げる（9.3 が出れば 9.2 のセキュリティ修正は3年で終わる）。
 - DB は、それを初めて使うマイルストーンで入れる。そのときにサポート期限を確かめ直し、新しい LTS（Valkey なら新しいメジャーまたはマイナー版）が出ていればそちらにする。

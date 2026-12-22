@@ -32,7 +32,16 @@ import {
   type LoadoutStats,
   type TopEntry,
 } from "../src/index.js";
-import { stageCandidates, stageSetup, withLoadout } from "../src/diversity.js";
+import {
+  checkBudget,
+  checkEffects,
+  countOptions,
+  plannedRuns,
+  stageCandidates,
+  stageSetup,
+  withLoadout,
+} from "../src/diversity.js";
+import { sameButNoEffect } from "../src/diversityReport.js";
 import { runBlock, sumUp } from "../src/diversityRun.js";
 
 const CONFIG_PATH = "packages/batch/configs/diversity.json";
@@ -300,6 +309,51 @@ describe("options compared on the same seeds (#222)", () => {
     ).toEqual(["job warrior archer"]);
   });
 
+  it("does not compare two abilities that both had no effect (#223)", () => {
+    const pairs = (a: TopEntry, b: TopEntry): string[] =>
+      comparePairs(
+        u,
+        [a, b],
+        [
+          [[1], [1]],
+          [[1], [1]],
+        ],
+      ).map((p) => `${p.kind} ${p.first} ${p.second}`);
+    const idle = (e: TopEntry): TopEntry => ({ ...e, no_effect: e.abilities });
+    const jobs = ["warrior", "archer"];
+    const brace = entry(jobs, { warrior: "brace" });
+    const snipe = entry(jobs, { warrior: "snipe" });
+    expect(pairs(brace, snipe)).toEqual(["ability brace snipe"]);
+    expect(pairs(idle(brace), idle(snipe))).toEqual([]);
+    // Against one that did nothing, a lower seed still shows that the other can be worse.
+    expect(pairs(idle(brace), snipe)).toEqual(["ability brace snipe"]);
+    // Abilities without effect do not hide that only a job differs.
+    const other = entry(["warrior", "warrior"], { warrior: "snipe" });
+    expect(pairs(brace, other)).toEqual([]);
+    expect(pairs(idle(brace), idle(other))).toEqual(["job warrior archer"]);
+    // The same ability is no difference, even if it worked in one of the two only.
+    expect(pairs(idle(snipe), other)).toEqual(["job warrior archer"]);
+  });
+
+  it("tells a tie on every seed from an option that is better", async () => {
+    const r = structuredClone(await smallReport());
+    const pair = r.stages[0]!.bots[0]!.pairs![0]!;
+    const show = (never_worse: string[]): string => {
+      pair.never_worse = never_worse;
+      return formatDiversity(r);
+    };
+    expect(show(["warrior"])).toContain("warrior NEVER WORSE: suspected strict upgrade");
+    const tie = show(["warrior", "archer"]);
+    expect(tie).toContain("warrior and archer NEVER WORSE: SAME SCORE ON EVERY SEED");
+    // Two equal scores mark both.
+    const top = [entry(["warrior", "archer"]), entry(["archer", "archer"])];
+    const equal = comparePairs(u, top, [
+      [[5], [7]],
+      [[5], [7]],
+    ])[0]!;
+    expect(equal.never_worse).toEqual(["warrior", "archer"]);
+  }, 120_000);
+
   it("gives the pairs of a stage whose loadouts are all in the top, and only there", async () => {
     const r = await smallReport();
     const [first, more] = r.stages;
@@ -384,6 +438,137 @@ describe("options compared on the same seeds (#222)", () => {
   }, 120_000);
 });
 
+describe("abilities without effect (#223)", () => {
+  it("finds charge without effect in the squad that stays home and with effect in the other", async () => {
+    const all = parseDiversityConfig(readConfig());
+    const cfg = { ...all, select: { seed_start: 100001, seed_count: 4 } };
+    const setup = stageSetup(cfg.stages.find((s) => s.name === "all_loot2400")!);
+    const charge = { job: "warrior", ability: "charge" };
+    const entries = [
+      ["warrior", "archer", "archer", "archer"],
+      ["archer", "warrior", "archer", "archer"],
+    ].map((squad_jobs): TopEntry => {
+      const l = { squad_jobs, abilities: [charge] };
+      const s = sumUp(
+        runBlock({
+          bot: BotKind.Reactive,
+          setup: withLoadout(setup, l),
+          bot_seed: 1,
+          seed_start: 1,
+          seed_count: 1,
+        }),
+      );
+      return { ...l, candidate: 0, select_p50: 0, select_p10: 0, sets: [s, s] };
+    });
+    const [checked] = await checkEffects(cfg, [{ bot: BotKind.Reactive, setup, entries }], 1);
+    expect(checked!.map((e) => e.no_effect)).toEqual([[charge], []]);
+  }, 60_000);
+
+  /** Warriors and archers were in every run; `no_effect` names the jobs whose ability did nothing. */
+  const entry = (warrior: string, archer: string, no_effect: string[]): TopEntry => {
+    const abilities = [
+      { job: "warrior", ability: warrior },
+      { job: "archer", ability: archer },
+    ];
+    const seen = { squad_jobs_seen: [["warrior"], ["archer"]] } as unknown as LoadoutStats;
+    return {
+      candidate: 0,
+      select_p50: 0,
+      select_p10: 0,
+      squad_jobs: ["warrior", "archer"],
+      abilities,
+      sets: [seen, seen],
+      no_effect: abilities.filter((a) => no_effect.includes(a.job)),
+    };
+  };
+
+  it("leaves them out of the counts and lists them on their own", () => {
+    const u = { jobs: ["warrior", "archer"], abilities: ["charge", "snipe", "brace"] };
+    const top = [
+      entry("charge", "snipe", ["warrior"]),
+      entry("charge", "charge", ["warrior"]),
+      entry("snipe", "snipe", ["warrior", "archer"]),
+    ];
+    expect(countOptions(u, top)).toEqual([
+      { kind: "job", name: "warrior", counts: [3, 3] },
+      { kind: "job", name: "archer", counts: [3, 3] },
+      // In the second entry the archer's charge worked, so the entry counts.
+      { kind: "ability", name: "charge", counts: [1, 1], no_effect: [1, 1] },
+      { kind: "ability", name: "snipe", counts: [1, 1], no_effect: [1, 1] },
+      { kind: "ability", name: "brace", counts: [0, 0], no_effect: [0, 0] },
+    ]);
+  });
+
+  it("shows entries that differ only in abilities without effect", async () => {
+    const both = ["warrior", "archer"];
+    const top = [
+      entry("snipe", "quick_cast", both),
+      entry("brace", "quick_cast", ["archer"]),
+      entry("charge", "charge", both),
+    ];
+    expect(sameButNoEffect(top)).toEqual([[1, 3]]);
+
+    const r = structuredClone(await smallReport());
+    const b = r.stages[1]!.bots[0]!;
+    const sets = b.top[0]!.sets;
+    b.top = top.map((e) => ({
+      ...e,
+      squad_jobs: ["warrior", "archer", "warrior", "warrior"],
+      sets: sets.map((s) => ({
+        ...s,
+        squad_jobs_seen: [["warrior"], ["archer"], [], []],
+      })) as TopEntry["sets"],
+    }));
+    const text = formatDiversity(r);
+    expect(text).toContain("entries that differ only in abilities without effect: #1 = #3");
+    expect(text).toContain("[warrior:snipe] [archer:quick_cast]");
+    expect(text).toContain("warrior:brace [archer:quick_cast]");
+  }, 120_000);
+
+  it("changes neither the runs nor the output of a stage without abilities", async () => {
+    const cfg = parseDiversityConfig(readConfig());
+    const only = (name: string) =>
+      plannedRuns({ ...cfg, stages: cfg.stages.filter((s) => s.name === name) });
+    // Two bots: candidates x 20 selection seeds and up to 10 entries x 200 confirm seeds.
+    expect(only("first_state")).toBe(2 * (1 * 20 + 1 * 200));
+    expect(only("first_play")).toBe(2 * (16 * 20 + 10 * 200));
+
+    const r = structuredClone(await smallReport());
+    r.stages.pop();
+    for (const o of r.stages[0]!.bots[0]!.options) {
+      expect(Object.keys(o)).toEqual(["kind", "name", "counts"]);
+    }
+    expect(formatDiversity(r)).not.toContain("effect");
+  }, 120_000);
+
+  it("keeps the repository's config within its budget on 4 workers", () => {
+    const cfg = parseDiversityConfig(readConfig());
+    // At most 10 entries x 4 abilities x 20 seeds more for each bot of the 3 stages with abilities.
+    expect(plannedRuns(cfg)).toBe(41_080 + 6 * 800);
+    expect(checkBudget(cfg, plannedRuns(cfg), 4).minutes).toBeLessThanOrEqual(60);
+  });
+
+  it("compares a record made before the effect check in the way it was counted", async () => {
+    const old = structuredClone(await smallReport());
+    old.format = 1;
+    for (const b of old.stages.flatMap((s) => s.bots)) {
+      b.top.forEach((e) => delete e.no_effect);
+      b.options = countOptions(
+        { jobs: ["warrior", "archer"], abilities: ["brace", "snipe"] },
+        b.top,
+      );
+    }
+    old.stages[0]!.bots.forEach((b) => (b.options = b.options.slice(0, 2)));
+    const back = parseRecord(formatRecord(old));
+    let runs = 0;
+    const now = await replayRecord(back, "v1", 2, (e) => (runs = e.runs));
+    expect(runs).toBe(old.stages.flatMap((s) => s.bots.flatMap((b) => b.top)).length * 4);
+    expect(now).toEqual(old);
+    expect(formatComparison(compareReports(back, now))).toContain("before the effect check");
+    expect(() => parseRecord(JSON.stringify({ ...old, format: 3 }))).toThrow(/not a record/);
+  }, 120_000);
+});
+
 describe("diversity check (#117) and its record (#118)", () => {
   it("reports every stage and bot, the same for any number of workers", async () => {
     const r = await smallReport();
@@ -409,7 +594,7 @@ describe("diversity check (#117) and its record (#118)", () => {
       runDiversity(cfg, "", 1, () => {
         started = true;
       }),
-    ).rejects.toThrow(/not started: 44 runs .* about 44000 minutes, over the budget of 60/);
+    ).rejects.toThrow(/not started: 52 runs .* about 52000 minutes, over the budget of 60/);
     expect(started).toBe(false);
   });
 
@@ -481,7 +666,7 @@ describe("elements added since the record (#118)", () => {
     expect(a.replacements.map((r) => r.existing)).toEqual(
       defaultSetup().unlocked.abilities.slice(0, -1),
     );
-    const tried = a.replacements.reduce((n, r) => n + r.pairs + r.unused, 0);
+    const tried = a.replacements.reduce((n, r) => n + r.pairs + r.unused + r.no_effect, 0);
     expect(tried).toBeGreaterThan(0);
     const held = record.stages[0]!.bots[0]!.top.map(
       (e) => new Set(e.abilities.map((x) => x.ability)).size,
@@ -491,8 +676,11 @@ describe("elements added since the record (#118)", () => {
       expect(r.better + r.equal + r.worse).toBe(r.pairs);
       expect(r.never_worse).toBe(r.pairs > 0 && r.worse === 0);
     }
-    // New candidates, their confirm runs, the recorded loadouts once, and the swaps.
-    expect(runs).toBe(stage.candidates + 2 * Math.min(2, stage.candidates) + held.length + tried);
+    // New candidates, their confirm runs and effect check (two abilities each), the
+    // recorded loadouts once, and the swaps with the loadout that has neither ability.
+    expect(runs).toBe(
+      stage.candidates + (2 + 2) * Math.min(2, stage.candidates) + held.length + 2 * tried,
+    );
     expect(a.versions.now.tables).not.toBe(a.versions.record.tables);
     expect(formatAddition(a)).toContain("added ability test_guard");
     expect(formatAddition(a)).not.toContain("not comparable");
@@ -504,6 +692,37 @@ describe("elements added since the record (#118)", () => {
     expect(formatAddition(retuned)).toContain("not comparable");
     expect(await checkAddition(record, "v2", 1)).toEqual(a);
   }, 120_000);
+
+  it("does not compare a replacement whose ability had no effect (#223)", async () => {
+    const cfg = smallConfig({
+      stages: [{ name: "all", unlocked: { jobs: ["warrior", "archer"], abilities: ["charge"] } }],
+      bots: [BotKind.Reactive],
+      candidates: 2,
+      top: 1,
+      confirm: [
+        { seed_start: 1, seed_count: 1 },
+        { seed_start: 101, seed_count: 1 },
+      ],
+    });
+    const record = await runDiversity(cfg, "v1", 1);
+    const jobs = ["warrior", "archer"];
+    record.config.stages[0]!.unlocked = { jobs, abilities: ["charge", "brace"] };
+    const bot = record.stages[0]!.bots[0]!;
+    const entry = bot.top[0]!;
+    const replace = async (squad_jobs: string[]) => {
+      const abilities = [{ job: "warrior", ability: "charge" }];
+      bot.top = [{ ...entry, squad_jobs, abilities }];
+      const { replacements } = await checkAddition(record, "v1", 1);
+      expect(replacements).toHaveLength(1);
+      return replacements[0]!;
+    };
+    // Squad 1 stays at the guild, where charge does nothing; squad 2 attacks.
+    const home = await replace(["warrior", "archer", "archer", "archer"]);
+    expect(home).toMatchObject({ added: "brace", existing: "charge" });
+    expect(home).toMatchObject({ pairs: 0, unused: 0, no_effect: 1, never_worse: false });
+    const away = await replace(["archer", "warrior", "archer", "archer"]);
+    expect(away).toMatchObject({ pairs: 1, unused: 0, no_effect: 0 });
+  }, 60_000);
 
   it("replaces a job in squads, start, and abilities, and leaves the old one unlocked", () => {
     const s = replaceElement(defaultSetup(), "job", "warrior", "knight");

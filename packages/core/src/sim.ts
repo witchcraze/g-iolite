@@ -1210,15 +1210,20 @@ export class Sim {
   }
 
   private event3(kind: EventKindValue, v1: number, v2: number, v3: number): void {
+    this.foldEvent3(kind, v1, v2, v3);
+    const sink = this.eventSink;
+    if (sink !== undefined) {
+      sink(this.tickNum, kind, v1, v2, v3);
+    }
+  }
+
+  /** Folds an event into the hash without telling the sink. */
+  private foldEvent3(kind: EventKindValue, v1: number, v2: number, v3: number): void {
     fnvInt(this.hash, this.tickNum);
     fnvInt(this.hash, kind);
     fnvInt(this.hash, v1);
     fnvInt(this.hash, v2);
     fnvInt(this.hash, v3);
-    const sink = this.eventSink;
-    if (sink !== undefined) {
-      sink(this.tickNum, kind, v1, v2, v3);
-    }
   }
 
   private endRun(tick: number, how: number): void {
@@ -1903,7 +1908,9 @@ export class Sim {
           e.waypoint = way;
           e.wayField = nn.detourField[side]!;
         }
-        this.event3(EV_SPAWN, e.id, sp.nest, sp.detour);
+        // Only for the hash: addEnemy already told the sink about this enemy, and
+        // whether it detours stays in the core (prototype-spec §5.1.7, #204).
+        this.foldEvent3(EV_SPAWN, e.id, sp.nest, sp.detour);
       }
     }
     this.pending.splice(0, n);

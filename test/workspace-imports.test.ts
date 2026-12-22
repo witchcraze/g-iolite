@@ -23,6 +23,8 @@ interface PackageRule {
   readonly allowNodeBuiltins: boolean;
   /** Whether non-test code may import third-party packages. */
   readonly allowThirdParty: boolean;
+  /** The only third-party packages allowed when `allowThirdParty` is false. */
+  readonly approvedThirdPartyDeps?: readonly string[];
 }
 
 /**
@@ -60,7 +62,9 @@ const WORKSPACE_PACKAGE_RULES: Readonly<Record<string, PackageRule>> = {
   server: {
     allowedWorkspaceDeps: ["@g-iolite/core"],
     allowNodeBuiltins: true,
-    allowThirdParty: true,
+    allowThirdParty: false,
+    // The approved DB, Valkey, and OIDC packages (0002 §2, table in 0001).
+    approvedThirdPartyDeps: ["mysql2"],
   },
 };
 
@@ -105,6 +109,10 @@ function isRelativeSpecifier(specifier: string): boolean {
     specifier.startsWith("./") ||
     specifier.startsWith("../")
   );
+}
+
+function isThirdPartyAllowed(rule: PackageRule, pkgName: string): boolean {
+  return rule.allowThirdParty || (rule.approvedThirdPartyDeps?.includes(pkgName) ?? false);
 }
 
 function extractPackageName(specifier: string): string {
@@ -313,7 +321,7 @@ function checkWorkspaceImports(rootDir: string): string[] {
                 `${relPkgJson} (${sectionName}): forbidden workspace dependency "${depName}" in packages/${dirName} (not allowed by docs/architecture/0002-implementation-architecture.md §2).`,
               );
             }
-          } else if (!rule.allowThirdParty) {
+          } else if (!isThirdPartyAllowed(rule, depName)) {
             violations.push(
               `${relPkgJson} (${sectionName}): forbidden third-party dependency "${depName}" in packages/${dirName} (rule 02 §1).`,
             );
@@ -387,7 +395,7 @@ function checkWorkspaceImports(rootDir: string): string[] {
           continue;
         }
 
-        if (!rule.allowThirdParty) {
+        if (!isThirdPartyAllowed(rule, pkgName)) {
           violations.push(
             `${relFile}:${line}: forbidden third-party import "${specifier}" in packages/${dirName} (rule 02 §1).`,
           );
@@ -417,6 +425,13 @@ function withTempWorkspace(
 }
 
 describe("workspace package import boundaries (0002 §2, rule 02 §1–§2)", () => {
+  it("covers every workspace package in the repository, packages/server included", () => {
+    const dirs = readdirSync(path.join(REPO_ROOT, "packages"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+    expect(dirs.toSorted()).toEqual(Object.keys(WORKSPACE_PACKAGE_RULES).toSorted());
+  });
+
   it("passes on all workspace packages in the repository", () => {
     const violations = checkWorkspaceImports(REPO_ROOT);
     expect(violations).toEqual([]);
@@ -530,6 +545,38 @@ describe("workspace package import boundaries (0002 §2, rule 02 §1–§2)", ()
               /packages\/core\/src\/escape\.ts:1:.*"\.\.\/\.\.\/bots\/src\/index\.js"/,
             ),
             expect.stringMatching(/packages\/unknown:.*add a row/i),
+          ]),
+        );
+      },
+    );
+  });
+
+  it("allows server only core, Node built-ins, and approved third-party packages", () => {
+    withTempWorkspace(
+      {
+        "packages/server/package.json": JSON.stringify({
+          name: "@g-iolite/server",
+          dependencies: { "@g-iolite/core": "*", express: "^5.0.0" },
+        }),
+        "packages/server/src/ok.ts": [
+          'import { createServer } from "node:http";',
+          'import { checkProfile } from "@g-iolite/core/meta";',
+          "export const ok = [createServer, checkProfile];",
+        ].join("\n"),
+        "packages/server/src/bad.ts": [
+          'import express from "express";',
+          'import { Session } from "@g-iolite/session";',
+          "export const bad = [express, Session];",
+        ].join("\n"),
+      },
+      (rootDir) => {
+        const violations = checkWorkspaceImports(rootDir);
+        expect(violations).toHaveLength(3);
+        expect(violations).toEqual(
+          expect.arrayContaining([
+            expect.stringMatching(/packages\/server\/package\.json \(dependencies\):.*"express"/),
+            expect.stringMatching(/packages\/server\/src\/bad\.ts:1:.*"express"/),
+            expect.stringMatching(/packages\/server\/src\/bad\.ts:2:.*"@g-iolite\/session"/),
           ]),
         );
       },
