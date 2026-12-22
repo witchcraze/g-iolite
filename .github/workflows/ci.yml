@@ -119,7 +119,7 @@ jobs:
         run: printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
 
       - name: Pull the Node, MariaDB, and Valkey images
-        run: docker compose pull node mariadb valkey-test
+        run: docker compose pull node mariadb valkey
 
       - name: Install dependencies
         run: docker compose run --rm node npm ci
@@ -127,9 +127,14 @@ jobs:
       - name: Database tests
         run: docker compose run --rm db-test
 
-      # Starts the server as a player's host would: client build, MariaDB, tables.
-      - name: Start the server with its database
+      # Starts the server as a player's host would: client build, MariaDB, tables,
+      # Valkey. The client id and secret are made up; nobody logs in here.
+      - name: Start the server with its database and login
+        env:
+          GOOGLE_CLIENT_ID: made-up
+          GOOGLE_CLIENT_SECRET: made-up
         run: |
-          docker compose up -d --wait server || { docker compose logs server mariadb; exit 1; }
+          docker compose up -d --wait server || { docker compose logs server mariadb valkey; exit 1; }
           curl --fail --silent --show-error http://127.0.0.1:8080/ | grep '<title>'
+          curl --fail --silent --show-error http://127.0.0.1:8080/api/me | grep '"providers":\["google"\]'
           docker compose stop server

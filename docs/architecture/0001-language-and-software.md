@@ -67,7 +67,7 @@
 | 2D 描画 | PixiJS v8 | 8.24.0（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
 | ブラウザの試験 | Playwright（`@playwright/test` と公式イメージ `mcr.microsoft.com/playwright:v1.66.1-noble`） | 1.66.1（`package-lock.json` で固定） | Apache-2.0 | M2（#102 導入済み） |
 | サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3（#208 導入済み） |
-| ログイン（OIDC のクライアント） | `openid-client`（選んだ理由は下の「OIDC のクライアントの候補」） | 導入する PR で固定 | MIT | M3（ログイン） |
+| ログイン（OIDC のクライアント） | `openid-client`（選んだ理由は下の「OIDC のクライアントの候補」） | 6.9.1（`package-lock.json` で固定） | MIT（依存の `jose`・`oauth4webapi` も MIT） | M3（#209 導入済み） |
 | RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログインした人の保存・ランキング。#208 導入済み） |
 | RDB の接続 | `mysql2`（MariaDB 公式の `mariadb` は LGPL-2.1-or-later なので使わない） | 3.27.0（`package-lock.json` で固定） | MIT（依存は MIT と Apache-2.0） | M3（#208 導入済み） |
 | 短期のデータ | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | M3（短期のデータ。#209 導入済み） |
@@ -76,7 +76,7 @@
 
 ### OIDC のクライアントの候補
 
-`openid-client` を使う。導入と版の固定は、ログインを入れる PR（[#209](https://github.com/witchcraze/g-iolite/issues/209)）で行い、そのときに保守の状態とライセンスを確かめ直す。[0002 §2](0002-implementation-architecture.md#2-パッケージと依存の向き決定) でいう「承認済み」になるのは、版を固定したその PR から。
+`openid-client` を使う（[#209](https://github.com/witchcraze/g-iolite/issues/209) で導入し、版を固定した）。
 
 選ぶ条件は、広く使われていること、保守が続いていること、ライセンスが依存先も含めて[規則 01 §6](../../.agents/rules/01-development-workflow.md#6-dependencies-and-licenses) の範囲にあること、Google と Microsoft の両方を1つで扱えること。npm の登録情報と各プロジェクトの公式リポジトリを 2026-12-22 に確かめた。
 
@@ -89,7 +89,8 @@
 | `google-auth-library` と `@azure/msal-node` | 11.4.1（2026-12-14）と 7.2.5（2026-12-18） | Apache-2.0 と MIT | それぞれ複数 | 使わない。各社の公式だが、2つの書き方を並べて持つことになる |
 
 - **広さ**：`openid-client` の週の取得数は2千万回を超える（npm の集計を載せる [Socket](https://socket.dev/npm/package/openid-client/overview/6.8.1) と [npm-compare](https://npm-compare.com/openid-client) の表示。数字は2つで違う）。
-- **弱み**：`openid-client` と依存先2つは、どれも同じ1人の作者が保守している。保守が止まったときに替えられるよう、使う所は `packages/server` のログインの部分だけに閉じ込める。
+- **弱み**：`openid-client` と依存先2つは、どれも同じ1人の作者が保守している。保守が止まったときに替えられるよう、使う所は `packages/server/src/login/oidcProvider.ts` の1つのファイルに閉じ込める。
+- **注意**：`openid-client` は、提供元と直接つないで受け取った ID トークンの署名を、既定では確かめない（[`enableNonRepudiationChecks`](https://github.com/panva/openid-client/blob/main/docs/functions/enableNonRepudiationChecks.md)）。確かめる設定にして、署名の違うトークンを断るテストを置いている。
 
 ### DB と Valkey のクライアントの候補
 

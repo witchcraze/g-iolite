@@ -111,8 +111,18 @@ services:
       DB_NAME: giolite
       DB_USER: giolite
       DB_PASSWORD: ${MARIADB_PASSWORD:-giolite-dev}
+      VALKEY_HOST: valkey
+      # Login (README). Without any of these, everybody plays as a guest. The
+      # values belong in .env, which git ignores, and never in this file.
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${SERVER_PORT:-8080}}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
     depends_on:
       mariadb:
+        condition: service_healthy
+      valkey:
         condition: service_healthy
     ports:
       - "${SERVER_HOST:-127.0.0.1}:${SERVER_PORT:-8080}:8080"
@@ -147,6 +157,10 @@ services:
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-giolite-dev-root}
     volumes:
       - mariadb-data:/var/lib/mysql
+
+  # What the server keeps for a while, such as login sessions. Its port is not
+  # published either.
+  valkey: *valkey
 
   # Tests of what the server keeps (packages/server/test/**/*.db.ts). They empty
   # their database, so they get their own MariaDB and Valkey, kept in memory.
