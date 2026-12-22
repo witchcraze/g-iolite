@@ -59,6 +59,8 @@ export interface RunClientState {
   readonly setup: Setup | null;
   readonly tick: number;
   readonly view: View | null;
+  /** The guild's durability at the start of the run, which it never exceeds. */
+  readonly guildMax: number;
   readonly adjutantSquads: AdjutantSquadFlags;
   readonly result: Result | null;
   readonly replay: SessionReplay | null;
@@ -120,6 +122,7 @@ export class RunClient {
     setup: null,
     tick: 0,
     view: null,
+    guildMax: 0,
     adjutantSquads: EMPTY_ADJUTANT_SQUADS,
     result: null,
     replay: null,
@@ -172,6 +175,7 @@ export class RunClient {
       setup: resolved.setup ?? null,
       tick: 0,
       view: null,
+      guildMax: 0,
       adjutantSquads: EMPTY_ADJUTANT_SQUADS,
       result: null,
       replay: null,
@@ -312,6 +316,7 @@ export class RunClient {
           setup: raw.setup,
           tick: raw.tick,
           view: raw.view,
+          guildMax: raw.view.guild_durability,
           adjutantSquads: toAdjutantFlags(raw.adjutantSquads),
           result: null,
           replay: null,
@@ -366,6 +371,7 @@ export class RunClient {
           setup: this.state.setup,
           tick: raw.tick,
           view: raw.view,
+          guildMax: this.state.guildMax,
           adjutantSquads: this.state.adjutantSquads,
           result: raw.result,
           replay: raw.replay,

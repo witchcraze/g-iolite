@@ -44,12 +44,16 @@ test.afterEach(async () => {
   await provider.close();
 });
 
-const loginButton = (page: Page) => page.getByRole("button", { name: "ログイン", exact: true });
-const logoutButton = (page: Page) => page.getByRole("button", { name: "ログアウト" });
+/** Both are in the menu, which is closed when the page opens. */
+const loginButton = (page: Page) =>
+  page.getByRole("button", { name: "ログイン", exact: true, includeHidden: true });
+const logoutButton = (page: Page) =>
+  page.getByRole("button", { name: "ログアウト", includeHidden: true });
 
-/** Leaves the formation screen, which every visit starts with (#168). */
+/** Leaves the formation screen, which every visit starts with (#168), and opens the menu. */
 async function startRun(page: Page): Promise<void> {
   await page.getByRole("button", { name: "ランを始める" }).click();
+  await page.getByRole("button", { name: "メニュー" }).click();
 }
 
 async function goThroughProvider(page: Page, name = "Google"): Promise<void> {
@@ -60,7 +64,7 @@ async function goThroughProvider(page: Page, name = "Google"): Promise<void> {
 /** The game is there and a run goes on, whatever happened to the login. */
 async function expectRunning(page: Page): Promise<void> {
   await expect(page.locator("#stage-root canvas")).toBeVisible();
-  await expect(page.locator("#hud")).toContainText(/0?0:0[1-9]/);
+  await expect(page.locator("#info-panel")).toContainText(/0?0:0[1-9]/);
 }
 
 test("a new player logs in, is asked about the age once, and logs out", async ({
@@ -72,21 +76,21 @@ test("a new player logs in, is asked about the age once, and logs out", async ({
   await goThroughProvider(page);
   const question = page.getByRole("dialog", { name: "13歳以上ですか？" });
   await question.getByRole("button", { name: "はい、13歳以上です" }).click();
-  await expect(logoutButton(page)).toBeVisible();
+  await expect(logoutButton(page)).toBeAttached();
   await page.reload();
-  await expect(logoutButton(page)).toBeVisible();
+  await expect(logoutButton(page)).toBeAttached();
   await expect(question).toBeHidden();
 
   const elsewhere = await browser.newPage();
   await elsewhere.goto(origin);
   await startRun(elsewhere);
   await goThroughProvider(elsewhere);
-  await expect(logoutButton(elsewhere)).toBeVisible();
+  await expect(logoutButton(elsewhere)).toBeAttached();
   await elsewhere.close();
 
   await startRun(page);
   await logoutButton(page).click();
-  await expect(loginButton(page)).toBeVisible();
+  await expect(loginButton(page)).toBeAttached();
   await expectRunning(page);
 });
 
@@ -95,7 +99,7 @@ test("a player who says no goes on as a guest", async ({ page }) => {
   await startRun(page);
   await goThroughProvider(page, "Microsoft");
   await page.getByRole("button", { name: "いいえ" }).click();
-  await expect(loginButton(page)).toBeVisible();
+  await expect(loginButton(page)).toBeAttached();
   await startRun(page);
   await expectRunning(page);
 });
@@ -110,7 +114,7 @@ test("a failed login is told once, and the game goes on", async ({ page }) => {
   );
   expect(new URL(page.url()).search).toBe("");
   await startRun(page);
-  await expect(loginButton(page)).toBeVisible();
+  await expect(loginButton(page)).toBeAttached();
   await expectRunning(page);
 });
 
@@ -119,12 +123,12 @@ test("a session that ended does not stop the page", async ({ page, context }) =>
   await startRun(page);
   await goThroughProvider(page);
   await page.getByRole("button", { name: "はい、13歳以上です" }).click();
-  await expect(logoutButton(page)).toBeVisible();
+  await expect(logoutButton(page)).toBeAttached();
   await context.clearCookies();
   await startRun(page);
   await expectRunning(page);
   await logoutButton(page).click();
-  await expect(loginButton(page)).toBeVisible();
+  await expect(loginButton(page)).toBeAttached();
 });
 
 test("the keys of the game do nothing behind the dialog", async ({ page }) => {
@@ -132,10 +136,11 @@ test("the keys of the game do nothing behind the dialog", async ({ page }) => {
   await startRun(page);
   await loginButton(page).click();
   const dialog = page.getByRole("dialog", { name: "ログイン" });
-  await page.keyboard.press("u");
-  await expect(page.locator("#upgrade-panel")).toBeHidden();
+  const goddessOn = page.locator(".squad-btn.goddess-on");
+  await page.keyboard.press("a");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await page.keyboard.press("u");
-  await expect(page.locator("#upgrade-panel")).toBeVisible();
+  await expect(goddessOn).toHaveCount(0);
+  await page.keyboard.press("a");
+  await expect(goddessOn).toHaveCount(1);
 });
