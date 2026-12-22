@@ -1,0 +1,26 @@
+// The unlock chart outside a run (0002 §2, §4.3). The simulation never imports
+// this folder (eslint.config.mjs); the public entry is "@g-iolite/core/meta".
+export {
+  PROVISIONAL_PRICE,
+  WAITING_EFFECTS,
+  defaultChart,
+  isAvailable,
+  type Chart,
+  type ChartEffect,
+  type ChartEffectKind,
+  type ChartItem,
+} from "./chart.js";
+export { checkChart } from "./check.js";
+export { openRange, planRun, type Formation, type OpenRange, type RunPlan } from "./plan.js";
+export {
+  MetaReason,
+  applyRunResult,
+  checkProfile,
+  newProfile,
+  openItem,
+  starsForRun,
+  type MetaError,
+  type MetaReasonValue,
+  type MetaResult,
+  type Profile,
+} from "./profile.js";
