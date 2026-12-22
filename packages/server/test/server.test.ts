@@ -133,12 +133,29 @@ describe("API", () => {
 
 describe("settings", () => {
   it("listens only on this machine unless told otherwise", () => {
-    expect(readServerConfig({})).toEqual({ host: "127.0.0.1", port: 8080 });
-    expect(readServerConfig({ HOST: "", PORT: "" })).toEqual({ host: "127.0.0.1", port: 8080 });
-    expect(readServerConfig({ HOST: "0.0.0.0", PORT: "3000" })).toEqual({
+    expect(readServerConfig({})).toMatchObject({ host: "127.0.0.1", port: 8080 });
+    expect(readServerConfig({ HOST: "", PORT: "" })).toMatchObject({
+      host: "127.0.0.1",
+      port: 8080,
+    });
+    expect(readServerConfig({ HOST: "0.0.0.0", PORT: "3000" })).toMatchObject({
       host: "0.0.0.0",
       port: 3000,
     });
+  });
+
+  it("runs without a database, but not with half of its settings", () => {
+    expect(readServerConfig({}).database).toBeNull();
+    const env = { DB_HOST: "db", DB_NAME: "n", DB_USER: "u", DB_PASSWORD: "p" };
+    expect(readServerConfig(env).database).toEqual({
+      host: "db",
+      database: "n",
+      user: "u",
+      password: "p",
+    });
+    for (const name of ["DB_NAME", "DB_USER", "DB_PASSWORD"]) {
+      expect(() => readServerConfig({ ...env, [name]: "" })).toThrow(name);
+    }
   });
 
   it("refuses a port that is not one", () => {

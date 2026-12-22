@@ -15,12 +15,23 @@
 #   docker compose up web          # Vite dev server on http://localhost:5173
 #   docker compose up web-preview  # Built static preview on http://localhost:4173
 #   docker compose up server       # Game and API from one server on http://localhost:8080
+#   docker compose run --rm db-test  # Tests of the server's tables on MariaDB
 #   docker compose run --rm e2e    # Browser tests (Playwright) on the built client
 #   docker compose run --rm node npm run bench
 #   docker compose run --rm node npm run sim -- -seed 1
 #
-# Services for later milestones (MariaDB, Valkey) are added when they are first
-# needed; see docs/architecture/0001-language-and-software.md.
+# Services for later milestones (Valkey) are added when they are first needed;
+# see docs/architecture/0001-language-and-software.md.
+
+x-mariadb: &mariadb
+  image: mariadb:12.3
+  healthcheck:
+    test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+    start_period: 60s
+    start_interval: 1s
+    interval: 10s
+    timeout: 5s
+    retries: 5
 
 services:
   # Node.js 26 LTS toolchain for the TypeScript workspace packages (packages/*).
@@ -85,6 +96,13 @@ services:
       HOME: /tmp
       HOST: 0.0.0.0
       PORT: "8080"
+      DB_HOST: mariadb
+      DB_NAME: giolite
+      DB_USER: giolite
+      DB_PASSWORD: ${MARIADB_PASSWORD:-giolite-dev}
+    depends_on:
+      mariadb:
+        condition: service_healthy
     ports:
       - "${SERVER_HOST:-127.0.0.1}:${SERVER_PORT:-8080}:8080"
     init: true
@@ -104,6 +122,53 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+
+  # What the server keeps for good. The default passwords are for development:
+  # the port is not published, so only services in this file can connect. Set
+  # MARIADB_PASSWORD and MARIADB_ROOT_PASSWORD in .env anywhere else. MariaDB
+  # reads them only when it makes the volume.
+  mariadb:
+    <<: *mariadb
+    environment:
+      MARIADB_DATABASE: giolite
+      MARIADB_USER: giolite
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-giolite-dev}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-giolite-dev-root}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+
+  # Tests of the server's tables (packages/server/test/store/*.db.ts). They
+  # empty their database, so they get their own, kept in memory.
+  db-test:
+    image: node:26-bookworm-slim
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      NPM_CONFIG_CACHE: /workspace/.cache/npm
+      HOME: /tmp
+      DB_HOST: mariadb-test
+      DB_NAME: giolite_test
+      DB_USER: giolite
+      DB_PASSWORD: test-only
+    depends_on:
+      mariadb-test:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - npx tsc -b packages/server && npm run test:db -w @g-iolite/server
+
+  mariadb-test:
+    <<: *mariadb
+    environment:
+      MARIADB_DATABASE: giolite_test
+      MARIADB_USER: giolite
+      MARIADB_PASSWORD: test-only
+      MARIADB_ROOT_PASSWORD: test-only
+    tmpfs:
+      - /var/lib/mysql
 
   # Browser tests of the built client (packages/web/test/e2e) in Chromium.
   # Playwright finds its browsers only when the image and @playwright/test in
@@ -125,3 +190,6 @@ services:
       - sh
       - -c
       - npm run build:web && npm run test:e2e -w @g-iolite/web
+
+volumes:
+  mariadb-data:
