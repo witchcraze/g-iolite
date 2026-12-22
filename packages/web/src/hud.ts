@@ -32,13 +32,23 @@ const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
 
 const JOB_CHANGE_NOTE = "部隊の1人を選んだ職に変える";
 
-/** Sets a button's label with its key, which a phone does not show (styles.css, #258). */
-function setKeyedLabel(btn: HTMLButtonElement, label: string, key: string): void {
+/** How long the notice line of a phone shows a message. */
+const NOTICE_MS = 4000;
+
+/**
+ * Sets a button's label with its key, which a phone does not show (styles.css, #258),
+ * and returns the label's element. Change a label there: replacing the button's elements
+ * under a held pointer loses the click.
+ */
+function setKeyedLabel(btn: HTMLButtonElement, label: string, key: string): HTMLSpanElement {
+  const name = document.createElement("span");
+  name.textContent = label;
   const hint = document.createElement("span");
   hint.className = "key-hint";
   hint.textContent = ` (${key})`;
   btn.textContent = "";
-  btn.append(document.createTextNode(label), hint);
+  btn.append(name, hint);
+  return name;
 }
 
 /**
@@ -85,6 +95,9 @@ export class HudController {
   private showResultBtn!: HTMLButtonElement;
   private upgradeToggleBtn!: HTMLButtonElement;
   private detailsBtn!: HTMLButtonElement;
+  private noticeEl!: HTMLSpanElement;
+  private noticeId = 0;
+  private noticeUntil = 0;
 
   // Forecast edge panel
   private forecastListEl!: HTMLDivElement;
@@ -98,6 +111,7 @@ export class HudController {
   private runModeBtn!: HTMLButtonElement;
   private gatherBtn!: HTMLButtonElement;
   private allAdjutantBtn!: HTMLButtonElement;
+  private allAdjutantLabelEl!: HTMLSpanElement;
   private commandHintEl!: HTMLSpanElement;
 
   // Upgrade tree drawer
@@ -150,6 +164,7 @@ export class HudController {
     this.updateForecasts(state.view);
     this.updateCommandBar(state, ui);
     this.updateUpgradePanel(state, ui);
+    this.updateNotice(log);
     this.updateLogPanel(log);
   }
 
@@ -294,7 +309,7 @@ export class HudController {
     this.allAdjutantBtn.disabled = !isRunning;
     this.allAdjutantBtn.classList.toggle("active", allOn);
     this.allAdjutantBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
-    setKeyedLabel(this.allAdjutantBtn, allOn ? "全女神 OFF" : "全女神 ON", "Shift+A");
+    this.allAdjutantLabelEl.textContent = allOn ? "全女神 OFF" : "全女神 ON";
 
     this.moveModeBtn.classList.toggle("active", ui.orderMode === "move");
     this.runModeBtn.classList.toggle("active", ui.orderMode === "run");
@@ -413,6 +428,18 @@ export class HudController {
         }
       }
     }
+  }
+
+  /** Shows the newest warning or error for a while where a phone has no log (styles.css, #258). */
+  private updateNotice(log: NoticeLog): void {
+    const newest = log.allEntries().find((entry) => entry.level !== "info");
+    const now = performance.now();
+    if (newest !== undefined && newest.id !== this.noticeId) {
+      this.noticeId = newest.id;
+      this.noticeUntil = now + NOTICE_MS;
+    }
+    this.noticeEl.textContent =
+      newest !== undefined && now < this.noticeUntil ? newest.message : "";
   }
 
   private updateLogPanel(log: NoticeLog): void {
@@ -535,7 +562,16 @@ export class HudController {
       this.detailsBtn.setAttribute("aria-expanded", String(open));
     });
 
-    actions.append(this.upgradeToggleBtn, this.detailsBtn, restartBtn, this.showResultBtn);
+    this.noticeEl = document.createElement("span");
+    this.noticeEl.className = "hud-notice";
+
+    actions.append(
+      this.upgradeToggleBtn,
+      this.detailsBtn,
+      restartBtn,
+      this.showResultBtn,
+      this.noticeEl,
+    );
 
     const legend = document.createElement("div");
     legend.className = "hud-legend";
@@ -674,7 +710,7 @@ export class HudController {
     this.allAdjutantBtn = document.createElement("button");
     this.allAdjutantBtn.type = "button";
     this.allAdjutantBtn.className = "mode-btn all-adjutant-btn";
-    setKeyedLabel(this.allAdjutantBtn, "全女神 ON", "Shift+A");
+    this.allAdjutantLabelEl = setKeyedLabel(this.allAdjutantBtn, "全女神 ON", "Shift+A");
     this.allAdjutantBtn.setAttribute("aria-pressed", "false");
     this.allAdjutantBtn.addEventListener("click", () => {
       this.callbacks.onToggleAllAdjutants();
