@@ -15,19 +15,30 @@
 #   docker compose up web          # Vite dev server on http://localhost:5173
 #   docker compose up web-preview  # Built static preview on http://localhost:4173
 #   docker compose up server       # Game and API from one server on http://localhost:8080
-#   docker compose run --rm db-test  # Tests of the server's tables on MariaDB
+#   docker compose run --rm db-test  # Tests of the server's stores on MariaDB and Valkey
 #   docker compose run --rm e2e    # Browser tests (Playwright) on the built client
 #   docker compose run --rm node npm run bench
 #   docker compose run --rm node npm run sim -- -seed 1
 #
-# Services for later milestones (Valkey) are added when they are first needed;
-# see docs/architecture/0001-language-and-software.md.
+# Versions, licenses, and reasons: docs/architecture/0001-language-and-software.md.
 
 x-mariadb: &mariadb
   image: mariadb:12.3
   healthcheck:
     test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
     start_period: 60s
+    start_interval: 1s
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
+# Nothing here outlives the container: no snapshots, no append-only file, no volume.
+x-valkey: &valkey
+  image: valkey/valkey:9
+  command: ["valkey-server", "--save", "", "--appendonly", "no"]
+  healthcheck:
+    test: ["CMD", "valkey-cli", "ping"]
+    start_period: 30s
     start_interval: 1s
     interval: 10s
     timeout: 5s
@@ -100,8 +111,18 @@ services:
       DB_NAME: giolite
       DB_USER: giolite
       DB_PASSWORD: ${MARIADB_PASSWORD:-giolite-dev}
+      VALKEY_HOST: valkey
+      # Login (README). Without any of these, everybody plays as a guest. The
+      # values belong in .env, which git ignores, and never in this file.
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${SERVER_PORT:-8080}}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
     depends_on:
       mariadb:
+        condition: service_healthy
+      valkey:
         condition: service_healthy
     ports:
       - "${SERVER_HOST:-127.0.0.1}:${SERVER_PORT:-8080}:8080"
@@ -137,8 +158,12 @@ services:
     volumes:
       - mariadb-data:/var/lib/mysql
 
-  # Tests of the server's tables (packages/server/test/store/*.db.ts). They
-  # empty their database, so they get their own, kept in memory.
+  # What the server keeps for a while, such as login sessions. Its port is not
+  # published either.
+  valkey: *valkey
+
+  # Tests of what the server keeps (packages/server/test/**/*.db.ts). They empty
+  # their database, so they get their own MariaDB and Valkey, kept in memory.
   db-test:
     image: node:26-bookworm-slim
     working_dir: /workspace
@@ -152,8 +177,11 @@ services:
       DB_NAME: giolite_test
       DB_USER: giolite
       DB_PASSWORD: test-only
+      VALKEY_HOST: valkey-test
     depends_on:
       mariadb-test:
+        condition: service_healthy
+      valkey-test:
         condition: service_healthy
     command:
       - sh
@@ -169,6 +197,8 @@ services:
       MARIADB_ROOT_PASSWORD: test-only
     tmpfs:
       - /var/lib/mysql
+
+  valkey-test: *valkey
 
   # Browser tests of the built client (packages/web/test/e2e) in Chromium.
   # Playwright finds its browsers only when the image and @playwright/test in

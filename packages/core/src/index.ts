@@ -144,7 +144,6 @@ export {
   createViewBuffer,
   type AdventurerView,
   type ApexView,
-  type BossView,
   type EnemyView,
   type MarkerView,
   type NestView,

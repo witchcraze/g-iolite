@@ -115,8 +115,8 @@ function runPolicy(cfg: Config, reuseView: boolean): Result {
     for (let i = 0; i < v.adventurers.length; i++) {
       sink += v.adventurers[i]!.hp;
     }
-    if (v.boss !== undefined) {
-      sink += v.boss.hp;
+    for (let i = 0; i < v.apexes.length; i++) {
+      sink += v.apexes[i]!.hp;
     }
 
     if (v.commands_used < v.command_cap) {
