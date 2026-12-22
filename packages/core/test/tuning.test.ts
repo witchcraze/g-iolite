@@ -7,6 +7,7 @@ import {
   TUNING_KEYS,
   createViewBuffer,
   defaultSetup,
+  firstStateSetup,
   defaultTuning,
   newSim,
   resolveTuning,
@@ -265,6 +266,55 @@ describe("Starting ともしび and time income (#98)", () => {
     const spent = res.record.loot_spent.reduce((a, sp) => a + sp.loot_centi, 0);
     const earned = res.record.loot_start_centi + res.record.loot_time_centi;
     expect(Math.trunc((earned + res.record.loot_kills_centi - spent) / 100)).toBe(res.loot);
+  });
+});
+
+describe("Rewards for kills and nests (#133)", () => {
+  it("keeps the table's ともしび and 20 points a nest by default", () => {
+    expect(DEFAULT_TUNING.kill_loot_percent).toBe(100);
+    expect(DEFAULT_TUNING.nest_score).toBe(20);
+  });
+
+  it("scales what kills pay, and nothing else, without purchases", () => {
+    const base = runSim({ seed: 3, setup: defaultSetup() });
+    const res = runSim({ seed: 3, setup: setupWithTuning({ kill_loot_percent: 250 }) });
+    expect(base.record.loot_kills_centi).toBeGreaterThan(0);
+    expect(base.apex_kills).toBe(0);
+    expect(res.record.loot_kills_centi).toBe((base.record.loot_kills_centi * 250) / 100);
+    expect(res.kills).toBe(base.kills);
+    expect(res.end_tick).toBe(base.end_tick);
+  });
+
+  it("scores each nest with nest_score without changing the run", () => {
+    // One adventurer walks to the nearest open nest and stays there.
+    const run = (nest_score?: number) => {
+      const setup = {
+        ...firstStateSetup(),
+        tuning: {
+          small_nest_hp: 1,
+          nest_base_hp: 1,
+          ...(nest_score !== undefined ? { nest_score } : {}),
+        },
+      };
+      const s = newSim({ seed: 1, setup });
+      while (!s.over()) {
+        const n = s.view().nests.find((x) => x.open);
+        s.step(
+          s.view().tick % 100 === 0 && n !== undefined
+            ? [{ tick: s.view().tick, type: "move", squad: 1, point: n.pos }]
+            : [],
+        );
+      }
+      return s.result();
+    };
+    const base = run();
+    const res = run(50);
+    expect(base.nests_destroyed).toBeGreaterThan(0);
+    expect(base.score_nests).toBe(base.nests_destroyed * 20);
+    expect(res.nests_destroyed).toBe(base.nests_destroyed);
+    expect(res.end_tick).toBe(base.end_tick);
+    expect(res.score_nests).toBe(res.nests_destroyed * 50);
+    expect(res.score).toBe(res.score_kills + res.score_nests + res.score_apex);
   });
 });
 
