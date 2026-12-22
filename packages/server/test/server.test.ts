@@ -184,6 +184,7 @@ describe("settings", () => {
     expect(readServerConfig(env).login).toEqual({
       publicOrigin: "https://game.example",
       valkeyHost: "valkey",
+      trustedProxies: 0,
       providers: [
         {
           name: "microsoft",
@@ -201,6 +202,25 @@ describe("settings", () => {
       "MICROSOFT_CLIENT_SECRET",
     ]) {
       expect(() => readServerConfig({ ...env, [name]: "" })).toThrow(new RegExp(`${name} is not`));
+    }
+  });
+
+  it("takes the number of proxies in front, and nothing else", () => {
+    const env = {
+      DB_HOST: "db",
+      DB_NAME: "n",
+      DB_USER: "u",
+      DB_PASSWORD: "p",
+      VALKEY_HOST: "valkey",
+      PUBLIC_URL: "https://game.example",
+      GOOGLE_CLIENT_ID: "id",
+      GOOGLE_CLIENT_SECRET: "hush",
+    };
+    const read = (TRUSTED_PROXIES: string) => readServerConfig({ ...env, TRUSTED_PROXIES }).login;
+    expect(read("")!.trustedProxies).toBe(0);
+    expect(read("2")!.trustedProxies).toBe(2);
+    for (const bad of ["-1", "1.5", "true", "10.0.0.1"]) {
+      expect(() => read(bad), bad).toThrow(/TRUSTED_PROXIES/);
     }
   });
 

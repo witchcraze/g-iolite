@@ -14,6 +14,8 @@ export interface LoginConfig {
   readonly publicOrigin: string;
   readonly providers: readonly ProviderConfig[];
   readonly valkeyHost: string;
+  /** How many proxies of our own stand in front of the server (clientAddress.ts). */
+  readonly trustedProxies: number;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -52,6 +54,13 @@ function readPublicOrigin(raw: string): string {
   return url.origin;
 }
 
+function readTrustedProxies(raw: string): number {
+  if (!/^\d$/.test(raw)) {
+    throw new Error(`TRUSTED_PROXIES is "${raw}", want how many there are, from 0 to 9`);
+  }
+  return Number(raw);
+}
+
 function readLoginConfig(env: Env): LoginConfig | null {
   const providers: ProviderConfig[] = [];
   for (const name of PROVIDER_NAMES) {
@@ -77,6 +86,7 @@ function readLoginConfig(env: Env): LoginConfig | null {
     publicOrigin: readPublicOrigin(need(env, "PUBLIC_URL", because)),
     providers,
     valkeyHost: need(env, "VALKEY_HOST", because),
+    trustedProxies: readTrustedProxies(env["TRUSTED_PROXIES"] || "0"),
   };
 }
 

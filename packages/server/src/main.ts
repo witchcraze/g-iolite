@@ -22,7 +22,7 @@ function openApis(): Apis | null {
     return null;
   }
   const login = new LoginApi({ ...config.login, store, shortTerm });
-  return { login, profile: new ProfileApi(login, store) };
+  return { login, profile: new ProfileApi(login, store, shortTerm) };
 }
 
 const server = createServer(createRequestListener(files, openApis()));
