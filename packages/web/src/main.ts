@@ -13,12 +13,13 @@ import {
 } from "@g-iolite/session";
 import { AccountController, withoutLoginFailure } from "./account.js";
 import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
-import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "./controls.js";
+import { DEFAULT_CONTROL_BINDINGS, nextSpeed, resolveKeyAction } from "./controls.js";
 import { FormationScreen } from "./formation.js";
 import { HudController, type HudUiState } from "./hud.js";
 import { SnapshotInterpolator } from "./interpolator.js";
 import { nodeLabel, orderLabel, rejectReasonInfo } from "./labels.js";
 import { NoticeLog } from "./log.js";
+import { MapGestures } from "./mapGestures.js";
 import { TopDownRenderer } from "./renderer.js";
 import { ResultModalController } from "./resultModal.js";
 import { ProfileStore, SAVE_PROBLEM_LABELS, browserStorage } from "./save.js";
@@ -73,6 +74,7 @@ async function bootstrap(): Promise<void> {
     selectedSquad: 1,
     orderMode: "move",
     upgradeOpen: false,
+    speed: 1,
   };
 
   const syncHud = (): void => {
@@ -111,6 +113,14 @@ async function bootstrap(): Promise<void> {
 
   const toggleUpgrade = (): void => {
     uiState = { ...uiState, upgradeOpen: !uiState.upgradeOpen };
+    syncHud();
+  };
+
+  const changeSpeed = (): void => {
+    const speed = nextSpeed(uiState.speed);
+    uiState = { ...uiState, speed };
+    client.setSpeed(speed);
+    interpolator.setSpeed(speed);
     syncHud();
   };
 
@@ -189,6 +199,7 @@ async function bootstrap(): Promise<void> {
     { hudRoot, forecastRoot, commandRoot, upgradeRoot, logRoot },
     {
       onRestart: startNewRun,
+      onNextSpeed: changeSpeed,
       onSelectSquad: selectSquad,
       onSetOrderMode: setOrderMode,
       onGatherGuild: () => {
@@ -287,17 +298,54 @@ async function bootstrap(): Promise<void> {
     client.reportError("Web Worker message deserialization error");
   });
 
+  const homeButton = document.createElement("button");
+  homeButton.type = "button";
+  homeButton.className = "hud-button map-home-btn";
+  homeButton.textContent = "全体表示";
+  homeButton.hidden = true;
+  homeButton.addEventListener("click", () => renderer.goHome());
+  stageRoot.append(homeButton);
+
   const canvas = renderer.getCanvas();
   if (canvas !== null) {
+    const gestures = new MapGestures({
+      onTap: (x, y) => {
+        const worldPoint = renderer.screenToWorld(x, y);
+        if (worldPoint !== null && !resultModal.isOpen()) {
+          issueMoveCommand(worldPoint);
+        }
+      },
+      onPan: (dx, dy) => renderer.panBy(dx, dy),
+      onZoom: (x, y, factor) => renderer.zoomAt(x, y, factor),
+    });
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || resultModal.isOpen()) {
         return;
       }
-      const worldPoint = renderer.screenToWorld(event.clientX, event.clientY);
-      if (worldPoint !== null) {
-        issueMoveCommand(worldPoint);
-      }
+      // So that a drag goes on over the panels.
+      canvas.setPointerCapture(event.pointerId);
+      gestures.down(event);
     });
+    canvas.addEventListener("pointermove", (event) => {
+      gestures.move(event);
+      canvas.classList.toggle("moving", gestures.isMoving());
+    });
+    canvas.addEventListener("pointerup", (event) => {
+      gestures.up(event);
+      canvas.classList.remove("moving");
+    });
+    canvas.addEventListener("pointercancel", (event) => {
+      gestures.cancel(event);
+      canvas.classList.remove("moving");
+    });
+    canvas.addEventListener(
+      "wheel",
+      (event) => {
+        event.preventDefault();
+        gestures.wheel(event);
+      },
+      { passive: false },
+    );
   }
 
   window.addEventListener("keydown", (event) => {
@@ -336,6 +384,9 @@ async function bootstrap(): Promise<void> {
       case "toggle_upgrade":
         toggleUpgrade();
         break;
+      case "next_speed":
+        changeSpeed();
+        break;
       case "gather_guild": {
         const view = client.getState().view;
         if (view !== null) {
@@ -370,6 +421,7 @@ async function bootstrap(): Promise<void> {
     }
 
     renderer.render(interpolator, nowMs);
+    homeButton.hidden = renderer.isHome();
     rafId = requestAnimationFrame(frame);
   };
 
@@ -397,9 +449,14 @@ async function bootstrap(): Promise<void> {
   });
 
   // The window, or on a phone also a panel that opens, changes the room for the map.
-  new ResizeObserver(() => {
-    renderer.resize();
-  }).observe(stageRoot);
+  // On a wide screen the command bar lies on the map and covers its bottom.
+  const roomObserver = new ResizeObserver(() => {
+    const mapBottom = stageRoot.getBoundingClientRect().bottom;
+    const barTop = commandRoot.getBoundingClientRect().top;
+    renderer.resize(Math.max(0, mapBottom - barTop));
+  });
+  roomObserver.observe(stageRoot);
+  roomObserver.observe(commandRoot);
 
   window.addEventListener("beforeunload", () => {
     stopLoop();

@@ -1,4 +1,9 @@
-import type { CommandInput, WorkerRequest } from "@g-iolite/session";
+import {
+  Session,
+  resolveSetupPreset,
+  type CommandInput,
+  type WorkerRequest,
+} from "@g-iolite/session";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const SEED = 987654321;
@@ -80,7 +85,7 @@ for (const viewport of [
       const box = (await stage.boundingBox())!;
       expect(Math.min(box.width, box.height)).toBeGreaterThan(240);
 
-      // Select squad 2, recruit into it, and send it to the middle of the map.
+      // Select squad 2, recruit into it, and send it to the middle of the screen.
       const squad2 = page.getByRole("button", { name: /部隊2・/ });
       await squad2.tap();
       await page.locator("#upgrade-panel").getByRole("button", { name: /^増員/ }).tap();
@@ -90,9 +95,10 @@ for (const viewport of [
       expect(commands).toHaveLength(2);
       expect(commands[0]).toMatchObject({ type: "buy", squad: 2, node: "recruit" });
       expect(commands[1]).toMatchObject({ type: "move", squad: 2 });
-      // The map is drawn for the room it has now: its middle is (0, 0), within a pixel or so.
+      // The map is drawn for the room it has now: its middle is the guild, within a pixel or so.
+      const { guild } = new Session({ seed: SEED, setup: resolveSetupPreset("squads_4") }).view();
       const { x, y } = commands[1]!.point!;
-      expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(200);
+      expect(Math.max(Math.abs(x - guild.x), Math.abs(y - guild.y))).toBeLessThan(200);
       expect(await stage.boundingBox()).toEqual(box);
 
       // The finer numbers and the legend open on demand, and the seed is nowhere.
