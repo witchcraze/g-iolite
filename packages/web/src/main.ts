@@ -58,13 +58,6 @@ async function bootstrap(): Promise<void> {
     upgradeOpen: false,
   };
 
-  if (parsedUrl.seedWasInvalid) {
-    noticeLog.push("warn", 0, "URL の seed 指定が不正なため、新しいランとして開始します。");
-  }
-  if (parsedUrl.setupWasInvalid) {
-    noticeLog.push("warn", 0, "URL の setup 指定が不正なため、標準の準備で開始します。");
-  }
-
   const syncHud = (): void => {
     hud.update(client.getState(), uiState, noticeLog, currentFps);
     lastHudSyncAt = performance.now();
@@ -381,6 +374,14 @@ async function bootstrap(): Promise<void> {
 
   renderer.setSelectedSquad(uiState.selectedSquad);
   startNewRun();
+  // After the start, which clears the log.
+  if (parsedUrl.seedWasInvalid) {
+    noticeLog.push("warn", 0, "URL の seed 指定が不正なため、新しいランとして開始します。");
+  }
+  if (parsedUrl.setupWasInvalid) {
+    noticeLog.push("warn", 0, "URL の setup 指定が不正なため、標準の準備で開始します。");
+  }
+  syncHud();
   startLoop();
 
   // Login is an extra on the side: the run above does not wait for it.
