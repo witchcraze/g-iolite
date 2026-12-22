@@ -3,6 +3,7 @@ import {
   defaultSetup,
   firstPlaySetup,
   firstStateSetup,
+  moreMembersSetup,
   moreSquadsSetup,
   type Setup,
 } from "@g-iolite/core";
@@ -32,6 +33,11 @@ const SETUP_PRESETS = {
   squads_2: { setup: () => moreSquadsSetup(2), goddess: BotKind.ApprenticeGoddess },
   squads_3: { setup: () => moreSquadsSetup(3), goddess: BotKind.ApprenticeGoddess },
   squads_4: { setup: () => moreSquadsSetup(4), goddess: BotKind.ApprenticeGoddess },
+  // Step 3: more adventurers per squad (#144).
+  members_2: { setup: () => moreMembersSetup(2), goddess: BotKind.ApprenticeGoddess },
+  members_3: { setup: () => moreMembersSetup(3), goddess: BotKind.ApprenticeGoddess },
+  members_4: { setup: () => moreMembersSetup(4), goddess: BotKind.ApprenticeGoddess },
+  members_5: { setup: () => moreMembersSetup(5), goddess: BotKind.ApprenticeGoddess },
 } as const satisfies Readonly<Record<string, SetupPreset>>;
 
 /** Name of a built-in setup, which clients can select without importing core runtime code. */

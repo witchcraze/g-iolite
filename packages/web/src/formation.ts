@@ -77,7 +77,8 @@ export class FormationScreen {
     this.open = true;
     this.render();
     this.dialogEl.showModal();
-    this.startBtn.focus();
+    this.startBtn.focus({ preventScroll: true });
+    this.dialogEl.scrollTop = 0;
   }
 
   /** Says one thing that happened before the screen opened. */

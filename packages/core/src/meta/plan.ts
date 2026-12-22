@@ -1,5 +1,12 @@
 import { MAX_SQUADS, tables } from "../params.js";
-import { firstStateSetup, moreSquadsTuning, type JobAbility, type Setup } from "../setup.js";
+import {
+  MORE_MEMBERS_APEX_KINDS,
+  firstStateSetup,
+  moreMembersTuning,
+  moreSquadsTuning,
+  type JobAbility,
+  type Setup,
+} from "../setup.js";
 import type { TuningOverrides } from "../tuning.js";
 import { defaultChart, type Chart } from "./chart.js";
 import {
@@ -39,6 +46,8 @@ export interface RunPlan {
 export interface OpenRange {
   readonly squads: number;
   readonly squadLimit: number;
+  /** The kinds a Hikui may take. */
+  readonly apexKinds: readonly string[];
   /** In the order of the content tables. */
   readonly jobs: readonly string[];
   readonly abilities: readonly string[];
@@ -51,6 +60,7 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
   const base = firstStateSetup();
   let squads = base.squad_jobs.length;
   let squadLimit = base.squad_limit!;
+  let apexKinds = base.apex_kinds!;
   const jobs = [...base.unlocked.jobs];
   const abilities = [...base.unlocked.abilities];
   const tuning: Record<string, number | undefined> = { ...base.tuning };
@@ -70,6 +80,8 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
         break;
       case "squad_limit":
         squadLimit = e.limit;
+        apexKinds = MORE_MEMBERS_APEX_KINDS;
+        Object.assign(tuning, moreMembersTuning(e.limit));
         break;
       case "tuning":
         tuning[e.key] = e.value;
@@ -91,6 +103,7 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
   return {
     squads,
     squadLimit,
+    apexKinds,
     jobs: tables.jobs.map((j) => j.name).filter((n) => jobs.includes(n)),
     abilities: tables.abilities.map((a) => a.name).filter((n) => abilities.includes(n)),
     goddessRank: 1,
@@ -175,14 +188,15 @@ export function planRun(
   }
 
   // Parts of the first state that no item changes yet are kept: who starts
-  // (one adventurer in squad 1), the Hikui kinds (#159, #161), and the weaker
-  // upgrade step and larger spawns (#122). Which stage changes them is undecided.
+  // (one adventurer in squad 1), and the weaker upgrade step and larger spawns
+  // (#122). Which stage changes them is undecided.
   const base = firstStateSetup();
   const setup: Setup = {
     ...base,
     unlocked: { jobs: open.jobs, abilities: open.abilities },
     squad_jobs: [...formation.squad_jobs],
     squad_limit: open.squadLimit,
+    apex_kinds: [...open.apexKinds],
     start: base.start.map((m) => ({ squad: m.squad, job: formation.squad_jobs[m.squad - 1]! })),
     // Content-table order, so the same picks give the same setup.
     abilities: open.jobs.flatMap((job) =>

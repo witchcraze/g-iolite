@@ -61,6 +61,12 @@ export interface GoddessParams {
   readonly maxRaidSeconds: number;
   /** Omitted, she never leaves the guild while no other squad holds it. */
   readonly alone?: AloneParams;
+  /**
+   * True: she heads out only while another squad holds the guild, whatever the
+   * setup's per-squad limit is (#144). Omitted, that is asked of squads limited
+   * to one adventurer only (mayHeadOut).
+   */
+  readonly leavesHolder?: boolean;
 }
 
 /** DEFAULT_GODDESS is the gentle M2 goddess (#107). Values are provisional. */
@@ -95,6 +101,9 @@ export const APPRENTICE_GODDESS: GoddessParams = {
   reactMinSeconds: 3,
   reactMaxSeconds: 6,
   alone: { dangerSeconds: 8, safeSeconds: 6, maxRaidSeconds: 40, maxTravel: 1500 },
+  // Without it, several of her squads leave at once and the guild falls in the
+  // second minute (#144).
+  leavesHolder: true,
 };
 
 // A squad ordered to within this of the guild holds it. The small nest, the
@@ -232,7 +241,11 @@ export function createGoddess(
       if (pos !== undefined || !safe || alive === 0) {
         return HOME;
       }
-    } else if (!safe || !mayHeadOut(v, alive, members, holding)) {
+    } else if (
+      !safe ||
+      !mayHeadOut(v, alive, members, holding) ||
+      (params.leavesHolder === true && holding === 0)
+    ) {
       return HOME;
     }
 

@@ -190,6 +190,53 @@ export function moreSquadsSetup(squads: number): Setup {
   };
 }
 
+/**
+ * How many adventurers a squad may have after each item of unlock step 3
+ * (prototype-spec §4.4, #144). With ten, scores fell: recruits took the
+ * ともしび that upgrades need. 【仮】
+ */
+export const MEMBER_LIMITS: readonly number[] = Object.freeze([2, 3, 4, 5]);
+
+/**
+ * The kinds a Hikui may take once a squad may have two (prototype-spec §5.2.5,
+ * #144): the heavy and the boss fell a lone adventurer in a hit or two, so
+ * they wait for step 3.
+ */
+export const MORE_MEMBERS_APEX_KINDS: readonly string[] = Object.freeze([
+  "fortress",
+  "heavy",
+  "boss",
+]);
+
+/**
+ * The value that changes with the squad limit (unlock step 3, #144). Recruits
+ * take the ともしび of the first minutes, so without a lower price for members
+ * past the first, a fifth adventurer per squad lowered the score. 【仮】
+ */
+export function moreMembersTuning(limit: number): TuningOverrides {
+  return { upgrade_member_cost_percent: limit >= 5 ? 18 : 25 };
+}
+
+/**
+ * moreMembersSetup is unlock step 3 with only its squad limit opened
+ * (prototype-spec §4.4, #144): four squads that may each have `limit`
+ * adventurers, against every kind of Hikui. 【仮】
+ */
+export function moreMembersSetup(limit: number): Setup {
+  if (!MEMBER_LIMITS.includes(limit)) {
+    throw new RangeError(
+      `core: moreMembersSetup takes a limit of ${MEMBER_LIMITS.join(", ")} (got ${limit})`,
+    );
+  }
+  const four = moreSquadsSetup(MAX_SQUADS);
+  return {
+    ...four,
+    squad_limit: limit,
+    apex_kinds: [...MORE_MEMBERS_APEX_KINDS],
+    tuning: { ...four.tuning, ...moreMembersTuning(limit) },
+  };
+}
+
 /** squadCount is the number of squads a setup has (#121). */
 export function squadCount(st: Setup): number {
   return st.squad_jobs.length;

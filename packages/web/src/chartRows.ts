@@ -17,11 +17,16 @@ export const CHART_NAMES: Readonly<Record<string, string>> = {
   squads_2: "部隊の数：2つ",
   squads_3: "部隊の数：3つ",
   squads_4: "部隊の数：4つ",
+  squad_limit_up_1: "部隊の人数：2人まで",
+  squad_limit_up_2: "部隊の人数：3人まで",
+  squad_limit_up_3: "部隊の人数：4人まで",
+  squad_limit_up_4: "部隊の人数：5人まで",
 };
 
 /** What an item changes besides its name, in words 【仮】 (#177). Add a line when an item changes another value. */
 const CHANGE_TEXTS: Partial<Record<TuningChange["key"], (from: number, to: number) => string>> = {
   start_loot: (from, to) => `最初のともしび ${from}→${to}`,
+  upgrade_member_cost_percent: (from, to) => `2人目からの強化の値段 ${from}%→${to}%`,
   upgrade_cost_growth_percent: (from, to) => `強化の値上がり ${from}%→${to}%`,
 };
 

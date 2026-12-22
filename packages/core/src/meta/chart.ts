@@ -116,12 +116,11 @@ const DEFAULT_CHART: Chart = [
   item(2, "squads_3", 80, ["squads_2"], { kind: "squads", count: 3 }),
   item(2, "squads_4", 250, ["squads_3"], { kind: "squads", count: 4 }),
 
-  // Stage 3: adventurers per squad (#144). The steps are 【仮】; four squads of
-  // ten reach the limit of the whole party (40, §4.1).
+  // Stage 3: adventurers per squad (#144), as in MEMBER_LIMITS of setup.ts. 【仮】
   item(3, "squad_limit_up_1", 300, ["squads_4"], { kind: "squad_limit", limit: 2 }),
   item(3, "squad_limit_up_2", 380, ["squad_limit_up_1"], { kind: "squad_limit", limit: 3 }),
-  item(3, "squad_limit_up_3", 480, ["squad_limit_up_2"], { kind: "squad_limit", limit: 5 }),
-  item(3, "squad_limit_up_4", 600, ["squad_limit_up_3"], { kind: "squad_limit", limit: 10 }),
+  item(3, "squad_limit_up_3", 480, ["squad_limit_up_2"], { kind: "squad_limit", limit: 4 }),
+  item(3, "squad_limit_up_4", 600, ["squad_limit_up_3"], { kind: "squad_limit", limit: 5 }),
   // Starting ともしび and income, placed in stage 3 for now (§4.4, #145). 【仮】
   item(3, "start_loot_up_1", 380, ["squads_4"], { kind: "tuning", key: "start_loot", value: 1000 }),
   item(3, "start_loot_up_2", 480, ["start_loot_up_1"], {

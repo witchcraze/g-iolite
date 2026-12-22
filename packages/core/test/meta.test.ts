@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   defaultSetup,
   firstStateSetup,
+  MEMBER_LIMITS,
+  moreMembersSetup,
   moreSquadsSetup,
   resolveTuning,
   runSim,
@@ -299,6 +301,14 @@ describe("run plan from a profile and a formation (#167)", () => {
         setup: moreSquadsSetup(n),
         formation: { ...ONE_WARRIOR, squad_jobs: new Array<string>(n).fill("warrior") },
       })),
+      ...MEMBER_LIMITS.map((limit, i) => ({
+        opened: [
+          ...["squads_2", "squads_3", "squads_4"],
+          ...MEMBER_LIMITS.slice(0, i + 1).map((_, k) => `squad_limit_up_${k + 1}`),
+        ],
+        setup: moreMembersSetup(limit),
+        formation: { ...ONE_WARRIOR, squad_jobs: new Array<string>(4).fill("warrior") },
+      })),
     ];
     for (const n of named) {
       const plan = value(planRun({ stars: 0, opened: n.opened }, n.formation));
@@ -343,10 +353,10 @@ describe("run plan from a profile and a formation (#167)", () => {
     expect(setupAt(2, four).squad_jobs.length).toBe(4);
     expect(setupAt(2, four).squad_limit).toBe(1);
     const s3 = setupAt(3, four);
-    expect(s3.squad_limit).toBe(10);
+    expect(s3.squad_limit).toBe(5);
     // Step 3 replaces the starting ともしび of step 2 and keeps the rest (#134).
     expect(s3.tuning).toEqual({
-      ...moreSquadsSetup(4).tuning,
+      ...moreMembersSetup(5).tuning,
       start_loot: 3000,
       loot_per_tick: 10,
     });
@@ -372,9 +382,10 @@ describe("run plan from a profile and a formation (#167)", () => {
     const { squad_limit, start, apex_kinds, tuning, ...rest } = setup;
     const { start: fullStart, ...fullRest } = full;
     expect(rest).toEqual(fullRest);
-    expect(squad_limit).toBe(10);
+    expect(squad_limit).toBe(5);
     expect(start).not.toEqual(fullStart);
-    expect(apex_kinds).toEqual(["fortress"]);
+    // Every kind, as when the list is left out.
+    expect(apex_kinds).toEqual(["fortress", "heavy", "boss"]);
     // The values of step 1 stay; only the starting ともしび and the income are placed.
     expect(Object.keys(tuning!)).toEqual([
       ...Object.keys(firstStateSetup().tuning!),

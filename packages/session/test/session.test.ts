@@ -7,6 +7,7 @@ import {
   defaultSetup,
   firstPlaySetup,
   firstStateSetup,
+  moreMembersSetup,
   moreSquadsSetup,
   runSim,
   type Command,
@@ -567,6 +568,10 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(resolveSetupPreset("squads_2")).toEqual(moreSquadsSetup(2));
     expect(resolveSetupPreset("squads_3")).toEqual(moreSquadsSetup(3));
     expect(resolveSetupPreset("squads_4")).toEqual(moreSquadsSetup(4));
+    expect(resolveSetupPreset("members_2")).toEqual(moreMembersSetup(2));
+    expect(resolveSetupPreset("members_3")).toEqual(moreMembersSetup(3));
+    expect(resolveSetupPreset("members_4")).toEqual(moreMembersSetup(4));
+    expect(resolveSetupPreset("members_5")).toEqual(moreMembersSetup(5));
     for (const name of SETUP_PRESET_NAMES) {
       expect(isSetupPresetName(name), name).toBe(true);
       expect(resolveSetupPreset(name), name).not.toBe(resolveSetupPreset(name));
@@ -620,15 +625,17 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(replaySession(rep).result.hash).toBe(session.result().hash);
   });
 
-  it("runs the unlock step 2 presets with the apprentice goddess on every squad (#143)", () => {
-    for (const [preset, squads] of [
-      ["squads_2", 2],
-      ["squads_3", 3],
-      ["squads_4", 4],
+  it("runs the unlock step 2 and 3 presets with the apprentice goddess on every squad (#143, #144)", () => {
+    for (const [preset, squads, limit] of [
+      ["squads_2", 2, 1],
+      ["squads_3", 3, 1],
+      ["squads_4", 4, 1],
+      ["members_2", 4, 2],
+      ["members_5", 4, 5],
     ] as const) {
       const setup = resolveSetupPreset(preset);
       expect(setup.squad_jobs, preset).toEqual(new Array(squads).fill("warrior"));
-      expect(setup.squad_limit, preset).toBe(1);
+      expect(setup.squad_limit, preset).toBe(limit);
       expect(adjutantKindForPreset(preset)).toBe(BotKind.ApprenticeGoddess);
 
       const session = createSession({ seed: 5, setup });

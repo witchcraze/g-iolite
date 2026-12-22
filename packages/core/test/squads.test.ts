@@ -7,6 +7,8 @@ import {
   createViewBuffer,
   defaultSetup,
   firstStateSetup,
+  MEMBER_LIMITS,
+  moreMembersSetup,
   moreSquadsSetup,
   newSim,
   runSim,
@@ -63,6 +65,38 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
     }
     for (const bad of [0, 1, 5, 2.5, NaN]) {
       expect(() => moreSquadsSetup(bad), String(bad)).toThrow(RangeError);
+    }
+  });
+
+  it("raises the squad limit at unlock step 3, and brings every kind of Hikui (§5.2.5, #144)", () => {
+    const four = moreSquadsSetup(4);
+    // The guild cannot fall here, so three Hikui come in every run.
+    const kindsOf = (setup: Setup): string[] => {
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 8; seed++) {
+        const tuning = { ...setup.tuning, guild_durability: 1_000_000 };
+        const s = newSim({ seed, setup: { ...setup, tuning } });
+        while (s.view().apexes.length < 3 && !s.over()) {
+          s.step([]);
+        }
+        s.view().apexes.forEach((a) => seen.add(a.kind));
+      }
+      return [...seen].sort();
+    };
+    expect(kindsOf(four)).toEqual(["fortress"]);
+    for (const limit of MEMBER_LIMITS) {
+      const st = moreMembersSetup(limit);
+      expect(validateSetup(st), String(limit)).toEqual([]);
+      expect(st).toEqual({
+        ...four,
+        squad_limit: limit,
+        apex_kinds: ["fortress", "heavy", "boss"],
+        tuning: { ...four.tuning, upgrade_member_cost_percent: limit === 5 ? 18 : 25 },
+      });
+      expect(kindsOf(st), String(limit)).toEqual(["boss", "fortress", "heavy"]);
+    }
+    for (const bad of [0, 1, 6, 2.5, NaN]) {
+      expect(() => moreMembersSetup(bad), String(bad)).toThrow(RangeError);
     }
   });
 
