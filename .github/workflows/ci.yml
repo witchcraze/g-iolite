@@ -1,5 +1,5 @@
-# Runs the Node.js/TypeScript checks through the same compose.yaml node service
-# that contributors use locally.
+# Runs the Node.js/TypeScript checks and the browser tests through the same
+# compose.yaml services that contributors use locally.
 name: CI
 
 on:
@@ -80,3 +80,24 @@ jobs:
             }
             console.log(`TOTAL (excluding .map): ${rawTotal} B (gzip: ${gzTotal} B, ${(gzTotal / 1024).toFixed(2)} KiB)`);
           '
+
+  # Runs beside the node job, so the browser tests do not add to its time.
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Write uid and gid to .env
+        run: printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
+
+      - name: Pull the Node and Playwright images
+        run: docker compose pull node e2e
+
+      - name: Install dependencies
+        run: docker compose run --rm node npm ci
+
+      - name: Browser tests
+        run: docker compose run --rm e2e

@@ -14,6 +14,7 @@
 #   docker compose run --rm node npm run build:web
 #   docker compose up web          # Vite dev server on http://localhost:5173
 #   docker compose up web-preview  # Built static preview on http://localhost:4173
+#   docker compose run --rm e2e    # Browser tests (Playwright) on the built client
 #   docker compose run --rm node npm run bench
 #   docker compose run --rm node npm run sim -- -seed 1
 #
@@ -70,3 +71,24 @@ services:
       - sh
       - -c
       - npm run build:web && npm run preview -w @g-iolite/web -- --host 0.0.0.0 --port 4173
+
+  # Browser tests of the built client (packages/web/test/e2e) in Chromium.
+  # Playwright finds its browsers only when the image and @playwright/test in
+  # packages/web/package.json are the same release, so change both together.
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      NPM_CONFIG_CACHE: /workspace/.cache/npm
+      HOME: /tmp
+    # Playwright's advice for Chromium in Docker: reap child processes, and do
+    # not let the browser run out of shared memory.
+    init: true
+    ipc: host
+    command:
+      - sh
+      - -c
+      - npm run build:web && npm run test:e2e -w @g-iolite/web

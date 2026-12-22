@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@g-iolite/core": "*",
@@ -14,6 +15,7 @@
     "pixi.js": "8.24.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "vite": "8.4.5"
   }
 }
