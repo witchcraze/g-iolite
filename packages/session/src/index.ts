@@ -7,10 +7,16 @@ export {
   type SetupPresetName,
 } from "./presets.js";
 export {
+  MetaReason,
   applyRunResult,
+  defaultChart,
+  firstProfile,
+  openForNextRun,
+  openItem,
   readProfile,
   runFromProfile,
   writeProfile,
+  type MetaReasonValue,
   type ProfileRun,
   type SavedProfile,
 } from "./profile.js";

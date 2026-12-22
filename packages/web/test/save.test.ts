@@ -1,4 +1,4 @@
-import { applyRunResult, writeProfile, type SavedProfile } from "@g-iolite/session";
+import { applyRunResult, firstProfile, writeProfile, type SavedProfile } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
 import { ProfileStore, SAVE_KEY, type SaveStorage } from "../src/save.js";
 
@@ -41,22 +41,38 @@ describe("ProfileStore (#207)", () => {
     expect(storage.backups()).toEqual([]);
   });
 
-  it("has no profile and no problem before the first save", () => {
-    const store = new ProfileStore(new FakeStorage());
-    expect([store.profile(), store.problem(), store.exportText()]).toEqual([null, null, ""]);
+  it("makes the first save of a new player with the first change", () => {
+    const storage = new FakeStorage();
+    const store = new ProfileStore(storage);
+    expect([store.profile(), store.problem(), store.exportText()]).toEqual([
+      firstProfile(),
+      null,
+      "",
+    ]);
+    expect(storage.items.size).toBe(0);
+    expect(store.update(earn)).toBeNull();
+    expect(new ProfileStore(storage).profile()).toEqual({ ...firstProfile(), stars: 3 });
   });
 
-  it.each([
-    ["damaged", "{broken"],
-    ["newer_version", NEWER],
-  ])("starts without a %s save, and leaves it as it is", (problem, text) => {
-    const storage = new FakeStorage(text);
+  it("starts anew from a damaged save, and keeps it when the first change replaces it", () => {
+    const storage = new FakeStorage("{broken");
     const store = new ProfileStore(storage);
-    expect([store.profile(), store.problem()]).toEqual([null, problem]);
-    expect(store.update(earn)).toBeNull();
-    expect([...storage.items]).toEqual([[SAVE_KEY, text]]);
+    expect([store.profile(), store.problem()]).toEqual([firstProfile(), "damaged"]);
     // The player can still copy it.
-    expect(store.exportText()).toBe(text);
+    expect(store.exportText()).toBe("{broken");
+    expect([store.update(earn), store.problem()]).toEqual([null, null]);
+    expect(new ProfileStore(storage).profile().stars).toBe(3);
+    expect(storage.backups()).toEqual(["{broken"]);
+  });
+
+  it("starts anew beside a newer save, and never replaces it", () => {
+    const storage = new FakeStorage(NEWER);
+    const store = new ProfileStore(storage);
+    expect([store.profile(), store.problem()]).toEqual([firstProfile(), "newer_version"]);
+    expect(store.update(earn)).toBe("newer_version");
+    expect(store.update(earn)).toBe("newer_version");
+    expect(store.profile().stars).toBe(6);
+    expect([...storage.items]).toEqual([[SAVE_KEY, NEWER]]);
   });
 
   it("backs up a text that it would write differently before it saves", () => {
@@ -75,7 +91,7 @@ describe("ProfileStore (#207)", () => {
     const [a, b] = [new ProfileStore(storage), new ProfileStore(storage)];
     a.update(earn);
     b.update(earn);
-    expect(new ProfileStore(storage).profile()?.stars).toBe(10);
+    expect(new ProfileStore(storage).profile().stars).toBe(10);
   });
 
   it("does not write over a text of another tab that it cannot read", () => {
@@ -110,7 +126,9 @@ describe("ProfileStore (#207)", () => {
 
   it("works without a storage, and says so", () => {
     const store = new ProfileStore(null);
-    expect([store.profile(), store.problem(), store.exportText()]).toEqual([null, "storage", ""]);
+    expect([store.problem(), store.exportText()]).toEqual(["storage", ""]);
+    expect(store.update(earn)).toBe("storage");
+    expect(store.profile().stars).toBe(3);
     expect(store.importText(TEXT)).toBe("storage");
   });
 
@@ -128,6 +146,6 @@ describe("ProfileStore (#207)", () => {
     expect(store.update(earn)).toBe("storage");
     storage.full = false;
     expect(store.update(earn)).toBeNull();
-    expect(new ProfileStore(storage).profile()?.stars).toBe(10);
+    expect(new ProfileStore(storage).profile().stars).toBe(10);
   });
 });

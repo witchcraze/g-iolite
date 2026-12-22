@@ -1,4 +1,4 @@
-import { readProfile, writeProfile, type SavedProfile } from "@g-iolite/session";
+import { firstProfile, readProfile, writeProfile, type SavedProfile } from "@g-iolite/session";
 
 export const SAVE_KEY = "g-iolite.profile";
 
@@ -37,65 +37,50 @@ export function browserStorage(): SaveStorage | null {
 }
 
 /**
- * The profile in this browser (0002 §4.4). A text that this page did not write
- * itself is copied to a backup key before it is replaced, and nothing here
- * throws: the game goes on without saving.
+ * The profile in this browser (0002 §4.4). Without a save, or with one that
+ * cannot be read, it is a new player's, and the first change makes the save. A
+ * text that this page did not write itself is copied to a backup key before it
+ * is replaced, and nothing here throws: the game goes on without saving.
  */
 export class ProfileStore {
-  private current: SavedProfile | null = null;
+  private current = firstProfile();
   /** The text at the last read or write, to notice what another tab wrote. */
   private seen: string | null = null;
-  private loadProblem: SaveProblem | null = null;
+  private lastProblem: SaveProblem | null;
 
   constructor(private readonly storage: SaveStorage | null) {
-    try {
+    this.lastProblem = this.refresh();
+    if (this.lastProblem === "damaged") {
+      // The first change may replace it. A newer save stays, and is read again later.
       this.seen = this.stored();
-    } catch {
-      this.loadProblem = "storage";
-    }
-    if (this.seen !== null) {
-      const r = read(this.seen);
-      if (r.ok) {
-        this.current = r.profile;
-      } else {
-        this.loadProblem = r.problem;
-      }
     }
   }
 
-  /** The profile, or null when there is none or it cannot be read. */
-  profile(): SavedProfile | null {
+  profile(): SavedProfile {
     return this.current;
   }
 
-  /** What went wrong when the page opened. */
+  /** What went wrong when the profile was last read or saved. */
   problem(): SaveProblem | null {
-    return this.loadProblem;
+    return this.lastProblem;
   }
 
   /**
    * Changes the profile and saves it. The change is made on what is stored
-   * now, so two tabs do not undo each other.
+   * now, so two tabs do not undo each other. When it cannot be saved, it still
+   * counts until the page is closed.
    */
   update(change: (profile: SavedProfile) => SavedProfile): SaveProblem | null {
-    if (this.current === null) {
-      return null; // No profile to add to.
-    }
-    try {
-      const text = this.stored();
-      if (text !== null && text !== this.seen) {
-        const r = read(text);
-        if (!r.ok) {
-          return r.problem;
-        }
-        this.current = r.profile;
+    this.lastProblem = this.refresh();
+    this.current = change(this.current);
+    if (this.lastProblem === null) {
+      try {
+        this.write(this.current, false);
+      } catch {
+        this.lastProblem = "storage";
       }
-      this.current = change(this.current);
-      this.write(this.current, false);
-      return null;
-    } catch {
-      return "storage";
     }
+    return this.lastProblem;
   }
 
   /** The stored text as it is, readable or not, for the player to copy. */
@@ -116,6 +101,26 @@ export class ProfileStore {
     try {
       this.write(r.profile, true);
       this.current = r.profile;
+      this.lastProblem = null;
+      return null;
+    } catch {
+      return "storage";
+    }
+  }
+
+  /** Takes over what is stored, if it is not what this page read or wrote last. */
+  private refresh(): SaveProblem | null {
+    try {
+      const text = this.stored();
+      if (text === null || text === this.seen) {
+        return null;
+      }
+      const r = read(text);
+      if (!r.ok) {
+        return r.problem;
+      }
+      this.current = r.profile;
+      this.seen = text;
       return null;
     } catch {
       return "storage";

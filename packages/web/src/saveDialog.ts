@@ -29,7 +29,7 @@ export class SaveDialog {
     titleEl.textContent = "セーブデータ";
     const helpEl = document.createElement("p");
     helpEl.textContent =
-      "この文字列をコピーしておくと、控えや別の端末への引っ越しに使えます。別の文字列に書き換えて「読み込む」を押すと、いまのデータと入れ替わり、その続きから新しいランが始まります。";
+      "この文字列をコピーしておくと、控えや別の端末への引っ越しに使えます。別の文字列に書き換えて「読み込む」を押すと、いまのデータと入れ替わり、その続きから遊べます。";
     this.textEl.className = "save-text";
     this.textEl.rows = 5;
     this.textEl.spellcheck = false;

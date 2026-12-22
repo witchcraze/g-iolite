@@ -28,6 +28,10 @@ const squads = (page: Page) => page.getByRole("button", { name: /部隊\d・/ })
 const result = (page: Page) => page.getByRole("dialog", { name: "ラン結果の内訳" });
 const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key), KEY);
 
+async function start(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "ランを始める" }).click();
+}
+
 async function openSaveDialog(page: Page) {
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   await result(page).getByRole("button", { name: "セーブデータ" }).click();
@@ -38,11 +42,12 @@ test("a save put in as text goes on after the page is opened again, with the sta
   page,
 }) => {
   await page.goto("/");
-  await expect(squads(page)).toHaveCount(4);
+  await start(page);
+  await expect(squads(page)).toHaveCount(1);
   const dialog = await openSaveDialog(page);
   const text = dialog.getByRole("textbox");
-  // The run before the first save left nothing.
-  await expect(text).toHaveValue("");
+  // The end of the first run made the first save.
+  expect(JSON.parse(await text.inputValue())).toMatchObject({ schema_version: 1, opened: [] });
   await text.fill("hello");
   await dialog.getByRole("button", { name: "読み込む" }).click();
   await expect(dialog.getByRole("status")).toContainText("読めません");
@@ -50,6 +55,7 @@ test("a save put in as text goes on after the page is opened again, with the sta
   await dialog.getByRole("button", { name: "読み込む" }).click();
 
   // The page starts again from the save: its squads, and its goddess on squad 2 only.
+  await start(page);
   await expect(squads(page)).toHaveCount(2);
   await expect(page.locator(".squad-btn.adjutant-on")).toHaveCount(1);
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
@@ -58,6 +64,7 @@ test("a save put in as text goes on after the page is opened again, with the sta
   expect(after).toEqual({ ...SAVE, stars: after.stars });
 
   await page.reload();
+  await start(page);
   await expect(squads(page)).toHaveCount(2);
   const again = await openSaveDialog(page);
   const shown = JSON.parse(await again.getByRole("textbox").inputValue()) as typeof SAVE;
@@ -72,14 +79,21 @@ test("a save put in as text goes on after the page is opened again, with the sta
 });
 
 test("a save that cannot be read is told, kept, and does not stop the run", async ({ page }) => {
-  await page.addInitScript((key) => localStorage.setItem(key, "{broken"), KEY);
   await page.goto("/");
-  await expect(page.locator("#log-panel")).toContainText("セーブデータを読めませんでした");
-  await expect(squads(page)).toHaveCount(4);
-  const dialog = await openSaveDialog(page);
+  await page.evaluate((key) => localStorage.setItem(key, "{broken"), KEY);
+  await page.reload();
+  const screen = page.getByRole("dialog", { name: "編成画面" });
+  await expect(screen.getByRole("status")).toContainText("元のデータは残してあります");
+  await screen.getByRole("button", { name: "セーブデータ" }).click();
+  const dialog = page.getByRole("dialog", { name: "セーブデータ" });
   await expect(dialog.getByRole("textbox")).toHaveValue("{broken");
-  await expect(dialog.getByRole("status")).toContainText("元のデータは残してあります");
-  expect(await stored(page)).toBe("{broken");
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await start(page);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  expect(JSON.parse((await stored(page))!)).toMatchObject({ opened: [] });
+  expect(await page.evaluate((key) => localStorage.getItem(`${key}.backup.1`), KEY)).toBe(
+    "{broken",
+  );
 });
 
 test("a browser that refuses to store anything still plays a whole run", async ({ page }) => {
@@ -93,7 +107,8 @@ test("a browser that refuses to store anything still plays a whole run", async (
     });
   });
   await page.goto("/");
-  await expect(page.locator("#log-panel")).toContainText("保存できません");
+  await expect(page.getByRole("dialog", { name: "編成画面" })).toContainText("保存できません");
+  await start(page);
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   expect(errors).toEqual([]);
 });

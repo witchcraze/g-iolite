@@ -1,0 +1,78 @@
+import type { WorkerRequest } from "@g-iolite/session";
+import { expect, test, type Page } from "@playwright/test";
+
+/** From the first visit to the second squad, with the stars of real runs (#168). */
+const screen = (page: Page) => page.getByRole("dialog", { name: "編成画面" });
+const squads = (page: Page) => page.getByRole("button", { name: /部隊\d・/ });
+const openSquads2 = (page: Page) => screen(page).getByRole("button", { name: "部隊の数：2つ" });
+
+async function stars(page: Page): Promise<number> {
+  const text = await screen(page)
+    .getByText(/^星章：\d+$/)
+    .textContent();
+  return Number(text!.replace("星章：", ""));
+}
+
+test("a new player earns stars from the first state until the second squad opens", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  // Speeds the runs up, as in run.e2e.ts.
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+      const fast =
+        message.type === "start"
+          ? { ...message, config: { ...message.config, speed: 60 } }
+          : message;
+      post.call(this, fast);
+    };
+  });
+  await page.goto("/");
+  await expect(screen(page).getByRole("listitem")).toHaveCount(3);
+  expect(await stars(page)).toBe(0);
+
+  // Escape does not leave the player without a run and without the screen.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(screen(page)).toBeVisible();
+
+  let before = 0;
+  while (before < 10) {
+    await expect(openSquads2(page)).toBeDisabled();
+    await screen(page).getByRole("button", { name: "ランを始める" }).click();
+    await expect(squads(page)).toHaveCount(1);
+    const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+    await expect(result).toBeVisible({ timeout: 30_000 });
+    await result.getByRole("button", { name: "編成画面へ" }).click();
+    const after = await stars(page);
+    expect(after).toBeGreaterThan(before);
+    before = after;
+  }
+
+  await openSquads2(page).click();
+  await expect(screen(page).getByRole("listitem").first()).toContainText("開いている");
+  expect(await stars(page)).toBe(before - 10);
+  await page.reload();
+  expect(await stars(page)).toBe(before - 10);
+  await screen(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect(squads(page)).toHaveCount(2);
+});
+
+for (const width of [360, 412]) {
+  test(`the screen fits a phone ${width}px wide, with buttons for a finger`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto("/");
+    const box = (await screen(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await screen(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    const buttons = await screen(page).getByRole("button").all();
+    expect(buttons).toHaveLength(5);
+    for (const button of buttons) {
+      const b = (await button.boundingBox())!;
+      expect(b.height).toBeGreaterThanOrEqual(40);
+      expect(b.x + b.width).toBeLessThanOrEqual(width);
+    }
+  });
+}
