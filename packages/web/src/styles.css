@@ -520,6 +520,13 @@ body,
   font-size: 11px;
 }
 
+.squad-btn-level,
+.squad-btn-stats {
+  color: var(--text-main);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .squad-btn.squad-color-1.selected {
   border-color: var(--squad-1);
   background: rgba(56, 189, 248, 0.2);
