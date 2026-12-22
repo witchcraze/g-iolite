@@ -1,5 +1,5 @@
 import type { Command, Rejection, Setup, View } from "@g-iolite/core";
-import { BotKind, DEFAULT_GODDESS, type BotKindValue } from "@g-iolite/bots";
+import { APPRENTICE_GODDESS, BotKind, DEFAULT_GODDESS, type BotKindValue } from "@g-iolite/bots";
 import { botSeed, play } from "./batch.js";
 import { runInWorkerPool } from "./pool.js";
 import type { Loadout } from "./search.js";
@@ -38,11 +38,14 @@ const cmpString = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 function goddessOwns(kind: BotKindValue, squad: number): boolean {
   switch (kind) {
     case BotKind.GoddessAll:
+    case BotKind.ApprenticeAll:
       return true;
     case BotKind.GatherMixGoddess:
       return squad === 1;
     case BotKind.Goddess:
       return squad === DEFAULT_GODDESS.squad;
+    case BotKind.ApprenticeGoddess:
+      return squad === APPRENTICE_GODDESS.squad;
     default:
       return false;
   }

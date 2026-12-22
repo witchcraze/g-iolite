@@ -35,6 +35,9 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
     expect(MAX_SQUADS).toBe(4);
     expect(validateSetup(firstStateSetup())).toEqual([]);
     expect(squadCount(firstStateSetup())).toBe(1);
+    // Jobs open at unlock step 4, so the first state has the warrior only (§4.4, #120).
+    expect(firstStateSetup().unlocked.jobs).toEqual(["warrior"]);
+    expect(firstStateSetup().squad_jobs).toEqual(["warrior"]);
     expect(squadCount(defaultSetup())).toBe(4);
     expect(validateSetup(twoSquads())).toEqual([]);
     const three: Setup = { ...twoSquads(), squad_jobs: ["warrior", "archer", "warrior"] };
@@ -66,7 +69,7 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
       ...firstStateSetup(),
       start: [
         { squad: 1, job: "warrior" },
-        { squad: 1, job: "archer" },
+        { squad: 1, job: "warrior" },
       ],
     };
     expect(validateSetup(crowded).join("\n")).toMatch(
@@ -120,6 +123,22 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
       RejectReason.UnknownSquad,
     ]);
     expect(a.view().commands_used).toBe(0);
+  });
+
+  it("drops a job change in the first state, which opens the warrior only (§4.4)", () => {
+    const setup: Setup = { ...firstStateSetup(), tuning: { start_loot: 1000 } };
+    const a = newSim({ seed: 6, setup });
+    const b = newSim({ seed: 6, setup });
+    a.step([
+      { tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.JobChange, job: "archer" },
+      { tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.JobChange, job: "warrior" },
+    ]);
+    b.step([]);
+    expect(a.view()).toEqual(b.view());
+    expect(a.result().record.rejected.map((r) => r.reason)).toEqual([
+      RejectReason.LockedJob,
+      RejectReason.NoneToChange,
+    ]);
   });
 
   it("drops a recruit into a squad at squad_limit, with a reason and no state change", () => {

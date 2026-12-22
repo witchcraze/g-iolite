@@ -1,4 +1,5 @@
 import {
+  APPRENTICE_GODDESS,
   BotKind,
   DEFAULT_GODDESS,
   createBot,
@@ -44,6 +45,15 @@ export const MS_PER_TICK = 1000 / TICKS_PER_SECOND;
 export const DEFAULT_MAX_CATCH_UP_TICKS = 600;
 export const DEFAULT_ADJUTANT_KIND: BotKindValue = BotKind.Goddess;
 
+/**
+ * The goddess a built-in setup preset uses: the apprentice goddess for the
+ * first state before any unlock (prototype-spec §4.4, #153), the M2 goddess
+ * otherwise.
+ */
+export function adjutantKindForPreset(preset: SetupPresetName): BotKindValue {
+  return preset === "first_state" ? BotKind.ApprenticeGoddess : DEFAULT_ADJUTANT_KIND;
+}
+
 /** Resolves a named built-in setup preset using @g-iolite/core definitions. */
 export function resolveSetupPreset(preset: SetupPresetName): Setup {
   switch (preset) {
@@ -87,6 +97,13 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
     const a = setup.abilities[i]!;
     h = fnv1aUpdate(h, `ab:${a.job}:${a.ability}|`);
   }
+  // Sorted, since the order of a list does not change the run (#160).
+  if (setup.enemy_kinds !== undefined) {
+    h = fnv1aUpdate(h, `enemy_kinds:${listKey(setup.enemy_kinds)}|`);
+  }
+  if (setup.apex_kinds !== undefined) {
+    h = fnv1aUpdate(h, `apex_kinds:${listKey(setup.apex_kinds)}|`);
+  }
   if (setup.no_boss !== undefined) {
     h = fnv1aUpdate(h, `no_boss:${setup.no_boss ? "1" : "0"}|`);
   }
@@ -110,6 +127,14 @@ interface QueuedCommand {
   readonly source: ExternalCommandSource;
 }
 
+function listKey(l: readonly string[]): string {
+  return Array.isArray(l) ? [...l].sort().join(",") : String(l);
+}
+
+function copyList(l: readonly string[]): readonly string[] {
+  return Array.isArray(l) ? [...l] : l;
+}
+
 function cloneSetup(s: Setup): Setup {
   return {
     unlocked: {
@@ -120,6 +145,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
+    // A non-list is kept as it is, so the core's setup check reports it.
+    ...(s.enemy_kinds !== undefined ? { enemy_kinds: copyList(s.enemy_kinds) } : {}),
+    ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
   };
@@ -168,6 +196,9 @@ function assertValidSquad(squad: number, count: number): void {
 function buildSquadAdjutant(kind: BotKindValue, setup: Setup, squad: number, botSeed: number): Bot {
   if (kind === BotKind.Goddess) {
     return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad });
+  }
+  if (kind === BotKind.ApprenticeGoddess) {
+    return createGoddess(botSeed, { ...APPRENTICE_GODDESS, squad });
   }
   return createBot(kind, cloneSetup(setup), botSeed);
 }

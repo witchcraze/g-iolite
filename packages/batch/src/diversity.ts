@@ -36,6 +36,9 @@ export interface StageConfig {
   squad_limit?: number;
   /** Starting members; the default setup's when left out. One without a job takes its squad's. */
   start?: { squad: number; job?: string }[];
+  /** Kinds that may appear (#160); all when left out. */
+  enemy_kinds?: string[];
+  apex_kinds?: string[];
   tuning?: TuningOverrides;
 }
 
@@ -147,7 +150,16 @@ export function validateDiversityConfig(cfg: DiversityConfig): void {
 
   const names = new Set<string>();
   for (const s of cfg.stages) {
-    asObject(s, "stage", ["name", "unlocked", "squads", "squad_limit", "start", "tuning"]);
+    asObject(s, "stage", [
+      "name",
+      "unlocked",
+      "squads",
+      "squad_limit",
+      "start",
+      "enemy_kinds",
+      "apex_kinds",
+      "tuning",
+    ]);
     if (typeof s.name !== "string" || s.name === "" || names.has(s.name)) {
       fail("every stage needs a name of its own");
     }
@@ -207,6 +219,8 @@ export function stageSetup(s: StageConfig): Setup {
     ...(s.start === undefined
       ? {}
       : { start: s.start.map((m) => ({ squad: m.squad, job: m.job ?? "" })) }),
+    ...(s.enemy_kinds === undefined ? {} : { enemy_kinds: s.enemy_kinds }),
+    ...(s.apex_kinds === undefined ? {} : { apex_kinds: s.apex_kinds }),
     ...(s.tuning === undefined ? {} : { tuning: s.tuning }),
   };
 }

@@ -4,6 +4,7 @@ import {
   EffectKind,
   defaultContent,
   defaultSetup,
+  firstStateSetup,
   validateSetup,
   type Ability,
 } from "@g-iolite/core";
@@ -79,8 +80,8 @@ describe("diversity candidates (#117)", () => {
       const u = { ...all, ...s.unlocked };
       const squads = s.squads ?? 4;
       const cands = makeCandidates(u, squads, cfg.candidates, cfg.candidate_seed);
-      // Two jobs without abilities give only 2^squads loadouts.
-      expect(cands.length).toBe(u.abilities.length === 0 ? 2 ** squads : 200);
+      // Without abilities there are only jobs^squads loadouts.
+      expect(cands.length).toBe(u.abilities.length === 0 ? u.jobs.length ** squads : 200);
       expect(cands.every((c) => c.squad_jobs.length === squads)).toBe(true);
       expect(new Set(cands.map((c) => JSON.stringify(c))).size).toBe(cands.length);
       for (const j of u.jobs) {
@@ -100,6 +101,13 @@ describe("diversity candidates (#117)", () => {
     const cands = makeCandidates(u, 4, u.abilities.length, 1);
     const used = new Set(cands.flatMap((c) => c.abilities.map((a) => a.ability)));
     expect([...used].sort()).toEqual([...u.abilities].sort());
+  });
+
+  it("starts the first stage as the first state (prototype-spec §4.4)", () => {
+    const first = parseDiversityConfig(readConfig()).stages[0]!;
+    const { tuning, ...setup } = stageSetup(first);
+    expect(setup).toEqual(firstStateSetup());
+    expect(tuning?.start_loot).toBe(150);
   });
 
   it("gives a starting member without a job the job of its squad (#121)", () => {

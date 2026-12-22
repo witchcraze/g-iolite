@@ -173,7 +173,7 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
       upgrade_step_percent: 50.5,
       guild_durability: Number.NaN,
       loot_per_tick: Number.POSITIVE_INFINITY,
-      adventurer_speed: "14" as unknown as number,
+      adventurer_speed_percent: "100" as unknown as number,
       nest_base_hp: Number.MAX_SAFE_INTEGER + 1,
     });
     expect(typeErrs.length).toBe(5);
@@ -184,7 +184,7 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
     // Out-of-range values.
     const rangeErrs = validateTuningOverrides({
       guild_durability: 0,
-      adventurer_speed: -5,
+      adventurer_speed_percent: -5,
       quick_cast_cap: 100,
       splash_max_targets: 0,
       burst_max_targets: 65,

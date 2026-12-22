@@ -42,7 +42,7 @@ docker compose run --rm node npm run sim -- batch \
 
 女神（今の副官）のオン・オフと上手い人役の比べ（Issue #107・#110）は `packages/batch/configs/goddess-loot150.json`・`goddess-loot600.json`・`goddess-loot2400.json` で回します。最初のともしびだけが違い、点は段に応じて重くし（`kill_score_depth_step_percent: 50`【仮】）、敵の出る数も段に応じて増やしています（`spawn_depth_step_percent: 5`【仮】、#111）。どちらも既定ではオフです。シードは探る用の1〜100です。2,000シードで確かめるときは、ファイルの `seed_count` を `2000` に書き換えた写しで回します（`-config` は `-seeds` と一緒に使えません）。
 
-開放前の最初の状態（部隊1つ・1人まで、#121）は `packages/batch/configs/first-state.json` で、常に集結・反応型・女神（部隊1をオン）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。
+開放前の最初の状態（部隊1つ・1人まで・戦士だけ・灯喰いは守りの固い巣だけ、試作仕様 §4.4、#120・#121・#160）は `packages/batch/configs/first-state.json` で、常に集結・反応型・見習い女神（`apprentice_all`）・今の女神（`goddess_all`）・上手い人役（`skilled_mix`）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。
 
 開放の段ごとに、どの選択肢も上位に入る場面があるか、段が上がると点が伸びるかを並べる点検（Issue #117・#118）は `diversity` で回します。合否は出さず、CI でも回しません。中核を変えたとき、ジョブやアビリティを足したときに手で回します。測り方は [試作仕様 §6.3](docs/design/prototype-spec.md) にあります。
 
@@ -109,7 +109,7 @@ docker compose run --rm node npm run build:web
 テストや再現確認でシードや準備を固定したいときは、URL クエリで指定できます。
 
 - `?seed=<非負整数>`：指定したシードでランを開始・再実行する（省略時はランごとに新しいシードを生成）
-- `&setup=default|first_play|first_state`：準備プリセットを指定する（省略時は `default`）。`first_state` は開放前の最初の状態（部隊1つ・1人まで、値は仮、#121）
+- `&setup=default|first_play|first_state`：準備プリセットを指定する（省略時は `default`）。`first_state` は開放前の最初の状態（部隊1つ・1人まで・戦士だけ、値は仮、試作仕様 §4.4）
 
 ## ライセンス
 

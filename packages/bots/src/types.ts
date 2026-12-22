@@ -23,6 +23,8 @@ export const BotKind = {
   GatherMixGoddess: "gather_mix_goddess",
   GoddessAll: "goddess_all",
   SkilledMix: "skilled_mix",
+  ApprenticeGoddess: "apprentice_goddess",
+  ApprenticeAll: "apprentice_all",
 } as const;
 
 export type BotKindValue = (typeof BotKind)[keyof typeof BotKind];
@@ -48,6 +50,8 @@ export const GODDESS_KINDS: readonly BotKindValue[] = [
   BotKind.GatherMixGoddess,
   BotKind.GoddessAll,
   BotKind.SkilledMix,
+  BotKind.ApprenticeGoddess,
+  BotKind.ApprenticeAll,
 ];
 
 /**
@@ -58,6 +62,7 @@ export const PAIR_KINDS: readonly BotKindValue[] = [
   BotKind.GatherMixGoddess,
   BotKind.GoddessAll,
   BotKind.SkilledMix,
+  BotKind.ApprenticeAll,
 ];
 
 export const ERR_UNKNOWN_KIND = "bots: unknown bot kind";

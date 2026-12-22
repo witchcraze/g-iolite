@@ -2,10 +2,11 @@
   "stages": [
     {
       "name": "first_state",
-      "unlocked": { "jobs": ["warrior", "archer"], "abilities": [] },
+      "unlocked": { "jobs": ["warrior"], "abilities": [] },
       "squads": 1,
       "squad_limit": 1,
-      "start": [{ "squad": 1 }],
+      "start": [{ "squad": 1, "job": "warrior" }],
+      "apex_kinds": ["fortress"],
       "tuning": {
         "start_loot": 150,
         "kill_score_depth_step_percent": 50,
