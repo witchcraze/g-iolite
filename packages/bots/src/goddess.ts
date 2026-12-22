@@ -61,8 +61,9 @@ export const DEFAULT_GODDESS: GoddessParams = {
 
 /**
  * APPRENTICE_GODDESS is the weakest goddess, used in the first state before
- * any unlock (prototype-spec §4.4 and §6.2, #153). She reacts and buys half
- * as often as DEFAULT_GODDESS, so stronger goddesses have room above her
+ * any unlock (prototype-spec §4.4 and §6.2, #153). She reacts twice as
+ * slowly (20-40 s) and buys at most once in 20 s, half as often as
+ * DEFAULT_GODDESS, so stronger goddesses have room above her
  * (unlock step 7, #91). Her squad is 1, the only squad of the first state;
  * a caller sets another. Values are provisional.
  */
