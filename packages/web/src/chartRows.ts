@@ -2,8 +2,10 @@ import {
   MetaReason,
   defaultChart,
   openItem,
+  tuningChanges,
   type MetaReasonValue,
   type SavedProfile,
+  type TuningChange,
 } from "@g-iolite/session";
 
 /**
@@ -17,6 +19,12 @@ export const CHART_NAMES: Readonly<Record<string, string>> = {
   squads_4: "部隊の数：4つ",
 };
 
+/** What an item changes besides its name, in words 【仮】 (#177). Add a line when an item changes another value. */
+const CHANGE_TEXTS: Partial<Record<TuningChange["key"], (from: number, to: number) => string>> = {
+  start_loot: (from, to) => `最初のともしび ${from}→${to}`,
+  nest_loot_bonus: (from, to) => `闇だまりを1つ壊すごとに、撃破のともしび +${from}%→+${to}%`,
+};
+
 export interface ChartRow {
   readonly id: string;
   readonly name: string;
@@ -25,6 +33,8 @@ export interface ChartRow {
   readonly refusal: MetaReasonValue | null;
   /** The names of the items that must be opened first. */
   readonly missing: readonly string[];
+  /** What else the item changes in a run, from the core's own values. */
+  readonly changes: readonly string[];
 }
 
 /** What the chart shows for a profile. The core judges what can be opened. */
@@ -41,6 +51,9 @@ export function chartRows(profile: SavedProfile): ChartRow[] {
       missing: item.requires
         .filter((need) => !profile.opened.includes(need))
         .map((need) => CHART_NAMES[need]!),
+      changes: tuningChanges(id).map(
+        ({ key, from, to }) => CHANGE_TEXTS[key]?.(from, to) ?? `${key} ${from}→${to}`,
+      ),
     };
   });
 }
