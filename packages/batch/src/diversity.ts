@@ -14,10 +14,12 @@ import {
   fieldedPart,
   isFielded,
   runBlocks,
+  sameRuns,
   sumUp,
   type LoadoutStats,
   type OptionKind,
   type RunBlock,
+  type RunStats,
 } from "./diversityRun.js";
 import { SearchRng, randomLoadout, setupFromUnlocked, type Loadout } from "./search.js";
 import { distOf } from "./summary.js";
@@ -316,13 +318,23 @@ export interface TopEntry extends Loadout {
   select_p10: number;
   /** One per confirm seed range. */
   sets: [LoadoutStats, LoadoutStats];
+  /**
+   * Fielded abilities without which every selection seed ends with the same
+   * numbers (#223). Absent in records of format 1.
+   */
+  no_effect?: Loadout["abilities"];
 }
 
 export interface OptionCount {
   kind: OptionKind;
   name: string;
-  /** Top entries that fielded the option, per confirm seed range. */
+  /**
+   * Top entries that fielded the option, per confirm seed range. An ability
+   * without effect does not count, except in records of format 1.
+   */
   counts: [number, number];
+  /** For abilities: top entries that fielded it without effect. Absent in records of format 1. */
+  no_effect?: [number, number];
 }
 
 /** Seeds on which the first option of a pair scored higher / equal / lower than the second. */
@@ -341,7 +353,10 @@ export interface OptionPair {
   loadouts: number;
   /** One per confirm seed range, summed over those pairs of entries. */
   sets: [SeedCounts, SeedCounts];
-  /** Options at least as good on every seed of both ranges: suspected strict upgrades. */
+  /**
+   * Options at least as good on every seed of both ranges: suspected strict
+   * upgrades. Both options when every seed scored the same.
+   */
   never_worse: string[];
 }
 
@@ -390,7 +405,8 @@ export interface Versions {
 
 /** DiversityReport is the check's whole result; written as JSON it is the record (#118). */
 export interface DiversityReport {
-  format: 1;
+  /** 1: made before abilities without effect were told apart (#223). */
+  format: 1 | 2;
   versions: Versions;
   config: DiversityConfig;
   stages: StageReport[];
@@ -438,12 +454,11 @@ export async function measure(
   cfg: DiversityConfig,
   items: readonly { bot: BotKindValue; setup: Setup; seeds: SeedRange }[],
   workers: number,
-): Promise<LoadoutStats[]> {
-  const runs = await runBlocks(
+): Promise<RunStats[][]> {
+  return runBlocks(
     items.map((i) => block(cfg, i.bot, i.setup, i.seeds)),
     workers,
   );
-  return runs.map(sumUp);
 }
 
 type Selected = Omit<TopEntry, "sets">;
@@ -523,10 +538,7 @@ export async function confirmGroups<T extends Loadout>(
       cfg.confirm.map((seeds) => ({ bot: g.bot, setup: withLoadout(g.setup, e), seeds })),
     ),
   );
-  const runs = await runBlocks(
-    items.map((i) => block(cfg, i.bot, i.setup, i.seeds)),
-    workers,
-  );
+  const runs = await measure(cfg, items, workers);
   let at = 0;
   return groups.map((g) => {
     const out: Confirmed<T> = { top: [], scores: [] };
@@ -550,7 +562,8 @@ interface Difference {
  * onlyDifference is the one option two entries differ in, or undefined when
  * they differ in more. What nobody used is not compared (#117): a squad has to
  * be used in both, and the ability of a job counts only when both had
- * adventurers of that job. An ability against none is not a pair of options.
+ * adventurers of that job. An ability against none is not a pair of options,
+ * and one without effect plays as none (#223), so it is not compared either.
  */
 function onlyDifference(a: TopEntry, b: TopEntry, set: 0 | 1): Difference | undefined {
   const usedA = fieldedPart(a, a.sets[set]);
@@ -563,11 +576,18 @@ function onlyDifference(a: TopEntry, b: TopEntry, set: 0 | 1): Difference | unde
     }
   });
   const seenB = new Set(b.sets[set].squad_jobs_seen.flat());
-  const abilityOf = (l: Loadout, job: string): string =>
-    l.abilities.find((x) => x.job === job)?.ability ?? "";
+  const nameOf = (list: Loadout["abilities"], job: string): string =>
+    list.find((x) => x.job === job)?.ability ?? "";
   for (const job of new Set(a.sets[set].squad_jobs_seen.flat())) {
-    const names: [string, string] = [abilityOf(a, job), abilityOf(b, job)];
-    if (seenB.has(job) && names[0] !== names[1]) {
+    // The same ability on both sides is no difference, even if it worked on one side only.
+    if (!seenB.has(job) || nameOf(a.abilities, job) === nameOf(b.abilities, job)) {
+      continue;
+    }
+    const names: [string, string] = [
+      nameOf(effectivePart(a, set).abilities, job),
+      nameOf(effectivePart(b, set).abilities, job),
+    ];
+    if (names[0] !== names[1]) {
       diffs.push({ kind: "ability", names });
     }
   }
@@ -638,11 +658,84 @@ export function comparePairs(
   return out.filter((p) => p.loadouts > 0);
 }
 
+const hasAbility = (list: Loadout["abilities"], a: Loadout["abilities"][number]): boolean =>
+  list.some((x) => x.job === a.job && x.ability === a.ability);
+
+/** effectivePart is fieldedPart without the abilities that had no effect. */
+export function effectivePart(e: TopEntry, set: 0 | 1): ReturnType<typeof fieldedPart> {
+  const f = fieldedPart(e, e.sets[set]);
+  return { ...f, abilities: f.abilities.filter((a) => !hasAbility(e.no_effect ?? [], a)) };
+}
+
+/** Runs of the effect check for one entry: one per ability taken away and selection seed. */
+export function effectRuns(cfg: DiversityConfig, abilities: number): number {
+  return abilities * cfg.select.seed_count;
+}
+
+export interface EffectGroup {
+  bot: BotKindValue;
+  setup: Setup;
+  entries: readonly TopEntry[];
+  /** The entries' runs on the selection seeds, when they were played already. */
+  base?: readonly (readonly RunStats[])[];
+}
+
+/**
+ * checkEffects plays every entry again without each of its fielded abilities,
+ * one at a time, on the selection seeds, and notes those that changed nothing
+ * (#223). An entry that fielded no ability is not played.
+ */
+export async function checkEffects(
+  cfg: DiversityConfig,
+  groups: readonly EffectGroup[],
+  workers: number,
+): Promise<TopEntry[][]> {
+  const items: { bot: BotKindValue; setup: Setup; seeds: SeedRange }[] = [];
+  const plans = groups.map((g) =>
+    g.entries.map((entry, i) => {
+      const play = (abilities: Loadout["abilities"]): number =>
+        items.push({
+          bot: g.bot,
+          setup: withLoadout(g.setup, { squad_jobs: entry.squad_jobs, abilities }),
+          seeds: cfg.select,
+        }) - 1;
+      const used = entry.sets.map((s) => fieldedPart(entry, s).abilities);
+      const fielded = entry.abilities.filter((a) => used.some((u) => hasAbility(u, a)));
+      const base = g.base?.[i];
+      return {
+        entry,
+        base,
+        baseAt: base === undefined && fielded.length > 0 ? play(entry.abilities) : -1,
+        without: fielded.map((ability) => ({
+          ability,
+          at: play(entry.abilities.filter((a) => a !== ability)),
+        })),
+      };
+    }),
+  );
+  const runs = await measure(cfg, items, workers);
+  return plans.map((g) =>
+    g.map(({ entry, base, baseAt, without }) => ({
+      ...entry,
+      no_effect: without
+        .filter((w) => sameRuns(base ?? runs[baseAt]!, runs[w.at]!))
+        .map((w) => w.ability),
+    })),
+  );
+}
+
 export function countOptions(u: Unlocked, top: readonly TopEntry[]): OptionCount[] {
+  const checked = top.every((e) => e.no_effect !== undefined);
   const count = (kind: OptionKind, name: string): OptionCount => {
-    const inSet = (i: 0 | 1): number =>
+    const fielded = (i: 0 | 1): number =>
       top.filter((e) => isFielded(e, e.sets[i], kind, name)).length;
-    return { kind, name, counts: [inSet(0), inSet(1)] };
+    if (kind === "job" || !checked) {
+      return { kind, name, counts: [fielded(0), fielded(1)] };
+    }
+    const worked = (i: 0 | 1): number =>
+      top.filter((e) => effectivePart(e, i).abilities.some((a) => a.ability === name)).length;
+    const counts: [number, number] = [worked(0), worked(1)];
+    return { kind, name, counts, no_effect: [fielded(0) - counts[0], fielded(1) - counts[1]] };
   };
   return [
     ...u.jobs.map((name) => count("job", name)),
@@ -674,6 +767,29 @@ export function growthOf(bots: readonly BotKindValue[], stages: readonly StageRe
   });
 }
 
+/**
+ * selectionRuns is the most runs that one bot needs to pick the top of these
+ * candidates, confirm it, and check its abilities.
+ */
+export function selectionRuns(
+  cfg: DiversityConfig,
+  cands: readonly { loadout: Loadout }[],
+): number {
+  const abilities = cands.reduce((n, c) => Math.max(n, c.loadout.abilities.length), 0);
+  return (
+    cands.length * cfg.select.seed_count +
+    Math.min(cfg.top, cands.length) * (confirmSeeds(cfg) + effectRuns(cfg, abilities))
+  );
+}
+
+/** The most runs that the config's whole check needs. */
+export function plannedRuns(cfg: DiversityConfig): number {
+  return cfg.stages.reduce(
+    (n, s) => n + cfg.bots.length * selectionRuns(cfg, stageCandidates(cfg, s)),
+    0,
+  );
+}
+
 export async function runDiversity(
   cfg: DiversityConfig,
   codeVersion: string,
@@ -682,14 +798,7 @@ export async function runDiversity(
 ): Promise<DiversityReport> {
   validateDiversityConfig(cfg);
   const stages = cfg.stages.map((s) => ({ setup: stageSetup(s), cands: stageCandidates(cfg, s) }));
-  let runs = 0;
-  for (const s of stages) {
-    const perBot =
-      s.cands.length * cfg.select.seed_count +
-      Math.min(cfg.top, s.cands.length) * confirmSeeds(cfg);
-    runs += perBot * cfg.bots.length;
-  }
-  onEstimate?.(checkBudget(cfg, runs, workers));
+  onEstimate?.(checkBudget(cfg, plannedRuns(cfg), workers));
 
   const groups = stages.flatMap((s) => cfg.bots.map((bot) => ({ ...s, bot })));
   const select = await measure(
@@ -705,16 +814,25 @@ export async function runDiversity(
   );
   let at = 0;
   const selected = groups.map((g) => {
-    const stats = select.slice(at, at + g.cands.length);
+    const part = select.slice(at, at + g.cands.length);
     at += g.cands.length;
+    const stats = part.map(sumUp);
+    const entries = selectTop(g.cands, stats, cfg.top);
     return {
       bot: g.bot,
       setup: g.setup,
-      entries: selectTop(g.cands, stats, cfg.top),
+      entries,
       all: allInTop(g.cands, stats, cfg.top),
+      // A candidate's number is its place in the stage's candidates.
+      base: entries.map((e) => part[e.candidate]!),
     };
   });
-  const tops = await confirmGroups(cfg, selected, workers);
+  const confirmed = await confirmGroups(cfg, selected, workers);
+  const tops = await checkEffects(
+    cfg,
+    selected.map((g, i) => ({ ...g, entries: confirmed[i]!.top })),
+    workers,
+  );
 
   const reports = cfg.stages.map((s, si): StageReport => ({
     name: s.name,
@@ -723,18 +841,18 @@ export async function runDiversity(
     candidates: stages[si]!.cands.length,
     bots: cfg.bots.map((bot, bi) => {
       const at = si * cfg.bots.length + bi;
-      const { top, scores } = tops[at]!;
+      const top = tops[at]!;
       const u = stageUnlocked(s);
       return {
         bot,
         top,
         options: countOptions(u, top),
-        pairs: selected[at]!.all ? comparePairs(u, top, scores) : null,
+        pairs: selected[at]!.all ? comparePairs(u, top, confirmed[at]!.scores) : null,
       };
     }),
   }));
   return {
-    format: 1,
+    format: 2,
     versions: currentVersions(codeVersion),
     config: cfg,
     stages: reports,
