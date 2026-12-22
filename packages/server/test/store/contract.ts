@@ -61,7 +61,8 @@ export function describeStore(name: string, open: () => Promise<Store>): void {
 
     it("makes one user of one person who arrives several times at once", async () => {
       const person = somebody();
-      const ids = await Promise.all([1, 2, 3, 4].map(() => store.createUser(person)));
+      // More than a database pool has connections (10), so that some have to wait for one.
+      const ids = await Promise.all(Array.from({ length: 30 }, () => store.createUser(person)));
       expect(new Set(ids).size).toBe(1);
       expect(await store.createUser(person)).toBe(ids[0]);
     });
