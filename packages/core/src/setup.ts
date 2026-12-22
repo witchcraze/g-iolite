@@ -93,8 +93,7 @@ export function firstPlaySetup(): Setup {
  * firstStateSetup is the first state before any unlock (prototype-spec §4.4,
  * #120, #121): one squad, one adventurer per squad, starting with one
  * warrior. Only the warrior is open, since jobs open at unlock step 4.
- * Hikui come as the fortress only (#160), and upgrades and spawns are set
- * weaker than the defaults (#122).
+ * Hikui come as the fortress only (#160).
  */
 export function firstStateSetup(): Setup {
   return {
@@ -109,32 +108,55 @@ export function firstStateSetup(): Setup {
     // The fortress has no attack, so one adventurer is not cut down by a
     // Hikui at once (prototype-spec §5.2.5, #160).
     apex_kinds: ["fortress"],
-    // Weaker than the full unlock, so the adventurer falls more and enemies
-    // pile up sooner (prototype-spec §4.4, #122). 【仮】
+    // Short, fast runs in which both sides grow by multiplying
+    // (prototype-spec §4.4, #133). All 【仮】.
     tuning: {
-      upgrade_step_percent: 35,
-      spawn_per_window: 4000,
-      // So purchases and milestones keep coming until the guild falls, and
-      // breaking a nest beats only guarding (prototype-spec §4.4, §7.4, #133). 【仮】
+      // Every purchase makes the squad half again as strong.
+      upgrade_step_percent: 0,
+      upgrade_growth_percent: 50,
+      upgrade_cost_growth_percent: 20,
       start_loot: 10,
-      kill_loot_percent: 500,
+      kill_loot_percent: 1000,
+      // What a strong hit has left goes on, so growth shows as more enemies felled.
+      carry_max_targets: 8,
+      // Enemies come in crowds and grow by multiplying too.
+      spawn_per_window: 12_000,
+      spawn_growth_percent: 50,
+      stat_step_percent: 40,
+      depth_need: 600,
+      depth_need_step_percent: 5,
+      depth_per_kill: 1,
+      // Depth rises often, so a Hikui comes at every third depth only.
+      apex_depth_interval: 3,
+      // The adventurer and the guild fall easily, and the adventurer is soon back.
+      guild_durability: 4000,
+      adventurer_hp_percent: 40,
+      revive_ticks: 80,
+      // Less walking: faster adventurers, nearer nests.
+      adventurer_speed_percent: 200,
+      nest_ring_radius: 2500,
+      small_nest_radius: 800,
+      apex_radius: 4500,
+      small_nest_hp: 3000,
+      nest_base_hp: 9000,
       nest_score: 50,
-      depth_need: 3800,
-      stat_step_percent: 15,
+      nest_loot_bonus: 40,
+      // Coming near is enough to start a fight.
+      range_percent: 400,
+      aggro_range: 600,
+      nest_attack_range: 250,
+      guild_reach_range: 80,
     },
   };
 }
 
 /**
  * The values that change once a second squad opens (unlock step 2,
- * prototype-spec §4.4, #134): enough ともしび to fill squads early, so the
- * goddess gets strong enough to head out, and more ともしび per kill after each
- * nest, so sending one of several squads out still beats only guarding. The
+ * prototype-spec §4.4, #134): enough ともしび to fill the squads early. The
  * points stay as in step 1, so scores of both steps count alike. 【仮】
  */
 export const MORE_SQUADS_TUNING: TuningOverrides = Object.freeze({
-  start_loot: 100,
-  nest_loot_bonus: 330,
+  start_loot: 300,
 });
 
 /**

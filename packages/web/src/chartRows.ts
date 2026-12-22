@@ -22,7 +22,6 @@ export const CHART_NAMES: Readonly<Record<string, string>> = {
 /** What an item changes besides its name, in words 【仮】 (#177). Add a line when an item changes another value. */
 const CHANGE_TEXTS: Partial<Record<TuningChange["key"], (from: number, to: number) => string>> = {
   start_loot: (from, to) => `最初のともしび ${from}→${to}`,
-  nest_loot_bonus: (from, to) => `闇だまりを1つ壊すごとに、撃破のともしび +${from}%→+${to}%`,
 };
 
 export interface ChartRow {

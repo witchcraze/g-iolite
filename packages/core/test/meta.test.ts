@@ -129,8 +129,8 @@ describe("unlock chart checks (#167)", () => {
     ["a price of 0", withItem("squads_2", { price: 0 }), /item "squads_2": price 0/],
     [
       "a price not above the item before it",
-      withItem("squads_3", { price: 20 }),
-      /item "squads_3": price 20 is not above 20/,
+      withItem("squads_3", { price: 3 }),
+      /item "squads_3": price 3 is not above 3/,
     ],
     ["a negative price", withItem("squads_2", { price: -5 }), /item "squads_2": price -5/],
     ["a fractional price", withItem("squads_2", { price: 1.5 }), /item "squads_2": price 1.5/],
@@ -227,7 +227,7 @@ describe("profile (#167)", () => {
   });
 
   it("gives the same profile whatever order items are opened in", () => {
-    const start: Profile = { ...upToStage(2), stars: 1000 };
+    const start: Profile = { ...upToStage(2), stars: 2000 };
     const open = (ids: string[]): Profile => ids.reduce((p, id) => value(openItem(p, id)), start);
     expect(open(["income_up_1", "squad_limit_up_1", "start_loot_up_1"])).toEqual(
       open(["start_loot_up_1", "income_up_1", "squad_limit_up_1"]),
@@ -347,7 +347,7 @@ describe("run plan from a profile and a formation (#167)", () => {
     // Step 3 replaces the starting ともしび of step 2 and keeps the rest (#134).
     expect(s3.tuning).toEqual({
       ...moreSquadsSetup(4).tuning,
-      start_loot: 600,
+      start_loot: 3000,
       loot_per_tick: 10,
     });
     expect(s3.unlocked.jobs).toEqual(["warrior"]);
@@ -375,15 +375,9 @@ describe("run plan from a profile and a formation (#167)", () => {
     expect(squad_limit).toBe(10);
     expect(start).not.toEqual(fullStart);
     expect(apex_kinds).toEqual(["fortress"]);
+    // The values of step 1 stay; only the starting ともしび and the income are placed.
     expect(Object.keys(tuning!)).toEqual([
-      "upgrade_step_percent",
-      "spawn_per_window",
-      "start_loot",
-      "kill_loot_percent",
-      "nest_score",
-      "depth_need",
-      "stat_step_percent",
-      "nest_loot_bonus",
+      ...Object.keys(firstStateSetup().tuning!),
       "loot_per_tick",
     ]);
   });

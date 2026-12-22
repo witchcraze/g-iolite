@@ -14,6 +14,7 @@ import {
   MAX_STAGE,
   RUN_TICKS,
   MAX_SQUADS,
+  type Tuning,
   TICKS_PER_MINUTE,
   TICKS_PER_SECOND,
 } from "./tuning.js";
@@ -120,16 +121,38 @@ export function bandPercent(tick: number, early: number, middle: number, late: n
   return early;
 }
 
+// Upgrades that multiply (upgrade_growth_percent, upgrade_cost_growth_percent):
+// the multiplier stops at a million times, so stats and prices stay safe
+// integers whatever the other tuning values are.
+const GROWTH_STEPS = 60;
+const GROWTH_CAP = 1_000_000_000;
+
+/** Per-mille multipliers of upgrade stage 1, 2, ...; read them with growthAt. */
+export function growthTable(percent: number): number[] {
+  return compound(percent, GROWTH_STEPS, GROWTH_CAP);
+}
+
+export function growthAt(table: readonly number[], stage: number): number {
+  return table[Math.min(stage, table.length) - 1]!;
+}
+
+/**
+ * The stats of an adventurer at an upgrade stage: the steps of
+ * upgrade_step_percent add up, and growth (a growthTable) multiplies the sum.
+ */
 export function adventurerStats(
   jobId: number,
   stage: number,
-  upgradeStepPercent: number = DEFAULT_TUNING.upgrade_step_percent,
+  t: Tuning,
+  growth: readonly number[],
 ): { hp: number; attack: number } {
   const d = tables.jobs[jobId]!;
-  const f = 100 + upgradeStepPercent * (stage - 1);
+  const f = 100 + t.upgrade_step_percent * (stage - 1);
+  const g = growthAt(growth, stage);
+  const at = (base: number): number => Math.trunc((Math.trunc((base * f) / 100) * g) / 1000);
   return {
-    hp: Math.trunc((d.hp * f) / 100),
-    attack: Math.trunc((d.attack * f) / 100),
+    hp: at(Math.trunc((d.hp * t.adventurer_hp_percent) / 100)),
+    attack: at(d.attack),
   };
 }
 

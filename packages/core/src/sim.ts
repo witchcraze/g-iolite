@@ -61,6 +61,8 @@ import {
   TICKS_PER_MINUTE,
   TICKS_PER_SECOND,
   adventurerStats,
+  growthAt,
+  growthTable,
   bandPercent,
   enemyKindName,
   escalationName,
@@ -310,6 +312,11 @@ export class Sim {
   private gauge = 0;
   private apexStanding = 0;
   private apexKills = 0;
+  /** Multipliers by upgrade stage, for stats and for the price. */
+  private readonly upgradeGrowth: readonly number[];
+  private readonly upgradeCostGrowth: readonly number[];
+  /** Attack range by enemy kind, under range_percent. */
+  private readonly enemyRange: readonly number[];
   private scoreApex = 0;
   private readonly announced: Announced[] = [];
 
@@ -405,6 +412,9 @@ export class Sim {
       this.tuning.spawn_growth_percent === DEFAULT_TUNING.spawn_growth_percent
         ? SPAWN_MULT
         : compound(this.tuning.spawn_growth_percent, MAX_STAGE);
+    this.enemyRange = tables.enemies.map((e) => this.scaled(e.range));
+    this.upgradeGrowth = growthTable(this.tuning.upgrade_growth_percent);
+    this.upgradeCostGrowth = growthTable(this.tuning.upgrade_cost_growth_percent);
     this.guildHP = this.tuning.guild_durability;
     this.depthTab = depthTables(this.tuning);
     this.nextWindow = this.tuning.first_window_start;
@@ -1151,7 +1161,7 @@ export class Sim {
     }
     const cut = Math.min(quick * (a.stage - 1), this.tuning.quick_cast_cap);
     return {
-      rng,
+      rng: this.scaled(rng),
       interval: Math.max(Math.trunc((j.interval * (100 - cut)) / 100), 1),
     };
   }
@@ -1337,7 +1347,7 @@ export class Sim {
           if (a.squad !== c.squad) continue;
           const oldHP = a.maxHP;
           a.stage++;
-          const st = adventurerStats(a.job, a.stage, this.tuning.upgrade_step_percent);
+          const st = adventurerStats(a.job, a.stage, this.tuning, this.upgradeGrowth);
           a.maxHP = st.hp;
           a.attack = st.attack;
           this.refreshAdvViewRange(a);
@@ -1375,7 +1385,8 @@ export class Sim {
         for (let i = 0; i < this.advs.length; i++) {
           if (this.advs[i]!.squad === squad) {
             const st = this.advs[i]!.stage;
-            c += Math.trunc((st * (st + 1)) / 2) * n.cost;
+            const step = Math.trunc((st * (st + 1)) / 2) * n.cost;
+            c += Math.trunc((step * growthAt(this.upgradeCostGrowth, st)) / 1000);
             count++;
           }
         }
@@ -1424,7 +1435,7 @@ export class Sim {
 
   private addAdventurer(squad: number, job: number): void {
     this.nextAdvID++;
-    const st = adventurerStats(job, 1, this.tuning.upgrade_step_percent);
+    const st = adventurerStats(job, 1, this.tuning, this.upgradeGrowth);
     const adv: Adventurer = {
       id: this.nextAdvID,
       job,
@@ -1536,7 +1547,7 @@ export class Sim {
       this.depth++;
       this.rec.depth_ticks.push(this.tickNum);
       this.event1(EV_DEPTH, this.depth);
-      if (!this.setup.noBoss) {
+      if (!this.setup.noBoss && (this.depth - 1) % this.tuning.apex_depth_interval === 0) {
         this.announceApex(this.depth, this.tuning.apex_forecast_ticks);
       }
     }
@@ -1937,6 +1948,11 @@ export class Sim {
     return false;
   }
 
+  /** A combat distance of the content tables under range_percent. */
+  private scaled(d: number): number {
+    return Math.trunc((d * this.tuning.range_percent) / 100);
+  }
+
   private computeStatsInto(a: Adventurer, st: AdvStats): void {
     const j = tables.jobs[a.job]!;
     st.speed = j.speed;
@@ -1983,6 +1999,14 @@ export class Sim {
       ),
       1,
     );
+    if (this.tuning.range_percent !== 100) {
+      st.rng = this.scaled(st.rng);
+      st.splashR = this.scaled(st.splashR);
+      st.burstR = this.scaled(st.burstR);
+      st.tauntR = this.scaled(st.tauntR);
+      st.healR = this.scaled(st.healR);
+      st.auraR = this.scaled(st.auraR);
+    }
     const cut = Math.min(st.quickPct * (a.stage - 1), this.tuning.quick_cast_cap);
     st.interval = Math.max(Math.trunc((j.interval * (100 - cut)) / 100), 1);
   }
@@ -2364,7 +2388,7 @@ export class Sim {
     let range = Math.max(t.aggro_range, t.guild_reach_range);
     for (let i = 0; i < tables.enemies.length; i++) {
       const d = tables.enemies[i]!;
-      range = Math.max(range, d.range, d.chase);
+      range = Math.max(range, this.enemyRange[i]!, d.chase);
     }
     let speed = 1;
     for (let i = 0; i < tables.jobs.length; i++) {
@@ -2372,16 +2396,17 @@ export class Sim {
       for (let k = 0; k < tables.abilities.length; k++) {
         let hit = j.range;
         let around = 0;
+        let taunt = 0;
         let pct = 100;
         for (const e of [...j.effects, ...tables.abilities[k]!.effects]) {
           if (e.kind === EffectKind.Range) hit += Math.max(e.amount, 0);
           else if (e.kind === EffectKind.Speed) pct += Math.max(e.amount, 0);
-          else if (e.kind === EffectKind.Taunt) range = Math.max(range, e.radius);
+          else if (e.kind === EffectKind.Taunt) taunt = Math.max(taunt, e.radius);
           else if (e.kind === EffectKind.Splash || e.kind === EffectKind.KillBurst) {
             around = Math.max(around, e.radius);
           }
         }
-        range = Math.max(range, hit + around);
+        range = Math.max(range, this.scaled(hit + around), this.scaled(taunt));
         speed = Math.max(speed, Math.trunc((j.speed * t.adventurer_speed_percent * pct) / 10000));
       }
     }
@@ -2490,7 +2515,7 @@ export class Sim {
     if (d.role === Role.Heavy) {
       const t = this.targetFor(e.pos.x, e.pos.y, d.chase, e.home.x, e.home.y, d.leash);
       if (t >= 0) {
-        this.enemyFightInto(e, t, d.range, speed, slot);
+        this.enemyFightInto(e, t, this.enemyRange[e.kind]!, speed, slot);
         return;
       }
       const corner = polar(e.home, d.patrol, 90 * e.leg);
@@ -2513,7 +2538,7 @@ export class Sim {
         e.leash,
       );
       if (t >= 0) {
-        this.enemyFightInto(e, t, d.range, speed, slot);
+        this.enemyFightInto(e, t, this.enemyRange[e.kind]!, speed, slot);
         return;
       }
       this.localStepInto(e.pos.x, e.pos.y, e.home.x, e.home.y, speed, slot);
@@ -2521,7 +2546,7 @@ export class Sim {
     }
     const t = this.targetFor(e.pos.x, e.pos.y, this.tuning.aggro_range, 0, 0, 0);
     // An adventurer behind blocked ground does not hold the enemy: it walks its route on.
-    if (t >= 0 && this.enemyFightInto(e, t, d.range, speed, slot, false)) {
+    if (t >= 0 && this.enemyFightInto(e, t, this.enemyRange[e.kind]!, speed, slot, false)) {
       return;
     }
     if (e.detour) {
@@ -2692,10 +2717,24 @@ export class Sim {
       if (t >= 0) {
         const e = this.enemies[t]!;
         const dmg = hitDamage(a.attack, st, tables.enemies[e.kind]!.tag);
+        // What the hit does not need for its target goes on to the next nearest.
+        let rest = dmg - (e.hp - this.enemyDmg[t]!);
         this.enemyDmg[t] = this.enemyDmg[t]! + dmg;
         this.hitOf[i] = e.id;
         if (sink !== undefined) {
           sink(this.tickNum, EV_ADV_HIT, a.id, e.id, dmg);
+        }
+        for (let k = this.tuning.carry_max_targets; k > 0 && rest > 0; k--) {
+          const next = this.pickEnemy(a.pos, st.rng);
+          if (next < 0) break;
+          const other = this.enemies[next]!;
+          const left = other.hp - this.enemyDmg[next]!;
+          const part = Math.min(rest, left);
+          this.enemyDmg[next] = this.enemyDmg[next]! + part;
+          rest -= left;
+          if (sink !== undefined) {
+            sink(this.tickNum, EV_ADV_HIT, a.id, other.id, part);
+          }
         }
 
         if (st.splashPct > 0) {
@@ -2792,7 +2831,7 @@ export class Sim {
       const e = this.enemies[near[k]!]!;
       const d = tables.enemies[e.kind]!;
       if (e.cooldown > 0 || d.attack === 0) continue;
-      const t = this.pickAdventurer(e.pos, d.range);
+      const t = this.pickAdventurer(e.pos, this.enemyRange[e.kind]!);
       if (t >= 0) {
         const dmg = Math.trunc((e.attack * this.takenPM[t]!) / 1000);
         this.advDmg[t] = this.advDmg[t]! + dmg;

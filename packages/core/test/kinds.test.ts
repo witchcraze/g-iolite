@@ -61,8 +61,11 @@ describe("enemy_kinds and apex_kinds in the setup (#160)", () => {
 
   it("brings only the listed Hikui kinds, and the first state only the fortress", () => {
     let seen = 0;
+    const first = firstStateSetup();
+    // Unattended runs end before the depth of the first Hikui, so have one at every depth.
+    const setup = { ...first, tuning: { ...first.tuning, apex_depth_interval: 1 } };
     for (let seed = 1; seed <= 20; seed++) {
-      const res = runSim({ seed, setup: firstStateSetup() });
+      const res = runSim({ seed, setup });
       for (const a of res.record.apexes) {
         expect(a.kind, `seed ${seed}`).toBe("fortress");
         seen++;

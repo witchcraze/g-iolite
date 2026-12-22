@@ -81,17 +81,17 @@ const ABILITIES = [
 ];
 
 const jobItems = JOBS.map((job) =>
-  item(4, `job_${job}`, 400, ["squad_limit_up_4"], { kind: "job", job }),
+  item(4, `job_${job}`, 650, ["squad_limit_up_4"], { kind: "job", job }),
 );
 const abilityItems = ABILITIES.map((ability) =>
-  item(5, `ability_${ability}`, 420, ids(jobItems), { kind: "ability", ability }),
+  item(5, `ability_${ability}`, 700, ids(jobItems), { kind: "ability", ability }),
 );
 const levelItems = [
   ...["warrior", ...JOBS].map((job) =>
-    item(6, `job_level_${job}_1`, 480, ids(abilityItems), { kind: "job_level", job, level: 1 }),
+    item(6, `job_level_${job}_1`, 800, ids(abilityItems), { kind: "job_level", job, level: 1 }),
   ),
   ...ABILITIES.map((ability) =>
-    item(6, `ability_level_${ability}_1`, 480, ids(abilityItems), {
+    item(6, `ability_level_${ability}_1`, 800, ids(abilityItems), {
       kind: "ability_level",
       ability,
       level: 1,
@@ -112,36 +112,36 @@ function ids(items: Chart): string[] {
  */
 const DEFAULT_CHART: Chart = [
   // Stage 2: number of squads (#143).
-  item(2, "squads_2", 20, [], { kind: "squads", count: 2 }),
+  item(2, "squads_2", 3, [], { kind: "squads", count: 2 }),
   item(2, "squads_3", 80, ["squads_2"], { kind: "squads", count: 3 }),
-  item(2, "squads_4", 170, ["squads_3"], { kind: "squads", count: 4 }),
+  item(2, "squads_4", 250, ["squads_3"], { kind: "squads", count: 4 }),
 
   // Stage 3: adventurers per squad (#144). The steps are 【仮】; four squads of
   // ten reach the limit of the whole party (40, §4.1).
-  item(3, "squad_limit_up_1", 180, ["squads_4"], { kind: "squad_limit", limit: 2 }),
-  item(3, "squad_limit_up_2", 230, ["squad_limit_up_1"], { kind: "squad_limit", limit: 3 }),
-  item(3, "squad_limit_up_3", 300, ["squad_limit_up_2"], { kind: "squad_limit", limit: 5 }),
-  item(3, "squad_limit_up_4", 380, ["squad_limit_up_3"], { kind: "squad_limit", limit: 10 }),
+  item(3, "squad_limit_up_1", 300, ["squads_4"], { kind: "squad_limit", limit: 2 }),
+  item(3, "squad_limit_up_2", 380, ["squad_limit_up_1"], { kind: "squad_limit", limit: 3 }),
+  item(3, "squad_limit_up_3", 480, ["squad_limit_up_2"], { kind: "squad_limit", limit: 5 }),
+  item(3, "squad_limit_up_4", 600, ["squad_limit_up_3"], { kind: "squad_limit", limit: 10 }),
   // Starting ともしび and income, placed in stage 3 for now (§4.4, #145). 【仮】
-  item(3, "start_loot_up_1", 230, ["squads_4"], { kind: "tuning", key: "start_loot", value: 300 }),
-  item(3, "start_loot_up_2", 300, ["start_loot_up_1"], {
+  item(3, "start_loot_up_1", 380, ["squads_4"], { kind: "tuning", key: "start_loot", value: 1000 }),
+  item(3, "start_loot_up_2", 480, ["start_loot_up_1"], {
     kind: "tuning",
     key: "start_loot",
-    value: 600,
+    value: 3000,
   }),
-  item(3, "income_up_1", 230, ["squads_4"], { kind: "tuning", key: "loot_per_tick", value: 5 }),
-  item(3, "income_up_2", 300, ["income_up_1"], { kind: "tuning", key: "loot_per_tick", value: 10 }),
+  item(3, "income_up_1", 380, ["squads_4"], { kind: "tuning", key: "loot_per_tick", value: 5 }),
+  item(3, "income_up_2", 480, ["income_up_1"], { kind: "tuning", key: "loot_per_tick", value: 10 }),
 
   // Stage 4: jobs (#146). Stage 5: abilities and slots (#147).
   ...jobItems,
   ...abilityItems,
-  item(5, "ability_slots_2", 450, ids(jobItems), { kind: "ability_slots", slots: 2 }),
+  item(5, "ability_slots_2", 750, ids(jobItems), { kind: "ability_slots", slots: 2 }),
 
   // Stage 6: levels of jobs and abilities (#148).
   ...levelItems,
 
   // Stage 7: rank of the goddess, above the apprentice (rank 1) (#91).
-  item(7, "goddess_rank_2", 600, ids(levelItems), { kind: "goddess_rank", rank: 2 }),
+  item(7, "goddess_rank_2", 1000, ids(levelItems), { kind: "goddess_rank", rank: 2 }),
 ];
 
 export function defaultChart(): Chart {

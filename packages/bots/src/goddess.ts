@@ -27,6 +27,21 @@ import {
 import { commandsLeft, recruit, upgrade, type Bot, type Purchase } from "./types.js";
 
 /**
+ * How a goddess judges a raid while no other squad has anyone. Nobody holds
+ * the guild then, so she counts her own squad as its guard: she heads out
+ * while few enemies are near it, only to targets close enough to come back
+ * from in time.
+ */
+export interface AloneParams {
+  /** As in GoddessParams, against her own squad's attack. */
+  readonly dangerSeconds: number;
+  readonly safeSeconds: number;
+  readonly maxRaidSeconds: number;
+  /** The farthest she walks to a target. */
+  readonly maxTravel: number;
+}
+
+/**
  * GoddessParams is one goddess's personality (#92, #107): which squad she
  * looks after and how freely she spends. The M2 goddess has one personality,
  * DEFAULT_GODDESS; more come with #91.
@@ -44,6 +59,8 @@ export interface GoddessParams {
   readonly dangerSeconds: number;
   readonly safeSeconds: number;
   readonly maxRaidSeconds: number;
+  /** Omitted, she never leaves the guild while no other squad holds it. */
+  readonly alone?: AloneParams;
 }
 
 /** DEFAULT_GODDESS is the gentle M2 goddess (#107). Values are provisional. */
@@ -62,18 +79,22 @@ export const DEFAULT_GODDESS: GoddessParams = {
 
 /**
  * APPRENTICE_GODDESS is the weakest goddess, used in the first state before
- * any unlock (prototype-spec §4.4 and §6.2, #153). She reacts twice as
- * slowly (20-40 s) and buys at most once in 20 s, half as often as
- * DEFAULT_GODDESS, so stronger goddesses have room above her
- * (unlock step 7, #91). Her squad is 1, the only squad of the first state;
- * a caller sets another. Values are provisional.
+ * any unlock (prototype-spec §4.4 and §6.2, #153). Runs of the first state
+ * are over in a few minutes, so her times are shorter than those of
+ * DEFAULT_GODDESS, which fit the 15 minutes of the full unlock. She is weaker
+ * than a person who acts and buys at once, so stronger goddesses have room
+ * above her (unlock step 7, #91). Alone, she raids the nests close to the
+ * guild. Her squad is 1, the only squad of the first state; a caller sets
+ * another. Values are provisional.
  */
 export const APPRENTICE_GODDESS: GoddessParams = {
   ...DEFAULT_GODDESS,
   squad: 1,
-  buyIntervalSeconds: 20,
-  reactMinSeconds: 20,
-  reactMaxSeconds: 40,
+  buyIntervalSeconds: 6,
+  buyReservePct: 120,
+  reactMinSeconds: 3,
+  reactMaxSeconds: 6,
+  alone: { dangerSeconds: 8, safeSeconds: 6, maxRaidSeconds: 40, maxTravel: 1500 },
 };
 
 // A squad ordered to within this of the guild holds it. The small nest, the
@@ -97,6 +118,10 @@ function checkParams(p: GoddessParams): void {
     ["dangerSeconds", p.dangerSeconds],
     ["safeSeconds", p.safeSeconds],
     ["maxRaidSeconds", p.maxRaidSeconds],
+    ["alone.dangerSeconds", p.alone?.dangerSeconds ?? 0],
+    ["alone.safeSeconds", p.alone?.safeSeconds ?? 0],
+    ["alone.maxRaidSeconds", p.alone?.maxRaidSeconds ?? 0],
+    ["alone.maxTravel", p.alone?.maxTravel ?? 0],
   ] as const) {
     if (!Number.isSafeInteger(val) || val < 0) {
       throw new RangeError(`bots: goddess ${name} must be a non-negative integer (got ${val})`);
@@ -148,8 +173,12 @@ export function createGoddess(
     let speed = 0;
     let guard = 0;
     let holding = 0;
+    let others = false;
     for (let i = 0; i < v.adventurers.length; i++) {
       const a = v.adventurers[i]!;
+      if (a.squad !== squad) {
+        others = true;
+      }
       if (a.downed) {
         continue;
       }
@@ -175,6 +204,12 @@ export function createGoddess(
       }
     }
 
+    const alone = others ? undefined : params.alone;
+    if (alone !== undefined) {
+      guard = attack;
+      holding = attack;
+    }
+
     let threat = 0;
     for (let i = 0; i < v.enemies.length; i++) {
       const e = v.enemies[i]!;
@@ -182,8 +217,9 @@ export function createGoddess(
         threat += e.hp;
       }
     }
-    const danger = threat > guard * params.dangerSeconds;
-    const safe = threat <= guard * params.safeSeconds;
+    const judge = alone ?? params;
+    const danger = threat > guard * judge.dangerSeconds;
+    const safe = threat <= guard * judge.safeSeconds;
 
     if (!isHome(out)) {
       const pos = targetPos(v, out);
@@ -201,7 +237,17 @@ export function createGoddess(
     }
 
     const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
-    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, true, speed, terrain);
+    return bestTarget(
+      v,
+      from,
+      alive,
+      attack,
+      judge.maxRaidSeconds,
+      true,
+      speed,
+      terrain,
+      alone?.maxTravel,
+    );
   }
 
   function tooRisky(v: View, nest: number, alive: number): boolean {

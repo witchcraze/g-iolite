@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CommandType,
+  EV_ADV_HIT,
   DEFAULT_TUNING,
   MAP_HALF_SIZE,
   NodeName,
@@ -436,5 +437,127 @@ describe("Most enemies at once (#116)", () => {
     const res = capped.result();
     expect(res.record.spawn_capped).toBeGreaterThan(0);
     expect(res.content_hash).toBeDefined();
+  });
+});
+
+describe("Growth by multiplying, and what makes runs short (#133)", () => {
+  const upgrade = (tick: number): Command => ({
+    tick,
+    type: CommandType.Buy,
+    node: NodeName.Upgrade,
+    squad: 1,
+  });
+  const solo = (tuning: TuningOverrides): Setup => ({ ...firstStateSetup(), tuning });
+
+  it("multiplies stats and price with each upgrade when set", () => {
+    const s = newSim({
+      seed: 1,
+      setup: solo({
+        start_loot: 1000,
+        upgrade_step_percent: 0,
+        upgrade_growth_percent: 50,
+        upgrade_cost_growth_percent: 20,
+        adventurer_hp_percent: 40,
+      }),
+    });
+    const seen: number[][] = [];
+    for (let i = 0; i < 4; i++) {
+      const v = s.view();
+      const a = v.adventurers[0]!;
+      const { attack, max_hp } = a;
+      const before = v.loot;
+      s.step([upgrade(v.tick)]);
+      // Nothing has been felled yet, so the difference is the price.
+      seen.push([attack, max_hp, before - s.view().loot]);
+    }
+    // Additive prices would be 2, 6, 12, 20.
+    expect(seen).toEqual([
+      [90, 360, 2],
+      [135, 540, 7],
+      [202, 810, 17],
+      [303, 1215, 34],
+    ]);
+  });
+
+  it("keeps every number a safe integer at the largest growth", () => {
+    const s = newSim({
+      seed: 1,
+      setup: solo({
+        start_loot: 1_000_000,
+        upgrade_step_percent: 1000,
+        upgrade_growth_percent: 400,
+        adventurer_hp_percent: 1000,
+      }),
+    });
+    for (let i = 0; i < 100 && !s.over(); i++) {
+      s.step(i % 20 === 0 ? [upgrade(i)] : []);
+      for (const n of [s.view().adventurers[0]!.attack, s.view().adventurers[0]!.max_hp]) {
+        expect(Number.isSafeInteger(n)).toBe(true);
+      }
+    }
+  });
+
+  it("passes what a hit has left to the next enemies in range, up to carry_max_targets", () => {
+    const run = (carry: number): { most: number; kills: number; within: boolean } => {
+      const hits = new Map<number, number>();
+      let most = 0;
+      let attack = 0;
+      let spent = 0;
+      let within = true;
+      const s = newSim(
+        {
+          seed: 3,
+          setup: solo({
+            start_loot: 400,
+            upgrade_growth_percent: 100,
+            range_percent: 400,
+            carry_max_targets: carry,
+          }),
+        },
+        (tick, kind, _adv, _enemy, dmg) => {
+          if (kind !== EV_ADV_HIT) return;
+          const n = (hits.get(tick) ?? 0) + 1;
+          hits.set(tick, n);
+          spent = n === 1 ? 0 : spent + dmg;
+          most = Math.max(most, n);
+          within &&= spent < attack;
+        },
+      );
+      while (!s.over()) {
+        const v = s.view();
+        attack = v.adventurers[0]!.attack;
+        s.step(v.tick % 20 === 0 ? [upgrade(v.tick)] : []);
+      }
+      return { most, kills: s.result().kills, within };
+    };
+    const without = run(0);
+    const three = run(3);
+    expect(without.most).toBe(1);
+    expect(three.most).toBe(4);
+    expect(three.within).toBe(true);
+    expect(three.kills).toBeGreaterThan(without.kills);
+  });
+
+  it("scales attack ranges with range_percent", () => {
+    const range = (tuning: TuningOverrides): number =>
+      newSim({ seed: 1, setup: solo(tuning) }).view().adventurers[0]!.range;
+    expect(range({ range_percent: 400 })).toBe(4 * range({}));
+  });
+
+  it("announces a Hikui only at every apex_depth_interval-th depth", () => {
+    const tiers = (interval: number): number[] =>
+      runSim({
+        seed: 2,
+        setup: solo({
+          guild_durability: 1_000_000,
+          depth_need: 600,
+          depth_need_step_percent: 0,
+          apex_overflow: 12,
+          apex_min_angle_gap: 10,
+          apex_depth_interval: interval,
+        }),
+      }).record.apexes.map((a) => a.tier);
+    expect(tiers(1).slice(0, 6)).toEqual([2, 3, 4, 5, 6, 7]);
+    expect(tiers(3).slice(0, 3)).toEqual([4, 7, 10]);
   });
 });
