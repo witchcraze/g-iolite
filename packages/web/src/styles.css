@@ -111,6 +111,7 @@ body,
   background: #a78bfa;
 }
 
+.info-lasting,
 .info-alerts {
   display: flex;
   flex-direction: column;
