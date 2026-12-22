@@ -74,7 +74,7 @@ describe("@g-iolite/batch", () => {
     expect(longestGap([30, 10], 35)).toBe(20);
     expect(longestGap([10], 50)).toBe(40);
 
-    const { run, inputs } = play(BotKind.RaidOnce, firstStateSetup(), 1, 1);
+    const { run } = play(BotKind.RaidOnce, firstStateSetup(), 1, 1);
     const rec = run.result.record;
     expect(run.purchase_ticks.length).toBe(rec.loot_spent.reduce((n, s) => n + s.count, 0));
     expect(run.attack_per_minute.length).toBe(
@@ -84,17 +84,25 @@ describe("@g-iolite/batch", () => {
     const marks = [rec.nests_destroyed[0]!.tick, ...rec.depth_ticks];
     expect(run.longest_milestone_gap).toBe(longestGap(marks, run.result.end_tick));
 
-    // A refused purchase is not a reward.
-    const refused = {
-      ...run.result,
-      record: {
-        ...rec,
-        rejected: [
-          { tick: inputs[0]!.tick, index: 0, type: inputs[0]!.type, reason: "x" as never },
-        ],
-      },
-    };
-    expect(purchaseTicks(inputs, refused).length).toBe(run.purchase_ticks.length - 1);
+    // A refused purchase is not a reward. index counts within one tick.
+    const cmds = [
+      { tick: 5, type: "move", squad: 1, point: { x: 0, y: 0 } },
+      { tick: 5, type: "buy", squad: 1, node: "upgrade" },
+      { tick: 5, type: "buy", squad: 2, node: "upgrade" },
+      { tick: 9, type: "buy", squad: 1, node: "upgrade" },
+      { tick: 9, type: "buy", squad: 1, node: "upgrade" },
+    ] as const;
+    const refusing = (rejected: { tick: number; index: number }[]) =>
+      purchaseTicks(cmds, { ...run.result, record: { ...rec, rejected } } as never);
+    expect(refusing([])).toEqual([5, 5, 9, 9]);
+    expect(refusing([{ tick: 5, index: 1 }])).toEqual([5, 9, 9]);
+    expect(
+      refusing([
+        { tick: 5, index: 1 },
+        { tick: 5, index: 2 },
+        { tick: 9, index: 1 },
+      ]),
+    ).toEqual([9]);
 
     const cfg: BatchConfig = {
       bots: [BotKind.RaidOnce],
