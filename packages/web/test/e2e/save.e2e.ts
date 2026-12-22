@@ -57,7 +57,7 @@ test("a save put in as text goes on after the page is opened again, with the sta
   // The page starts again from the save: its squads, and its goddess on squad 2 only.
   await start(page);
   await expect(squads(page)).toHaveCount(2);
-  await expect(page.locator(".squad-btn.adjutant-on")).toHaveCount(1);
+  await expect(page.locator(".squad-btn.goddess-on")).toHaveCount(1);
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   const after = JSON.parse((await stored(page))!) as typeof SAVE;
   expect(after.stars).toBeGreaterThan(SAVE.stars);

@@ -32,24 +32,22 @@ function recordCommands(): void {
   };
 }
 
-/** What a player needs at the same time (#258), with the upgrade tree open. */
-async function needed(page: Page): Promise<ReadonlyMap<string, Locator>> {
-  const parts = new Map<string, Locator>([["map", page.locator("#stage-root")]]);
-  for (const label of ["ともしび", "出張所耐久"]) {
-    parts.set(label, page.locator(`.hud-label:text-is("${label}") + .hud-value`));
-  }
-  for (const [panel, count] of [
-    ["#command-bar", 12], // 4 squads, their goddesses, and 4 orders
-    ["#upgrade-panel", 3], // the 3 purchases
-  ] as const) {
-    const buttons = page.locator(panel).getByRole("button");
-    await expect(buttons).toHaveCount(count);
-    for (const button of await buttons.all()) {
-      parts.set(`${panel} ${await button.innerText()}`, button);
-    }
-  }
-  return parts;
-}
+/** What a player presses during a run with 4 squads (#258). */
+const PRESSED: readonly RegExp[] = [
+  /^部隊1・/,
+  /^部隊2・/,
+  /^部隊3・/,
+  /^部隊4・/,
+  /^増員/,
+  /^強化/,
+  /^その場の復活/,
+  /^女神: OFF/,
+  /^速さ/,
+  /^全体表示/,
+  /^メニュー/,
+];
+
+const button = (page: Page, name: RegExp): Locator => page.getByRole("button", { name });
 
 for (const viewport of [
   { width: 360, height: 640 },
@@ -58,59 +56,78 @@ for (const viewport of [
   test.describe(`a phone of ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport, isMobile: true, hasTouch: true });
 
-    test("squads_4: the map, the squads, the orders, the purchases, and the status work together (#258)", async ({
+    test("squads_4: the squads, the purchases, and the tools fit and work together (#258)", async ({
       page,
     }) => {
       await page.addInitScript(recordCommands);
       await page.goto(`/?seed=${SEED}&setup=squads_4`);
       const stage = page.locator("#stage-root");
       await expect(stage.locator("canvas")).toBeVisible();
-      await page.getByRole("button", { name: "強化ツリー" }).tap();
 
-      // Each part is inside the screen, and nothing lies on it.
-      for (const [name, part] of await needed(page)) {
-        await expect(part, name).toBeInViewport({ ratio: 1 });
-        const onTop = await part.evaluate((el) => {
-          const { left, right, top, bottom } = el.getBoundingClientRect();
-          return [
-            [(left + right) / 2, (top + bottom) / 2],
-            [left + 4, top + 4],
-            [right - 4, top + 4],
-            [left + 4, bottom - 4],
-            [right - 4, bottom - 4],
-          ].every(([x, y]) => el.contains(document.elementFromPoint(x!, y!)));
-        });
-        expect(onTop, `${name} is not covered`).toBe(true);
+      // Each is inside the screen, large enough for a finger, and nothing lies on it.
+      const boxes: { x: number; y: number; width: number; height: number }[] = [];
+      for (const name of PRESSED) {
+        await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+        const box = (await button(page, name).boundingBox())!;
+        expect(Math.min(box.width, box.height), String(name)).toBeGreaterThanOrEqual(40);
+        boxes.push(box);
       }
-      const box = (await stage.boundingBox())!;
-      expect(Math.min(box.width, box.height)).toBeGreaterThan(240);
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          const apart =
+            a.x + a.width <= b.x ||
+            b.x + b.width <= a.x ||
+            a.y + a.height <= b.y ||
+            b.y + b.height <= a.y;
+          expect(apart).toBe(true);
+        }
+      }
+      // The map has all of the screen, and most of it is free to touch.
+      expect(await stage.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+      const top = Math.min(...boxes.map((b) => b.y));
+      expect(top).toBeGreaterThan(viewport.height * 0.75);
+      const info = page.getByLabel("状況");
+      for (const label of ["ともしび", "夜の深さ", "経過時間"]) {
+        await expect(info.getByLabel(label)).toBeInViewport({ ratio: 1 });
+      }
 
-      // Select squad 2, recruit into it, and send it to the middle of the screen.
-      const squad2 = page.getByRole("button", { name: /部隊2・/ });
-      await squad2.tap();
-      await page.locator("#upgrade-panel").getByRole("button", { name: /^増員/ }).tap();
-      await expect(squad2).toContainText("1人");
-      await stage.tap();
+      // Select squad 2, recruit into it, and send it to the middle of the free map.
+      await button(page, /^部隊2・/).tap();
+      await button(page, /^増員/).tap();
+      await expect(button(page, /^部隊2・戦士 1人/)).toBeVisible();
+      await page.touchscreen.tap(viewport.width / 2, top / 2);
       const commands = await page.evaluate(() => window.e2eCommands);
       expect(commands).toHaveLength(2);
       expect(commands[0]).toMatchObject({ type: "buy", squad: 2, node: "recruit" });
       expect(commands[1]).toMatchObject({ type: "move", squad: 2 });
-      // The map is drawn for the room it has now: its middle is the guild, within a pixel or so.
+      // Its middle is the guild, within a pixel or so.
       const { guild } = new Session({ seed: SEED, setup: resolveSetupPreset("squads_4") }).view();
       const { x, y } = commands[1]!.point!;
       expect(Math.max(Math.abs(x - guild.x), Math.abs(y - guild.y))).toBeLessThan(200);
-      expect(await stage.boundingBox()).toEqual(box);
 
-      // The finer numbers and the legend open on demand, and the seed is nowhere.
-      const kills = page.getByText("撃破数");
-      const legend = page.getByText("敵の道筋");
-      await expect(kills).toBeHidden();
-      await expect(legend).toBeHidden();
-      await page.getByRole("button", { name: "詳細" }).tap();
-      await expect(kills).toBeInViewport({ ratio: 1 });
-      await expect(legend).toBeInViewport({ ratio: 1 });
-      await expect(page.locator("#command-bar")).toBeInViewport({ ratio: 1 });
+      // What only testing needs is nowhere, and neither is the seed.
+      await expect(page.locator("#debug-panel")).toBeHidden();
+      await expect(page.getByText(/fps/)).toHaveCount(0);
       expect(await page.locator("body").innerText()).not.toContain(String(SEED));
+    });
+
+    test("a finger that rests on a picture is told what it is, and buys nothing (#130)", async ({
+      page,
+    }) => {
+      await page.addInitScript(recordCommands);
+      await page.goto(`/?seed=${SEED}&setup=squads_4`);
+      const box = (await button(page, /^強化/).boundingBox())!;
+      const touchPoints = [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }];
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints });
+      const hint = page.getByRole("tooltip");
+      await expect(hint).toHaveText(/^強化：部隊1の全員を1Lv強化/);
+      await expect(hint).toBeInViewport({ ratio: 1 });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await expect(hint).toBeHidden();
+      expect(await page.evaluate(() => window.e2eCommands)).toEqual([]);
+      await button(page, /^強化/).tap();
+      expect(await page.evaluate(() => window.e2eCommands)).toHaveLength(1);
     });
   });
 }
@@ -118,7 +135,7 @@ for (const viewport of [
 test.describe("a phone with a server that has a login", () => {
   test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
 
-  test("the login waits behind 詳細, and its dialog is in the middle of the screen (#258)", async ({
+  test("the login waits in the menu, and its dialog is in the middle of the screen (#258)", async ({
     page,
   }) => {
     await page.route("**/api/me", (route) =>
@@ -128,9 +145,9 @@ test.describe("a phone with a server that has a login", () => {
     await page.goto("/?setup=squads_4");
     await answered;
     const login = page.getByRole("button", { name: "ログイン" });
-    await page.getByRole("button", { name: "詳細" }).tap();
+    await expect(login).toBeHidden();
+    await button(page, /^メニュー/).tap();
     await expect(login).toBeInViewport({ ratio: 1 });
-    await expect(page.locator("#command-bar")).toBeInViewport({ ratio: 1 });
     await login.tap();
     const dialog = page.getByRole("dialog", { name: "ログイン" });
     await expect(dialog).toBeInViewport({ ratio: 1 });
@@ -138,49 +155,41 @@ test.describe("a phone with a server that has a login", () => {
     expect(x + width / 2).toBeCloseTo(180, 0);
     expect(y + height / 2).toBeCloseTo(320, 0);
     await dialog.getByRole("button", { name: "やめる" }).tap();
-    await page.getByRole("button", { name: "詳細" }).tap();
+    await button(page, /^メニュー/).tap();
     await expect(login).toBeHidden();
   });
 });
 
-test.describe("a phone that has no log", () => {
-  test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
-
-  test("says for a while why an order did nothing, and the map stays in place (#258)", async ({
-    page,
-  }) => {
-    await page.goto("/?seed=1&setup=squads_4");
-    const stage = page.locator("#stage-root");
-    await page.getByRole("button", { name: "女神: OFF" }).first().tap();
-    await expect(page.getByRole("button", { name: "女神: ON" })).toBeVisible();
-    const box = await stage.boundingBox();
-    await stage.tap();
-    const notice = page.locator("#hud").getByText("部隊1は女神が操作中です（オフにしてください）");
-    await expect(notice).toBeInViewport({ ratio: 1 });
-    // The whole text fits.
-    expect(await notice.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
-    expect(await stage.boundingBox()).toEqual(box);
-    await expect(notice).toBeHidden({ timeout: 10_000 });
-  });
-});
-
-test("a slow press on the key of 全女神 works while the numbers change (#258)", async ({
+test("says for a while why an order did nothing, where the other news is (#258)", async ({
   page,
 }) => {
-  await page.goto("/?setup=squads_4");
+  await page.goto("/?seed=1&setup=squads_4");
+  await button(page, /^女神: OFF/).click();
+  await expect(button(page, /^女神: ON/)).toBeVisible();
+  await page.mouse.click(500, 200);
+  const notice = page.getByLabel("状況").getByText("部隊1は女神が操作中です（オフにしてください）");
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await expect(notice).toBeHidden({ timeout: 10_000 });
+});
+
+test("a slow press on 全女神 works while the numbers change (#258)", async ({ page }) => {
+  await page.goto("/?setup=squads_4&debug");
   await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
-  await page.getByText("(Shift+A)").click({ delay: 500 });
-  await expect(page.getByRole("button", { name: "全女神 OFF (Shift+A)" })).toBeVisible();
+  await button(page, /^メニュー/).click();
+  await button(page, /^全女神 ON/).click({ delay: 500 });
+  await expect(button(page, /^全女神 OFF/)).toBeVisible();
 });
 
-test("a desktop window shows every number, the legend, and the keys, without 詳細 (#258)", async ({
+test("?debug shows the exact numbers and the log, and a normal page does not (#129)", async ({
   page,
 }) => {
+  const kills = page.getByText("撃破数");
+  await page.goto("/?setup=squads_4&debug");
+  await expect(kills).toBeVisible();
+  await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
+  await expect(page.getByText(/^敵の出現予告/).first()).toBeVisible();
   await page.goto("/?setup=squads_4");
-  await expect(page.getByText("撃破数")).toBeVisible();
-  await expect(page.getByText("敵の道筋")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[1] 部隊1・戦士" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "強化ツリー (U)" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "全女神 ON (Shift+A)" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "詳細" })).toBeHidden();
+  await expect(button(page, /^部隊1・/)).toBeVisible();
+  await expect(kills).toBeHidden();
+  await expect(page.getByText(/^敵の出現予告/)).toHaveCount(0);
 });

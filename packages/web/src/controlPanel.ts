@@ -1,0 +1,303 @@
+import type { SquadView, View } from "@g-iolite/core";
+import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
+import type { Speed } from "./controls.js";
+import { button, element, icon, type IconName } from "./dom.js";
+import { jobLabel, nodeLabel, squadPower } from "./labels.js";
+
+export type SquadNumber = 1 | 2 | 3 | 4;
+
+export interface ControlCallbacks {
+  readonly onRestart: () => void;
+  readonly onSelectSquad: (squad: SquadNumber) => void;
+  readonly onBuyNode: (node: string) => void;
+  readonly onOpenResultModal: () => void;
+  readonly onNextSpeed: () => void;
+  readonly onWholeMap: () => void;
+  readonly onToggleSquadAdjutant: (squad: SquadNumber) => void;
+  readonly onToggleAllAdjutants: () => void;
+}
+
+export interface ControlUiState {
+  readonly selectedSquad: SquadNumber;
+  readonly speed: Speed;
+  /** Whether the map shows the view the game chooses, so that there is nothing to go back to. */
+  readonly wholeMap: boolean;
+}
+
+/** What a purchase costs a squad now, whether it can be made, and what it does. */
+export interface PurchaseState {
+  readonly cost: string;
+  readonly possible: boolean;
+  readonly affordable: boolean;
+  readonly text: string;
+}
+
+export const PURCHASES = ["recruit", "upgrade", "revive"] as const;
+export type Purchase = (typeof PURCHASES)[number];
+
+/** A button with a picture. Its slot carries the words, since a disabled button gets no pointer. */
+interface PictureButton {
+  readonly slot: HTMLElement;
+  readonly btn: HTMLButtonElement;
+  readonly textEl: HTMLElement;
+}
+
+function pictureButton(name: IconName, className: string, onClick: () => void): PictureButton {
+  const btn = button("", onClick, `control-btn ${className}`);
+  const textEl = element("span", "control-text");
+  btn.append(icon(name), textEl);
+  return { slot: element("div", "control-slot", [btn]), btn, textEl };
+}
+
+/** The name is for a screen reader; the hint for a mouse or a long press (hints.ts). */
+function describe(part: PictureButton, name: string, hint = name): void {
+  if (part.slot.dataset.hint !== hint) {
+    part.slot.dataset.hint = hint;
+  }
+  part.btn.setAttribute("aria-label", name);
+}
+
+/** Reads what the purchases of a squad cost and do from the View, without any rule of its own. */
+export function purchaseStates(
+  view: View,
+  squad: number,
+): Readonly<Record<Purchase, PurchaseState>> | null {
+  const sq = view.squads[squad - 1];
+  if (sq === undefined) {
+    return null;
+  }
+  // A squad at the setup's per-squad limit cannot recruit (#121), and nobody
+  // can at the limit for all squads, where the View's cost is 0 (#199).
+  const squadFull = view.squad_limit !== undefined && sq.members >= view.squad_limit;
+  const allFull = view.recruit_cost === 0;
+  // Nobody to upgrade or to revive is not the same as too little loot (#249).
+  const power = squadPower(view, squad);
+  return {
+    recruit: {
+      cost: squadFull || allFull ? "—" : String(view.recruit_cost),
+      possible: !squadFull && !allFull,
+      affordable: view.loot >= view.recruit_cost,
+      text: allFull
+        ? `冒険者の人数が上限です（全部隊で${view.adventurers.length}人）`
+        : squadFull
+          ? `部隊の人数が上限です（${sq.members}/${view.squad_limit}人）`
+          : `${jobLabel(sq.job)}を1人追加（現在 ${sq.members}人）`,
+    },
+    upgrade: {
+      // The View's cost for an empty squad is 0.
+      cost: sq.members === 0 ? "—" : String(sq.upgrade_cost),
+      possible: sq.members > 0,
+      affordable: view.loot >= sq.upgrade_cost,
+      text:
+        power === undefined
+          ? `部隊${squad}に強化できる冒険者がいません`
+          : `部隊${squad}の全員を1Lv強化（今 ${power.level}・${power.stats}）`,
+    },
+    revive: {
+      cost: String(view.revive_cost),
+      possible: sq.downed > 0,
+      affordable: view.loot >= view.revive_cost,
+      text: sq.downed === 0 ? "倒れている冒険者がいません" : `倒れている冒険者: ${sq.downed}人`,
+    },
+  };
+}
+
+/**
+ * Everything to press during a run, in one block (#129): the squads, what the
+ * chosen squad can buy, its goddess, and the tools of the screen. Pictures and
+ * numbers only; the words come as hints (#130).
+ */
+export class ControlPanel {
+  private readonly squads: { readonly part: PictureButton; readonly countEl: HTMLElement }[] = [];
+  private readonly buys = new Map<Purchase, PictureButton>();
+  private readonly goddess: PictureButton;
+  private readonly speed: PictureButton;
+  private readonly wholeMap: PictureButton;
+  private readonly menu: PictureButton;
+  private readonly menuEl = element("div", "control-menu");
+  private readonly allGoddessBtn: HTMLButtonElement;
+  private readonly resultBtn: HTMLButtonElement;
+  private selectedSquad: SquadNumber = 1;
+
+  constructor(root: HTMLElement, callbacks: ControlCallbacks) {
+    const squadRow = element("div", "control-group control-squads");
+    for (const squad of [1, 2, 3, 4] as const) {
+      const part = pictureButton("warrior", `squad-btn squad-color-${squad}`, () =>
+        callbacks.onSelectSquad(squad),
+      );
+      const countEl = element("span", "squad-count");
+      const badge = icon("goddess");
+      badge.classList.add("squad-goddess");
+      part.btn.append(element("span", "squad-key", String(squad)), countEl, badge);
+      this.squads.push({ part, countEl });
+      squadRow.append(part.slot);
+    }
+
+    const buyRow = element("div", "control-group control-buys");
+    for (const node of PURCHASES) {
+      const part = pictureButton(node, "buy-btn", () => callbacks.onBuyNode(node));
+      this.buys.set(node, part);
+      buyRow.append(part.slot);
+    }
+    this.goddess = pictureButton("goddess", "goddess-btn", () =>
+      callbacks.onToggleSquadAdjutant(this.selectedSquad),
+    );
+    buyRow.append(this.goddess.slot);
+
+    this.speed = pictureButton("speed", "tool-btn", callbacks.onNextSpeed);
+    this.wholeMap = pictureButton("whole-map", "tool-btn", callbacks.onWholeMap);
+    describe(this.wholeMap, "全体表示");
+    this.menu = pictureButton("menu", "tool-btn", () => this.toggleMenu());
+    describe(this.menu, "メニュー");
+    this.menu.btn.setAttribute("aria-expanded", "false");
+    const toolRow = element("div", "control-group control-tools", [
+      this.speed.slot,
+      this.wholeMap.slot,
+      this.menu.slot,
+    ]);
+
+    this.allGoddessBtn = button("全女神 ON", callbacks.onToggleAllAdjutants);
+    this.menuEl.hidden = true;
+    this.menuEl.append(
+      this.allGoddessBtn,
+      button("新しいラン", () => {
+        this.toggleMenu(false);
+        callbacks.onRestart();
+      }),
+      groundLegend(),
+    );
+    // Only after a run, when the result was closed to look at the map.
+    this.resultBtn = button("結果内訳", callbacks.onOpenResultModal, "hud-button primary");
+    this.resultBtn.hidden = true;
+    root.append(this.menuEl, this.resultBtn, squadRow, buyRow, toolRow);
+  }
+
+  /** Where the login puts its line (account.ts). */
+  get menuRoot(): HTMLElement {
+    return this.menuEl;
+  }
+
+  update(state: RunClientState, ui: ControlUiState): void {
+    const { view, adjutantSquads } = state;
+    const running = state.status === "running";
+    this.selectedSquad = ui.selectedSquad;
+
+    // Only the squads the run's setup has are shown (#121).
+    const count = squadCountOf(state);
+    this.squads.forEach(({ part, countEl }, i) => {
+      const squad = i + 1;
+      const goddessOn = Boolean(adjutantSquads[i]);
+      part.slot.hidden = squad > count;
+      part.btn.classList.toggle("selected", ui.selectedSquad === squad);
+      part.btn.classList.toggle("goddess-on", goddessOn);
+      part.btn.setAttribute("aria-pressed", String(ui.selectedSquad === squad));
+      const sq = view?.squads[i];
+      if (view === null || sq === undefined) {
+        part.textEl.textContent = "—";
+        describe(part, `部隊${squad}`);
+        return;
+      }
+      const power = squadPower(view, squad);
+      part.textEl.textContent = power?.level ?? "—";
+      countEl.textContent = sq.members > 1 ? `×${sq.members}` : "";
+      part.btn.classList.toggle("all-down", sq.members > 0 && sq.downed >= sq.members);
+      const { recruit } = purchaseStates(view, squad)!;
+      const canFill = running && !goddessOn && sq.members === 0;
+      part.btn.classList.toggle("can-fill", canFill && recruit.possible && recruit.affordable);
+      setJob(part.btn, sq.job);
+      describe(part, squadText(squad, sq, power, goddessOn));
+    });
+
+    const goddessOn = Boolean(adjutantSquads[ui.selectedSquad - 1]);
+    const states = view === null ? null : purchaseStates(view, ui.selectedSquad);
+    for (const [node, part] of this.buys) {
+      const buy = states?.[node];
+      const label = nodeLabel(node);
+      part.textEl.textContent = buy?.cost ?? "—";
+      part.btn.disabled = !running || goddessOn || buy === undefined || !buy.possible;
+      part.btn.classList.toggle("affordable", !part.btn.disabled && buy!.affordable);
+      part.btn.classList.toggle("unaffordable", buy !== undefined && !buy.affordable);
+      const text = goddessOn ? "女神が操作中（オフにすると手動で購入できます）" : (buy?.text ?? "");
+      describe(part, `${label} ${buy?.cost ?? ""} ${text}`, `${label}：${text}`);
+    }
+
+    const onOff = goddessOn ? "ON" : "OFF";
+    this.goddess.textEl.textContent = onOff;
+    this.goddess.btn.disabled = !running;
+    this.goddess.btn.classList.toggle("active", goddessOn);
+    this.goddess.btn.setAttribute("aria-pressed", String(goddessOn));
+    describe(
+      this.goddess,
+      `女神: ${onOff}`,
+      goddessOn
+        ? `部隊${ui.selectedSquad}は女神が操作中（押すと自分で操作）`
+        : `部隊${ui.selectedSquad}を女神に任せる`,
+    );
+
+    const allOn = allAdjutantsOn(state);
+    this.allGoddessBtn.disabled = !running;
+    this.allGoddessBtn.classList.toggle("active", allOn);
+    this.allGoddessBtn.setAttribute("aria-pressed", String(allOn));
+    this.allGoddessBtn.textContent = allOn ? "全女神 OFF" : "全女神 ON";
+
+    this.speed.textEl.textContent = `${ui.speed}倍`;
+    this.speed.btn.classList.toggle("active", ui.speed !== 1);
+    describe(this.speed, `速さ ${ui.speed}倍`);
+    this.wholeMap.btn.disabled = ui.wholeMap;
+    this.resultBtn.hidden = state.result === null;
+  }
+
+  private toggleMenu(open = Boolean(this.menuEl.hidden)): void {
+    this.menuEl.hidden = !open;
+    this.menu.btn.setAttribute("aria-expanded", String(open));
+    this.menu.btn.classList.toggle("active", open);
+  }
+}
+
+const JOBS: readonly IconName[] = ["warrior", "archer", "mage", "priest"];
+
+/** Shows the squad's job as its picture; one that has none yet keeps the last. */
+function setJob(btn: HTMLElement, job: string): void {
+  const picture = btn.querySelector(".icon");
+  if (picture !== null && JOBS.includes(job as IconName)) {
+    picture.className = `icon icon-${job}`;
+  }
+}
+
+function squadText(
+  squad: number,
+  sq: SquadView,
+  power: ReturnType<typeof squadPower>,
+  goddessOn: boolean,
+): string {
+  const parts = [`部隊${squad}・${jobLabel(sq.job)}`, `${sq.members}人`];
+  if (sq.downed > 0) {
+    parts.push(`倒れている冒険者: ${sq.downed}人`);
+  }
+  if (power !== undefined) {
+    parts.push(power.level, power.stats);
+  }
+  if (goddessOn) {
+    parts.push("女神が操作中");
+  }
+  return parts.join(" ");
+}
+
+/** The two kinds of ground, the only marks on the map whose shape does not tell what they are. */
+function groundLegend(): HTMLElement {
+  return element(
+    "div",
+    "ground-legend",
+    (
+      [
+        ["blocked", "通れない所"],
+        ["slow", "遅くなる所"],
+      ] as const
+    ).map(([kind, label]) =>
+      element("span", "legend-item", [
+        element("span", `legend-swatch legend-${kind}`),
+        element("span", "", label),
+      ]),
+    ),
+  );
+}

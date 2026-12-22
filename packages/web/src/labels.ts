@@ -1,4 +1,4 @@
-import type { OrderKindName, RejectReasonValue, View } from "@g-iolite/core";
+import type { RejectReasonValue, View } from "@g-iolite/core";
 import { MS_PER_TICK } from "@g-iolite/session";
 import type { LogLevel } from "./log.js";
 
@@ -16,11 +16,6 @@ const NODE_LABELS: Readonly<Record<string, string>> = {
   recruit: "増員",
   upgrade: "強化",
   revive: "その場の復活",
-};
-
-const ORDER_LABELS: Readonly<Record<OrderKindName, string>> = {
-  move: "戦闘あり移動",
-  run: "戦闘なし移動",
 };
 
 const ESCALATION_LABELS: Readonly<Record<string, string>> = {
@@ -94,10 +89,6 @@ export function jobLabel(job: string): string {
 
 export function nodeLabel(node: string): string {
   return NODE_LABELS[node] ?? node;
-}
-
-export function orderLabel(order: OrderKindName): string {
-  return ORDER_LABELS[order];
 }
 
 export function escalationLabel(escalation: string): string {

@@ -10,7 +10,6 @@ import {
   type View,
 } from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
-import { formatGameTime } from "../src/hud.js";
 import {
   EV_ADV_HIT_KIND,
   EV_ADV_HIT_NEST_KIND,
@@ -19,8 +18,8 @@ import {
   SnapshotInterpolator,
   TELEPORT_CUT_DISTANCE,
 } from "../src/interpolator.js";
-import { WORLD_HALF_SIZE } from "../src/camera.js";
-import { APEX_RING_GUIDE_RADIUS, NEST_RING_GUIDE_RADIUS } from "../src/renderer.js";
+import { APEX_VIEW_RADIUS, NEST_VIEW_RADIUS, WORLD_HALF_SIZE } from "../src/camera.js";
+import { formatGameTime } from "../src/labels.js";
 
 function makeAdv(overrides: Partial<AdventurerView> = {}): AdventurerView {
   return {
@@ -219,13 +218,13 @@ describe("formatGameTime", () => {
 });
 
 describe("web constants parity with @g-iolite/core", () => {
-  it("matches core event kinds, map bounds, and default guide ring radii", () => {
+  it("matches core event kinds, map bounds, and views that hold what stands on their rings", () => {
     expect(EV_REVIVE_KIND).toBe(EV_REVIVE);
     expect(EV_ADV_HIT_KIND).toBe(EV_ADV_HIT);
     expect(EV_ADV_HIT_NEST_KIND).toBe(EV_ADV_HIT_NEST);
     expect(EV_ENEMY_HIT_KIND).toBe(EV_ENEMY_HIT);
     expect(WORLD_HALF_SIZE).toBe(MAP_HALF_SIZE);
-    expect(NEST_RING_GUIDE_RADIUS).toBe(DEFAULT_TUNING.nest_ring_radius);
-    expect(APEX_RING_GUIDE_RADIUS).toBe(DEFAULT_TUNING.apex_radius);
+    expect(NEST_VIEW_RADIUS).toBeGreaterThan(DEFAULT_TUNING.nest_ring_radius);
+    expect(APEX_VIEW_RADIUS).toBeGreaterThan(DEFAULT_TUNING.apex_radius);
   });
 });
