@@ -3,6 +3,13 @@ import { expect, test, type Page } from "@playwright/test";
 
 const SQUADS_2_PRICE = 3;
 
+declare global {
+  interface Window {
+    /** The types of the messages the page sent to its Worker, in order. */
+    e2eSent: string[];
+  }
+}
+
 /** From the first visit to the second squad, with the stars of real runs (#168). */
 const screen = (page: Page) => page.getByRole("dialog", { name: "編成画面" });
 const squads = (page: Page) => page.getByRole("button", { name: /部隊\d・/ });
@@ -99,3 +106,44 @@ for (const width of [360, 412]) {
     }
   });
 }
+
+test("the second of two quick presses does nothing on what the first brought up (#289)", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const formation = { squad_jobs: ["warrior"], abilities: [], goddess_squads: [] };
+    const save = { schema_version: 1, stars: 1000, opened: [], formation };
+    localStorage.setItem("g-iolite.profile", JSON.stringify(save));
+    window.e2eSent = [];
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+      window.e2eSent.push(message.type);
+      post.call(this, message);
+    };
+  });
+  await page.goto("/");
+  const sent = () => page.evaluate(() => window.e2eSent);
+
+  // Neither right away nor later does the key that opened an item start a run.
+  await openSquads2(page).press("Enter");
+  await expect(screen(page).getByRole("listitem").first()).toContainText("開いている");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Enter");
+  await expect(screen(page)).toBeVisible();
+  expect(await sent()).toEqual([]);
+
+  // The map lies behind the button that starts a run.
+  const start = (await screen(page).getByRole("button", { name: "ランを始める" }).boundingBox())!;
+  const at = [start.x + start.width / 2, start.y + start.height / 2] as const;
+  await page.mouse.click(...at);
+  await page.waitForTimeout(250);
+  const behind = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, at);
+  expect(behind).toBe("CANVAS");
+  await page.mouse.click(...at);
+  await page.waitForTimeout(600);
+  expect(await sent()).toEqual(["start"]);
+  // A press of its own gives the order.
+  await page.mouse.click(...at);
+  await expect.poll(sent).toEqual(["start", "command"]);
+});
