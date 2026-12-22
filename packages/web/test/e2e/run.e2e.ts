@@ -132,12 +132,17 @@ for (const setup of SETUP_PRESET_NAMES) {
   });
 }
 
-test("an unknown ?setup= starts a run with the default setup", async ({ page }) => {
+test("an unknown ?seed= or ?setup= starts a run with the default setup, and the log says so", async ({
+  page,
+}) => {
   await page.addInitScript(hookSessionWorker, SPEED);
-  await page.goto("/?setup=unknown");
+  await page.goto("/?seed=abc&setup=unknown");
   const expected = resolveSetupPreset("default");
   await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
     expected.squad_jobs.length,
   );
   expect(await page.evaluate(() => window.e2eSetups)).toEqual([expected]);
+  const log = page.locator("#log-panel");
+  await expect(log.getByText(/seed 指定が不正/)).toBeVisible();
+  await expect(log.getByText(/setup 指定が不正/)).toBeVisible();
 });
