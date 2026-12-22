@@ -816,11 +816,11 @@ describe("ResultModalController and HudController player-facing display (#106)",
       // Squad 1 holds only warriors; squad 2 has nobody.
       show(1);
       expect(disabledJobs()).toEqual(["warrior"]);
-      expect(jobNote().hidden).toBe(false);
       expect(jobNote().textContent).toBe("戦士に転職できる冒険者がいません");
       expect(buy("job_change", "warrior")).toEqual(["nobody_to_change"]);
       show(2);
       expect(disabledJobs()).toEqual(["warrior", "archer", "mage", "priest"]);
+      expect(jobNote().textContent).toBe("転職できる冒険者がいません");
 
       // Once the squad has two jobs, every job has someone to change.
       expect(buy("job_change", "archer")).toEqual([]);
@@ -829,7 +829,9 @@ describe("ResultModalController and HudController player-facing display (#106)",
       }
       show(1);
       expect(disabledJobs()).toEqual([]);
-      expect(jobNote().hidden).toBe(true);
+      // The line stays, so the buttons above it do not move.
+      expect(jobNote().hidden).toBe(false);
+      expect(jobNote().textContent).toBe("部隊の1人を選んだ職に変える");
     });
   });
 
