@@ -101,3 +101,7 @@ jobs:
 
       - name: Browser tests
         run: docker compose run --rm e2e
+
+      # The client is already built by the step before.
+      - name: Browser test on the server
+        run: docker compose run --rm e2e npm run test:e2e -w @g-iolite/server
