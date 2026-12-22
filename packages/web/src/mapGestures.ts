@@ -13,6 +13,7 @@ export interface MapPointer {
   readonly pointerType: string;
   readonly clientX: number;
   readonly clientY: number;
+  readonly buttons: number;
 }
 
 /**
@@ -66,6 +67,12 @@ export class MapGestures {
   move(e: MapPointer): void {
     const p = this.pointers.get(e.pointerId);
     if (p === undefined) {
+      return;
+    }
+    // The browser can keep the release to itself, as when a context menu opens
+    // on the press. Without this the map would follow a mouse nobody holds down.
+    if ((e.buttons & 1) === 0) {
+      this.cancel(e);
       return;
     }
     if (this.isTap) {

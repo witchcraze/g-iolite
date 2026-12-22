@@ -16,6 +16,7 @@ const at = (x: number, y: number, pointerId = 1, pointerType = "mouse"): MapPoin
   pointerType,
   clientX: x,
   clientY: y,
+  buttons: 1,
 });
 
 describe("MapGestures", () => {
@@ -74,6 +75,18 @@ describe("MapGestures", () => {
     gestures.cancel(at(10, 10, 3, "touch"));
     gestures.up(at(10, 10, 3, "touch"));
     expect(log).toEqual([]);
+  });
+
+  it("lets go of the map when the mouse moves with no button down, and takes the next click", () => {
+    const { gestures, log } = setup();
+    gestures.down(at(100, 100));
+    // No release came: a context menu took it.
+    gestures.move({ ...at(150, 100), buttons: 0 });
+    gestures.move({ ...at(200, 100), buttons: 0 });
+    expect(gestures.isMoving()).toBe(false);
+    gestures.down(at(200, 100));
+    gestures.up(at(200, 100));
+    expect(log).toEqual(["tap 200,100"]);
   });
 
   it("zooms in on a wheel turned up and out on one turned down, by the same amount", () => {
