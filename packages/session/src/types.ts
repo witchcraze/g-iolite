@@ -14,17 +14,14 @@ import type {
  * Named built-in setup presets that clients can select by name without importing core runtime code.
  */
 /**
- * Built-in setups; first_state is the state before any unlock (#121), and
- * squads_2 to squads_4 are unlock step 2, one squad more each (#143). Names
- * and values are 【仮】.
+ * Setups of the unlock steps (prototype-spec §4.4): first_state is the state
+ * before any unlock (#121), and squads_2 to squads_4 are step 2, one squad
+ * more each (#143). Names and values are 【仮】.
  */
-export type SetupPresetName =
-  | "default"
-  | "first_play"
-  | "first_state"
-  | "squads_2"
-  | "squads_3"
-  | "squads_4";
+export type UnlockStepPresetName = "first_state" | "squads_2" | "squads_3" | "squads_4";
+
+/** Built-in setups. */
+export type SetupPresetName = "default" | "first_play" | UnlockStepPresetName;
 
 /**
  * Who issued a recorded command (docs/architecture/0002 §8).

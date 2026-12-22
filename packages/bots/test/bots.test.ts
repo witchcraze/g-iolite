@@ -385,6 +385,33 @@ describe("@g-iolite/bots", () => {
       }
     });
 
+    it("does not count a squad raiding a nest close to the guild as holding it (#143)", () => {
+      const setup = moreSquadsSetup(4);
+      let headOuts = 0;
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        const s = newSim({ seed, setup });
+        const bot = createRunBot(BotKind.GoddessAll, setup, seed);
+        while (!s.over()) {
+          const v = s.view();
+          const holds = (p: { x: number; y: number }): boolean =>
+            Math.max(Math.abs(p.x - v.guild.x), Math.abs(p.y - v.guild.y)) <= 300;
+          const cmds = bot.act(v);
+          for (const c of cmds) {
+            if (c.point === undefined || holds(c.point) || !holds(v.squads[c.squad - 1]!.point)) {
+              continue;
+            }
+            headOuts++;
+            const guarded = v.adventurers.some(
+              (a) => !a.downed && a.squad !== c.squad && holds(v.squads[a.squad - 1]!.point),
+            );
+            expect(guarded, `seed ${seed} tick ${v.tick} squad ${c.squad}`).toBe(true);
+          }
+          s.step(cmds);
+        }
+      }
+      expect(headOuts).toBeGreaterThan(0);
+    }, 60_000);
+
     it("raids at unlock step 2 and stays home in the first state (#143)", () => {
       const away = (kind: string, setup: Setup): number => {
         let n = 0;

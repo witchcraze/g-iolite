@@ -73,14 +73,15 @@ const MIN_GUARDS_FOR_MAGE = 4;
  * Whether a squad at home may head out for a raid, apart from how safe the
  * guild is (#143). A squad needs MIN_RAIDERS members. Where the setup's
  * per-squad limit is lower than that, a full squad will do, but only while
- * another squad holds the guild: a lone adventurer stays home.
+ * another squad holds the guild (holding, that squad's attack, is not 0): a
+ * lone adventurer stays home.
  */
-export function mayHeadOut(v: View, alive: number, members: number, guard: number): boolean {
+export function mayHeadOut(v: View, alive: number, members: number, holding: number): boolean {
   if (alive < members) {
     return false;
   }
   if (v.squad_limit !== undefined && v.squad_limit < MIN_RAIDERS) {
-    return alive >= v.squad_limit && guard > 0;
+    return alive >= v.squad_limit && holding > 0;
   }
   return alive >= MIN_RAIDERS;
 }
