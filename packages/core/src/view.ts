@@ -53,19 +53,16 @@ export interface SquadView {
   readonly upgrade_cost: number;
 }
 
-export interface BossView {
+/** A Hikui (灯喰い, #99), standing or announced. `id` is its enemy id, or 0 while announced. */
+export interface ApexView {
+  readonly id: number;
+  readonly kind: string;
+  readonly tier: number;
   readonly pos: Vec;
   readonly appears_at: number;
   readonly present: boolean;
   readonly hp: number;
   readonly max_hp: number;
-}
-
-/** A Hikui (灯喰い, #99), standing or announced. `id` is its enemy id, or 0 while announced. */
-export interface ApexView extends BossView {
-  readonly id: number;
-  readonly kind: string;
-  readonly tier: number;
 }
 
 export interface View {
@@ -91,8 +88,6 @@ export interface View {
   readonly depth_stopped: boolean;
   /** Hikui standing or announced, in the order they were announced. */
   readonly apexes: ApexView[];
-  /** The deepest Hikui in `apexes` (kept for screens written before #99). */
-  readonly boss?: BossView;
   readonly recruit_cost: number;
   readonly job_change_cost: number;
   readonly revive_cost: number;
@@ -160,18 +155,15 @@ export interface MutableSquadView {
   upgrade_cost: number;
 }
 
-export interface MutableBossView {
+export interface MutableApexView {
+  id: number;
+  kind: string;
+  tier: number;
   pos: MutableVec;
   appears_at: number;
   present: boolean;
   hp: number;
   max_hp: number;
-}
-
-export interface MutableApexView extends MutableBossView {
-  id: number;
-  kind: string;
-  tier: number;
 }
 
 /**
@@ -196,7 +188,6 @@ export interface MutableView {
   depth_need: number;
   depth_stopped: boolean;
   apexes: MutableApexView[];
-  boss?: MutableBossView;
   recruit_cost: number;
   job_change_cost: number;
   revive_cost: number;
@@ -218,7 +209,6 @@ export interface ViewBuffer {
   readonly enemyPool: MutableEnemyView[];
   readonly advPool: MutableAdventurerView[];
   readonly apexPool: MutableApexView[];
-  readonly bossSlot: MutableBossView;
   /** @internal Tracks which Sim instance last populated this buffer. */
   lastSim?: unknown;
 }
@@ -249,7 +239,6 @@ export function createViewBuffer(): ViewBuffer {
       depth_need: 0,
       depth_stopped: false,
       apexes: [],
-      boss: undefined,
       recruit_cost: 0,
       job_change_cost: 0,
       revive_cost: 0,
@@ -263,12 +252,5 @@ export function createViewBuffer(): ViewBuffer {
     enemyPool: [],
     advPool: [],
     apexPool: [],
-    bossSlot: {
-      pos: { x: 0, y: 0 },
-      appears_at: 0,
-      present: false,
-      hp: 0,
-      max_hp: 0,
-    },
   };
 }

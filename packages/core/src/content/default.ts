@@ -9,8 +9,9 @@ import {
 } from "./content.js";
 
 // The fortress, heavy, and boss rows are the three behaviors of a Hikui (灯喰い, #99).
-// Their hp is the tier-1 value; the core scales hp by tier and attack by depth
-// (packages/core/src/depth.ts, prototype-spec §5.2.5).
+// Their hp is the tier-1 value and the core scales it by tier; attack stays as written,
+// and escorts come at the current stage. They have no loot of their own: a kill pays
+// the tuning value apex_loot by tier (packages/core/src/depth.ts, prototype-spec §5.2.5).
 export const BOSS_HP = 8000;
 
 function eff(kind: Effect["kind"], fields: Partial<Omit<Effect, "kind">> = {}): Effect {
@@ -153,7 +154,6 @@ const DEFAULT_CONTENT: ContentSet = {
       range: 0,
       interval: 0,
       speed: 0,
-      loot: 50,
       scales: false,
       escortKind: "normal",
       escortEvery: 200,
@@ -172,7 +172,6 @@ const DEFAULT_CONTENT: ContentSet = {
       range: 50,
       interval: 15,
       speed: 8,
-      loot: 50,
       scales: false,
       escortKind: "",
       escortEvery: 0,
@@ -191,7 +190,6 @@ const DEFAULT_CONTENT: ContentSet = {
       range: 100,
       interval: 20,
       speed: 0,
-      loot: 0,
       scales: false,
       escortKind: "normal",
       escortEvery: 150,

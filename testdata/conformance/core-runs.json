@@ -1,5 +1,5 @@
 {
-  "format_version": 3,
+  "format_version": 4,
   "rules_version": 7,
   "cases": [
     {
@@ -10,7 +10,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 3268,
@@ -85,7 +85,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 3268,
@@ -160,7 +160,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": false,
         "fell_tick": 3225,
@@ -235,7 +235,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 3438,
@@ -310,7 +310,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 3318,
@@ -385,7 +385,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": false,
         "fell_tick": 3318,
@@ -460,7 +460,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 3376,
@@ -535,7 +535,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 3266,
@@ -610,7 +610,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 3331,
@@ -685,7 +685,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 3195,
@@ -1465,7 +1465,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 3233,
@@ -2405,7 +2405,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 3466,
@@ -3366,7 +3366,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": false,
         "fell_tick": 4170,
@@ -4369,7 +4369,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 3837,
@@ -5351,7 +5351,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 3854,
@@ -6333,7 +6333,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": false,
         "fell_tick": 3048,
@@ -7280,7 +7280,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 4119,
@@ -8283,7 +8283,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 4148,
@@ -9286,7 +9286,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 2944,
@@ -10205,7 +10205,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 4126,
@@ -10660,7 +10660,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 6786,
@@ -10992,7 +10992,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 5919,
@@ -11309,7 +11309,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": false,
         "fell_tick": 6060,
@@ -11626,7 +11626,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 6951,
@@ -11958,7 +11958,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 7008,
@@ -12290,7 +12290,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": false,
         "fell_tick": 6682,
@@ -12604,7 +12604,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 5983,
@@ -12915,7 +12915,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 6088,
@@ -13232,7 +13232,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 6952,
@@ -13564,7 +13564,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 6962,
@@ -13902,7 +13902,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 5719,
@@ -14343,7 +14343,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 5166,
@@ -14824,7 +14824,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": false,
         "fell_tick": 4762,
@@ -15261,7 +15261,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 4877,
@@ -15706,7 +15706,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 4790,
@@ -16114,7 +16114,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": false,
         "fell_tick": 5229,
@@ -16477,7 +16477,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 5191,
@@ -16881,7 +16881,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 5266,
@@ -17281,7 +17281,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 5005,
@@ -17699,7 +17699,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 4721,
@@ -18136,7 +18136,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 4530,
@@ -18604,7 +18604,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 4705,
@@ -19064,7 +19064,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": false,
         "fell_tick": 3830,
@@ -19471,7 +19471,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 4551,
@@ -19916,7 +19916,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 4135,
@@ -20296,7 +20296,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": false,
         "fell_tick": 4956,
@@ -20659,7 +20659,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 5073,
@@ -21064,7 +21064,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 4959,
@@ -21471,7 +21471,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 4682,
@@ -21896,7 +21896,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 3796,
@@ -22377,7 +22377,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 1,
         "won": false,
         "fell_tick": 4502,
@@ -22899,7 +22899,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 2,
         "won": false,
         "fell_tick": 5054,
@@ -23442,7 +23442,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 3,
         "won": false,
         "fell_tick": 4402,
@@ -23944,7 +23944,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 4,
         "won": false,
         "fell_tick": 4777,
@@ -24434,7 +24434,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 5,
         "won": false,
         "fell_tick": 4823,
@@ -24937,7 +24937,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 6,
         "won": false,
         "fell_tick": 4464,
@@ -25450,7 +25450,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 7,
         "won": false,
         "fell_tick": 4713,
@@ -25992,7 +25992,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 8,
         "won": false,
         "fell_tick": 4749,
@@ -26539,7 +26539,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 9,
         "won": false,
         "fell_tick": 4543,
@@ -27064,7 +27064,7 @@
         }
       ],
       "expected": {
-        "format_version": 3,
+        "format_version": 4,
         "seed": 10,
         "won": false,
         "fell_tick": 4475,
