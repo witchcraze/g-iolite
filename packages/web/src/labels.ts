@@ -152,11 +152,15 @@ export function formatCentiLoot(centi: number): string {
 }
 
 /**
- * How strong a squad is now (#227): its members' upgrade levels and the sums
- * of their attack and full health, as the View gives them. "—" for an empty
- * squad. Members recruited later start at level 1, so levels can be a range.
+ * How strong a squad is now (#227): its members' upgrade levels, and the sums
+ * of their attack and full health, downed ones included, as the View gives
+ * them. Undefined for an empty squad. Members recruited later start at level
+ * 1, so levels can be a range.
  */
-export function squadPowerLabel(view: View, squad: number): string {
+export function squadPower(
+  view: View,
+  squad: number,
+): { readonly level: string; readonly stats: string } | undefined {
   let low = 0;
   let high = 0;
   let attack = 0;
@@ -171,9 +175,12 @@ export function squadPowerLabel(view: View, squad: number): string {
     hp += a.max_hp;
   }
   if (high === 0) {
-    return "—";
+    return undefined;
   }
-  return `Lv${low === high ? low : `${low}〜${high}`}・攻撃${attack}・体力${hp}`;
+  return {
+    level: low === high ? `Lv${low}` : `Lv${low}〜${high}`,
+    stats: `攻撃${attack}・体力${hp}`,
+  };
 }
 
 const DIRECTIONS_8 = ["東", "南東", "南", "南西", "西", "北西", "北", "北東"] as const;

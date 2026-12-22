@@ -22,7 +22,7 @@ import {
   formatCentiLoot,
   formatGameTime,
   rejectReasonInfo,
-  squadPowerLabel,
+  squadPower,
 } from "../src/labels.js";
 import { HudController } from "../src/hud.js";
 import { NoticeLog } from "../src/log.js";
@@ -844,10 +844,15 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       expect(squadBtns[0]!.classList.contains("adjutant-on")).toBe(true);
       expect(squadBtns[1]!.classList.contains("adjutant-on")).toBe(false);
       // Each squad button shows how strong the squad is now (#227).
-      const powers = commandRoot.findAll((el) => el.classList.contains("squad-btn-power"));
-      expect(powers[0]!.textContent).toBe(squadPowerLabel(view, 1));
-      expect(powers[0]!.textContent).toMatch(/^Lv1・攻撃\d+・体力\d+$/);
-      expect(powers[1]!.textContent).toBe("—");
+      const textsOf = (cls: string) =>
+        commandRoot.findAll((el) => el.classList.contains(cls)).map((el) => el.textContent);
+      const power = squadPower(view, 1)!;
+      expect(textsOf("squad-btn-level").slice(0, 2)).toEqual(["Lv1", "—"]);
+      expect(textsOf("squad-btn-stats").slice(0, 2)).toEqual([power.stats, "—"]);
+      const nodeSubs = upgradeRoot.findAll((el) => el.textContent.startsWith("部隊1の全員を1Lv"));
+      expect(nodeSubs.some((el) => el.textContent.endsWith(`（今 Lv1・${power.stats}）`))).toBe(
+        true,
+      );
       const badges = commandRoot.findAll((el) => el.classList.contains("squad-adjutant-badge"));
       expect(badges[0]!.hidden).toBe(false);
       expect(badges[1]!.hidden).toBe(true);
@@ -936,16 +941,25 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
     const session = new Session({ seed: 1, setup: resolveSetupPreset("squads_2") });
     const before = session.view();
     const a = before.adventurers[0]!;
-    expect(squadPowerLabel(before, 1)).toBe(`Lv1・攻撃${a.attack}・体力${a.max_hp}`);
-    expect(squadPowerLabel(before, 2)).toBe("—");
+    expect(squadPower(before, 1)).toEqual({
+      level: "Lv1",
+      stats: `攻撃${a.attack}・体力${a.max_hp}`,
+    });
+    expect(squadPower(before, 2)).toBeUndefined();
     session.enqueue({ type: "buy", squad: 1, node: "upgrade" }, "player");
     session.stepOnce();
     const after = session.view();
     const b = after.adventurers[0]!;
     expect(b.attack).toBeGreaterThan(a.attack);
-    expect(squadPowerLabel(after, 1)).toBe(`Lv2・攻撃${b.attack}・体力${b.max_hp}`);
+    expect(squadPower(after, 1)).toEqual({
+      level: "Lv2",
+      stats: `攻撃${b.attack}・体力${b.max_hp}`,
+    });
     const mixed = { ...after, adventurers: [b, { ...b, stage: 4 }, { ...b, squad: 2, stage: 9 }] };
-    expect(squadPowerLabel(mixed, 1)).toBe(`Lv2〜4・攻撃${b.attack * 2}・体力${b.max_hp * 2}`);
+    expect(squadPower(mixed, 1)).toEqual({
+      level: "Lv2〜4",
+      stats: `攻撃${b.attack * 2}・体力${b.max_hp * 2}`,
+    });
   });
 
   it("ignores stale adjutant_state responses during rapid consecutive toggles", () => {

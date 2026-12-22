@@ -89,7 +89,7 @@ for (const { setup, squads } of PRESETS) {
     await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(squads);
     // Squad 1 always has someone, so its strength shows (#227).
     await expect(page.getByRole("button", { name: /部隊1・/ })).toContainText(
-      /Lv\d+・攻撃\d+・体力\d+/,
+      /Lv\d+\s*攻撃\d+・体力\d+/,
     );
     const fps = page.getByText(/^\d+ fps$/);
     await expect(fps).toBeVisible();

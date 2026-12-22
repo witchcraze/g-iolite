@@ -520,7 +520,8 @@ body,
   font-size: 11px;
 }
 
-.squad-btn-power {
+.squad-btn-level,
+.squad-btn-stats {
   color: var(--text-main);
   font-size: 11px;
   white-space: nowrap;
