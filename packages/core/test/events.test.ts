@@ -151,6 +151,47 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
     }
   });
 
+  it("emits EV_SPAWN once per enemy and does not tell which enemies detour (#204)", () => {
+    interface SpawnedEnemy {
+      id: number;
+      kind: number;
+      stage: number;
+      detour: boolean;
+    }
+    const spawns: Array<{ tick: number; id: number; v2: number; v3: number }> = [];
+    const sim = newSim({ seed: 1, setup: defaultSetup() }, (tick, kind, v1, v2, v3) => {
+      if (kind === EV_SPAWN) {
+        spawns.push({ tick, id: v1, v2, v3 });
+      }
+    });
+    // Enemies as the core holds them after the tick they spawned in: the detour is
+    // not in the View, so this reads the Sim state to know which ones detour.
+    const enemies = (sim as unknown as { enemies: SpawnedEnemy[] }).enemies;
+    const detours = new Map<number, boolean>();
+    const wrong: string[] = [];
+    while (!sim.over()) {
+      const from = spawns.length;
+      sim.step([]);
+      for (const s of spawns.slice(from)) {
+        const e = enemies.find((x) => x.id === s.id);
+        if (e === undefined) continue; // Reached the guild or fell in the same tick.
+        detours.set(e.id, e.detour);
+        // Exactly what the comment on EV_SPAWN says, the same with and without a detour.
+        if (s.v2 !== ((e.kind << 8) | e.stage) || s.v3 !== 0) {
+          wrong.push(`enemy ${e.id} at tick ${s.tick}: v2=${s.v2} v3=${s.v3} detour=${e.detour}`);
+        }
+      }
+    }
+
+    // One event for each enemy, in the order of their ids.
+    expect(spawns.map((s) => s.id)).toEqual(
+      Array.from({ length: sim.result().record.spawned }, (_, i) => i + 1),
+    );
+    expect(wrong).toEqual([]);
+    // The run has both sorts, so the checks above cover an enemy that detours.
+    expect(new Set(detours.values())).toEqual(new Set([true, false]));
+  });
+
   it("emits EV_ADV_HIT_NEST when adventurers strike a nest and supports setEventSink toggling", () => {
     const runsData = JSON.parse(
       readFileSync(resolve(CONFORMANCE_DIR, "core-runs.json"), "utf-8"),

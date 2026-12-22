@@ -95,7 +95,7 @@ packages/batch   ──► packages/bots ──► packages/core
 ### 3.4 出力【決定】
 
 - 結果（Result）：点数とその内訳、ギルドが落ちた時刻、記録（戦利品の使い道、巣を壊した時刻など）、結果のハッシュ。
-- 画面の演出用のイベントの列（`EventSink`、`newSim(cfg, sink)`／`sim.setEventSink(sink)`、#63）。渡し先がないときは何もしない・メモリも確保しない。既存のハッシュ対象イベント（`EV_START`〜`EV_WIN`、1〜17）に加え、ハッシュに含めない演出専用イベント（`EV_ADV_HIT`・`EV_ADV_HIT_NEST`・`EV_ENEMY_HIT`、18〜20）を出す。
+- 画面の演出用のイベントの列（`EventSink`、`newSim(cfg, sink)`／`sim.setEventSink(sink)`、#63）。渡し先がないときは何もしない・メモリも確保しない。既存のハッシュ対象イベント（`EV_START`〜`EV_WIN`、1〜17）に加え、ハッシュに含めない演出専用イベント（`EV_ADV_HIT`・`EV_ADV_HIT_NEST`・`EV_ENEMY_HIT`、18〜20）を出す。敵の出現（`EV_SPAWN`）は1体につき1回で、遠回りかどうかは入れない（ハッシュには入る。§3.3、試作仕様 §5.1.7、#204）。
 
 ### 3.5 時間と版【決定】
 

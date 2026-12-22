@@ -6,6 +6,8 @@ import {
   RUN_TICKS,
   defaultSetup,
   firstPlaySetup,
+  firstStateSetup,
+  moreSquadsSetup,
   runSim,
   type Command,
   type View,
@@ -15,10 +17,12 @@ import {
   DEFAULT_MAX_CATCH_UP_TICKS,
   MS_PER_TICK,
   SESSION_REJECT_ADJUTANT_ACTIVE,
+  SETUP_PRESET_NAMES,
   Session,
   createSession,
   adjutantKindForPreset,
   deriveAdjutantSeed,
+  isSetupPresetName,
   replaySession,
   resolveSetupPreset,
   type CommandInput,
@@ -554,6 +558,20 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     const r3 = session.advanceBy(3 * MS_PER_TICK);
     expect(r3.rejections.map((r) => r.reason)).toEqual(["empty_squad", "nobody_downed"]);
     expect(session.stepOnce().rejections).toEqual([]);
+  });
+
+  it("keeps what each setup name stands for, and builds it anew for each caller (#206)", () => {
+    expect(resolveSetupPreset("default")).toEqual(defaultSetup());
+    expect(resolveSetupPreset("first_play")).toEqual(firstPlaySetup());
+    expect(resolveSetupPreset("first_state")).toEqual(firstStateSetup());
+    expect(resolveSetupPreset("squads_2")).toEqual(moreSquadsSetup(2));
+    expect(resolveSetupPreset("squads_3")).toEqual(moreSquadsSetup(3));
+    expect(resolveSetupPreset("squads_4")).toEqual(moreSquadsSetup(4));
+    for (const name of SETUP_PRESET_NAMES) {
+      expect(isSetupPresetName(name), name).toBe(true);
+      expect(resolveSetupPreset(name), name).not.toBe(resolveSetupPreset(name));
+    }
+    expect(isSetupPresetName("unknown")).toBe(false);
   });
 
   it("runs the first_state preset with one squad and one goddess slot (#121)", () => {
