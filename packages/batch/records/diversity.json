@@ -1,8 +1,8 @@
 {
   "format": 2,
   "versions": {
-    "code": "f0b98e5",
-    "rules": 10,
+    "code": "b2af872",
+    "rules": 11,
     "tables": "8c43d17098e600ce"
   },
   "config": {
@@ -50,6 +50,8 @@
           "upgrade_step_percent": 0,
           "upgrade_growth_percent": 50,
           "upgrade_cost_growth_percent": 20,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
           "start_loot": 10,
           "kill_loot_percent": 1000,
           "carry_max_targets": 8,
@@ -60,6 +62,7 @@
           "depth_need_step_percent": 5,
           "depth_per_kill": 1,
           "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
           "guild_durability": 4000,
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
@@ -125,7 +128,7 @@
   "stages": [
     {
       "name": "first_state",
-      "content_hash": "fba1cb5e57f8c666",
+      "content_hash": "c887034f5be9fc8d",
       "setup": {
         "unlocked": {
           "jobs": [
@@ -151,6 +154,8 @@
           "upgrade_step_percent": 0,
           "upgrade_growth_percent": 50,
           "upgrade_cost_growth_percent": 20,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
           "start_loot": 10,
           "kill_loot_percent": 1000,
           "carry_max_targets": 8,
@@ -161,6 +166,7 @@
           "depth_need_step_percent": 5,
           "depth_per_kill": 1,
           "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
           "guild_durability": 4000,
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
@@ -199,7 +205,7 @@
                   "kills_p50": 207,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 728,
+                  "kill_rate_x10": 729,
                   "won": 0,
                   "depth_p50": 8,
                   "squad_max_p50": [
@@ -336,7 +342,7 @@
     },
     {
       "name": "first_play",
-      "content_hash": "0c602fa02857cdd1",
+      "content_hash": "aba45df34dc58d3f",
       "setup": {
         "unlocked": {
           "jobs": [
@@ -1740,7 +1746,7 @@
     },
     {
       "name": "all_loot150",
-      "content_hash": "0c602fa02857cdd1",
+      "content_hash": "aba45df34dc58d3f",
       "setup": {
         "unlocked": {
           "jobs": [
@@ -4373,7 +4379,7 @@
     },
     {
       "name": "all_loot600",
-      "content_hash": "0372171597936939",
+      "content_hash": "2534d1af55287597",
       "setup": {
         "unlocked": {
           "jobs": [
@@ -6994,7 +7000,7 @@
     },
     {
       "name": "all_loot2400",
-      "content_hash": "22656fd8b302c25a",
+      "content_hash": "93e77bcc0969caa4",
       "setup": {
         "unlocked": {
           "jobs": [

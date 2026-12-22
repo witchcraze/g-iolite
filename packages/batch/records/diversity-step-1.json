@@ -1,8 +1,8 @@
 {
   "format": 2,
   "versions": {
-    "code": "cd04250",
-    "rules": 10,
+    "code": "b2af872",
+    "rules": 11,
     "tables": "8c43d17098e600ce"
   },
   "config": {
@@ -50,6 +50,8 @@
           "upgrade_step_percent": 0,
           "upgrade_growth_percent": 50,
           "upgrade_cost_growth_percent": 20,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
           "start_loot": 10,
           "kill_loot_percent": 1000,
           "carry_max_targets": 8,
@@ -60,6 +62,7 @@
           "depth_need_step_percent": 5,
           "depth_per_kill": 1,
           "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
           "guild_durability": 4000,
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
@@ -87,7 +90,7 @@
   "stages": [
     {
       "name": "first_state",
-      "content_hash": "fba1cb5e57f8c666",
+      "content_hash": "c887034f5be9fc8d",
       "setup": {
         "unlocked": {
           "jobs": [
@@ -113,6 +116,8 @@
           "upgrade_step_percent": 0,
           "upgrade_growth_percent": 50,
           "upgrade_cost_growth_percent": 20,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
           "start_loot": 10,
           "kill_loot_percent": 1000,
           "carry_max_targets": 8,
@@ -123,6 +128,7 @@
           "depth_need_step_percent": 5,
           "depth_per_kill": 1,
           "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
           "guild_durability": 4000,
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
@@ -161,7 +167,7 @@
                   "kills_p50": 207,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 728,
+                  "kill_rate_x10": 729,
                   "won": 0,
                   "depth_p50": 8,
                   "squad_max_p50": [
@@ -237,7 +243,7 @@
                   "kills_p50": 207,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 727,
+                  "kill_rate_x10": 728,
                   "won": 0,
                   "depth_p50": 8,
                   "squad_max_p50": [
@@ -310,7 +316,7 @@
                   "runs": 100,
                   "score_p50": 148,
                   "score_p10": 66,
-                  "kills_p50": 121,
+                  "kills_p50": 120,
                   "nests_p50": 50,
                   "apex_p50": 0,
                   "kill_rate_x10": 668,
@@ -337,7 +343,7 @@
                   "kills_p50": 152,
                   "nests_p50": 50,
                   "apex_p50": 0,
-                  "kill_rate_x10": 672,
+                  "kill_rate_x10": 671,
                   "won": 0,
                   "depth_p50": 7,
                   "squad_max_p50": [
