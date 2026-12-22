@@ -77,6 +77,7 @@ import {
   Terrain,
   cellCenterX,
   cellCenterY,
+  TERRAIN_CELL,
   cellOf,
   type Field,
   type TerrainView,
@@ -205,6 +206,11 @@ interface Enemy {
   apexRec: number;
   /** Per-mille weight: one enemy standing for weight/1000 enemies held back by max_enemies (#116). */
   weight: number;
+  /** Ticks left of a walk that keeps its step (prototype-spec §5.1.2, #200); 0 decides again. */
+  stride: number;
+  /** The step such a walk takes each tick. */
+  stepX: number;
+  stepY: number;
 }
 
 /** A Hikui announced but not yet standing. */
@@ -361,8 +367,21 @@ export class Sim {
   private readonly enemyGridHead = new Int32Array(4096).fill(-1);
   private enemyGridStale = true;
   private enemyGridNext = new Int32Array(256);
+  /** Indexes of the enemies not on a stride, as of the last buildEnemyGrid, and their cells. */
+  private near = new Int32Array(256);
+  private nearCell = new Int32Array(256);
+  private nearCount = 0;
+  /** Where the last step taken by stepTowardInto was heading. */
+  private goalX = 0;
+  private goalY = 0;
+  /** Whether some enemy ended this tick's walk close enough to the guild to have arrived. */
+  private mayArrive = false;
   private enemyX = new Int32Array(256);
   private enemyY = new Int32Array(256);
+  /** Straight distance within which an enemy can matter to an adventurer or the guild. */
+  private readonly nearRange: number;
+  /** The fastest an adventurer can ever walk in this run, per tick. */
+  private readonly topAdvSpeed: number;
   private readonly sqMembersScratch = new Int32Array(4);
   private readonly sqDownedScratch = new Int32Array(4);
 
@@ -394,6 +413,10 @@ export class Sim {
     this.splashPickedD2 = new Array<number>(this.tuning.splash_max_targets).fill(0);
     this.burstPicked = new Int32Array(this.tuning.burst_max_targets);
     this.burstPickedD2 = new Array<number>(this.tuning.burst_max_targets).fill(0);
+
+    const reach = this.reachBounds();
+    this.nearRange = reach.range;
+    this.topAdvSpeed = reach.speed;
 
     const seedU64 = seedToU64(cfg.seed);
     this.rngPlace = new Rng(seedU64, STREAM_PLACEMENT);
@@ -637,6 +660,11 @@ export class Sim {
         fnvInt(h, e.weight);
       }
       fnvInt(h, e.nextEscort);
+      fnvInt(h, e.stride);
+      if (e.stride > 0) {
+        fnvInt(h, e.stepX);
+        fnvInt(h, e.stepY);
+      }
     }
     for (let i = 0; i < this.nests.length; i++) {
       const n = this.nests[i]!;
@@ -1327,6 +1355,9 @@ export class Sim {
         a.arrived = false;
         a.reviveAt = 0;
         this.revivals++;
+        // It gets up where it fell, maybe right beside enemies that took it for gone.
+        for (let i = 0; i < this.enemies.length; i++) this.enemies[i]!.stride = 0;
+        this.enemyGridStale = true;
         this.event2(EV_REVIVE, a.id, 1);
         break;
       }
@@ -1625,6 +1656,9 @@ export class Sim {
       angle: 0,
       apexRec: -1,
       weight,
+      stride: 0,
+      stepX: 0,
+      stepY: 0,
     };
     this.enemies.push(enemy);
     this.enemyGridStale = true;
@@ -1870,10 +1904,6 @@ export class Sim {
       if (a.cooldown > 0) a.cooldown--;
       if (a.healCD > 0) a.healCD--;
     }
-    for (let i = 0; i < this.enemies.length; i++) {
-      const e = this.enemies[i]!;
-      if (e.cooldown > 0) e.cooldown--;
-    }
   }
 
   private forEachEffect(a: Adventurer, fn: (e: Effect) => void): void {
@@ -2049,6 +2079,11 @@ export class Sim {
     this.aliveMaxY = maxY;
   }
 
+  /**
+   * Lists the enemies anything can happen to this tick (`near`, in index order) and puts
+   * them in the grid. The rest are on a walk that nothing can reach (strideFor), so
+   * attacks and hits need not look at them.
+   */
   private buildEnemyGrid(): void {
     const ne = this.enemies.length;
     if (this.enemyGridNext.length < ne) {
@@ -2056,15 +2091,31 @@ export class Sim {
       this.enemyGridNext = new Int32Array(cap);
       this.enemyX = new Int32Array(cap);
       this.enemyY = new Int32Array(cap);
+      const near = new Int32Array(cap);
+      near.set(this.near.subarray(0, this.nearCount));
+      this.near = near;
+      const cells = new Int32Array(cap);
+      cells.set(this.nearCell.subarray(0, this.nearCount));
+      this.nearCell = cells;
     }
     const head = this.enemyGridHead;
-    head.fill(-1);
+    const near = this.near;
+    const nearCell = this.nearCell;
+    for (let k = 0; k < this.nearCount; k++) {
+      head[nearCell[k]!] = -1;
+    }
     const next = this.enemyGridNext;
     const exArr = this.enemyX;
     const eyArr = this.enemyY;
     const enemies = this.enemies;
+    let count = 0;
+    for (let i = 0; i < ne; i++) {
+      if (enemies[i]!.stride === 0) near[count++] = i;
+    }
+    this.nearCount = count;
     // Insert in reverse so each cell's linked list is in ascending enemy index order.
-    for (let i = ne - 1; i >= 0; i--) {
+    for (let k = count - 1; k >= 0; k--) {
+      const i = near[k]!;
       const ep = enemies[i]!.pos;
       const ex = ep.x;
       const ey = ep.y;
@@ -2077,6 +2128,7 @@ export class Sim {
       if (cy < 0) cy = 0;
       else if (cy > 63) cy = 63;
       const cell = (cy << 6) | cx;
+      nearCell[k] = cell;
       next[i] = head[cell]!;
       head[cell] = i;
     }
@@ -2091,6 +2143,8 @@ export class Sim {
     speed: number,
     slot: number,
   ): boolean {
+    this.goalX = tx;
+    this.goalY = ty;
     const dx = tx - px;
     const dy = ty - py;
     const d2 = dx * dx + dy * dy;
@@ -2190,6 +2244,9 @@ export class Sim {
 
   /** Keeps one axis of a step into blocked ground, or stays where it is. */
   private slideInto(px: number, py: number, slot: number): void {
+    // Not a walk toward the goal any more: strideFor must not repeat it.
+    this.goalX = px;
+    this.goalY = py;
     const nx = this.movesX[slot]!;
     const ny = this.movesY[slot]!;
     const t = this.terrain;
@@ -2213,9 +2270,9 @@ export class Sim {
     }
     const na = this.advs.length;
     const ne = this.enemies.length;
-    const need = na + ne;
-    if (this.movesX.length < need) {
-      const cap = Math.max(need, this.movesX.length * 2);
+    // One slot per adventurer, and one that the enemies take turns with.
+    if (this.movesX.length <= na) {
+      const cap = Math.max(na + 1, this.movesX.length * 2);
       this.movesX = new Int32Array(cap);
       this.movesY = new Int32Array(cap);
     }
@@ -2246,9 +2303,35 @@ export class Sim {
         i,
       );
     }
+    const reach = this.tuning.guild_reach_range;
+    this.mayArrive = false;
+    // Enemies read the adventurers' positions from before this tick's walk, and never
+    // each other's, so each one's step is applied at once.
     for (let i = 0; i < ne; i++) {
-      this.enemyStepInto(this.enemies[i]!, na + i);
+      const e = this.enemies[i]!;
+      const pos = e.pos;
+      if (e.cooldown > 0) e.cooldown--;
+      if (e.stride > 0) {
+        e.stride--;
+        pos.x += e.stepX;
+        pos.y += e.stepY;
+        continue;
+      }
+      this.enemyStepInto(e, na);
+      const dx = this.movesX[na]! - pos.x;
+      const dy = this.movesY[na]! - pos.y;
+      e.stride = this.strideFor(e, dx, dy);
+      e.stepX = dx;
+      e.stepY = dy;
+      if (dx !== 0 || dy !== 0) {
+        pos.x += dx;
+        pos.y += dy;
+      }
+      if (Math.abs(pos.x - this.guild.x) <= reach && Math.abs(pos.y - this.guild.y) <= reach) {
+        this.mayArrive = true;
+      }
     }
+    this.enemyGridStale = true;
     let anyMoved = false;
     for (let i = 0; i < na; i++) {
       const a = this.advs[i]!;
@@ -2268,20 +2351,98 @@ export class Sim {
       }
     }
     this.anyAdvMoved = anyMoved;
-    let anyEnemyMoved = false;
-    for (let i = 0; i < ne; i++) {
-      const pos = this.enemies[i]!.pos;
-      const nx = this.movesX[na + i]!;
-      const ny = this.movesY[na + i]!;
-      if (nx !== pos.x || ny !== pos.y) {
-        pos.x = nx;
-        pos.y = ny;
-        anyEnemyMoved = true;
+  }
+
+  /**
+   * Bounds that hold for the whole run, whatever is bought or ordered: how far an enemy
+   * can be and still notice, hit, or be hit by an adventurer or reach the guild, and how
+   * fast an adventurer can walk. They count every job with every ability in the content,
+   * not only the setup's: an ability that never does anything must not change a run (#223).
+   */
+  private reachBounds(): { range: number; speed: number } {
+    const t = this.tuning;
+    let range = Math.max(t.aggro_range, t.guild_reach_range);
+    for (let i = 0; i < tables.enemies.length; i++) {
+      const d = tables.enemies[i]!;
+      range = Math.max(range, d.range, d.chase);
+    }
+    let speed = 1;
+    for (let i = 0; i < tables.jobs.length; i++) {
+      const j = tables.jobs[i]!;
+      for (let k = 0; k < tables.abilities.length; k++) {
+        let hit = j.range;
+        let around = 0;
+        let pct = 100;
+        for (const e of [...j.effects, ...tables.abilities[k]!.effects]) {
+          if (e.kind === EffectKind.Range) hit += Math.max(e.amount, 0);
+          else if (e.kind === EffectKind.Speed) pct += Math.max(e.amount, 0);
+          else if (e.kind === EffectKind.Taunt) range = Math.max(range, e.radius);
+          else if (e.kind === EffectKind.Splash || e.kind === EffectKind.KillBurst) {
+            around = Math.max(around, e.radius);
+          }
+        }
+        range = Math.max(range, hit + around);
+        speed = Math.max(speed, Math.trunc((j.speed * t.adventurer_speed_percent * pct) / 10000));
       }
     }
-    if (anyEnemyMoved) {
-      this.enemyGridStale = true;
+    return { range, speed };
+  }
+
+  /**
+   * How many more ticks an enemy may repeat the step (dx, dy) it is about to take without
+   * looking again (prototype-spec §5.1.2, #200). 0 whenever anything could happen to it
+   * meanwhile: an adventurer or the guild could come within nearRange (counting both
+   * sides' speed), it could reach where it is going, or it could leave its kind of
+   * ground or touch blocked ground. So only the direction of a far walk gets coarser.
+   */
+  private strideFor(e: Enemy, dx: number, dy: number): number {
+    const px = e.pos.x;
+    const py = e.pos.y;
+    const still = dx === 0 && dy === 0;
+    const step = Math.max(Math.abs(dx), Math.abs(dy));
+    let n = STRIDE_TICKS;
+    const role = tables.enemies[e.kind]!.role;
+    if (role === Role.Fortress || role === Role.Boss) {
+      // Never moves.
+    } else if (role === Role.Heavy || e.slowUntil > this.tickNum) {
+      return 0;
+    } else if (still) {
+      // Only an escort standing at its post stays still on purpose.
+      if (e.owner === 0 || px !== e.home.x || py !== e.home.y) return 0;
+    } else {
+      n = Math.min(n, Math.trunc(STRIDE_LENGTH / step));
+      const left = Math.max(Math.abs(this.goalX - px), Math.abs(this.goalY - py));
+      n = Math.min(n, Math.trunc((left - 1) / step));
     }
+    if (n < 2) return 0;
+
+    // The larger of the two axis distances is never more than the straight distance.
+    let gap = Math.max(Math.abs(this.guild.x - px), Math.abs(this.guild.y - py));
+    const need = this.nearRange + n * (this.topAdvSpeed + step);
+    for (let k = 0; k < this.aliveCount && gap > this.nearRange; k++) {
+      const ax = Math.abs(this.aliveX[k]! - px);
+      const ay = Math.abs(this.aliveY[k]! - py);
+      const d = ax > ay ? ax : ay;
+      if (d < gap) gap = d;
+    }
+    if (gap <= need) {
+      n = Math.trunc((gap - this.nearRange - 1) / (this.topAdvSpeed + step));
+      if (n < 2) return 0;
+    }
+
+    if (!still && this.routeGuild !== null) {
+      // At most STRIDE_LENGTH, one cell: the walk ends in this cell or a neighbor, and
+      // passes no cell but the four checked here.
+      const cells = this.terrain.cells;
+      const c = cellOf(px, py);
+      const ground = cells[c]!;
+      const end = cellOf(px + dx * n, py + dy * n);
+      if (ground === Ground.Blocked || cells[end] !== ground) return 0;
+      const sideX = cellOf(px + dx * n, py);
+      const sideY = cellOf(px, py + dy * n);
+      if (cells[sideX] !== ground || cells[sideY] !== ground) return 0;
+    }
+    return n - 1;
   }
 
   /**
@@ -2497,8 +2658,9 @@ export class Sim {
     if (this.advDmg.length < na) this.advDmg.length = na;
     for (let i = 0; i < na; i++) this.advDmg[i] = 0;
 
-    if (this.enemyDmg.length < ne) this.enemyDmg.length = ne;
-    for (let i = 0; i < ne; i++) this.enemyDmg[i] = 0;
+    while (this.enemyDmg.length < ne) this.enemyDmg.push(0);
+    const near = this.near;
+    for (let k = 0; k < this.nearCount; k++) this.enemyDmg[near[k]!] = 0;
 
     if (this.healed.length < na) this.healed.length = na;
     for (let i = 0; i < na; i++) this.healed[i] = 0;
@@ -2626,8 +2788,8 @@ export class Sim {
       }
     }
 
-    for (let i = 0; i < ne; i++) {
-      const e = this.enemies[i]!;
+    for (let k = 0; k < this.nearCount; k++) {
+      const e = this.enemies[near[k]!]!;
       const d = tables.enemies[e.kind]!;
       if (e.cooldown > 0 || d.attack === 0) continue;
       const t = this.pickAdventurer(e.pos, d.range);
@@ -2675,12 +2837,14 @@ export class Sim {
 
   private resolveKills(): void {
     this.bursts.length = 0;
-    const ne = this.enemies.length;
     const na = this.advs.length;
-    for (let i = 0; i < ne; i++) {
+    let anyDead = false;
+    for (let n = 0; n < this.nearCount; n++) {
+      const i = this.near[n]!;
       const e = this.enemies[i]!;
       e.hp -= this.enemyDmg[i]!;
       if (e.hp > 0) continue;
+      anyDead = true;
       for (let k = 0; k < na; k++) {
         if (this.hitOf[k] === e.id && this.st[k]!.burstPct > 0) {
           this.bursts.push({
@@ -2691,6 +2855,7 @@ export class Sim {
         }
       }
     }
+    if (!anyDead) return;
     this.removeDead();
     if (this.bursts.length === 0) return;
 
@@ -2959,6 +3124,16 @@ export class Sim {
   }
 
   private arrive(): boolean {
+    // mayArrive rules out most ticks without a look at each enemy (#200).
+    if (this.mayArrive) this.takeArrivals();
+    if (this.guildHP <= 0) {
+      this.endRun(this.tickNum, END_FALL);
+      return true;
+    }
+    return false;
+  }
+
+  private takeArrivals(): void {
     const gx = this.guild.x;
     const gy = this.guild.y;
     const r = this.tuning.guild_reach_range;
@@ -2968,7 +3143,7 @@ export class Sim {
     let write = 0;
     for (let i = 0; i < ne; i++) {
       const e = enemies[i]!;
-      if (e.nest !== 0) {
+      if (e.nest !== 0 && e.stride === 0) {
         const dx = e.pos.x - gx;
         if (dx <= r && dx >= -r) {
           const dy = e.pos.y - gy;
@@ -2987,11 +3162,6 @@ export class Sim {
       this.enemies.length = write;
       this.enemyGridStale = true;
     }
-    if (this.guildHP <= 0) {
-      this.endRun(this.tickNum, END_FALL);
-      return true;
-    }
-    return false;
   }
 
   private revive(): void {
@@ -3013,6 +3183,10 @@ export class Sim {
 
 /** Squads every setup had before #121; hashing the count only when it differs keeps those hashes. */
 const LEGACY_SQUAD_COUNT = 4;
+
+/** The longest walk that keeps its step, in ticks (2 seconds) and in map units (one terrain cell). */
+const STRIDE_TICKS = 20;
+const STRIDE_LENGTH = TERRAIN_CELL;
 
 function cloneSetup(s: Setup): Setup {
   return {

@@ -1,6 +1,6 @@
 {
   "format_version": 5,
-  "rules_version": 8,
+  "rules_version": 9,
   "cases": [
     {
       "name": "empty",
@@ -25,7 +25,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 221,
-        "hash": "462a98739665699e",
+        "hash": "bfd105633c22d6a4",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -83,23 +83,23 @@
         "format_version": 5,
         "seed": 2,
         "won": false,
-        "fell_tick": 3268,
-        "end_tick": 3268,
+        "fell_tick": 3277,
+        "end_tick": 3277,
         "depth": 2,
         "apex_kills": 0,
-        "score": 79,
-        "score_kills": 79,
+        "score": 80,
+        "score_kills": 80,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 79,
+        "kills": 80,
         "nests_destroyed": 0,
         "adventurers": 2,
-        "loot": 229,
-        "hash": "c0adb1861ae43842",
+        "loot": 230,
+        "hash": "1954c2f89518a6b6",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 7900,
+          "loot_kills_centi": 8000,
           "loot_spent": [
             {
               "node": "recruit",
@@ -118,8 +118,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3268,
-          "end_tick": 3268,
+          "guild_fell_tick": 3277,
+          "end_tick": 3277,
           "depth_ticks": [
             1920
           ],
@@ -134,11 +134,11 @@
           ],
           "commands_accepted": 0,
           "rejected": [],
-          "spawned": 178,
+          "spawned": 180,
           "spawn_decided": 183,
           "spawn_windows_without_nest": 0,
           "arrivals": 66,
-          "downs": 10
+          "downs": 9
         }
       }
     },
@@ -153,498 +153,8 @@
         "format_version": 5,
         "seed": 3,
         "won": false,
-        "fell_tick": 3225,
-        "end_tick": 3225,
-        "depth": 2,
-        "apex_kills": 0,
-        "score": 70,
-        "score_kills": 70,
-        "score_nests": 0,
-        "score_apex": 0,
-        "kills": 70,
-        "nests_destroyed": 0,
-        "adventurers": 2,
-        "loot": 220,
-        "hash": "ed5e53042439d6c4",
-        "record": {
-          "loot_start_centi": 15000,
-          "loot_time_centi": 0,
-          "loot_kills_centi": 7000,
-          "loot_spent": [
-            {
-              "node": "recruit",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "revive",
-              "count": 0,
-              "loot_centi": 0
-            }
-          ],
-          "nests_destroyed": [],
-          "guild_fell_tick": 3225,
-          "end_tick": 3225,
-          "depth_ticks": [
-            1930
-          ],
-          "apexes": [
-            {
-              "tier": 2,
-              "kind": "fortress",
-              "forecast_tick": 1930,
-              "appear_tick": 2080,
-              "kill_tick": -1
-            }
-          ],
-          "commands_accepted": 0,
-          "rejected": [],
-          "spawned": 181,
-          "spawn_decided": 183,
-          "spawn_windows_without_nest": 0,
-          "arrivals": 68,
-          "downs": 10
-        }
-      }
-    },
-    {
-      "name": "empty",
-      "seed": 4,
-      "config": {
-        "seed": 4
-      },
-      "inputs": [],
-      "expected": {
-        "format_version": 5,
-        "seed": 4,
-        "won": false,
-        "fell_tick": 3438,
-        "end_tick": 3438,
-        "depth": 2,
-        "apex_kills": 0,
-        "score": 85,
-        "score_kills": 85,
-        "score_nests": 0,
-        "score_apex": 0,
-        "kills": 85,
-        "nests_destroyed": 0,
-        "adventurers": 2,
-        "loot": 235,
-        "hash": "6f9912a9de0c4ebe",
-        "record": {
-          "loot_start_centi": 15000,
-          "loot_time_centi": 0,
-          "loot_kills_centi": 8500,
-          "loot_spent": [
-            {
-              "node": "recruit",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "revive",
-              "count": 0,
-              "loot_centi": 0
-            }
-          ],
-          "nests_destroyed": [],
-          "guild_fell_tick": 3438,
-          "end_tick": 3438,
-          "depth_ticks": [
-            1910
-          ],
-          "apexes": [
-            {
-              "tier": 2,
-              "kind": "boss",
-              "forecast_tick": 1910,
-              "appear_tick": 2060,
-              "kill_tick": -1
-            }
-          ],
-          "commands_accepted": 0,
-          "rejected": [],
-          "spawned": 205,
-          "spawn_decided": 203,
-          "spawn_windows_without_nest": 0,
-          "arrivals": 66,
-          "downs": 11
-        }
-      }
-    },
-    {
-      "name": "empty",
-      "seed": 5,
-      "config": {
-        "seed": 5
-      },
-      "inputs": [],
-      "expected": {
-        "format_version": 5,
-        "seed": 5,
-        "won": false,
-        "fell_tick": 3318,
-        "end_tick": 3318,
-        "depth": 2,
-        "apex_kills": 0,
-        "score": 78,
-        "score_kills": 78,
-        "score_nests": 0,
-        "score_apex": 0,
-        "kills": 78,
-        "nests_destroyed": 0,
-        "adventurers": 2,
-        "loot": 228,
-        "hash": "bb39a85c1d33aeae",
-        "record": {
-          "loot_start_centi": 15000,
-          "loot_time_centi": 0,
-          "loot_kills_centi": 7800,
-          "loot_spent": [
-            {
-              "node": "recruit",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "revive",
-              "count": 0,
-              "loot_centi": 0
-            }
-          ],
-          "nests_destroyed": [],
-          "guild_fell_tick": 3318,
-          "end_tick": 3318,
-          "depth_ticks": [
-            1920
-          ],
-          "apexes": [
-            {
-              "tier": 2,
-              "kind": "heavy",
-              "forecast_tick": 1920,
-              "appear_tick": 2070,
-              "kill_tick": -1
-            }
-          ],
-          "commands_accepted": 0,
-          "rejected": [],
-          "spawned": 183,
-          "spawn_decided": 193,
-          "spawn_windows_without_nest": 0,
-          "arrivals": 67,
-          "downs": 11
-        }
-      }
-    },
-    {
-      "name": "empty",
-      "seed": 6,
-      "config": {
-        "seed": 6
-      },
-      "inputs": [],
-      "expected": {
-        "format_version": 5,
-        "seed": 6,
-        "won": false,
-        "fell_tick": 3318,
-        "end_tick": 3318,
-        "depth": 2,
-        "apex_kills": 0,
-        "score": 77,
-        "score_kills": 77,
-        "score_nests": 0,
-        "score_apex": 0,
-        "kills": 77,
-        "nests_destroyed": 0,
-        "adventurers": 2,
-        "loot": 227,
-        "hash": "326140f117e2a708",
-        "record": {
-          "loot_start_centi": 15000,
-          "loot_time_centi": 0,
-          "loot_kills_centi": 7700,
-          "loot_spent": [
-            {
-              "node": "recruit",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "revive",
-              "count": 0,
-              "loot_centi": 0
-            }
-          ],
-          "nests_destroyed": [],
-          "guild_fell_tick": 3318,
-          "end_tick": 3318,
-          "depth_ticks": [
-            1920
-          ],
-          "apexes": [
-            {
-              "tier": 2,
-              "kind": "fortress",
-              "forecast_tick": 1920,
-              "appear_tick": 2070,
-              "kill_tick": -1
-            }
-          ],
-          "commands_accepted": 0,
-          "rejected": [],
-          "spawned": 189,
-          "spawn_decided": 193,
-          "spawn_windows_without_nest": 0,
-          "arrivals": 68,
-          "downs": 12
-        }
-      }
-    },
-    {
-      "name": "empty",
-      "seed": 7,
-      "config": {
-        "seed": 7
-      },
-      "inputs": [],
-      "expected": {
-        "format_version": 5,
-        "seed": 7,
-        "won": false,
-        "fell_tick": 3376,
-        "end_tick": 3376,
-        "depth": 2,
-        "apex_kills": 0,
-        "score": 82,
-        "score_kills": 82,
-        "score_nests": 0,
-        "score_apex": 0,
-        "kills": 82,
-        "nests_destroyed": 0,
-        "adventurers": 2,
-        "loot": 232,
-        "hash": "da1122f126473e59",
-        "record": {
-          "loot_start_centi": 15000,
-          "loot_time_centi": 0,
-          "loot_kills_centi": 8200,
-          "loot_spent": [
-            {
-              "node": "recruit",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "revive",
-              "count": 0,
-              "loot_centi": 0
-            }
-          ],
-          "nests_destroyed": [],
-          "guild_fell_tick": 3376,
-          "end_tick": 3376,
-          "depth_ticks": [
-            1920
-          ],
-          "apexes": [
-            {
-              "tier": 2,
-              "kind": "fortress",
-              "forecast_tick": 1920,
-              "appear_tick": 2070,
-              "kill_tick": -1
-            }
-          ],
-          "commands_accepted": 0,
-          "rejected": [],
-          "spawned": 196,
-          "spawn_decided": 193,
-          "spawn_windows_without_nest": 0,
-          "arrivals": 71,
-          "downs": 12
-        }
-      }
-    },
-    {
-      "name": "empty",
-      "seed": 8,
-      "config": {
-        "seed": 8
-      },
-      "inputs": [],
-      "expected": {
-        "format_version": 5,
-        "seed": 8,
-        "won": false,
-        "fell_tick": 3266,
-        "end_tick": 3266,
-        "depth": 2,
-        "apex_kills": 0,
-        "score": 76,
-        "score_kills": 76,
-        "score_nests": 0,
-        "score_apex": 0,
-        "kills": 76,
-        "nests_destroyed": 0,
-        "adventurers": 2,
-        "loot": 226,
-        "hash": "542b8dbbf807d48a",
-        "record": {
-          "loot_start_centi": 15000,
-          "loot_time_centi": 0,
-          "loot_kills_centi": 7600,
-          "loot_spent": [
-            {
-              "node": "recruit",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "revive",
-              "count": 0,
-              "loot_centi": 0
-            }
-          ],
-          "nests_destroyed": [],
-          "guild_fell_tick": 3266,
-          "end_tick": 3266,
-          "depth_ticks": [
-            1930
-          ],
-          "apexes": [
-            {
-              "tier": 2,
-              "kind": "boss",
-              "forecast_tick": 1930,
-              "appear_tick": 2080,
-              "kill_tick": -1
-            }
-          ],
-          "commands_accepted": 0,
-          "rejected": [],
-          "spawned": 189,
-          "spawn_decided": 183,
-          "spawn_windows_without_nest": 0,
-          "arrivals": 67,
-          "downs": 12
-        }
-      }
-    },
-    {
-      "name": "empty",
-      "seed": 9,
-      "config": {
-        "seed": 9
-      },
-      "inputs": [],
-      "expected": {
-        "format_version": 5,
-        "seed": 9,
-        "won": false,
-        "fell_tick": 3331,
-        "end_tick": 3331,
-        "depth": 2,
-        "apex_kills": 0,
-        "score": 81,
-        "score_kills": 81,
-        "score_nests": 0,
-        "score_apex": 0,
-        "kills": 81,
-        "nests_destroyed": 0,
-        "adventurers": 2,
-        "loot": 231,
-        "hash": "c93231731cd12451",
-        "record": {
-          "loot_start_centi": 15000,
-          "loot_time_centi": 0,
-          "loot_kills_centi": 8100,
-          "loot_spent": [
-            {
-              "node": "recruit",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "revive",
-              "count": 0,
-              "loot_centi": 0
-            }
-          ],
-          "nests_destroyed": [],
-          "guild_fell_tick": 3331,
-          "end_tick": 3331,
-          "depth_ticks": [
-            1920
-          ],
-          "apexes": [
-            {
-              "tier": 2,
-              "kind": "fortress",
-              "forecast_tick": 1920,
-              "appear_tick": 2070,
-              "kill_tick": -1
-            }
-          ],
-          "commands_accepted": 0,
-          "rejected": [],
-          "spawned": 193,
-          "spawn_decided": 193,
-          "spawn_windows_without_nest": 0,
-          "arrivals": 67,
-          "downs": 12
-        }
-      }
-    },
-    {
-      "name": "empty",
-      "seed": 10,
-      "config": {
-        "seed": 10
-      },
-      "inputs": [],
-      "expected": {
-        "format_version": 5,
-        "seed": 10,
-        "won": false,
-        "fell_tick": 3195,
-        "end_tick": 3195,
+        "fell_tick": 3253,
+        "end_tick": 3253,
         "depth": 2,
         "apex_kills": 0,
         "score": 71,
@@ -655,7 +165,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 221,
-        "hash": "bf2a2bed1ad6259f",
+        "hash": "ee8db041f804f80f",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -678,8 +188,78 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3195,
-          "end_tick": 3195,
+          "guild_fell_tick": 3253,
+          "end_tick": 3253,
+          "depth_ticks": [
+            1930
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "fortress",
+              "forecast_tick": 1930,
+              "appear_tick": 2080,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 0,
+          "rejected": [],
+          "spawned": 183,
+          "spawn_decided": 183,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 68,
+          "downs": 10
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "seed": 4,
+      "config": {
+        "seed": 4
+      },
+      "inputs": [],
+      "expected": {
+        "format_version": 5,
+        "seed": 4,
+        "won": false,
+        "fell_tick": 3343,
+        "end_tick": 3343,
+        "depth": 2,
+        "apex_kills": 0,
+        "score": 80,
+        "score_kills": 80,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 80,
+        "nests_destroyed": 0,
+        "adventurers": 2,
+        "loot": 230,
+        "hash": "248f51e7b81cd03d",
+        "record": {
+          "loot_start_centi": 15000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 8000,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 3343,
+          "end_tick": 3343,
           "depth_ticks": [
             1930
           ],
@@ -694,11 +274,431 @@
           ],
           "commands_accepted": 0,
           "rejected": [],
-          "spawned": 181,
+          "spawned": 195,
+          "spawn_decided": 193,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 66,
+          "downs": 10
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "seed": 5,
+      "config": {
+        "seed": 5
+      },
+      "inputs": [],
+      "expected": {
+        "format_version": 5,
+        "seed": 5,
+        "won": false,
+        "fell_tick": 3307,
+        "end_tick": 3307,
+        "depth": 2,
+        "apex_kills": 0,
+        "score": 74,
+        "score_kills": 74,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 74,
+        "nests_destroyed": 0,
+        "adventurers": 2,
+        "loot": 224,
+        "hash": "f36bf472474d2161",
+        "record": {
+          "loot_start_centi": 15000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 7400,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 3307,
+          "end_tick": 3307,
+          "depth_ticks": [
+            1920
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "heavy",
+              "forecast_tick": 1920,
+              "appear_tick": 2070,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 0,
+          "rejected": [],
+          "spawned": 182,
+          "spawn_decided": 193,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 70,
+          "downs": 12
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "seed": 6,
+      "config": {
+        "seed": 6
+      },
+      "inputs": [],
+      "expected": {
+        "format_version": 5,
+        "seed": 6,
+        "won": false,
+        "fell_tick": 3318,
+        "end_tick": 3318,
+        "depth": 2,
+        "apex_kills": 0,
+        "score": 74,
+        "score_kills": 74,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 74,
+        "nests_destroyed": 0,
+        "adventurers": 2,
+        "loot": 224,
+        "hash": "8d330e1375c31018",
+        "record": {
+          "loot_start_centi": 15000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 7400,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 3318,
+          "end_tick": 3318,
+          "depth_ticks": [
+            1930
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "fortress",
+              "forecast_tick": 1930,
+              "appear_tick": 2080,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 0,
+          "rejected": [],
+          "spawned": 189,
+          "spawn_decided": 193,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 71,
+          "downs": 12
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "seed": 7,
+      "config": {
+        "seed": 7
+      },
+      "inputs": [],
+      "expected": {
+        "format_version": 5,
+        "seed": 7,
+        "won": false,
+        "fell_tick": 3116,
+        "end_tick": 3116,
+        "depth": 2,
+        "apex_kills": 0,
+        "score": 69,
+        "score_kills": 69,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 69,
+        "nests_destroyed": 0,
+        "adventurers": 2,
+        "loot": 219,
+        "hash": "014c0572dc0ed820",
+        "record": {
+          "loot_start_centi": 15000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 6900,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 3116,
+          "end_tick": 3116,
+          "depth_ticks": [
+            1920
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "fortress",
+              "forecast_tick": 1920,
+              "appear_tick": 2070,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 0,
+          "rejected": [],
+          "spawned": 169,
           "spawn_decided": 173,
           "spawn_windows_without_nest": 0,
+          "arrivals": 68,
+          "downs": 10
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "seed": 8,
+      "config": {
+        "seed": 8
+      },
+      "inputs": [],
+      "expected": {
+        "format_version": 5,
+        "seed": 8,
+        "won": false,
+        "fell_tick": 3236,
+        "end_tick": 3236,
+        "depth": 2,
+        "apex_kills": 0,
+        "score": 73,
+        "score_kills": 73,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 73,
+        "nests_destroyed": 0,
+        "adventurers": 2,
+        "loot": 223,
+        "hash": "9c461b7b39c6de02",
+        "record": {
+          "loot_start_centi": 15000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 7300,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 3236,
+          "end_tick": 3236,
+          "depth_ticks": [
+            1930
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "boss",
+              "forecast_tick": 1930,
+              "appear_tick": 2080,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 0,
+          "rejected": [],
+          "spawned": 184,
+          "spawn_decided": 183,
+          "spawn_windows_without_nest": 0,
           "arrivals": 67,
-          "downs": 8
+          "downs": 12
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "seed": 9,
+      "config": {
+        "seed": 9
+      },
+      "inputs": [],
+      "expected": {
+        "format_version": 5,
+        "seed": 9,
+        "won": false,
+        "fell_tick": 3334,
+        "end_tick": 3334,
+        "depth": 2,
+        "apex_kills": 0,
+        "score": 81,
+        "score_kills": 81,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 81,
+        "nests_destroyed": 0,
+        "adventurers": 2,
+        "loot": 231,
+        "hash": "e8afff66ab402805",
+        "record": {
+          "loot_start_centi": 15000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 8100,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 3334,
+          "end_tick": 3334,
+          "depth_ticks": [
+            1920
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "fortress",
+              "forecast_tick": 1920,
+              "appear_tick": 2070,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 0,
+          "rejected": [],
+          "spawned": 193,
+          "spawn_decided": 193,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 68,
+          "downs": 12
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "seed": 10,
+      "config": {
+        "seed": 10
+      },
+      "inputs": [],
+      "expected": {
+        "format_version": 5,
+        "seed": 10,
+        "won": false,
+        "fell_tick": 3291,
+        "end_tick": 3291,
+        "depth": 2,
+        "apex_kills": 0,
+        "score": 76,
+        "score_kills": 76,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 76,
+        "nests_destroyed": 0,
+        "adventurers": 2,
+        "loot": 226,
+        "hash": "2b35f631905aa2ac",
+        "record": {
+          "loot_start_centi": 15000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 7600,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 3291,
+          "end_tick": 3291,
+          "depth_ticks": [
+            1930
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "boss",
+              "forecast_tick": 1930,
+              "appear_tick": 2080,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 0,
+          "rejected": [],
+          "spawned": 189,
+          "spawn_decided": 183,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 67,
+          "downs": 10
         }
       }
     },
@@ -1404,43 +1404,43 @@
         "format_version": 5,
         "seed": 1,
         "won": false,
-        "fell_tick": 3957,
-        "end_tick": 3957,
+        "fell_tick": 4156,
+        "end_tick": 4156,
         "depth": 2,
         "apex_kills": 0,
-        "score": 131,
-        "score_kills": 131,
+        "score": 157,
+        "score_kills": 157,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 131,
+        "kills": 157,
         "nests_destroyed": 0,
-        "adventurers": 6,
-        "loot": 4,
-        "hash": "5cb847f6727d5010",
+        "adventurers": 7,
+        "loot": 36,
+        "hash": "e0ae46341b39c9dd",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 13100,
+          "loot_kills_centi": 15700,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 5,
+              "loot_centi": 18900
             },
             {
               "node": "upgrade",
               "count": 5,
-              "loot_centi": 7200
+              "loot_centi": 8200
             },
             {
               "node": "revive",
-              "count": 1,
-              "loot_centi": 6300
+              "count": 0,
+              "loot_centi": 0
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3957,
-          "end_tick": 3957,
+          "guild_fell_tick": 4156,
+          "end_tick": 4156,
           "depth_ticks": [
             1930
           ],
@@ -1483,17 +1483,10 @@
             },
             {
               "tick": 1800,
-              "index": 1,
+              "index": 0,
               "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 1800,
-              "index": 3,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
+              "node": "revive",
+              "reason": "nobody_downed"
             },
             {
               "tick": 1800,
@@ -1539,6 +1532,13 @@
             },
             {
               "tick": 2400,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2400,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -1549,13 +1549,6 @@
               "index": 0,
               "type": "buy",
               "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2700,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -1574,6 +1567,13 @@
             },
             {
               "tick": 3000,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3000,
               "index": 1,
               "type": "buy",
               "node": "upgrade",
@@ -1589,13 +1589,6 @@
             {
               "tick": 3000,
               "index": 3,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3300,
-              "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
@@ -1631,6 +1624,13 @@
             {
               "tick": 3600,
               "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -1671,11 +1671,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 261,
-          "spawn_decided": 263,
+          "spawned": 287,
+          "spawn_decided": 288,
           "spawn_windows_without_nest": 0,
-          "arrivals": 67,
-          "downs": 10
+          "arrivals": 65,
+          "downs": 4
         }
       }
     },
@@ -2381,56 +2381,56 @@
         "format_version": 5,
         "seed": 2,
         "won": false,
-        "fell_tick": 3856,
-        "end_tick": 3856,
+        "fell_tick": 4159,
+        "end_tick": 4159,
         "depth": 2,
         "apex_kills": 0,
-        "score": 125,
-        "score_kills": 125,
+        "score": 161,
+        "score_kills": 161,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 125,
+        "kills": 161,
         "nests_destroyed": 0,
-        "adventurers": 6,
-        "loot": 24,
-        "hash": "73e2b0d7a90447d5",
+        "adventurers": 7,
+        "loot": 28,
+        "hash": "d31310d5fcd1165d",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 12500,
+          "loot_kills_centi": 16100,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 5,
+              "loot_centi": 18900
             },
             {
               "node": "upgrade",
-              "count": 4,
-              "loot_centi": 4600
+              "count": 5,
+              "loot_centi": 9400
             },
             {
               "node": "revive",
-              "count": 1,
-              "loot_centi": 6300
+              "count": 0,
+              "loot_centi": 0
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3856,
-          "end_tick": 3856,
+          "guild_fell_tick": 4159,
+          "end_tick": 4159,
           "depth_ticks": [
-            1940
+            1930
           ],
           "apexes": [
             {
               "tier": 2,
               "kind": "heavy",
-              "forecast_tick": 1940,
-              "appear_tick": 2090,
+              "forecast_tick": 1930,
+              "appear_tick": 2080,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 15,
+          "commands_accepted": 16,
           "rejected": [
             {
               "tick": 0,
@@ -2460,17 +2460,10 @@
             },
             {
               "tick": 1800,
-              "index": 1,
+              "index": 0,
               "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 1800,
-              "index": 3,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
+              "node": "revive",
+              "reason": "nobody_downed"
             },
             {
               "tick": 1800,
@@ -2516,14 +2509,14 @@
             },
             {
               "tick": 2400,
-              "index": 3,
+              "index": 2,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2700,
-              "index": 0,
+              "tick": 2400,
+              "index": 3,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
@@ -2579,9 +2572,9 @@
             },
             {
               "tick": 3300,
-              "index": 1,
+              "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -2621,17 +2614,45 @@
             },
             {
               "tick": 3600,
+              "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3900,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3900,
+              "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3900,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3900,
               "index": 3,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 239,
-          "spawn_decided": 250,
+          "spawned": 276,
+          "spawn_decided": 288,
           "spawn_windows_without_nest": 0,
-          "arrivals": 67,
-          "downs": 13
+          "arrivals": 65,
+          "downs": 5
         }
       }
     },
@@ -3337,23 +3358,23 @@
         "format_version": 5,
         "seed": 3,
         "won": false,
-        "fell_tick": 4170,
-        "end_tick": 4170,
+        "fell_tick": 4184,
+        "end_tick": 4184,
         "depth": 2,
         "apex_kills": 0,
-        "score": 164,
-        "score_kills": 164,
+        "score": 166,
+        "score_kills": 166,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 164,
+        "kills": 166,
         "nests_destroyed": 0,
         "adventurers": 7,
-        "loot": 7,
-        "hash": "1b53c64a85d53884",
+        "loot": 9,
+        "hash": "c9dfd88e0c251ea4",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 16400,
+          "loot_kills_centi": 16600,
           "loot_spent": [
             {
               "node": "recruit",
@@ -3372,17 +3393,17 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4170,
-          "end_tick": 4170,
+          "guild_fell_tick": 4184,
+          "end_tick": 4184,
           "depth_ticks": [
-            1928
+            1920
           ],
           "apexes": [
             {
               "tier": 2,
               "kind": "fortress",
-              "forecast_tick": 1928,
-              "appear_tick": 2078,
+              "forecast_tick": 1920,
+              "appear_tick": 2070,
               "kill_tick": -1
             }
           ],
@@ -3465,13 +3486,6 @@
             },
             {
               "tick": 2400,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2400,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -3487,6 +3501,13 @@
             {
               "tick": 2700,
               "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2700,
+              "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -3597,10 +3618,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 287,
+          "spawned": 290,
           "spawn_decided": 288,
           "spawn_windows_without_nest": 0,
-          "arrivals": 64,
+          "arrivals": 63,
           "downs": 2
         }
       }
@@ -4307,33 +4328,33 @@
         "format_version": 5,
         "seed": 4,
         "won": false,
-        "fell_tick": 3915,
-        "end_tick": 3915,
+        "fell_tick": 3891,
+        "end_tick": 3891,
         "depth": 2,
         "apex_kills": 0,
-        "score": 134,
-        "score_kills": 134,
+        "score": 127,
+        "score_kills": 127,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 134,
+        "kills": 127,
         "nests_destroyed": 0,
-        "adventurers": 6,
-        "loot": 7,
-        "hash": "48f7e4c3085c81ed",
+        "adventurers": 5,
+        "loot": 32,
+        "hash": "cdaf4473d096eaf3",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 13400,
+          "loot_kills_centi": 12700,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 3,
+              "loot_centi": 10000
             },
             {
               "node": "upgrade",
               "count": 5,
-              "loot_centi": 7200
+              "loot_centi": 8200
             },
             {
               "node": "revive",
@@ -4342,21 +4363,21 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3915,
-          "end_tick": 3915,
+          "guild_fell_tick": 3891,
+          "end_tick": 3891,
           "depth_ticks": [
-            1920
+            1930
           ],
           "apexes": [
             {
               "tier": 2,
               "kind": "boss",
-              "forecast_tick": 1920,
-              "appear_tick": 2070,
+              "forecast_tick": 1930,
+              "appear_tick": 2080,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 16,
+          "commands_accepted": 15,
           "rejected": [
             {
               "tick": 0,
@@ -4477,9 +4498,9 @@
             },
             {
               "tick": 3000,
-              "index": 1,
+              "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -4540,45 +4561,24 @@
             },
             {
               "tick": 3600,
-              "index": 3,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3900,
+              "tick": 3600,
               "index": 3,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 259,
-          "spawn_decided": 263,
+          "spawned": 254,
+          "spawn_decided": 250,
           "spawn_windows_without_nest": 0,
-          "arrivals": 65,
-          "downs": 15
+          "arrivals": 67,
+          "downs": 16
         }
       }
     },
@@ -5284,28 +5284,28 @@
         "format_version": 5,
         "seed": 5,
         "won": false,
-        "fell_tick": 3943,
-        "end_tick": 3943,
+        "fell_tick": 3877,
+        "end_tick": 3877,
         "depth": 2,
         "apex_kills": 0,
-        "score": 139,
-        "score_kills": 139,
+        "score": 125,
+        "score_kills": 125,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 139,
+        "kills": 125,
         "nests_destroyed": 0,
-        "adventurers": 6,
-        "loot": 2,
-        "hash": "6d93d62e13d34a17",
+        "adventurers": 5,
+        "loot": 30,
+        "hash": "6bceb8c7559dc617",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 13900,
+          "loot_kills_centi": 12500,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 3,
+              "loot_centi": 10000
             },
             {
               "node": "upgrade",
@@ -5319,21 +5319,21 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3943,
-          "end_tick": 3943,
+          "guild_fell_tick": 3877,
+          "end_tick": 3877,
           "depth_ticks": [
-            1930
+            1940
           ],
           "apexes": [
             {
               "tier": 2,
               "kind": "heavy",
-              "forecast_tick": 1930,
-              "appear_tick": 2080,
+              "forecast_tick": 1940,
+              "appear_tick": 2090,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 16,
+          "commands_accepted": 15,
           "rejected": [
             {
               "tick": 0,
@@ -5370,6 +5370,13 @@
             },
             {
               "tick": 1800,
+              "index": 3,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 1800,
               "index": 4,
               "type": "buy",
               "node": "recruit",
@@ -5391,13 +5398,6 @@
             },
             {
               "tick": 2100,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2100,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -5454,6 +5454,13 @@
             },
             {
               "tick": 3000,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3000,
               "index": 1,
               "type": "buy",
               "node": "upgrade",
@@ -5482,13 +5489,6 @@
             },
             {
               "tick": 3300,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3300,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
@@ -5510,6 +5510,13 @@
             },
             {
               "tick": 3600,
+              "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
@@ -5517,45 +5524,17 @@
             },
             {
               "tick": 3600,
-              "index": 3,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
               "index": 3,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 249,
-          "spawn_decided": 263,
+          "spawned": 239,
+          "spawn_decided": 250,
           "spawn_windows_without_nest": 0,
-          "arrivals": 65,
-          "downs": 9
+          "arrivals": 67,
+          "downs": 11
         }
       }
     },
@@ -6261,8 +6240,8 @@
         "format_version": 5,
         "seed": 6,
         "won": false,
-        "fell_tick": 3732,
-        "end_tick": 3732,
+        "fell_tick": 3753,
+        "end_tick": 3753,
         "depth": 2,
         "apex_kills": 0,
         "score": 115,
@@ -6273,7 +6252,7 @@
         "nests_destroyed": 0,
         "adventurers": 6,
         "loot": 14,
-        "hash": "2d997146277de41f",
+        "hash": "adc62d54c38e7b07",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -6296,8 +6275,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3732,
-          "end_tick": 3732,
+          "guild_fell_tick": 3753,
+          "end_tick": 3753,
           "depth_ticks": [
             1940
           ],
@@ -6507,11 +6486,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 234,
+          "spawned": 236,
           "spawn_decided": 238,
           "spawn_windows_without_nest": 0,
           "arrivals": 67,
-          "downs": 13
+          "downs": 12
         }
       }
     },
@@ -7217,23 +7196,23 @@
         "format_version": 5,
         "seed": 7,
         "won": false,
-        "fell_tick": 4122,
-        "end_tick": 4122,
+        "fell_tick": 4121,
+        "end_tick": 4121,
         "depth": 3,
         "apex_kills": 0,
-        "score": 201,
-        "score_kills": 181,
+        "score": 199,
+        "score_kills": 179,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 181,
+        "kills": 179,
         "nests_destroyed": 1,
         "adventurers": 9,
-        "loot": 28,
-        "hash": "0472f23337c01225",
+        "loot": 30,
+        "hash": "5f9c656e8fe6cfa4",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 27460,
+          "loot_kills_centi": 27065,
           "loot_spent": [
             {
               "node": "recruit",
@@ -7243,7 +7222,7 @@
             {
               "node": "upgrade",
               "count": 5,
-              "loot_centi": 9600
+              "loot_centi": 9000
             },
             {
               "node": "revive",
@@ -7254,22 +7233,22 @@
           "nests_destroyed": [
             {
               "nest": 1,
-              "tick": 1424,
+              "tick": 1444,
               "escalation": "count"
             }
           ],
-          "guild_fell_tick": 4122,
-          "end_tick": 4122,
+          "guild_fell_tick": 4121,
+          "end_tick": 4121,
           "depth_ticks": [
-            1425,
+            1445,
             3260
           ],
           "apexes": [
             {
               "tier": 2,
               "kind": "fortress",
-              "forecast_tick": 1425,
-              "appear_tick": 1575,
+              "forecast_tick": 1445,
+              "appear_tick": 1595,
               "kill_tick": -1
             },
             {
@@ -7373,7 +7352,7 @@
             },
             {
               "tick": 2700,
-              "index": 2,
+              "index": 1,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -7488,7 +7467,7 @@
           "spawn_decided": 323,
           "spawn_windows_without_nest": 0,
           "arrivals": 49,
-          "downs": 12
+          "downs": 11
         }
       }
     },
@@ -8194,56 +8173,56 @@
         "format_version": 5,
         "seed": 8,
         "won": false,
-        "fell_tick": 3760,
-        "end_tick": 3760,
+        "fell_tick": 4174,
+        "end_tick": 4174,
         "depth": 2,
         "apex_kills": 0,
-        "score": 116,
-        "score_kills": 116,
+        "score": 164,
+        "score_kills": 164,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 116,
+        "kills": 164,
         "nests_destroyed": 0,
-        "adventurers": 5,
-        "loot": 21,
-        "hash": "4a46485e4e7482f3",
+        "adventurers": 7,
+        "loot": 31,
+        "hash": "fcaaaffa502310ae",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 11600,
+          "loot_kills_centi": 16400,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 3,
-              "loot_centi": 10000
+              "count": 5,
+              "loot_centi": 18900
             },
             {
               "node": "upgrade",
               "count": 5,
-              "loot_centi": 8200
+              "loot_centi": 9400
             },
             {
               "node": "revive",
-              "count": 1,
-              "loot_centi": 6300
+              "count": 0,
+              "loot_centi": 0
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3760,
-          "end_tick": 3760,
+          "guild_fell_tick": 4174,
+          "end_tick": 4174,
           "depth_ticks": [
-            1940
+            1930
           ],
           "apexes": [
             {
               "tier": 2,
               "kind": "boss",
-              "forecast_tick": 1940,
-              "appear_tick": 2090,
+              "forecast_tick": 1930,
+              "appear_tick": 2080,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 15,
+          "commands_accepted": 16,
           "rejected": [
             {
               "tick": 0,
@@ -8273,17 +8252,10 @@
             },
             {
               "tick": 1800,
-              "index": 1,
+              "index": 0,
               "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 1800,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
+              "node": "revive",
+              "reason": "nobody_downed"
             },
             {
               "tick": 1800,
@@ -8301,7 +8273,7 @@
             },
             {
               "tick": 2100,
-              "index": 2,
+              "index": 1,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -8329,14 +8301,14 @@
             },
             {
               "tick": 2400,
-              "index": 3,
+              "index": 2,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2700,
-              "index": 0,
+              "tick": 2400,
+              "index": 3,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
@@ -8371,6 +8343,13 @@
             },
             {
               "tick": 3000,
+              "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3000,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
@@ -8392,13 +8371,6 @@
             },
             {
               "tick": 3300,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3300,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
@@ -8434,17 +8406,45 @@
             },
             {
               "tick": 3600,
+              "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3900,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3900,
+              "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3900,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3900,
               "index": 3,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 243,
-          "spawn_decided": 238,
+          "spawned": 295,
+          "spawn_decided": 288,
           "spawn_windows_without_nest": 0,
-          "arrivals": 67,
-          "downs": 11
+          "arrivals": 64,
+          "downs": 2
         }
       }
     },
@@ -9150,23 +9150,23 @@
         "format_version": 5,
         "seed": 9,
         "won": false,
-        "fell_tick": 3043,
-        "end_tick": 3043,
+        "fell_tick": 2984,
+        "end_tick": 2984,
         "depth": 2,
         "apex_kills": 0,
-        "score": 58,
-        "score_kills": 58,
+        "score": 54,
+        "score_kills": 54,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 58,
+        "kills": 54,
         "nests_destroyed": 0,
         "adventurers": 5,
-        "loot": 17,
-        "hash": "b11aff4cf0e64089",
+        "loot": 13,
+        "hash": "5697751da61558c6",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 5800,
+          "loot_kills_centi": 5400,
           "loot_spent": [
             {
               "node": "recruit",
@@ -9185,8 +9185,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3043,
-          "end_tick": 3043,
+          "guild_fell_tick": 2984,
+          "end_tick": 2984,
           "depth_ticks": [
             1940
           ],
@@ -9324,41 +9324,13 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3000,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3000,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3000,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3000,
-              "index": 3,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 163,
-          "spawn_decided": 163,
+          "spawned": 162,
+          "spawn_decided": 153,
           "spawn_windows_without_nest": 0,
           "arrivals": 70,
-          "downs": 13
+          "downs": 14
         }
       }
     },
@@ -10068,19 +10040,19 @@
         "end_tick": 4126,
         "depth": 2,
         "apex_kills": 0,
-        "score": 154,
-        "score_kills": 154,
+        "score": 155,
+        "score_kills": 155,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 154,
+        "kills": 155,
         "nests_destroyed": 0,
         "adventurers": 7,
-        "loot": 33,
-        "hash": "178685a2f96f68f3",
+        "loot": 34,
+        "hash": "bbe71607b3d3b591",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 15400,
+          "loot_kills_centi": 15500,
           "loot_spent": [
             {
               "node": "recruit",
@@ -10334,8 +10306,8 @@
           "spawned": 285,
           "spawn_decided": 288,
           "spawn_windows_without_nest": 0,
-          "arrivals": 70,
-          "downs": 4
+          "arrivals": 68,
+          "downs": 5
         }
       }
     },
@@ -10507,23 +10479,23 @@
         "format_version": 5,
         "seed": 1,
         "won": false,
-        "fell_tick": 6786,
-        "end_tick": 6786,
+        "fell_tick": 6812,
+        "end_tick": 6812,
         "depth": 4,
         "apex_kills": 0,
-        "score": 740,
-        "score_kills": 740,
+        "score": 730,
+        "score_kills": 730,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 740,
+        "kills": 730,
         "nests_destroyed": 0,
         "adventurers": 13,
-        "loot": 175,
-        "hash": "e1e2f5a07867b53e",
+        "loot": 165,
+        "hash": "0dc7fb37c2b3407e",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 74000,
+          "loot_kills_centi": 73000,
           "loot_spent": [
             {
               "node": "recruit",
@@ -10542,12 +10514,12 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 6786,
-          "end_tick": 6786,
+          "guild_fell_tick": 6812,
+          "end_tick": 6812,
           "depth_ticks": [
             1910,
             4130,
-            6500
+            6504
           ],
           "apexes": [
             {
@@ -10567,8 +10539,8 @@
             {
               "tier": 4,
               "kind": "fortress",
-              "forecast_tick": 6500,
-              "appear_tick": 6650,
+              "forecast_tick": 6504,
+              "appear_tick": 6654,
               "kill_tick": -1
             }
           ],
@@ -10652,11 +10624,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 956,
-          "spawn_decided": 939,
+          "spawned": 959,
+          "spawn_decided": 981,
           "spawn_windows_without_nest": 0,
-          "arrivals": 38,
-          "downs": 31
+          "arrivals": 51,
+          "downs": 33
         }
       }
     },
@@ -10834,23 +10806,23 @@
         "format_version": 5,
         "seed": 2,
         "won": false,
-        "fell_tick": 5919,
-        "end_tick": 5919,
+        "fell_tick": 5768,
+        "end_tick": 5768,
         "depth": 3,
         "apex_kills": 0,
-        "score": 460,
-        "score_kills": 460,
+        "score": 435,
+        "score_kills": 435,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 460,
+        "kills": 435,
         "nests_destroyed": 0,
         "adventurers": 12,
-        "loot": 47,
-        "hash": "aafa49e98b991ee2",
+        "loot": 22,
+        "hash": "31c858b93e3a023e",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 46000,
+          "loot_kills_centi": 43500,
           "loot_spent": [
             {
               "node": "recruit",
@@ -10869,8 +10841,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5919,
-          "end_tick": 5919,
+          "guild_fell_tick": 5768,
+          "end_tick": 5768,
           "depth_ticks": [
             1910,
             4130
@@ -10955,20 +10927,13 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
-            },
-            {
-              "tick": 5850,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 634,
-          "spawn_decided": 660,
+          "spawned": 595,
+          "spawn_decided": 608,
           "spawn_windows_without_nest": 0,
           "arrivals": 57,
-          "downs": 35
+          "downs": 33
         }
       }
     },
@@ -11146,23 +11111,23 @@
         "format_version": 5,
         "seed": 3,
         "won": false,
-        "fell_tick": 6060,
-        "end_tick": 6060,
+        "fell_tick": 6015,
+        "end_tick": 6015,
         "depth": 3,
         "apex_kills": 0,
-        "score": 512,
-        "score_kills": 512,
+        "score": 508,
+        "score_kills": 508,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 512,
+        "kills": 508,
         "nests_destroyed": 0,
         "adventurers": 12,
-        "loot": 39,
-        "hash": "29e24c9b280062c0",
+        "loot": 35,
+        "hash": "80f36a2066a5eb50",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 51200,
+          "loot_kills_centi": 50800,
           "loot_spent": [
             {
               "node": "recruit",
@@ -11181,8 +11146,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 6060,
-          "end_tick": 6060,
+          "guild_fell_tick": 6015,
+          "end_tick": 6015,
           "depth_ticks": [
             1910,
             4130
@@ -11276,11 +11241,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 687,
+          "spawned": 668,
           "spawn_decided": 692,
           "spawn_windows_without_nest": 0,
-          "arrivals": 64,
-          "downs": 34
+          "arrivals": 55,
+          "downs": 30
         }
       }
     },
@@ -11458,23 +11423,23 @@
         "format_version": 5,
         "seed": 4,
         "won": false,
-        "fell_tick": 6951,
-        "end_tick": 6951,
+        "fell_tick": 6973,
+        "end_tick": 6973,
         "depth": 4,
         "apex_kills": 0,
-        "score": 792,
-        "score_kills": 792,
+        "score": 799,
+        "score_kills": 799,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 792,
+        "kills": 799,
         "nests_destroyed": 0,
         "adventurers": 14,
-        "loot": 128,
-        "hash": "d9cec119e70d2995",
+        "loot": 140,
+        "hash": "c28d10c8a76a644f",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 79700,
+          "loot_kills_centi": 80900,
           "loot_spent": [
             {
               "node": "recruit",
@@ -11493,12 +11458,12 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 6951,
-          "end_tick": 6951,
+          "guild_fell_tick": 6973,
+          "end_tick": 6973,
           "depth_ticks": [
             1910,
             4130,
-            6494
+            6496
           ],
           "apexes": [
             {
@@ -11518,8 +11483,8 @@
             {
               "tier": 4,
               "kind": "heavy",
-              "forecast_tick": 6494,
-              "appear_tick": 6644,
+              "forecast_tick": 6496,
+              "appear_tick": 6646,
               "kill_tick": -1
             }
           ],
@@ -11603,10 +11568,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 1019,
+          "spawned": 1022,
           "spawn_decided": 1022,
           "spawn_windows_without_nest": 0,
-          "arrivals": 41,
+          "arrivals": 42,
           "downs": 39
         }
       }
@@ -11785,28 +11750,28 @@
         "format_version": 5,
         "seed": 5,
         "won": false,
-        "fell_tick": 7008,
-        "end_tick": 7008,
-        "depth": 4,
+        "fell_tick": 6376,
+        "end_tick": 6376,
+        "depth": 3,
         "apex_kills": 0,
-        "score": 795,
-        "score_kills": 795,
+        "score": 596,
+        "score_kills": 596,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 795,
+        "kills": 596,
         "nests_destroyed": 0,
-        "adventurers": 14,
-        "loot": 143,
-        "hash": "d4826b74fe8f5d7b",
+        "adventurers": 13,
+        "loot": 31,
+        "hash": "23835435d3891210",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 81200,
+          "loot_kills_centi": 59600,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 12,
-              "loot_centi": 71900
+              "count": 11,
+              "loot_centi": 61500
             },
             {
               "node": "upgrade",
@@ -11820,12 +11785,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 7008,
-          "end_tick": 7008,
+          "guild_fell_tick": 6376,
+          "end_tick": 6376,
           "depth_ticks": [
             1910,
-            4134,
-            6493
+            4140
           ],
           "apexes": [
             {
@@ -11838,19 +11802,12 @@
             {
               "tier": 3,
               "kind": "boss",
-              "forecast_tick": 4134,
-              "appear_tick": 4284,
-              "kill_tick": -1
-            },
-            {
-              "tier": 4,
-              "kind": "fortress",
-              "forecast_tick": 6493,
-              "appear_tick": 6643,
+              "forecast_tick": 4140,
+              "appear_tick": 4290,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 16,
+          "commands_accepted": 15,
           "rejected": [
             {
               "tick": 1800,
@@ -11921,20 +11878,13 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
-            },
-            {
-              "tick": 6691,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 1037,
-          "spawn_decided": 1064,
+          "spawned": 790,
+          "spawn_decided": 791,
           "spawn_windows_without_nest": 0,
-          "arrivals": 48,
-          "downs": 40
+          "arrivals": 56,
+          "downs": 32
         }
       }
     },
@@ -12112,28 +12062,28 @@
         "format_version": 5,
         "seed": 6,
         "won": false,
-        "fell_tick": 6682,
-        "end_tick": 6682,
+        "fell_tick": 7040,
+        "end_tick": 7040,
         "depth": 4,
         "apex_kills": 0,
-        "score": 699,
-        "score_kills": 699,
+        "score": 831,
+        "score_kills": 831,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 699,
+        "kills": 831,
         "nests_destroyed": 0,
-        "adventurers": 13,
-        "loot": 134,
-        "hash": "bf4c1611a1f20eb3",
+        "adventurers": 14,
+        "loot": 201,
+        "hash": "f46a53378c6ccd2f",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 69900,
+          "loot_kills_centi": 87000,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 11,
-              "loot_centi": 61500
+              "count": 12,
+              "loot_centi": 71900
             },
             {
               "node": "upgrade",
@@ -12147,12 +12097,12 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 6682,
-          "end_tick": 6682,
+          "guild_fell_tick": 7040,
+          "end_tick": 7040,
           "depth_ticks": [
             1910,
             4130,
-            6500
+            6490
           ],
           "apexes": [
             {
@@ -12172,12 +12122,12 @@
             {
               "tier": 4,
               "kind": "heavy",
-              "forecast_tick": 6500,
-              "appear_tick": 6650,
+              "forecast_tick": 6490,
+              "appear_tick": 6640,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 15,
+          "commands_accepted": 16,
           "rejected": [
             {
               "tick": 1790,
@@ -12250,18 +12200,18 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 6459,
+              "tick": 6699,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 901,
-          "spawn_decided": 897,
+          "spawned": 1043,
+          "spawn_decided": 1064,
           "spawn_windows_without_nest": 0,
-          "arrivals": 50,
-          "downs": 34
+          "arrivals": 34,
+          "downs": 35
         }
       }
     },
@@ -12421,23 +12371,23 @@
         "format_version": 5,
         "seed": 7,
         "won": false,
-        "fell_tick": 5983,
-        "end_tick": 5983,
+        "fell_tick": 6134,
+        "end_tick": 6134,
         "depth": 3,
         "apex_kills": 0,
-        "score": 486,
-        "score_kills": 486,
+        "score": 536,
+        "score_kills": 536,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 486,
+        "kills": 536,
         "nests_destroyed": 0,
         "adventurers": 12,
-        "loot": 73,
-        "hash": "f349612615628592",
+        "loot": 63,
+        "hash": "b6621240d9e4ad99",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 48600,
+          "loot_kills_centi": 53600,
           "loot_spent": [
             {
               "node": "recruit",
@@ -12446,8 +12396,8 @@
             },
             {
               "node": "upgrade",
-              "count": 3,
-              "loot_centi": 4000
+              "count": 4,
+              "loot_centi": 10000
             },
             {
               "node": "revive",
@@ -12456,8 +12406,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5983,
-          "end_tick": 5983,
+          "guild_fell_tick": 6134,
+          "end_tick": 6134,
           "depth_ticks": [
             1910,
             4130
@@ -12478,7 +12428,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 13,
+          "commands_accepted": 14,
           "rejected": [
             {
               "tick": 1776,
@@ -12544,18 +12494,18 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 5866,
+              "tick": 6005,
               "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 673,
-          "spawn_decided": 660,
+          "spawned": 710,
+          "spawn_decided": 725,
           "spawn_windows_without_nest": 0,
-          "arrivals": 79,
-          "downs": 35
+          "arrivals": 49,
+          "downs": 33
         }
       }
     },
@@ -12727,23 +12677,23 @@
         "format_version": 5,
         "seed": 8,
         "won": false,
-        "fell_tick": 6088,
-        "end_tick": 6088,
+        "fell_tick": 6124,
+        "end_tick": 6124,
         "depth": 3,
         "apex_kills": 0,
-        "score": 527,
-        "score_kills": 527,
+        "score": 526,
+        "score_kills": 526,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 527,
+        "kills": 526,
         "nests_destroyed": 0,
         "adventurers": 12,
-        "loot": 54,
-        "hash": "cac43f599bbe8a6b",
+        "loot": 53,
+        "hash": "013828dced4571b0",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 52700,
+          "loot_kills_centi": 52600,
           "loot_spent": [
             {
               "node": "recruit",
@@ -12762,8 +12712,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 6088,
-          "end_tick": 6088,
+          "guild_fell_tick": 6124,
+          "end_tick": 6124,
           "depth_ticks": [
             1910,
             4140
@@ -12857,11 +12807,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 702,
-          "spawn_decided": 692,
+          "spawned": 712,
+          "spawn_decided": 725,
           "spawn_windows_without_nest": 0,
-          "arrivals": 46,
-          "downs": 27
+          "arrivals": 60,
+          "downs": 28
         }
       }
     },
@@ -13039,28 +12989,28 @@
         "format_version": 5,
         "seed": 9,
         "won": false,
-        "fell_tick": 6952,
-        "end_tick": 6952,
-        "depth": 4,
+        "fell_tick": 6223,
+        "end_tick": 6223,
+        "depth": 3,
         "apex_kills": 0,
-        "score": 800,
-        "score_kills": 800,
+        "score": 543,
+        "score_kills": 543,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 800,
+        "kills": 543,
         "nests_destroyed": 0,
-        "adventurers": 14,
-        "loot": 143,
-        "hash": "0b5aa2877ecbdb4c",
+        "adventurers": 12,
+        "loot": 70,
+        "hash": "1c7cd817c4d645f5",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 81200,
+          "loot_kills_centi": 54300,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 12,
-              "loot_centi": 71900
+              "count": 10,
+              "loot_centi": 52300
             },
             {
               "node": "upgrade",
@@ -13074,12 +13024,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 6952,
-          "end_tick": 6952,
+          "guild_fell_tick": 6223,
+          "end_tick": 6223,
           "depth_ticks": [
             1910,
-            4140,
-            6485
+            4140
           ],
           "apexes": [
             {
@@ -13095,16 +13044,9 @@
               "forecast_tick": 4140,
               "appear_tick": 4290,
               "kill_tick": -1
-            },
-            {
-              "tier": 4,
-              "kind": "boss",
-              "forecast_tick": 6485,
-              "appear_tick": 6635,
-              "kill_tick": -1
             }
           ],
-          "commands_accepted": 16,
+          "commands_accepted": 14,
           "rejected": [
             {
               "tick": 1800,
@@ -13175,20 +13117,13 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
-            },
-            {
-              "tick": 6438,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 1041,
-          "spawn_decided": 1022,
+          "spawned": 743,
+          "spawn_decided": 758,
           "spawn_windows_without_nest": 0,
-          "arrivals": 33,
-          "downs": 40
+          "arrivals": 61,
+          "downs": 34
         }
       }
     },
@@ -13366,33 +13301,33 @@
         "format_version": 5,
         "seed": 10,
         "won": false,
-        "fell_tick": 6962,
-        "end_tick": 6962,
-        "depth": 4,
+        "fell_tick": 5814,
+        "end_tick": 5814,
+        "depth": 3,
         "apex_kills": 0,
-        "score": 786,
-        "score_kills": 786,
+        "score": 466,
+        "score_kills": 466,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 786,
+        "kills": 466,
         "nests_destroyed": 0,
-        "adventurers": 14,
-        "loot": 132,
-        "hash": "4dabab16bedb2e5b",
+        "adventurers": 12,
+        "loot": 53,
+        "hash": "55352eeffcc303b6",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 80100,
+          "loot_kills_centi": 46600,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 12,
-              "loot_centi": 71900
+              "count": 10,
+              "loot_centi": 52300
             },
             {
               "node": "upgrade",
-              "count": 4,
-              "loot_centi": 10000
+              "count": 3,
+              "loot_centi": 4000
             },
             {
               "node": "revive",
@@ -13401,12 +13336,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 6962,
-          "end_tick": 6962,
+          "guild_fell_tick": 5814,
+          "end_tick": 5814,
           "depth_ticks": [
             1910,
-            4135,
-            6500
+            4136
           ],
           "apexes": [
             {
@@ -13419,19 +13353,12 @@
             {
               "tier": 3,
               "kind": "heavy",
-              "forecast_tick": 4135,
-              "appear_tick": 4285,
-              "kill_tick": -1
-            },
-            {
-              "tier": 4,
-              "kind": "heavy",
-              "forecast_tick": 6500,
-              "appear_tick": 6650,
+              "forecast_tick": 4136,
+              "appear_tick": 4286,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 16,
+          "commands_accepted": 13,
           "rejected": [
             {
               "tick": 1790,
@@ -13497,25 +13424,18 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 6036,
+              "tick": 5784,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 6463,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 1017,
-          "spawn_decided": 1022,
+          "spawned": 617,
+          "spawn_decided": 634,
           "spawn_windows_without_nest": 0,
-          "arrivals": 37,
-          "downs": 36
+          "arrivals": 45,
+          "downs": 28
         }
       }
     },
@@ -13699,23 +13619,23 @@
         "format_version": 5,
         "seed": 1,
         "won": false,
-        "fell_tick": 5719,
-        "end_tick": 5719,
+        "fell_tick": 5721,
+        "end_tick": 5721,
         "depth": 4,
         "apex_kills": 0,
-        "score": 459,
-        "score_kills": 439,
+        "score": 462,
+        "score_kills": 442,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 439,
+        "kills": 442,
         "nests_destroyed": 1,
         "adventurers": 10,
-        "loot": 278,
-        "hash": "f9f44130e4c7952d",
+        "loot": 283,
+        "hash": "96197e784a4029d0",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 67820,
+          "loot_kills_centi": 68315,
           "loot_spent": [
             {
               "node": "recruit",
@@ -13740,12 +13660,12 @@
               "escalation": "interval"
             }
           ],
-          "guild_fell_tick": 5719,
-          "end_tick": 5719,
+          "guild_fell_tick": 5721,
+          "end_tick": 5721,
           "depth_ticks": [
             1910,
             3040,
-            5660
+            5650
           ],
           "apexes": [
             {
@@ -13765,7 +13685,7 @@
             {
               "tier": 4,
               "kind": "fortress",
-              "forecast_tick": 5660,
+              "forecast_tick": 5650,
               "appear_tick": -1,
               "kill_tick": -1
             }
@@ -13839,8 +13759,8 @@
           "spawned": 655,
           "spawn_decided": 670,
           "spawn_windows_without_nest": 0,
-          "arrivals": 62,
-          "downs": 30
+          "arrivals": 54,
+          "downs": 28
         }
       }
     },
@@ -14135,23 +14055,23 @@
         "format_version": 5,
         "seed": 2,
         "won": false,
-        "fell_tick": 5166,
-        "end_tick": 5166,
+        "fell_tick": 5324,
+        "end_tick": 5324,
         "depth": 3,
         "apex_kills": 0,
-        "score": 326,
-        "score_kills": 326,
+        "score": 357,
+        "score_kills": 357,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 326,
+        "kills": 357,
         "nests_destroyed": 0,
         "adventurers": 8,
-        "loot": 10,
-        "hash": "df251f52b0300d62",
+        "loot": 41,
+        "hash": "4f019b95fc0018a6",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 32600,
+          "loot_kills_centi": 35700,
           "loot_spent": [
             {
               "node": "recruit",
@@ -14170,8 +14090,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5166,
-          "end_tick": 5166,
+          "guild_fell_tick": 5324,
+          "end_tick": 5324,
           "depth_ticks": [
             1910,
             4130
@@ -14340,13 +14260,20 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 5292,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 455,
-          "spawn_decided": 465,
+          "spawned": 481,
+          "spawn_decided": 505,
           "spawn_windows_without_nest": 0,
-          "arrivals": 46,
-          "downs": 15
+          "arrivals": 48,
+          "downs": 17
         }
       }
     },
@@ -14611,28 +14538,28 @@
         "format_version": 5,
         "seed": 3,
         "won": false,
-        "fell_tick": 4762,
-        "end_tick": 4762,
+        "fell_tick": 5167,
+        "end_tick": 5167,
         "depth": 3,
         "apex_kills": 0,
-        "score": 276,
-        "score_kills": 256,
+        "score": 338,
+        "score_kills": 318,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 256,
+        "kills": 318,
         "nests_destroyed": 1,
-        "adventurers": 8,
-        "loot": 75,
-        "hash": "715c50fa7dd6cf80",
+        "adventurers": 10,
+        "loot": 53,
+        "hash": "cdbbfab0a61a83a1",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 38015,
+          "loot_kills_centi": 48310,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 6,
-              "loot_centi": 24100
+              "count": 8,
+              "loot_centi": 36600
             },
             {
               "node": "upgrade",
@@ -14652,11 +14579,11 @@
               "escalation": "interval"
             }
           ],
-          "guild_fell_tick": 4762,
-          "end_tick": 4762,
+          "guild_fell_tick": 5167,
+          "end_tick": 5167,
           "depth_ticks": [
             1910,
-            3041
+            3040
           ],
           "apexes": [
             {
@@ -14669,12 +14596,12 @@
             {
               "tier": 3,
               "kind": "heavy",
-              "forecast_tick": 3041,
-              "appear_tick": 3191,
+              "forecast_tick": 3040,
+              "appear_tick": 3190,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 20,
+          "commands_accepted": 22,
           "rejected": [
             {
               "tick": 1760,
@@ -14775,25 +14702,32 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4507,
+              "tick": 4621,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4768,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4621,
+              "tick": 4850,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 409,
-          "spawn_decided": 417,
+          "spawned": 500,
+          "spawn_decided": 519,
           "spawn_windows_without_nest": 0,
-          "arrivals": 59,
-          "downs": 16
+          "arrivals": 60,
+          "downs": 22
         }
       }
     },
@@ -15043,23 +14977,23 @@
         "format_version": 5,
         "seed": 4,
         "won": false,
-        "fell_tick": 4877,
-        "end_tick": 4877,
+        "fell_tick": 5293,
+        "end_tick": 5293,
         "depth": 3,
         "apex_kills": 0,
-        "score": 278,
-        "score_kills": 278,
+        "score": 348,
+        "score_kills": 348,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 278,
+        "kills": 348,
         "nests_destroyed": 0,
         "adventurers": 8,
-        "loot": 32,
-        "hash": "bf5daa45de89c2c4",
+        "loot": 102,
+        "hash": "882c591a9bff62c4",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 27800,
+          "loot_kills_centi": 34800,
           "loot_spent": [
             {
               "node": "recruit",
@@ -15078,11 +15012,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4877,
-          "end_tick": 4877,
+          "guild_fell_tick": 5293,
+          "end_tick": 5293,
           "depth_ticks": [
             1910,
-            4160
+            4130
           ],
           "apexes": [
             {
@@ -15095,8 +15029,8 @@
             {
               "tier": 3,
               "kind": "fortress",
-              "forecast_tick": 4160,
-              "appear_tick": 4310,
+              "forecast_tick": 4130,
+              "appear_tick": 4280,
               "kill_tick": -1
             }
           ],
@@ -15208,17 +15142,17 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4453,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
               "tick": 4539,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4718,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -15227,13 +15161,20 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4935,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 420,
-          "spawn_decided": 404,
+          "spawned": 496,
+          "spawn_decided": 485,
           "spawn_windows_without_nest": 0,
-          "arrivals": 56,
-          "downs": 13
+          "arrivals": 54,
+          "downs": 16
         }
       }
     },
@@ -15483,23 +15424,23 @@
         "format_version": 5,
         "seed": 5,
         "won": false,
-        "fell_tick": 4790,
-        "end_tick": 4790,
+        "fell_tick": 4802,
+        "end_tick": 4802,
         "depth": 3,
         "apex_kills": 0,
-        "score": 282,
-        "score_kills": 262,
+        "score": 280,
+        "score_kills": 260,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 262,
+        "kills": 260,
         "nests_destroyed": 1,
         "adventurers": 8,
-        "loot": 47,
-        "hash": "f3d57814a0d4887a",
+        "loot": 44,
+        "hash": "0d254c8f42a3c33f",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 30035,
+          "loot_kills_centi": 29770,
           "loot_spent": [
             {
               "node": "recruit",
@@ -15524,8 +15465,8 @@
               "escalation": "strong"
             }
           ],
-          "guild_fell_tick": 4790,
-          "end_tick": 4790,
+          "guild_fell_tick": 4802,
+          "end_tick": 4802,
           "depth_ticks": [
             1910,
             3880
@@ -15668,10 +15609,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 387,
-          "spawn_decided": 384,
+          "spawned": 389,
+          "spawn_decided": 404,
           "spawn_windows_without_nest": 0,
-          "arrivals": 46,
+          "arrivals": 48,
           "downs": 7
         }
       }
@@ -15886,23 +15827,23 @@
         "format_version": 5,
         "seed": 6,
         "won": false,
-        "fell_tick": 5229,
-        "end_tick": 5229,
+        "fell_tick": 5081,
+        "end_tick": 5081,
         "depth": 3,
         "apex_kills": 0,
-        "score": 328,
-        "score_kills": 328,
+        "score": 311,
+        "score_kills": 311,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 328,
+        "kills": 311,
         "nests_destroyed": 0,
         "adventurers": 9,
-        "loot": 56,
-        "hash": "d0b90513039b6742",
+        "loot": 39,
+        "hash": "df6815a42b9e99e9",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 32800,
+          "loot_kills_centi": 31100,
           "loot_spent": [
             {
               "node": "recruit",
@@ -15921,8 +15862,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5229,
-          "end_tick": 5229,
+          "guild_fell_tick": 5081,
+          "end_tick": 5081,
           "depth_ticks": [
             1910,
             4130
@@ -16035,20 +15976,13 @@
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
-            },
-            {
-              "tick": 5121,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 482,
-          "spawn_decided": 485,
+          "spawned": 457,
+          "spawn_decided": 444,
           "spawn_windows_without_nest": 0,
-          "arrivals": 59,
-          "downs": 21
+          "arrivals": 48,
+          "downs": 17
         }
       }
     },
@@ -16244,23 +16178,23 @@
         "format_version": 5,
         "seed": 7,
         "won": false,
-        "fell_tick": 5191,
-        "end_tick": 5191,
+        "fell_tick": 5217,
+        "end_tick": 5217,
         "depth": 3,
         "apex_kills": 0,
-        "score": 323,
-        "score_kills": 323,
+        "score": 331,
+        "score_kills": 331,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 323,
+        "kills": 331,
         "nests_destroyed": 0,
         "adventurers": 8,
-        "loot": 76,
-        "hash": "081f6ce7bcda42f4",
+        "loot": 84,
+        "hash": "0857d8e38de74d44",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 32300,
+          "loot_kills_centi": 33100,
           "loot_spent": [
             {
               "node": "recruit",
@@ -16279,8 +16213,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5191,
-          "end_tick": 5191,
+          "guild_fell_tick": 5217,
+          "end_tick": 5217,
           "depth_ticks": [
             1910,
             4130
@@ -16395,10 +16329,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 479,
-          "spawn_decided": 465,
+          "spawned": 483,
+          "spawn_decided": 485,
           "spawn_windows_without_nest": 0,
-          "arrivals": 56,
+          "arrivals": 47,
           "downs": 14
         }
       }
@@ -16643,28 +16577,28 @@
         "format_version": 5,
         "seed": 8,
         "won": false,
-        "fell_tick": 5266,
-        "end_tick": 5266,
+        "fell_tick": 5091,
+        "end_tick": 5091,
         "depth": 3,
         "apex_kills": 0,
-        "score": 391,
-        "score_kills": 371,
+        "score": 360,
+        "score_kills": 340,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 371,
+        "kills": 340,
         "nests_destroyed": 1,
-        "adventurers": 12,
-        "loot": 30,
-        "hash": "2d229451db77b80b",
+        "adventurers": 11,
+        "loot": 63,
+        "hash": "e926566f1b417ea3",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 52700,
+          "loot_kills_centi": 47715,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 10,
-              "loot_centi": 52300
+              "count": 9,
+              "loot_centi": 44000
             },
             {
               "node": "upgrade",
@@ -16684,8 +16618,8 @@
               "escalation": "count"
             }
           ],
-          "guild_fell_tick": 5266,
-          "end_tick": 5266,
+          "guild_fell_tick": 5091,
+          "end_tick": 5091,
           "depth_ticks": [
             1910,
             3030
@@ -16706,7 +16640,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 21,
+          "commands_accepted": 20,
           "rejected": [
             {
               "tick": 1740,
@@ -16814,10 +16748,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 545,
-          "spawn_decided": 535,
+          "spawned": 507,
+          "spawn_decided": 488,
           "spawn_windows_without_nest": 0,
-          "arrivals": 56,
+          "arrivals": 47,
           "downs": 25
         }
       }
@@ -17038,23 +16972,23 @@
         "format_version": 5,
         "seed": 9,
         "won": false,
-        "fell_tick": 5005,
-        "end_tick": 5005,
+        "fell_tick": 4763,
+        "end_tick": 4763,
         "depth": 3,
         "apex_kills": 0,
-        "score": 286,
-        "score_kills": 286,
+        "score": 246,
+        "score_kills": 246,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 286,
+        "kills": 246,
         "nests_destroyed": 0,
         "adventurers": 8,
-        "loot": 82,
-        "hash": "2408aec19c8ff2d6",
+        "loot": 42,
+        "hash": "d475fe254fbd8090",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 28600,
+          "loot_kills_centi": 24600,
           "loot_spent": [
             {
               "node": "recruit",
@@ -17073,11 +17007,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5005,
-          "end_tick": 5005,
+          "guild_fell_tick": 4763,
+          "end_tick": 4763,
           "depth_ticks": [
             1920,
-            4140
+            4150
           ],
           "apexes": [
             {
@@ -17090,8 +17024,8 @@
             {
               "tier": 3,
               "kind": "boss",
-              "forecast_tick": 4140,
-              "appear_tick": 4290,
+              "forecast_tick": 4150,
+              "appear_tick": 4300,
               "kill_tick": -1
             }
           ],
@@ -17203,11 +17137,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 439,
-          "spawn_decided": 444,
+          "spawned": 393,
+          "spawn_decided": 384,
           "spawn_windows_without_nest": 0,
-          "arrivals": 51,
-          "downs": 15
+          "arrivals": 56,
+          "downs": 17
         }
       }
     },
@@ -17451,33 +17385,33 @@
         "format_version": 5,
         "seed": 10,
         "won": false,
-        "fell_tick": 4721,
-        "end_tick": 4721,
-        "depth": 4,
+        "fell_tick": 3880,
+        "end_tick": 3880,
+        "depth": 3,
         "apex_kills": 0,
-        "score": 344,
-        "score_kills": 304,
+        "score": 205,
+        "score_kills": 165,
         "score_nests": 40,
         "score_apex": 0,
-        "kills": 304,
+        "kills": 165,
         "nests_destroyed": 2,
-        "adventurers": 11,
-        "loot": 105,
-        "hash": "efeb503a4a224957",
+        "adventurers": 8,
+        "loot": 35,
+        "hash": "4441b2d0a90c271e",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 60170,
+          "loot_kills_centi": 28265,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 9,
-              "loot_centi": 44000
+              "count": 6,
+              "loot_centi": 24100
             },
             {
               "node": "upgrade",
-              "count": 9,
-              "loot_centi": 20600
+              "count": 8,
+              "loot_centi": 15600
             },
             {
               "node": "revive",
@@ -17493,16 +17427,15 @@
             },
             {
               "nest": 2,
-              "tick": 2575,
+              "tick": 2565,
               "escalation": "count"
             }
           ],
-          "guild_fell_tick": 4721,
-          "end_tick": 4721,
+          "guild_fell_tick": 3880,
+          "end_tick": 3880,
           "depth_ticks": [
             1910,
-            2576,
-            4630
+            2566
           ],
           "apexes": [
             {
@@ -17515,19 +17448,12 @@
             {
               "tier": 3,
               "kind": "heavy",
-              "forecast_tick": 2576,
-              "appear_tick": 2726,
-              "kill_tick": -1
-            },
-            {
-              "tier": 4,
-              "kind": "heavy",
-              "forecast_tick": 4630,
-              "appear_tick": -1,
+              "forecast_tick": 2566,
+              "appear_tick": 2716,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 22,
+          "commands_accepted": 18,
           "rejected": [
             {
               "tick": 1740,
@@ -17544,10 +17470,10 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2262,
+              "tick": 2405,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -17565,7 +17491,7 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3313,
+              "tick": 3167,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -17579,39 +17505,25 @@
               "reason": "not_enough_loot"
             },
             {
+              "tick": 3686,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
               "tick": 3844,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3914,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 4388,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 4593,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 448,
-          "spawn_decided": 460,
+          "spawned": 293,
+          "spawn_decided": 289,
           "spawn_windows_without_nest": 0,
-          "arrivals": 51,
-          "downs": 20
+          "arrivals": 47,
+          "downs": 9
         }
       }
     },
@@ -17876,28 +17788,28 @@
         "format_version": 5,
         "seed": 1,
         "won": false,
-        "fell_tick": 4725,
-        "end_tick": 4725,
+        "fell_tick": 5073,
+        "end_tick": 5073,
         "depth": 3,
         "apex_kills": 0,
-        "score": 284,
-        "score_kills": 264,
+        "score": 329,
+        "score_kills": 309,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 264,
+        "kills": 309,
         "nests_destroyed": 1,
-        "adventurers": 8,
-        "loot": 45,
-        "hash": "e00284496e5d72a5",
+        "adventurers": 9,
+        "loot": 71,
+        "hash": "43bf08b7e674e1cd",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 34475,
+          "loot_kills_centi": 42955,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 6,
-              "loot_centi": 24100
+              "count": 7,
+              "loot_centi": 30000
             },
             {
               "node": "upgrade",
@@ -17917,8 +17829,8 @@
               "escalation": "strong"
             }
           ],
-          "guild_fell_tick": 4725,
-          "end_tick": 4725,
+          "guild_fell_tick": 5073,
+          "end_tick": 5073,
           "depth_ticks": [
             1910,
             3346
@@ -17939,7 +17851,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 20,
+          "commands_accepted": 21,
           "rejected": [
             {
               "tick": 1880,
@@ -18045,13 +17957,27 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4854,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4960,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 382,
-          "spawn_decided": 384,
+          "spawned": 449,
+          "spawn_decided": 444,
           "spawn_windows_without_nest": 0,
-          "arrivals": 42,
-          "downs": 11
+          "arrivals": 44,
+          "downs": 12
         }
       }
     },
@@ -18346,23 +18272,23 @@
         "format_version": 5,
         "seed": 2,
         "won": false,
-        "fell_tick": 5166,
-        "end_tick": 5166,
+        "fell_tick": 5324,
+        "end_tick": 5324,
         "depth": 3,
         "apex_kills": 0,
-        "score": 326,
-        "score_kills": 326,
+        "score": 357,
+        "score_kills": 357,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 326,
+        "kills": 357,
         "nests_destroyed": 0,
         "adventurers": 8,
-        "loot": 10,
-        "hash": "df251f52b0300d62",
+        "loot": 41,
+        "hash": "4f019b95fc0018a6",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 32600,
+          "loot_kills_centi": 35700,
           "loot_spent": [
             {
               "node": "recruit",
@@ -18381,8 +18307,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5166,
-          "end_tick": 5166,
+          "guild_fell_tick": 5324,
+          "end_tick": 5324,
           "depth_ticks": [
             1910,
             4130
@@ -18551,13 +18477,20 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 5292,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 455,
-          "spawn_decided": 465,
+          "spawned": 481,
+          "spawn_decided": 505,
           "spawn_windows_without_nest": 0,
-          "arrivals": 46,
-          "downs": 15
+          "arrivals": 48,
+          "downs": 17
         }
       }
     },
@@ -18822,28 +18755,28 @@
         "format_version": 5,
         "seed": 3,
         "won": false,
-        "fell_tick": 4762,
-        "end_tick": 4762,
+        "fell_tick": 5167,
+        "end_tick": 5167,
         "depth": 3,
         "apex_kills": 0,
-        "score": 276,
-        "score_kills": 256,
+        "score": 338,
+        "score_kills": 318,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 256,
+        "kills": 318,
         "nests_destroyed": 1,
-        "adventurers": 8,
-        "loot": 75,
-        "hash": "715c50fa7dd6cf80",
+        "adventurers": 10,
+        "loot": 53,
+        "hash": "cdbbfab0a61a83a1",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 38015,
+          "loot_kills_centi": 48310,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 6,
-              "loot_centi": 24100
+              "count": 8,
+              "loot_centi": 36600
             },
             {
               "node": "upgrade",
@@ -18863,11 +18796,11 @@
               "escalation": "interval"
             }
           ],
-          "guild_fell_tick": 4762,
-          "end_tick": 4762,
+          "guild_fell_tick": 5167,
+          "end_tick": 5167,
           "depth_ticks": [
             1910,
-            3041
+            3040
           ],
           "apexes": [
             {
@@ -18880,12 +18813,12 @@
             {
               "tier": 3,
               "kind": "heavy",
-              "forecast_tick": 3041,
-              "appear_tick": 3191,
+              "forecast_tick": 3040,
+              "appear_tick": 3190,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 20,
+          "commands_accepted": 22,
           "rejected": [
             {
               "tick": 1760,
@@ -18986,25 +18919,32 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4507,
+              "tick": 4621,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4768,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4621,
+              "tick": 4850,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 409,
-          "spawn_decided": 417,
+          "spawned": 500,
+          "spawn_decided": 519,
           "spawn_windows_without_nest": 0,
-          "arrivals": 59,
-          "downs": 16
+          "arrivals": 60,
+          "downs": 22
         }
       }
     },
@@ -19254,23 +19194,23 @@
         "format_version": 5,
         "seed": 4,
         "won": false,
-        "fell_tick": 4877,
-        "end_tick": 4877,
+        "fell_tick": 5293,
+        "end_tick": 5293,
         "depth": 3,
         "apex_kills": 0,
-        "score": 278,
-        "score_kills": 278,
+        "score": 348,
+        "score_kills": 348,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 278,
+        "kills": 348,
         "nests_destroyed": 0,
         "adventurers": 8,
-        "loot": 32,
-        "hash": "bf5daa45de89c2c4",
+        "loot": 102,
+        "hash": "882c591a9bff62c4",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 27800,
+          "loot_kills_centi": 34800,
           "loot_spent": [
             {
               "node": "recruit",
@@ -19289,11 +19229,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4877,
-          "end_tick": 4877,
+          "guild_fell_tick": 5293,
+          "end_tick": 5293,
           "depth_ticks": [
             1910,
-            4160
+            4130
           ],
           "apexes": [
             {
@@ -19306,8 +19246,8 @@
             {
               "tier": 3,
               "kind": "fortress",
-              "forecast_tick": 4160,
-              "appear_tick": 4310,
+              "forecast_tick": 4130,
+              "appear_tick": 4280,
               "kill_tick": -1
             }
           ],
@@ -19419,17 +19359,17 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4453,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
               "tick": 4539,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4718,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -19438,13 +19378,20 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4935,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 420,
-          "spawn_decided": 404,
+          "spawned": 496,
+          "spawn_decided": 485,
           "spawn_windows_without_nest": 0,
-          "arrivals": 56,
-          "downs": 13
+          "arrivals": 54,
+          "downs": 16
         }
       }
     },
@@ -19694,23 +19641,23 @@
         "format_version": 5,
         "seed": 5,
         "won": false,
-        "fell_tick": 4790,
-        "end_tick": 4790,
+        "fell_tick": 4802,
+        "end_tick": 4802,
         "depth": 3,
         "apex_kills": 0,
-        "score": 282,
-        "score_kills": 262,
+        "score": 280,
+        "score_kills": 260,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 262,
+        "kills": 260,
         "nests_destroyed": 1,
         "adventurers": 8,
-        "loot": 47,
-        "hash": "f3d57814a0d4887a",
+        "loot": 44,
+        "hash": "0d254c8f42a3c33f",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 30035,
+          "loot_kills_centi": 29770,
           "loot_spent": [
             {
               "node": "recruit",
@@ -19735,8 +19682,8 @@
               "escalation": "strong"
             }
           ],
-          "guild_fell_tick": 4790,
-          "end_tick": 4790,
+          "guild_fell_tick": 4802,
+          "end_tick": 4802,
           "depth_ticks": [
             1910,
             3880
@@ -19879,10 +19826,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 387,
-          "spawn_decided": 384,
+          "spawned": 389,
+          "spawn_decided": 404,
           "spawn_windows_without_nest": 0,
-          "arrivals": 46,
+          "arrivals": 48,
           "downs": 7
         }
       }
@@ -20097,23 +20044,23 @@
         "format_version": 5,
         "seed": 6,
         "won": false,
-        "fell_tick": 5229,
-        "end_tick": 5229,
+        "fell_tick": 5081,
+        "end_tick": 5081,
         "depth": 3,
         "apex_kills": 0,
-        "score": 328,
-        "score_kills": 328,
+        "score": 311,
+        "score_kills": 311,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 328,
+        "kills": 311,
         "nests_destroyed": 0,
         "adventurers": 9,
-        "loot": 56,
-        "hash": "d0b90513039b6742",
+        "loot": 39,
+        "hash": "df6815a42b9e99e9",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 32800,
+          "loot_kills_centi": 31100,
           "loot_spent": [
             {
               "node": "recruit",
@@ -20132,8 +20079,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5229,
-          "end_tick": 5229,
+          "guild_fell_tick": 5081,
+          "end_tick": 5081,
           "depth_ticks": [
             1910,
             4130
@@ -20246,20 +20193,13 @@
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
-            },
-            {
-              "tick": 5121,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 482,
-          "spawn_decided": 485,
+          "spawned": 457,
+          "spawn_decided": 444,
           "spawn_windows_without_nest": 0,
-          "arrivals": 59,
-          "downs": 21
+          "arrivals": 48,
+          "downs": 17
         }
       }
     },
@@ -20455,23 +20395,23 @@
         "format_version": 5,
         "seed": 7,
         "won": false,
-        "fell_tick": 5191,
-        "end_tick": 5191,
+        "fell_tick": 5217,
+        "end_tick": 5217,
         "depth": 3,
         "apex_kills": 0,
-        "score": 323,
-        "score_kills": 323,
+        "score": 331,
+        "score_kills": 331,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 323,
+        "kills": 331,
         "nests_destroyed": 0,
         "adventurers": 8,
-        "loot": 76,
-        "hash": "081f6ce7bcda42f4",
+        "loot": 84,
+        "hash": "0857d8e38de74d44",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 32300,
+          "loot_kills_centi": 33100,
           "loot_spent": [
             {
               "node": "recruit",
@@ -20490,8 +20430,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5191,
-          "end_tick": 5191,
+          "guild_fell_tick": 5217,
+          "end_tick": 5217,
           "depth_ticks": [
             1910,
             4130
@@ -20606,10 +20546,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 479,
-          "spawn_decided": 465,
+          "spawned": 483,
+          "spawn_decided": 485,
           "spawn_windows_without_nest": 0,
-          "arrivals": 56,
+          "arrivals": 47,
           "downs": 14
         }
       }
@@ -20848,23 +20788,23 @@
         "format_version": 5,
         "seed": 8,
         "won": false,
-        "fell_tick": 5248,
-        "end_tick": 5248,
+        "fell_tick": 5750,
+        "end_tick": 5750,
         "depth": 3,
         "apex_kills": 0,
-        "score": 341,
-        "score_kills": 341,
+        "score": 414,
+        "score_kills": 414,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 341,
+        "kills": 414,
         "nests_destroyed": 0,
         "adventurers": 9,
-        "loot": 65,
-        "hash": "202ffff41429293c",
+        "loot": 138,
+        "hash": "038db10f5285cf89",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 34100,
+          "loot_kills_centi": 41400,
           "loot_spent": [
             {
               "node": "recruit",
@@ -20883,11 +20823,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5248,
-          "end_tick": 5248,
+          "guild_fell_tick": 5750,
+          "end_tick": 5750,
           "depth_ticks": [
             1910,
-            4130
+            4132
           ],
           "apexes": [
             {
@@ -20900,8 +20840,8 @@
             {
               "tier": 3,
               "kind": "boss",
-              "forecast_tick": 4130,
-              "appear_tick": 4280,
+              "forecast_tick": 4132,
+              "appear_tick": 4282,
               "kill_tick": -1
             }
           ],
@@ -21027,11 +20967,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 491,
-          "spawn_decided": 485,
+          "spawned": 620,
+          "spawn_decided": 608,
           "spawn_windows_without_nest": 0,
-          "arrivals": 46,
-          "downs": 22
+          "arrivals": 47,
+          "downs": 27
         }
       }
     },
@@ -21251,23 +21191,23 @@
         "format_version": 5,
         "seed": 9,
         "won": false,
-        "fell_tick": 5005,
-        "end_tick": 5005,
+        "fell_tick": 4763,
+        "end_tick": 4763,
         "depth": 3,
         "apex_kills": 0,
-        "score": 286,
-        "score_kills": 286,
+        "score": 246,
+        "score_kills": 246,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 286,
+        "kills": 246,
         "nests_destroyed": 0,
         "adventurers": 8,
-        "loot": 82,
-        "hash": "2408aec19c8ff2d6",
+        "loot": 42,
+        "hash": "d475fe254fbd8090",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 28600,
+          "loot_kills_centi": 24600,
           "loot_spent": [
             {
               "node": "recruit",
@@ -21286,11 +21226,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5005,
-          "end_tick": 5005,
+          "guild_fell_tick": 4763,
+          "end_tick": 4763,
           "depth_ticks": [
             1920,
-            4140
+            4150
           ],
           "apexes": [
             {
@@ -21303,8 +21243,8 @@
             {
               "tier": 3,
               "kind": "boss",
-              "forecast_tick": 4140,
-              "appear_tick": 4290,
+              "forecast_tick": 4150,
+              "appear_tick": 4300,
               "kill_tick": -1
             }
           ],
@@ -21416,11 +21356,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 439,
-          "spawn_decided": 444,
+          "spawned": 393,
+          "spawn_decided": 384,
           "spawn_windows_without_nest": 0,
-          "arrivals": 51,
-          "downs": 15
+          "arrivals": 56,
+          "downs": 17
         }
       }
     },
@@ -21664,33 +21604,33 @@
         "format_version": 5,
         "seed": 10,
         "won": false,
-        "fell_tick": 4721,
-        "end_tick": 4721,
-        "depth": 4,
+        "fell_tick": 3880,
+        "end_tick": 3880,
+        "depth": 3,
         "apex_kills": 0,
-        "score": 344,
-        "score_kills": 304,
+        "score": 205,
+        "score_kills": 165,
         "score_nests": 40,
         "score_apex": 0,
-        "kills": 304,
+        "kills": 165,
         "nests_destroyed": 2,
-        "adventurers": 11,
-        "loot": 105,
-        "hash": "efeb503a4a224957",
+        "adventurers": 8,
+        "loot": 35,
+        "hash": "4441b2d0a90c271e",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 60170,
+          "loot_kills_centi": 28265,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 9,
-              "loot_centi": 44000
+              "count": 6,
+              "loot_centi": 24100
             },
             {
               "node": "upgrade",
-              "count": 9,
-              "loot_centi": 20600
+              "count": 8,
+              "loot_centi": 15600
             },
             {
               "node": "revive",
@@ -21706,16 +21646,15 @@
             },
             {
               "nest": 2,
-              "tick": 2575,
+              "tick": 2565,
               "escalation": "count"
             }
           ],
-          "guild_fell_tick": 4721,
-          "end_tick": 4721,
+          "guild_fell_tick": 3880,
+          "end_tick": 3880,
           "depth_ticks": [
             1910,
-            2576,
-            4630
+            2566
           ],
           "apexes": [
             {
@@ -21728,19 +21667,12 @@
             {
               "tier": 3,
               "kind": "heavy",
-              "forecast_tick": 2576,
-              "appear_tick": 2726,
-              "kill_tick": -1
-            },
-            {
-              "tier": 4,
-              "kind": "heavy",
-              "forecast_tick": 4630,
-              "appear_tick": -1,
+              "forecast_tick": 2566,
+              "appear_tick": 2716,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 22,
+          "commands_accepted": 18,
           "rejected": [
             {
               "tick": 1740,
@@ -21757,10 +21689,10 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2262,
+              "tick": 2405,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -21778,7 +21710,7 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3313,
+              "tick": 3167,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -21792,39 +21724,25 @@
               "reason": "not_enough_loot"
             },
             {
+              "tick": 3686,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
               "tick": 3844,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3914,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 4388,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 4593,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 448,
-          "spawn_decided": 460,
+          "spawned": 293,
+          "spawn_decided": 289,
           "spawn_windows_without_nest": 0,
-          "arrivals": 51,
-          "downs": 20
+          "arrivals": 47,
+          "downs": 9
         }
       }
     },
@@ -22162,23 +22080,23 @@
         "format_version": 5,
         "seed": 1,
         "won": false,
-        "fell_tick": 4502,
-        "end_tick": 4502,
+        "fell_tick": 4469,
+        "end_tick": 4469,
         "depth": 3,
         "apex_kills": 0,
-        "score": 210,
-        "score_kills": 210,
+        "score": 207,
+        "score_kills": 207,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 210,
+        "kills": 207,
         "nests_destroyed": 0,
         "adventurers": 6,
-        "loot": 32,
-        "hash": "ad14915f3254e350",
+        "loot": 29,
+        "hash": "18d69d0cd489b5d2",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 21000,
+          "loot_kills_centi": 20700,
           "loot_spent": [
             {
               "node": "recruit",
@@ -22197,8 +22115,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4502,
-          "end_tick": 4502,
+          "guild_fell_tick": 4469,
+          "end_tick": 4469,
           "depth_ticks": [
             1910,
             4170
@@ -22219,7 +22137,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 25,
+          "commands_accepted": 24,
           "rejected": [
             {
               "tick": 1630,
@@ -22313,10 +22231,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 345,
-          "spawn_decided": 352,
+          "spawned": 342,
+          "spawn_decided": 336,
           "spawn_windows_without_nest": 0,
-          "arrivals": 59,
+          "arrivals": 60,
           "downs": 9
         }
       }
@@ -22679,23 +22597,23 @@
         "format_version": 5,
         "seed": 2,
         "won": false,
-        "fell_tick": 5054,
-        "end_tick": 5054,
+        "fell_tick": 4983,
+        "end_tick": 4983,
         "depth": 3,
         "apex_kills": 0,
-        "score": 295,
-        "score_kills": 295,
+        "score": 276,
+        "score_kills": 276,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 295,
+        "kills": 276,
         "nests_destroyed": 0,
         "adventurers": 7,
-        "loot": 22,
-        "hash": "af8a6f5088fa1ce8",
+        "loot": 65,
+        "hash": "51779bad73f6c573",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 29500,
+          "loot_kills_centi": 27600,
           "loot_spent": [
             {
               "node": "recruit",
@@ -22704,8 +22622,8 @@
             },
             {
               "node": "upgrade",
-              "count": 12,
-              "loot_centi": 23400
+              "count": 11,
+              "loot_centi": 17200
             },
             {
               "node": "revive",
@@ -22714,11 +22632,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5054,
-          "end_tick": 5054,
+          "guild_fell_tick": 4983,
+          "end_tick": 4983,
           "depth_ticks": [
             1910,
-            4130
+            4134
           ],
           "apexes": [
             {
@@ -22731,12 +22649,12 @@
             {
               "tier": 3,
               "kind": "heavy",
-              "forecast_tick": 4130,
-              "appear_tick": 4280,
+              "forecast_tick": 4134,
+              "appear_tick": 4284,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 26,
+          "commands_accepted": 25,
           "rejected": [
             {
               "tick": 1680,
@@ -22809,7 +22727,7 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4009,
+              "tick": 3816,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -22844,18 +22762,18 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 5023,
+              "tick": 4909,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 431,
-          "spawn_decided": 444,
+          "spawned": 413,
+          "spawn_decided": 424,
           "spawn_windows_without_nest": 0,
-          "arrivals": 55,
-          "downs": 20
+          "arrivals": 60,
+          "downs": 26
         }
       }
     },
@@ -23217,28 +23135,28 @@
         "format_version": 5,
         "seed": 3,
         "won": false,
-        "fell_tick": 4402,
-        "end_tick": 4402,
+        "fell_tick": 4371,
+        "end_tick": 4371,
         "depth": 3,
         "apex_kills": 0,
-        "score": 191,
-        "score_kills": 191,
+        "score": 181,
+        "score_kills": 181,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 191,
+        "kills": 181,
         "nests_destroyed": 0,
-        "adventurers": 6,
-        "loot": 13,
-        "hash": "81aae97d433392ae",
+        "adventurers": 5,
+        "loot": 45,
+        "hash": "908749a268a2f16c",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 19100,
+          "loot_kills_centi": 18100,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 3,
+              "loot_centi": 10000
             },
             {
               "node": "upgrade",
@@ -23252,11 +23170,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4402,
-          "end_tick": 4402,
+          "guild_fell_tick": 4371,
+          "end_tick": 4371,
           "depth_ticks": [
             1910,
-            4208
+            4220
           ],
           "apexes": [
             {
@@ -23269,12 +23187,12 @@
             {
               "tier": 3,
               "kind": "heavy",
-              "forecast_tick": 4208,
-              "appear_tick": 4358,
+              "forecast_tick": 4220,
+              "appear_tick": 4370,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 23,
+          "commands_accepted": 22,
           "rejected": [
             {
               "tick": 1690,
@@ -23333,10 +23251,10 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3459,
+              "tick": 3336,
               "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -23375,11 +23293,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 326,
-          "spawn_decided": 336,
+          "spawned": 320,
+          "spawn_decided": 320,
           "spawn_windows_without_nest": 0,
-          "arrivals": 61,
-          "downs": 12
+          "arrivals": 65,
+          "downs": 10
         }
       }
     },
@@ -23714,23 +23632,23 @@
         "format_version": 5,
         "seed": 4,
         "won": false,
-        "fell_tick": 4777,
-        "end_tick": 4777,
+        "fell_tick": 4867,
+        "end_tick": 4867,
         "depth": 3,
         "apex_kills": 0,
-        "score": 257,
-        "score_kills": 257,
+        "score": 272,
+        "score_kills": 272,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 257,
+        "kills": 272,
         "nests_destroyed": 0,
         "adventurers": 7,
-        "loot": 48,
-        "hash": "2f9ee793795e6ab3",
+        "loot": 15,
+        "hash": "f0a3163cfd5c0f0b",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 25700,
+          "loot_kills_centi": 27200,
           "loot_spent": [
             {
               "node": "recruit",
@@ -23739,8 +23657,8 @@
             },
             {
               "node": "upgrade",
-              "count": 11,
-              "loot_centi": 17000
+              "count": 12,
+              "loot_centi": 21800
             },
             {
               "node": "revive",
@@ -23749,8 +23667,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4777,
-          "end_tick": 4777,
+          "guild_fell_tick": 4867,
+          "end_tick": 4867,
           "depth_ticks": [
             1920,
             4130
@@ -23771,7 +23689,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 25,
+          "commands_accepted": 26,
           "rejected": [
             {
               "tick": 1680,
@@ -23863,20 +23781,13 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
-            },
-            {
-              "tick": 4640,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 400,
-          "spawn_decided": 384,
+          "spawned": 419,
+          "spawn_decided": 404,
           "spawn_windows_without_nest": 0,
-          "arrivals": 53,
-          "downs": 16
+          "arrivals": 54,
+          "downs": 17
         }
       }
     },
@@ -24199,23 +24110,23 @@
         "format_version": 5,
         "seed": 5,
         "won": false,
-        "fell_tick": 4823,
-        "end_tick": 4823,
+        "fell_tick": 4746,
+        "end_tick": 4746,
         "depth": 3,
         "apex_kills": 0,
-        "score": 271,
-        "score_kills": 271,
+        "score": 254,
+        "score_kills": 254,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 271,
+        "kills": 254,
         "nests_destroyed": 0,
         "adventurers": 7,
-        "loot": 54,
-        "hash": "a9fc3c8e86777503",
+        "loot": 37,
+        "hash": "b898a01eb3c03a62",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 27100,
+          "loot_kills_centi": 25400,
           "loot_spent": [
             {
               "node": "recruit",
@@ -24234,11 +24145,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4823,
-          "end_tick": 4823,
+          "guild_fell_tick": 4746,
+          "end_tick": 4746,
           "depth_ticks": [
             1910,
-            4130
+            4140
           ],
           "apexes": [
             {
@@ -24251,8 +24162,8 @@
             {
               "tier": 3,
               "kind": "boss",
-              "forecast_tick": 4130,
-              "appear_tick": 4280,
+              "forecast_tick": 4140,
+              "appear_tick": 4290,
               "kill_tick": -1
             }
           ],
@@ -24343,11 +24254,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 397,
-          "spawn_decided": 404,
+          "spawned": 382,
+          "spawn_decided": 384,
           "spawn_windows_without_nest": 0,
-          "arrivals": 53,
-          "downs": 12
+          "arrivals": 54,
+          "downs": 14
         }
       }
     },
@@ -24697,23 +24608,23 @@
         "format_version": 5,
         "seed": 6,
         "won": false,
-        "fell_tick": 4464,
-        "end_tick": 4464,
+        "fell_tick": 4393,
+        "end_tick": 4393,
         "depth": 3,
         "apex_kills": 0,
-        "score": 210,
-        "score_kills": 210,
+        "score": 203,
+        "score_kills": 203,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 210,
+        "kills": 203,
         "nests_destroyed": 0,
         "adventurers": 6,
-        "loot": 32,
-        "hash": "ef1a33f1f75ffaf0",
+        "loot": 25,
+        "hash": "044f90a097215260",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 21000,
+          "loot_kills_centi": 20300,
           "loot_spent": [
             {
               "node": "recruit",
@@ -24732,8 +24643,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4464,
-          "end_tick": 4464,
+          "guild_fell_tick": 4393,
+          "end_tick": 4393,
           "depth_ticks": [
             1910,
             4180
@@ -24848,10 +24759,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 342,
-          "spawn_decided": 336,
+          "spawned": 331,
+          "spawn_decided": 320,
           "spawn_windows_without_nest": 0,
-          "arrivals": 65,
+          "arrivals": 60,
           "downs": 11
         }
       }
@@ -25205,8 +25116,8 @@
         "format_version": 5,
         "seed": 7,
         "won": false,
-        "fell_tick": 4713,
-        "end_tick": 4713,
+        "fell_tick": 4703,
+        "end_tick": 4703,
         "depth": 3,
         "apex_kills": 0,
         "score": 234,
@@ -25215,9 +25126,9 @@
         "score_apex": 0,
         "kills": 234,
         "nests_destroyed": 0,
-        "adventurers": 7,
-        "loot": 45,
-        "hash": "c8a38c17380fb945",
+        "adventurers": 6,
+        "loot": 20,
+        "hash": "f8f1990f95c4c0ba",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -25225,13 +25136,13 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 4,
+              "loot_centi": 14200
             },
             {
               "node": "upgrade",
-              "count": 10,
-              "loot_centi": 15000
+              "count": 12,
+              "loot_centi": 22200
             },
             {
               "node": "revive",
@@ -25240,11 +25151,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4713,
-          "end_tick": 4713,
+          "guild_fell_tick": 4703,
+          "end_tick": 4703,
           "depth_ticks": [
             1910,
-            4160
+            4170
           ],
           "apexes": [
             {
@@ -25257,12 +25168,12 @@
             {
               "tier": 3,
               "kind": "fortress",
-              "forecast_tick": 4160,
-              "appear_tick": 4310,
+              "forecast_tick": 4170,
+              "appear_tick": 4320,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 26,
+          "commands_accepted": 27,
           "rejected": [
             {
               "tick": 1690,
@@ -25321,10 +25232,10 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3505,
+              "tick": 3432,
               "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -25356,13 +25267,6 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4431,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
               "tick": 4679,
               "index": 0,
               "type": "buy",
@@ -25370,7 +25274,7 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 387,
+          "spawned": 383,
           "spawn_decided": 384,
           "spawn_windows_without_nest": 0,
           "arrivals": 61,
@@ -25742,23 +25646,23 @@
         "format_version": 5,
         "seed": 8,
         "won": false,
-        "fell_tick": 4749,
-        "end_tick": 4749,
+        "fell_tick": 4768,
+        "end_tick": 4768,
         "depth": 3,
         "apex_kills": 0,
-        "score": 239,
-        "score_kills": 239,
-        "score_nests": 0,
+        "score": 261,
+        "score_kills": 241,
+        "score_nests": 20,
         "score_apex": 0,
-        "kills": 239,
-        "nests_destroyed": 0,
+        "kills": 241,
+        "nests_destroyed": 1,
         "adventurers": 7,
-        "loot": 28,
-        "hash": "cbd278e86f70b2a7",
+        "loot": 35,
+        "hash": "3b2629d5c01875cb",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 23900,
+          "loot_kills_centi": 24620,
           "loot_spent": [
             {
               "node": "recruit",
@@ -25776,9 +25680,15 @@
               "loot_centi": 0
             }
           ],
-          "nests_destroyed": [],
-          "guild_fell_tick": 4749,
-          "end_tick": 4749,
+          "nests_destroyed": [
+            {
+              "nest": 2,
+              "tick": 4530,
+              "escalation": "count"
+            }
+          ],
+          "guild_fell_tick": 4768,
+          "end_tick": 4768,
           "depth_ticks": [
             1910,
             4150
@@ -25898,13 +25808,20 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4757,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 394,
-          "spawn_decided": 384,
+          "spawned": 403,
+          "spawn_decided": 388,
           "spawn_windows_without_nest": 0,
-          "arrivals": 61,
-          "downs": 18
+          "arrivals": 68,
+          "downs": 15
         }
       }
     },
@@ -26284,23 +26201,23 @@
         "format_version": 5,
         "seed": 9,
         "won": false,
-        "fell_tick": 4543,
-        "end_tick": 4543,
+        "fell_tick": 4554,
+        "end_tick": 4554,
         "depth": 3,
         "apex_kills": 0,
-        "score": 207,
-        "score_kills": 207,
+        "score": 209,
+        "score_kills": 209,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 207,
+        "kills": 209,
         "nests_destroyed": 0,
         "adventurers": 7,
-        "loot": 18,
-        "hash": "7e55f836e946c1d7",
+        "loot": 20,
+        "hash": "e22afec1246d2d2a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 20700,
+          "loot_kills_centi": 20900,
           "loot_spent": [
             {
               "node": "recruit",
@@ -26319,8 +26236,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4543,
-          "end_tick": 4543,
+          "guild_fell_tick": 4554,
+          "end_tick": 4554,
           "depth_ticks": [
             1910,
             4170
@@ -26456,11 +26373,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 354,
+          "spawned": 355,
           "spawn_decided": 352,
           "spawn_windows_without_nest": 0,
           "arrivals": 59,
-          "downs": 9
+          "downs": 6
         }
       }
     },
@@ -26804,23 +26721,23 @@
         "format_version": 5,
         "seed": 10,
         "won": false,
-        "fell_tick": 4475,
-        "end_tick": 4475,
+        "fell_tick": 4439,
+        "end_tick": 4439,
         "depth": 3,
         "apex_kills": 0,
-        "score": 214,
-        "score_kills": 214,
+        "score": 208,
+        "score_kills": 208,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 214,
+        "kills": 208,
         "nests_destroyed": 0,
         "adventurers": 6,
-        "loot": 36,
-        "hash": "964519ec89730590",
+        "loot": 30,
+        "hash": "76a5a2b98bc92306",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 21400,
+          "loot_kills_centi": 20800,
           "loot_spent": [
             {
               "node": "recruit",
@@ -26839,8 +26756,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4475,
-          "end_tick": 4475,
+          "guild_fell_tick": 4439,
+          "end_tick": 4439,
           "depth_ticks": [
             1910,
             4180
@@ -26946,19 +26863,12 @@
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
-            },
-            {
-              "tick": 4446,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 336,
+          "spawned": 333,
           "spawn_decided": 336,
           "spawn_windows_without_nest": 0,
-          "arrivals": 60,
+          "arrivals": 61,
           "downs": 11
         }
       }
