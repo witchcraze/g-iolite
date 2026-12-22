@@ -27,7 +27,7 @@ export interface JobAbility {
 export interface Setup {
   readonly unlocked: Unlocked;
   /**
-   * The first job of each squad, squad 1 first. Its length is the number of
+   * The job of each squad, squad 1 first. Its length is the number of
    * squads, 1 to MAX_SQUADS (prototype-spec §4.3, #121).
    */
   readonly squad_jobs: readonly string[];
