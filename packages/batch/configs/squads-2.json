@@ -15,7 +15,8 @@
       "spawn_per_window": 4000,
       "start_loot": 100,
       "kill_loot_percent": 500,
-      "nest_score": 100,
+      "nest_score": 50,
+      "nest_loot_bonus": 330,
       "depth_need": 3800,
       "stat_step_percent": 15
     }

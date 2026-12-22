@@ -128,12 +128,13 @@ export function firstStateSetup(): Setup {
 /**
  * The values that change once a second squad opens (unlock step 2,
  * prototype-spec §4.4, #134): enough ともしび to fill squads early, so the
- * goddess gets strong enough to head out, and more points per nest, so sending
- * one of several squads out still beats only guarding. 【仮】
+ * goddess gets strong enough to head out, and more ともしび per kill after each
+ * nest, so sending one of several squads out still beats only guarding. The
+ * points stay as in step 1, so scores of both steps count alike. 【仮】
  */
 export const MORE_SQUADS_TUNING: TuningOverrides = Object.freeze({
   start_loot: 100,
-  nest_score: 100,
+  nest_loot_bonus: 330,
 });
 
 /**
