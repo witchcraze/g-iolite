@@ -35,6 +35,9 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
     expect(MAX_SQUADS).toBe(4);
     expect(validateSetup(firstStateSetup())).toEqual([]);
     expect(squadCount(firstStateSetup())).toBe(1);
+    // Jobs open at unlock step 4, so the first state has the warrior only (§4.4, #120).
+    expect(firstStateSetup().unlocked.jobs).toEqual(["warrior"]);
+    expect(firstStateSetup().squad_jobs).toEqual(["warrior"]);
     expect(squadCount(defaultSetup())).toBe(4);
     expect(validateSetup(twoSquads())).toEqual([]);
     const three: Setup = { ...twoSquads(), squad_jobs: ["warrior", "archer", "warrior"] };
@@ -66,7 +69,7 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
       ...firstStateSetup(),
       start: [
         { squad: 1, job: "warrior" },
-        { squad: 1, job: "archer" },
+        { squad: 1, job: "warrior" },
       ],
     };
     expect(validateSetup(crowded).join("\n")).toMatch(

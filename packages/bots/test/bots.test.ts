@@ -282,7 +282,12 @@ describe("@g-iolite/bots", () => {
       { name: "first_state", setup: firstStateSetup() },
       {
         name: "two squads, 2 each",
-        setup: { ...firstStateSetup(), squad_jobs: ["warrior", "archer"], squad_limit: 2 },
+        setup: {
+          ...firstStateSetup(),
+          unlocked: { jobs: ["warrior", "archer"], abilities: [] },
+          squad_jobs: ["warrior", "archer"],
+          squad_limit: 2,
+        },
       },
       {
         name: "three squads, no limit",
@@ -320,6 +325,7 @@ describe("@g-iolite/bots", () => {
     it("does not offer a recruit into a squad at the limit", () => {
       const setup: Setup = {
         ...firstStateSetup(),
+        unlocked: { jobs: ["warrior", "archer"], abilities: [] },
         squad_jobs: ["warrior", "archer"],
         squad_limit: 1,
         start: [{ squad: 1, job: "warrior" }],
