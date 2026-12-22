@@ -1,17 +1,19 @@
-import { MetaReason, openForNextRun } from "@g-iolite/session";
+import { MetaReason, formationOf, openForNextRun, withGoddess } from "@g-iolite/session";
 import { chartRows, chartStateText, type ChartRow } from "./chartRows.js";
 import { button } from "./dom.js";
+import { jobLabel } from "./labels.js";
 import { SAVE_PROBLEM_LABELS, type ProfileStore } from "./save.js";
 
 /**
  * The screen between runs (prototype-spec §4.4, #168): the stars, the unlock
- * chart, and the way into the next run.
+ * chart, the squads of the next run with their goddess, and the way into it.
  */
 export class FormationScreen {
   private readonly dialogEl = document.createElement("dialog");
   private readonly starsEl = document.createElement("p");
   private readonly noteEl = document.createElement("p");
   private readonly chartEl = document.createElement("ul");
+  private readonly squadsEl = document.createElement("ul");
   private readonly startBtn: HTMLButtonElement;
   private open = false;
 
@@ -38,6 +40,9 @@ export class FormationScreen {
     const chartTitleEl = document.createElement("h3");
     chartTitleEl.textContent = "開放チャート";
     this.chartEl.className = "formation-list";
+    const squadsTitleEl = document.createElement("h3");
+    squadsTitleEl.textContent = "編成";
+    this.squadsEl.className = "formation-list";
     this.startBtn = button(
       "ランを始める",
       () => {
@@ -50,7 +55,16 @@ export class FormationScreen {
     const actionsEl = document.createElement("div");
     actionsEl.className = "account-actions";
     actionsEl.append(button("セーブデータ", callbacks.onOpenSave), this.startBtn);
-    this.dialogEl.append(titleEl, this.starsEl, this.noteEl, chartTitleEl, this.chartEl, actionsEl);
+    this.dialogEl.append(
+      titleEl,
+      this.starsEl,
+      this.noteEl,
+      chartTitleEl,
+      this.chartEl,
+      squadsTitleEl,
+      this.squadsEl,
+      actionsEl,
+    );
     root.append(this.dialogEl);
   }
 
@@ -72,6 +86,27 @@ export class FormationScreen {
     this.starsEl.textContent = `星章：${profile.stars}`;
     this.noteEl.textContent = problem === null ? "" : SAVE_PROBLEM_LABELS[problem];
     this.chartEl.replaceChildren(...chartRows(profile).map((row) => this.chartItem(row)));
+    const { squad_jobs, goddess_squads } = formationOf(profile);
+    this.squadsEl.replaceChildren(
+      ...squad_jobs.map((job, i) => this.squadItem(i + 1, job, goddess_squads.includes(i + 1))),
+    );
+  }
+
+  private squadItem(squad: number, job: string, goddessOn: boolean): HTMLLIElement {
+    const itemEl = document.createElement("li");
+    const textEl = document.createElement("span");
+    textEl.textContent = `部隊${squad}・${jobLabel(job)}`;
+    const goddessBtn = button(`女神: ${goddessOn ? "ON" : "OFF"}`, () => {
+      this.store.update((profile) => withGoddess(profile, squad, !goddessOn));
+      this.render();
+      // The list was made anew.
+      this.squadsEl.querySelectorAll("button")[squad - 1]?.focus();
+    });
+    goddessBtn.classList.toggle("active", goddessOn);
+    goddessBtn.setAttribute("aria-pressed", String(goddessOn));
+    goddessBtn.setAttribute("aria-label", `部隊${squad}の女神`);
+    itemEl.append(textEl, goddessBtn);
+    return itemEl;
   }
 
   private chartItem(row: ChartRow): HTMLLIElement {

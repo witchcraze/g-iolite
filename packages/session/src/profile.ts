@@ -7,6 +7,7 @@ import {
   openItem,
   openRange,
   planRun,
+  type Formation,
   type SavedProfile,
 } from "@g-iolite/core/meta";
 import type { SessionConfig } from "./types.js";
@@ -33,12 +34,33 @@ export interface ProfileRun {
   readonly adjutants: NonNullable<SessionConfig["adjutants"]>;
 }
 
+/**
+ * The formation of the next run: the one picked last, or else every open squad
+ * with the first open job. Expects a profile that readProfile accepted.
+ */
+export function formationOf(profile: SavedProfile): Formation {
+  if (profile.formation !== null) {
+    return profile.formation;
+  }
+  const range = openRange(profile);
+  if (!range.ok) {
+    throw new Error(`session: the profile gives no formation: ${range.errors[0]!.detail}`);
+  }
+  return firstFormation(range.value);
+}
+
+/** Picks whether a squad starts its runs with the goddess on. */
+export function withGoddess(profile: SavedProfile, squad: number, on: boolean): SavedProfile {
+  const formation = formationOf(profile);
+  const goddess_squads = formation.squad_jobs
+    .map((_, i) => i + 1)
+    .filter((s) => (s === squad ? on : formation.goddess_squads.includes(s)));
+  return { ...profile, formation: { ...formation, goddess_squads } };
+}
+
 /** Expects a profile that readProfile accepted. */
 export function runFromProfile(profile: SavedProfile): ProfileRun {
-  const range = openRange(profile);
-  const plan = range.ok
-    ? planRun(profile, profile.formation ?? firstFormation(range.value))
-    : range;
+  const plan = planRun(profile, formationOf(profile));
   if (!plan.ok) {
     throw new Error(`session: the profile gives no run: ${plan.errors[0]!.detail}`);
   }
