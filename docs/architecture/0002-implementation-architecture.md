@@ -336,6 +336,7 @@ packages/batch   ──► packages/bots ──► packages/core
 
 - Valkey はディスクに書かない（`save ""`、AOF なし。設定例は [0001](0001-language-and-software.md#docker-での動かし方)）。期限切れは Valkey が消すので、MariaDB に期限切れの行や、それを消す定期の処理を作らない。
 - Valkey だけにしかない永続データを作らない。MariaDB の読み出しを速くするための写しも、必要が見えるまで Valkey に置かない。
+- 提供元の `sub` と、回数の制限に使う IP アドレスは、個人の情報にあたりうる。残してよい期間、利用者への知らせ方、消してほしいと言われたときの扱いは、国ごとの法律に関わるので【要確認】。公開の前に確かめる。
 - MariaDB の表の列と索引は、それを作る Issue（[#208](https://github.com/witchcraze/g-iolite/issues/208) ほか）で決める。
 
 Valkey のデータが消えたとき（再起動・障害・期限切れ）は、次のとおり割り切る。
