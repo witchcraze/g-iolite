@@ -11,6 +11,7 @@ import {
   type View,
 } from "@g-iolite/core";
 import {
+  APPRENTICE_GODDESS,
   BOT_KINDS,
   BotKind,
   DEFAULT_GODDESS,
@@ -35,7 +36,14 @@ describe("@g-iolite/bots", () => {
       "reactive_no_nest",
       "reactive_no_job_change",
     ]);
-    expect(GODDESS_KINDS).toEqual(["goddess", "gather_mix_goddess", "goddess_all", "skilled_mix"]);
+    expect(GODDESS_KINDS).toEqual([
+      "goddess",
+      "gather_mix_goddess",
+      "goddess_all",
+      "skilled_mix",
+      "apprentice_goddess",
+      "apprentice_all",
+    ]);
   });
 
   it("throws on unknown bot kind", () => {
@@ -184,8 +192,43 @@ describe("@g-iolite/bots", () => {
       expect(first).toBeGreaterThanOrEqual(10 * TICKS_PER_SECOND);
     }, 30_000);
 
+    it("has the apprentice goddess react and buy less often than the M2 goddess (#153)", () => {
+      expect(APPRENTICE_GODDESS.squad).toBe(1);
+      expect(APPRENTICE_GODDESS.buyIntervalSeconds).toBeGreaterThan(
+        DEFAULT_GODDESS.buyIntervalSeconds,
+      );
+      expect(APPRENTICE_GODDESS.reactMinSeconds).toBeGreaterThan(DEFAULT_GODDESS.reactMinSeconds);
+      expect(APPRENTICE_GODDESS.reactMaxSeconds).toBeGreaterThan(DEFAULT_GODDESS.reactMaxSeconds);
+      expect(APPRENTICE_GODDESS.buyReservePct).toBe(DEFAULT_GODDESS.buyReservePct);
+    });
+
+    it("plays the apprentice goddess the same from the same seeds (#153)", () => {
+      const run = (): string => {
+        const setup = firstStateSetup();
+        const s = newSim({ seed: 7, setup });
+        const bot = createRunBot(BotKind.ApprenticeAll, setup, 3);
+        while (!s.over()) {
+          s.step(bot.act(s.view()));
+        }
+        return s.result().hash;
+      };
+      expect(run()).toBe(run());
+      const single = createBot(BotKind.ApprenticeGoddess, firstStateSetup(), 3);
+      const s = newSim({ seed: 7, setup: firstStateSetup() });
+      let n = 0;
+      while (!s.over()) {
+        const cmds = single.act(s.view());
+        for (const c of cmds) {
+          expect(c.squad).toBe(1);
+          n++;
+        }
+        s.step(cmds);
+      }
+      expect(n).toBeGreaterThan(0);
+    }, 30_000);
+
     it("cannot build the judge pairing as a single bot (an adjutant)", () => {
-      for (const kind of ["gather_mix_goddess", "goddess_all", "skilled_mix"]) {
+      for (const kind of ["gather_mix_goddess", "goddess_all", "skilled_mix", "apprentice_all"]) {
         expect(() => createBot(kind, defaultSetup(), 1)).toThrow(/judge pairing/);
         expect(() => createRunBot(kind, defaultSetup(), 1)).not.toThrow();
       }

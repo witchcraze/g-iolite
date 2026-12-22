@@ -1,6 +1,7 @@
 import type { Result, Setup, View } from "@g-iolite/core";
 import {
   DEFAULT_ADJUTANT_KIND,
+  type AdjutantConfig,
   type CommandInput,
   type ExternalCommandSource,
   type SessionConfig,
@@ -104,6 +105,7 @@ function isWorkerResponse(data: unknown): data is WorkerResponse {
 export class RunClient {
   private readonly port: ClientMessagePort;
   private readonly callbacks: RunClientCallbacks;
+  private readonly adjutantKind: AdjutantConfig["kind"];
   private readonly onMessage: (event: { readonly data: unknown }) => void;
   private lastConfig: SessionConfig | null = null;
   private pendingStarts = 0;
@@ -122,9 +124,18 @@ export class RunClient {
   };
   private disposed = false;
 
-  constructor(port: ClientMessagePort, callbacks: RunClientCallbacks = {}) {
+  /**
+   * adjutantKind is the goddess switched on for a squad; the page passes the
+   * one its setup preset uses (adjutantKindForPreset, #153).
+   */
+  constructor(
+    port: ClientMessagePort,
+    callbacks: RunClientCallbacks = {},
+    adjutantKind: AdjutantConfig["kind"] = DEFAULT_ADJUTANT_KIND,
+  ) {
     this.port = port;
     this.callbacks = callbacks;
+    this.adjutantKind = adjutantKind;
     this.onMessage = (event) => {
       this.handleMessage(event.data);
     };
@@ -205,7 +216,7 @@ export class RunClient {
     this.port.postMessage({
       type: "set_squad_adjutant",
       squad,
-      adjutant: enabled ? { kind: DEFAULT_ADJUTANT_KIND } : null,
+      adjutant: enabled ? { kind: this.adjutantKind } : null,
     });
     return true;
   }
@@ -224,7 +235,7 @@ export class RunClient {
     });
     this.port.postMessage({
       type: "set_all_adjutants",
-      adjutant: enabled ? { kind: DEFAULT_ADJUTANT_KIND } : null,
+      adjutant: enabled ? { kind: this.adjutantKind } : null,
     });
     return true;
   }
