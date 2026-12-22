@@ -126,6 +126,8 @@ export function breakdownFromResult(res: Result, inputs: readonly Command[]): Br
     max_commands_per_minute: maxPer,
     cap_rejections: capRejections,
     attack_per_second_at_12: -1,
+    downs_first_3min: 0,
+    enemies_per_minute: [],
     result: res,
   });
   delete b.bot;

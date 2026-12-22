@@ -22,6 +22,7 @@ import {
   type Result,
   type Setup,
   type Sim,
+  type TerrainView,
   type View,
   type ViewBuffer,
 } from "@g-iolite/core";
@@ -311,6 +312,11 @@ export class Session {
       return 0;
     }
     return Math.floor(this.accumulatedGameMs / MS_PER_TICK);
+  }
+
+  /** The run's terrain (prototype-spec §3.5). It never changes, so read it once. */
+  terrainView(): TerrainView {
+    return this.sim.terrainView();
   }
 
   /** Returns a defensive copy of the current View snapshot. */

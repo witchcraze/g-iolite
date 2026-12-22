@@ -106,6 +106,15 @@ export {
   type DepthTables,
 } from "./depth.js";
 export {
+  Ground,
+  TERRAIN_CELL,
+  TERRAIN_ORIGIN,
+  TERRAIN_SIZE,
+  routeToGuild,
+  type GroundValue,
+  type TerrainView,
+} from "./terrain.js";
+export {
   DEFAULT_TUNING,
   TUNING_KEYS,
   defaultTuning,

@@ -100,6 +100,19 @@ export interface Tuning {
   readonly splash_max_targets: number;
   readonly burst_max_targets: number;
   readonly commands_per_min: number;
+
+  /** Blobs of blocked ground around the guild (prototype-spec §3.5, #124). 0 with no slow blobs: no terrain. */
+  readonly terrain_blocked_count: number;
+  /** Blobs of slow ground around the guild (§3.5). */
+  readonly terrain_slow_count: number;
+  readonly terrain_min_radius: number;
+  readonly terrain_max_radius: number;
+  /** No terrain within this distance of the guild. */
+  readonly terrain_clear_radius: number;
+  /** Blob centers lie within this distance of the guild. */
+  readonly terrain_outer_radius: number;
+  /** Walkers in slow ground move at this percent of their speed. */
+  readonly terrain_slow_percent: number;
 }
 
 export type TuningKey = keyof Tuning;
@@ -191,6 +204,15 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "splash_max_targets", defaultValue: 4, min: 1, max: 64 },
   { key: "burst_max_targets", defaultValue: 3, min: 1, max: 64 },
   { key: "commands_per_min", defaultValue: 30, min: 1, max: 1000 },
+
+  // Terrain (prototype-spec §3.5, #124). Both counts 0 give the flat map of before #150.
+  { key: "terrain_blocked_count", defaultValue: 14, min: 0, max: 64 },
+  { key: "terrain_slow_count", defaultValue: 10, min: 0, max: 64 },
+  { key: "terrain_min_radius", defaultValue: 400, min: 100, max: 5000 },
+  { key: "terrain_max_radius", defaultValue: 1000, min: 100, max: 5000 },
+  { key: "terrain_clear_radius", defaultValue: 600, min: 300, max: 5000 },
+  { key: "terrain_outer_radius", defaultValue: 7500, min: 0, max: 2 * MAP_HALF_SIZE },
+  { key: "terrain_slow_percent", defaultValue: 50, min: 10, max: 100 },
 ];
 
 export const TUNING_KEYS: readonly TuningKey[] = TUNING_SPECS.map((s) => s.key);
@@ -311,6 +333,16 @@ export function resolveTuning(overrides?: TuningOverrides): ResolvedTuning {
   if (t.window_step_ticks > t.min_window_ticks) {
     add(
       `window_step_ticks (${t.window_step_ticks}) must be <= min_window_ticks (${t.min_window_ticks})`,
+    );
+  }
+  if (t.terrain_min_radius > t.terrain_max_radius) {
+    add(
+      `terrain_min_radius (${t.terrain_min_radius}) must be <= terrain_max_radius (${t.terrain_max_radius})`,
+    );
+  }
+  if (t.terrain_outer_radius < t.terrain_clear_radius) {
+    add(
+      `terrain_outer_radius (${t.terrain_outer_radius}) must be >= terrain_clear_radius (${t.terrain_clear_radius})`,
     );
   }
   if (t.swarm_min > t.swarm_max) {

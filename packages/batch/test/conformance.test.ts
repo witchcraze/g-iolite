@@ -29,7 +29,8 @@ interface BatchConformanceFile {
     cap_rejections: number;
     result: Result;
   }[];
-  summary: Summary;
+  // Written before the growth section (#122); only `bots` is compared.
+  summary: Omit<Summary, "growth">;
 }
 
 const fixturePath = resolve(import.meta.dirname, "../../../testdata/conformance/batch-runs.json");

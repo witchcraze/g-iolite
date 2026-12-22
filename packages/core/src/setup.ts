@@ -93,7 +93,8 @@ export function firstPlaySetup(): Setup {
  * firstStateSetup is the first state before any unlock (prototype-spec §4.4,
  * #120, #121): one squad, one adventurer per squad, starting with one
  * warrior. Only the warrior is open, since jobs open at unlock step 4.
- * Hikui come as the fortress only (#160).
+ * Hikui come as the fortress only (#160), and upgrades and spawns are set
+ * weaker than the defaults (#122).
  */
 export function firstStateSetup(): Setup {
   return {
@@ -108,6 +109,9 @@ export function firstStateSetup(): Setup {
     // The fortress has no attack, so one adventurer is not cut down by a
     // Hikui at once (prototype-spec §5.2.5, #160).
     apex_kinds: ["fortress"],
+    // Weaker than the full unlock, so the adventurer falls more and enemies
+    // pile up sooner (prototype-spec §4.4, #122). 【仮】
+    tuning: { upgrade_step_percent: 35, spawn_per_window: 4000 },
   };
 }
 

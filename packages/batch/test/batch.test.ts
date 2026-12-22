@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSetup } from "@g-iolite/core";
+import { TICKS_PER_MINUTE, defaultSetup, firstStateSetup } from "@g-iolite/core";
 import { BOT_KINDS, BotKind } from "@g-iolite/bots";
 import {
   buildBreakdown,
@@ -13,12 +13,50 @@ import {
   parseConfigJson,
   play,
   runCli,
+  summarize,
+  formatTable,
   runMemorization,
   searchFixed,
   type BatchConfig,
 } from "../src/index.js";
 
 describe("@g-iolite/batch", () => {
+  it("counts early falls and enemies at each minute, and sums them apart from the bot summary (#122)", () => {
+    const { run } = play(BotKind.ApprenticeAll, firstStateSetup(), 3, 1);
+    expect(run.downs_first_3min).toBeGreaterThan(0);
+    expect(run.downs_first_3min).toBeLessThanOrEqual(run.result.record.downs);
+    expect(run.enemies_per_minute.length).toBe(
+      Math.trunc((run.result.end_tick - 1) / TICKS_PER_MINUTE),
+    );
+    expect(run.enemies_per_minute.every((n) => n > 0)).toBe(true);
+    const cfg: BatchConfig = {
+      bots: [BotKind.ApprenticeAll],
+      seed_start: 3,
+      seed_count: 1,
+      bot_seed: 1,
+    };
+    const sum = summarize({ config: cfg, code_version: "" }, [run]);
+    expect(Object.keys(sum.bots[0]!)).not.toContain("downs_first_3min");
+    expect(sum.growth[0]!.downs_first_3min.p50).toBe(run.downs_first_3min);
+    expect(sum.growth[0]!.enemies_per_minute.p50).toEqual(run.enemies_per_minute);
+    expect(sum.growth[0]!.enemies_per_minute.n.every((n) => n === 1)).toBe(true);
+    const table = formatTable(sum);
+    expect(table).toMatch(/downs <3:00/);
+    expect(table).toContain(`enemies at 1:00..${run.enemies_per_minute.length}:00 median`);
+  });
+
+  it("counts no falls after 3:00 as early falls (#122)", () => {
+    // Nobody falls before the first enemies arrive, so with enemies that only
+    // start after 3:00 every fall is late.
+    const setup = {
+      ...firstStateSetup(),
+      tuning: { ...firstStateSetup().tuning, first_window_start: 4 * TICKS_PER_MINUTE },
+    };
+    const { run } = play(BotKind.ApprenticeAll, setup, 3, 1);
+    expect(run.result.record.downs).toBeGreaterThan(0);
+    expect(run.downs_first_3min).toBe(0);
+  });
+
   it("rejects unknown fields in config JSON", () => {
     expect(() =>
       parseConfigJson(

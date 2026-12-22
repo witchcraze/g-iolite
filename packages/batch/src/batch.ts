@@ -49,6 +49,14 @@ export interface Run {
   max_commands_per_minute: number;
   cap_rejections: number;
   attack_per_second_at_12: number;
+  /** Adventurers that fell before 3:00, each fall counted (#122). */
+  downs_first_3min: number;
+  /**
+   * Enemies on the map at the start of each minute from 1:00 (#122): entry
+   * m-1 is the count at m:00, up to the end of the run. Standing Hikui are
+   * not counted; beyond max_enemies one enemy stands for several (#116).
+   */
+  enemies_per_minute: number[];
   result: Result;
 }
 
@@ -58,6 +66,7 @@ export interface Header {
 }
 
 const MEASURE_TICK = 12 * 60 * TICKS_PER_SECOND;
+const EARLY_DOWNS_TICKS = 3 * TICKS_PER_MINUTE;
 
 const ALLOWED_CONFIG_KEYS = new Set([
   "bots",
@@ -244,12 +253,35 @@ function playBotWithInputs(
   const s = newSim({ seed: runSeed, setup });
   const viewBuf = createViewBuffer();
   let perSecond = -1;
+  // Downed flags by adventurer id, to count each fall once (#122).
+  const wasDowned: boolean[] = [];
+  let earlyDowns = 0;
+  const enemies: number[] = [];
   while (!s.over()) {
     const v = s.viewInto(viewBuf);
     if (v.tick === MEASURE_TICK) {
       perSecond = attackPerSecond(v);
     }
     observe?.(v);
+    // The View at 3:00 shows the falls of the last tick before it.
+    if (v.tick <= EARLY_DOWNS_TICKS) {
+      for (let i = 0; i < v.adventurers.length; i++) {
+        const a = v.adventurers[i]!;
+        if (a.downed && wasDowned[a.id] !== true) {
+          earlyDowns++;
+        }
+        wasDowned[a.id] = a.downed;
+      }
+    }
+    if (v.tick > 0 && v.tick % TICKS_PER_MINUTE === 0) {
+      let n = v.enemies.length;
+      for (let i = 0; i < v.apexes.length; i++) {
+        if (v.apexes[i]!.present) {
+          n--;
+        }
+      }
+      enemies.push(n);
+    }
     s.step(bot.act(v));
   }
   const res = s.result();
@@ -270,6 +302,8 @@ function playBotWithInputs(
       max_commands_per_minute: maxPer,
       cap_rejections: capRejections,
       attack_per_second_at_12: perSecond,
+      downs_first_3min: earlyDowns,
+      enemies_per_minute: enemies,
       result: res,
     },
     inputs,

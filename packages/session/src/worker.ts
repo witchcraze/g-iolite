@@ -1,4 +1,4 @@
-import { MAX_SQUADS, type Result, type Setup, type View } from "@g-iolite/core";
+import { MAX_SQUADS, type Result, type Setup, type TerrainView, type View } from "@g-iolite/core";
 import { MS_PER_TICK, Session } from "./session.js";
 import type {
   AdjutantConfig,
@@ -44,6 +44,8 @@ export type WorkerResponse =
       readonly tick: number;
       readonly setup: Setup;
       readonly view: View;
+      /** The run's terrain (prototype-spec §3.5); it never changes during the run. */
+      readonly terrain: TerrainView;
       readonly events: readonly SessionEvent[];
       readonly adjutantSquads: readonly boolean[];
     }
@@ -207,6 +209,7 @@ export class SessionWorkerHost {
           tick: session.tick(),
           setup: session.getSetup(),
           view: session.view(),
+          terrain: session.terrainView(),
           events: session.drainEvents(),
           adjutantSquads: session.getAdjutantSquads(),
         });

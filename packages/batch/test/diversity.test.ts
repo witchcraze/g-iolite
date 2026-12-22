@@ -106,8 +106,9 @@ describe("diversity candidates (#117)", () => {
   it("starts the first stage as the first state (prototype-spec §4.4)", () => {
     const first = parseDiversityConfig(readConfig()).stages[0]!;
     const { tuning, ...setup } = stageSetup(first);
-    expect(setup).toEqual(firstStateSetup());
-    expect(tuning?.start_loot).toBe(150);
+    const { tuning: want, ...rest } = firstStateSetup();
+    expect(setup).toEqual(rest);
+    expect(tuning).toMatchObject(want!);
   });
 
   it("gives a starting member without a job the job of its squad (#121)", () => {
