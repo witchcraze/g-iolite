@@ -49,7 +49,7 @@ packages/batch   ──► packages/bots ──► packages/core
 | `packages/batch` | `@g-iolite/batch` | シード×ボット×編成をまとめて回し、結果と集計・判定・探索・画面なし CLI（`src/cli.ts`）を提供する。設定は `packages/batch/configs/` | `@g-iolite/core`、`@g-iolite/bots`、Node 標準モジュール（`worker_threads` 等） | あり |
 | `packages/session` | `@g-iolite/session` | 1ランを Web Worker 上で実時間と命令の受け口で包む（§8） | `@g-iolite/core`、`@g-iolite/bots` | あり |
 | `packages/web` | `@g-iolite/web` | ブラウザのクライアント（描画・入力・表示名・文言） | `@g-iolite/session`、および View・命令・結果の型（ルール計算は持たない） | あり（#64 最小クライアント導入済み。操作 UI・副官は #65〜#66） |
-| `packages/server` | `@g-iolite/server` | Node.js（TypeScript）の HTTP サーバ。`packages/web` のビルド結果の配信、再実行の検証、ランキング、保存、ログイン（§9.2〜§9.6） | `@g-iolite/core`（`meta/` 含む）、Node 標準モジュール、承認済みの DB/Valkey ドライバと OIDC クライアント（条件は下） | あり（配信と API の入口、保存の口、#208）。ログイン・検証は M3【後で】 |
+| `packages/server` | `@g-iolite/server` | Node.js（TypeScript）の HTTP サーバ。`packages/web` のビルド結果の配信、再実行の検証、ランキング、保存、ログイン（§9.2〜§9.6） | `@g-iolite/core`（`meta/` 含む）、Node 標準モジュール、承認済みの DB/Valkey ドライバと OIDC クライアント（条件は下） | あり（配信と API の入口、保存の口と MariaDB、#208）。ログイン・検証は M3【後で】 |
 
 - 矢印は「依存してよい」向き。逆向きは作らない。`packages/core` は `packages/core/src/` の外の何にも依存しない（規則 02 §1 のとおり）。
 - `packages/server` のテスト以外のコードが使ってよい外部パッケージは、DB/Valkey のドライバと、ログインに使う OIDC のクライアントだけ。承認したものだけを依存方向テスト（`test/workspace-imports.test.ts`）の一覧に載せ、ほかは CI で落とす（#208）。「承認済み」とは、次の2つを導入する PR で確かめ、パッケージの名前・版・ライセンスを [0001](0001-language-and-software.md#使うソフトウェア) の表に載せたものを指す（候補として挙げただけのものは含まない）。
@@ -340,7 +340,12 @@ packages/batch   ──► packages/bots ──► packages/core
 - Valkey はディスクに書かない（`save ""`、AOF なし。設定例は [0001](0001-language-and-software.md#docker-での動かし方)）。期限切れは Valkey が消すので、MariaDB に期限切れの行や、それを消す定期の処理を作らない。
 - Valkey だけにしかない永続データを作らない。MariaDB の読み出しを速くするための写しも、必要が見えるまで Valkey に置かない。
 - 提供元の `sub` と、回数の制限に使う IP アドレスは、個人の情報にあたりうる。残してよい期間、利用者への知らせ方、消してほしいと言われたときの扱いは、国ごとの法律に関わるので【要確認】。公開の前に確かめる。
-- MariaDB の表の列と索引は、それを作る Issue（[#208](https://github.com/witchcraze/g-iolite/issues/208) ほか）で決める。
+- MariaDB の表の列と索引は、それを作る Issue で決める。[#208](https://github.com/witchcraze/g-iolite/issues/208) で作ったのは次の3つ。`user_identities` は #209、`season_id` などランキングの表と欄は #210 で、下の版上げの1段として足す。
+  - `users`：番号と作った時刻だけ。
+  - `profiles`：利用者ごとに1行。プロフィールの JSON（形は #48）と、最後に保存した時刻。
+  - `runs`：ランごとに1行。利用者、ルールの版、点、リプレイの JSON、保存した時刻。
+- 表の版上げ（`packages/server/src/store/migrations.ts`、#208）：段を順に並べ、済んだ版を `schema_versions` に書く。サーバは起動のときに足りない段だけを流し、同時に起きた別のサーバとは順番を待つ。main に入った段は書き換えず、後ろに足す。MariaDB は表の変更をまとめて取り消せないので、1段は1文とし、2回流しても同じになる書き方にする。DB の版がサーバの知る版より新しいときは起動しない。
+- DB の設定（`DB_HOST` など）がなければ、サーバは配信だけをする。設定があるのに起動のときにつながらなければ、理由を出して終わる。動き出したあとに MariaDB が止まっても、配信は続く。
 
 Valkey のデータが消えたとき（再起動・障害・期限切れ）は、次のとおり割り切る。
 
@@ -446,7 +451,7 @@ Valkey が止まっている間も、静的ファイルの配信とゲストの�
 ### 11.2 後でよいこと
 
 - M2：`packages/session`（#62 実装済み）、演出用のイベントと毎分の状態のハッシュ（#63 実装済み）、`packages/web` の最小クライアント（#64 実装済み）・操作 UI・副官オンオフ（#65〜#66）、表示名と文言の表、Playwright でのブラウザ決定性テスト（#102 実装済み）。
-- M3：`packages/core/src/meta/`（表と関数は #167 で実装済み）、`packages/server`（配信と API の入口、保存の口は #208 で実装済み）、MariaDB、短期のデータの Valkey、ログイン、リプレイの検証とランキング。
+- M3：`packages/core/src/meta/`（表と関数は #167 で実装済み）、`packages/server`（配信と API の入口、保存の口と MariaDB は #208 で実装済み）、短期のデータの Valkey、ログイン、リプレイの検証とランキング。
 - その先：エージェントの中継、ルーム（ロックステップ）。
 - その先：エージェントの中継、ルーム（ロックステップ）。
 
