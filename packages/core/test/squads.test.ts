@@ -125,6 +125,22 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
     expect(a.view().commands_used).toBe(0);
   });
 
+  it("drops a job change in the first state, which opens the warrior only (§4.4)", () => {
+    const setup: Setup = { ...firstStateSetup(), tuning: { start_loot: 1000 } };
+    const a = newSim({ seed: 6, setup });
+    const b = newSim({ seed: 6, setup });
+    a.step([
+      { tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.JobChange, job: "archer" },
+      { tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.JobChange, job: "warrior" },
+    ]);
+    b.step([]);
+    expect(a.view()).toEqual(b.view());
+    expect(a.result().record.rejected.map((r) => r.reason)).toEqual([
+      RejectReason.LockedJob,
+      RejectReason.NoneToChange,
+    ]);
+  });
+
   it("drops a recruit into a squad at squad_limit, with a reason and no state change", () => {
     const setup: Setup = { ...firstStateSetup(), tuning: { start_loot: 1000 } };
     const a = newSim({ seed: 9, setup });
