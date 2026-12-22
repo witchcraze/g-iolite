@@ -30,6 +30,8 @@ const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
   info: "INFO",
 };
 
+const JOB_CHANGE_NOTE = "部隊の1人を選んだ職に変える";
+
 /**
  * Whether the squad has someone who can change to the job now: standing, not
  * stopped by an earlier change, and in another job, all as the View says (#199).
@@ -375,15 +377,21 @@ export class HudController {
           child.classList.toggle("unaffordable", unaffordableJob);
         }
       }
-      this.jobChangeSubEl.hidden = noCandidate.length === 0;
-      this.jobChangeSubEl.textContent = `${noCandidate.join("・")}に転職できる冒険者がいません`;
+      // Always one line: the panel grows upward, so a line that comes and goes
+      // would move the buttons above it under the pointer.
+      this.jobChangeSubEl.textContent =
+        noCandidate.length === 0
+          ? JOB_CHANGE_NOTE
+          : noCandidate.length === 1
+            ? `${noCandidate[0]}に転職できる冒険者がいません`
+            : "転職できる冒険者がいません";
     } else {
       this.recruitCostEl.textContent = "—";
       this.upgradeCostEl.textContent = "—";
       this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1Lv強化`;
       this.reviveCostEl.textContent = "—";
       this.jobChangeCostEl.textContent = "—";
-      this.jobChangeSubEl.hidden = true;
+      this.jobChangeSubEl.textContent = JOB_CHANGE_NOTE;
       this.recruitBtn.disabled = true;
       this.upgradeBtn.disabled = true;
       this.reviveBtn.disabled = true;
@@ -713,7 +721,7 @@ export class HudController {
     jobHead.append(jobName, this.jobChangeCostEl);
     this.jobChangeSubEl = document.createElement("span");
     this.jobChangeSubEl.className = "upgrade-node-sub";
-    this.jobChangeSubEl.hidden = true;
+    this.jobChangeSubEl.textContent = JOB_CHANGE_NOTE;
 
     this.jobButtonsWrapEl = document.createElement("div");
     this.jobButtonsWrapEl.className = "job-buttons-wrap";
