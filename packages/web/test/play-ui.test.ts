@@ -571,7 +571,7 @@ function withFakeDom(fn: () => void): void {
  * The upgrade panel over a run whose squad 1 holds two warriors, with loot and
  * commands to spare. Call it inside withFakeDom.
  */
-function openUpgradePanel() {
+function openUpgradePanel(tuning = { start_loot: 1_000_000 }) {
   const upgradeRoot = new FakeElement("div");
   const root = () => new FakeElement("div") as unknown as HTMLElement;
   const hud = new HudController(
@@ -600,7 +600,7 @@ function openUpgradePanel() {
       { squad: 1, job: "warrior" },
       { squad: 1, job: "warrior" },
     ],
-    tuning: { start_loot: 1_000_000, commands_per_min: 1000 },
+    tuning: { ...tuning, commands_per_min: 1000 },
   };
   const session = new Session({ seed: 1, setup });
   return {
@@ -626,9 +626,9 @@ function openUpgradePanel() {
         60,
       );
     },
-    /** Buys for squad 1 and returns why the core refused, if it did. */
-    buy(node: string, job?: string): string[] {
-      session.enqueue({ type: "buy", squad: 1, node, ...(job ? { job } : {}) }, "player");
+    /** Buys for squad 1, or another one, and returns why the core refused, if it did. */
+    buy(node: string, job?: string, squad = 1): string[] {
+      session.enqueue({ type: "buy", squad, node, ...(job ? { job } : {}) }, "player");
       return session.stepOnce().rejections.map((r) => r.reason);
     },
   };
@@ -891,6 +891,53 @@ describe("ResultModalController and HudController player-facing display (#106)",
       expect(buy("recruit")).toEqual(["adventurer_limit"]);
     });
   });
+
+  it("shows upgrading an empty squad and reviving nobody as unbuyable, with the reason (#249)", () => {
+    withFakeDom(() => {
+      const { session, show, buy, upgradeRoot } = openUpgradePanel();
+      const node = (name: string) =>
+        upgradeRoot
+          .findAll((el) => el.classList.contains("upgrade-node-btn"))
+          .find((el) => el.querySelector(".upgrade-node-name")!.textContent === name)!;
+      const note = (name: string) => node(name).querySelector(".upgrade-node-sub")!.textContent;
+
+      // Squad 2 has nobody.
+      show(2);
+      expect(node("強化").disabled).toBe(true);
+      expect(note("強化")).toBe("部隊2に強化できる冒険者がいません");
+      expect(node("強化").querySelector(".upgrade-node-cost")!.textContent).toBe("—");
+      expect(buy("upgrade", undefined, 2)).toEqual(["empty_squad"]);
+
+      // Squad 1 has two warriors, both standing.
+      show(1);
+      expect(node("強化").disabled).toBe(false);
+      expect(note("強化")).toContain("部隊1の全員を1Lv強化");
+      expect(node("その場の復活").disabled).toBe(true);
+      expect(note("その場の復活")).toBe("倒れている冒険者がいません");
+      expect(buy("revive")).toEqual(["nobody_downed"]);
+
+      while (session.view().squads[0]!.downed === 0 && !session.over()) {
+        session.stepOnce();
+      }
+      const { downed } = session.view().squads[0]!;
+      expect(downed).toBeGreaterThan(0);
+      show(1);
+      expect(node("その場の復活").disabled).toBe(false);
+      expect(note("その場の復活")).toBe(`倒れている冒険者: ${downed}人`);
+      expect(buy("revive")).toEqual([]);
+    });
+  });
+
+  it("keeps a purchase that only lacks loot pressable and dimmed (#249)", () => {
+    withFakeDom(() => {
+      const { session, show, upgradeRoot } = openUpgradePanel({ start_loot: 0 });
+      const upgrade = upgradeRoot.findAll((el) => el.classList.contains("upgrade-node-btn"))[1]!;
+      expect(session.view().loot).toBeLessThan(session.view().squads[0]!.upgrade_cost);
+      show(1);
+      expect(upgrade.disabled).toBe(false);
+      expect(upgrade.classList.contains("unaffordable")).toBe(true);
+    });
+  });
 });
 
 describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#66)", () => {
@@ -1037,7 +1084,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(false);
 
       // Switching selection to human-owned squad 2 re-enables the manual controls,
-      // except job changes: the squad has nobody to change (#199)
+      // except what needs someone: the squad is empty (#199, #249)
       hud.update(
         {
           status: "running",
@@ -1059,7 +1106,8 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
         60,
       );
       expect(modeBtns.every((b) => !b.disabled)).toBe(true);
-      expect(upgradeNodeBtns.every((b) => !b.disabled)).toBe(true);
+      // In order: 増員, 強化, その場の復活.
+      expect(upgradeNodeBtns.map((b) => b.disabled)).toEqual([false, true, true]);
       expect(jobBtns.every((b) => b.disabled)).toBe(true);
       expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(true);
 

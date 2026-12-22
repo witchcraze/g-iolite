@@ -325,24 +325,22 @@ export class HudController {
       this.recruitBtn.disabled = !canControlSelected || squadFull || allFull;
       this.recruitBtn.classList.toggle("unaffordable", view.loot < view.recruit_cost);
 
-      this.upgradeCostEl.textContent = String(sq.upgrade_cost);
+      // Nobody to upgrade or to revive is not the same as too little loot (#249).
+      // The View's cost for an empty squad is 0.
+      this.upgradeCostEl.textContent = sq.members === 0 ? "—" : String(sq.upgrade_cost);
       const power = squadPower(view, ui.selectedSquad);
       this.upgradeSubEl.textContent =
-        `部隊${ui.selectedSquad}の全員を1Lv強化` +
-        (power !== undefined ? `（今 ${power.level}・${power.stats}）` : "");
-      this.upgradeBtn.disabled = !canControlSelected;
-      this.upgradeBtn.classList.toggle(
-        "unaffordable",
-        sq.members === 0 || view.loot < sq.upgrade_cost,
-      );
+        power === undefined
+          ? `部隊${ui.selectedSquad}に強化できる冒険者がいません`
+          : `部隊${ui.selectedSquad}の全員を1Lv強化（今 ${power.level}・${power.stats}）`;
+      this.upgradeBtn.disabled = !canControlSelected || sq.members === 0;
+      this.upgradeBtn.classList.toggle("unaffordable", view.loot < sq.upgrade_cost);
 
       this.reviveCostEl.textContent = String(view.revive_cost);
-      this.reviveSubEl.textContent = `倒れている冒険者: ${sq.downed}人`;
-      this.reviveBtn.disabled = !canControlSelected;
-      this.reviveBtn.classList.toggle(
-        "unaffordable",
-        sq.downed === 0 || view.loot < view.revive_cost,
-      );
+      this.reviveSubEl.textContent =
+        sq.downed === 0 ? "倒れている冒険者がいません" : `倒れている冒険者: ${sq.downed}人`;
+      this.reviveBtn.disabled = !canControlSelected || sq.downed === 0;
+      this.reviveBtn.classList.toggle("unaffordable", view.loot < view.revive_cost);
 
       this.jobChangeCostEl.textContent = String(view.job_change_cost);
 
@@ -700,6 +698,7 @@ export class HudController {
     this.upgradeBtn = upgradeCard.btn;
     this.upgradeCostEl = upgradeCard.costEl;
     this.upgradeSubEl = upgradeCard.subEl;
+    this.upgradeSubEl.className = "upgrade-node-sub two-lines";
 
     const reviveCard = this.createNodeButton(nodeLabel("revive"), () => {
       this.callbacks.onBuyNode("revive");
