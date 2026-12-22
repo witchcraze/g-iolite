@@ -355,6 +355,10 @@ describe("run plan from a profile and a formation (#167)", () => {
       "upgrade_step_percent",
       "spawn_per_window",
       "start_loot",
+      "kill_loot_percent",
+      "nest_score",
+      "depth_need",
+      "stat_step_percent",
       "loot_per_tick",
     ]);
   });
