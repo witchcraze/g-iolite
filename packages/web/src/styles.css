@@ -709,6 +709,12 @@ body,
   text-decoration: none;
 }
 
+.save-text {
+  width: 100%;
+  resize: vertical;
+  font-family: monospace;
+}
+
 /* Result Breakdown Modal */
 .modal-backdrop {
   position: fixed;

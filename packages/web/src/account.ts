@@ -1,3 +1,5 @@
+import { button } from "./dom.js";
+
 /** The server's answer to GET /api/me (0002 §9.3). */
 export interface Account {
   /** "confirm_age": the login worked, and the question about the age is still open. */
@@ -46,15 +48,6 @@ export function withoutLoginFailure(href: string): string | null {
   }
   url.searchParams.delete("login");
   return url.href;
-}
-
-function button(label: string, onClick: () => void, className = "hud-button"): HTMLButtonElement {
-  const el = document.createElement("button");
-  el.type = "button";
-  el.className = className;
-  el.textContent = label;
-  el.addEventListener("click", onClick);
-  return el;
 }
 
 /**

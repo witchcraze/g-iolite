@@ -11,7 +11,14 @@ export {
   type ChartItem,
 } from "./chart.js";
 export { checkChart } from "./check.js";
-export { openRange, planRun, type Formation, type OpenRange, type RunPlan } from "./plan.js";
+export {
+  firstFormation,
+  openRange,
+  planRun,
+  type Formation,
+  type OpenRange,
+  type RunPlan,
+} from "./plan.js";
 export {
   MetaReason,
   applyRunResult,
@@ -24,3 +31,10 @@ export {
   type MetaResult,
   type Profile,
 } from "./profile.js";
+export {
+  PROFILE_SCHEMA_VERSION,
+  readProfile,
+  writeProfile,
+  type ProfileUpgrade,
+  type SavedProfile,
+} from "./save.js";

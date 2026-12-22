@@ -4,7 +4,10 @@ import {
   EV_APEX_FORECAST,
   EV_DEPTH,
   adjutantKindForPreset,
+  applyRunResult,
   resolveSetupPreset,
+  runFromProfile,
+  type ProfileRun,
 } from "@g-iolite/session";
 import { AccountController, withoutLoginFailure } from "./account.js";
 import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
@@ -15,7 +18,9 @@ import { jobLabel, nodeLabel, orderLabel, rejectReasonInfo } from "./labels.js";
 import { NoticeLog } from "./log.js";
 import { TopDownRenderer } from "./renderer.js";
 import { ResultModalController } from "./resultModal.js";
-import { generateRunSeed, parseRunUrl } from "./url.js";
+import { ProfileStore, SAVE_PROBLEM_LABELS, browserStorage } from "./save.js";
+import { SaveDialog } from "./saveDialog.js";
+import { generateRunSeed, isPickedRun, parseRunUrl } from "./url.js";
 
 const FPS_WINDOW_MS = 500;
 
@@ -37,7 +42,18 @@ async function bootstrap(): Promise<void> {
   const modalRoot = requireElement("result-modal-root");
 
   const parsedUrl = parseRunUrl(window.location.search);
-  const setup = resolveSetupPreset(parsedUrl.setupPreset);
+  const store = new ProfileStore(browserStorage());
+  // Null without a save: the formation screen, which will make the first one,
+  // is not there yet (#168), so the run starts with everything open as before.
+  const saved = isPickedRun(window.location.search) ? null : store.profile();
+  const run: ProfileRun =
+    saved !== null
+      ? runFromProfile(saved)
+      : {
+          setup: resolveSetupPreset(parsedUrl.setupPreset),
+          goddess: adjutantKindForPreset(parsedUrl.setupPreset),
+          adjutants: {},
+        };
 
   const renderer = new TopDownRenderer(stageRoot);
   await renderer.init();
@@ -68,7 +84,7 @@ async function bootstrap(): Promise<void> {
     interpolator.reset();
     resultModal.reset();
     noticeLog.clear();
-    client.start({ seed, setup });
+    client.start({ seed, setup: run.setup, adjutants: run.adjutants });
     syncHud();
   };
 
@@ -152,7 +168,12 @@ async function bootstrap(): Promise<void> {
 
   const resultModal = new ResultModalController(modalRoot, {
     onRestart: startNewRun,
+    onOpenSave: () => saveDialog.show(),
   });
+  // Without the query: a picked run would not start from the save.
+  const saveDialog = new SaveDialog(modalRoot, store, () =>
+    window.location.assign(window.location.pathname),
+  );
 
   const hud = new HudController(
     { hudRoot, forecastRoot, commandRoot, upgradeRoot, logRoot },
@@ -235,6 +256,12 @@ async function bootstrap(): Promise<void> {
         syncHud();
       },
       onEnded: (result, replay) => {
+        if (saved !== null) {
+          const problem = store.update((profile) => applyRunResult(profile, result));
+          if (problem !== null) {
+            noticeLog.push("warn", result.end_tick, SAVE_PROBLEM_LABELS[problem]);
+          }
+        }
         syncHud();
         resultModal.show(result, replay);
       },
@@ -243,7 +270,7 @@ async function bootstrap(): Promise<void> {
         syncHud();
       },
     },
-    adjutantKindForPreset(parsedUrl.setupPreset),
+    run.goddess,
   );
 
   worker.addEventListener("error", (event) => {
@@ -380,6 +407,10 @@ async function bootstrap(): Promise<void> {
   }
   if (parsedUrl.setupWasInvalid) {
     noticeLog.push("warn", 0, "URL の setup 指定が不正なため、標準の準備で開始します。");
+  }
+  const saveProblem = store.problem();
+  if (saveProblem !== null) {
+    noticeLog.push("warn", 0, SAVE_PROBLEM_LABELS[saveProblem]);
   }
   syncHud();
   startLoop();

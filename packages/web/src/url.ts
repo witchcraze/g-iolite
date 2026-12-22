@@ -24,6 +24,15 @@ export function generateRunSeed(): number {
 }
 
 /**
+ * Whether the address picks the seed or the setup. Such a run is for tests and
+ * reproduction, so it neither starts from the saved profile nor adds to it.
+ */
+export function isPickedRun(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return params.has("seed") || params.has("setup");
+}
+
+/**
  * Parses URL query parameters (?seed=<int>&setup=<a SetupPresetName>) for testing/reproduction.
  * Normal play omits ?seed= so each run starts with a freshly generated seed.
  */

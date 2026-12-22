@@ -1,0 +1,159 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  MetaReason,
+  PROFILE_SCHEMA_VERSION,
+  applyRunResult,
+  defaultChart,
+  isAvailable,
+  openItem,
+  readProfile,
+  writeProfile,
+  type MetaResult,
+  type ProfileUpgrade,
+  type SavedProfile,
+} from "../src/meta/index.js";
+
+// The saved form of a profile and its versions (0002 §4.4, #207).
+
+const EMPTY: SavedProfile = {
+  schema_version: PROFILE_SCHEMA_VERSION,
+  stars: 0,
+  opened: [],
+  formation: null,
+};
+const SAVE: SavedProfile = {
+  schema_version: PROFILE_SCHEMA_VERSION,
+  stars: 12,
+  opened: ["squads_2"],
+  formation: { squad_jobs: ["warrior", "warrior"], abilities: [], goddess_squads: [2] },
+};
+
+function value<T>(r: MetaResult<T>): T {
+  if (!r.ok) {
+    throw new Error(JSON.stringify(r.errors));
+  }
+  return r.value;
+}
+
+function refusal(text: string): string | undefined {
+  const r = readProfile(text);
+  return r.ok ? undefined : r.errors[0]!.reason;
+}
+
+describe("saved profile (#207)", () => {
+  it("reads back what it wrote, and writes nothing but the decided fields", () => {
+    const text = writeProfile(SAVE);
+    expect(value(readProfile(text))).toEqual(SAVE);
+    // No seed, replay, price, or amount (0002 §4.4).
+    expect(Object.keys(JSON.parse(text) as object)).toEqual([
+      "schema_version",
+      "stars",
+      "opened",
+      "formation",
+    ]);
+  });
+
+  it("reaches the end of the chart through runs, with a save and a read at every step", () => {
+    let profile = EMPTY;
+    for (const item of defaultChart().filter(isAvailable)) {
+      while (profile.stars < item.price) {
+        profile = value(readProfile(writeProfile(applyRunResult(profile, { depth: 3 }))));
+      }
+      profile = value(readProfile(writeProfile(value(openItem(profile, item.id)))));
+    }
+    expect(profile.opened).toHaveLength(defaultChart().filter(isAvailable).length);
+  });
+
+  it.each([
+    ["no JSON", "{"],
+    ["an empty text", ""],
+    ["null", "null"],
+    ["a list", "[]"],
+    ["no version", JSON.stringify({ stars: 1, opened: [] })],
+    ["version 0", JSON.stringify({ ...SAVE, schema_version: 0 })],
+    ["a version as text", JSON.stringify({ ...SAVE, schema_version: "1" })],
+    ["negative stars", JSON.stringify({ ...SAVE, stars: -1 })],
+    ["an unknown item", JSON.stringify({ ...SAVE, opened: ["squads_99"] })],
+    ["an item without what it requires", JSON.stringify({ ...SAVE, opened: ["squads_3"] })],
+  ])("refuses %s as damaged", (_name, text) => {
+    expect(refusal(text)).toBe(MetaReason.BadProfile);
+  });
+
+  it("tells a newer version from damage", () => {
+    expect(refusal(JSON.stringify({ schema_version: PROFILE_SCHEMA_VERSION + 1 }))).toBe(
+      MetaReason.NewerVersion,
+    );
+  });
+
+  it.each([
+    ["a missing formation", undefined],
+    ["a formation of another shape", { squad_jobs: "warrior" }],
+    ["a broken ability", { ...SAVE.formation, abilities: [null] }],
+    ["a job that is not open", { ...SAVE.formation, squad_jobs: ["mage"] }],
+    ["more squads than are open", { ...SAVE.formation, squad_jobs: Array(3).fill("warrior") }],
+  ])("drops only the formation for %s", (_name, formation) => {
+    expect(value(readProfile(JSON.stringify({ ...SAVE, formation })))).toEqual({
+      ...SAVE,
+      formation: null,
+    });
+  });
+
+  // UPGRADES is empty while version 1 is the only one, so the way in is tested with two made-up ones.
+  it("upgrades an old save one version at a time, and leaves out the steps it is past", () => {
+    const upgrades: ProfileUpgrade[] = [
+      ({ fame, ...rest }) => ({ ...rest, stars: fame }),
+      (data) => ({
+        ...data,
+        opened: (data["opened"] as string[]).map((id) => (id === "two_squads" ? "squads_2" : id)),
+      }),
+    ];
+    const read = (data: object): MetaResult<SavedProfile> =>
+      readProfile(JSON.stringify(data), defaultChart(), upgrades);
+    const want = { schema_version: 3, stars: 7, opened: ["squads_2"], formation: null };
+    expect(value(read({ schema_version: 1, fame: 7, opened: ["two_squads"] }))).toEqual(want);
+    expect(value(read({ schema_version: 2, stars: 7, opened: ["two_squads"] }))).toEqual(want);
+    expect(value(read({ schema_version: 3, stars: 7, opened: ["squads_2"] }))).toEqual(want);
+    // An upgrade that meets damaged data must not throw.
+    expect(read({ schema_version: 2, stars: 7 }).ok).toBe(false);
+  });
+});
+
+describe("saves of every version stay readable", () => {
+  interface Fixture {
+    readonly schema_version: number;
+    readonly requires: Readonly<Record<string, readonly string[]>>;
+  }
+  const fixtures = Array.from({ length: PROFILE_SCHEMA_VERSION }, (_, i) => {
+    const url = new URL(`./fixtures/profile-v${i + 1}.json`, import.meta.url);
+    return JSON.parse(readFileSync(url, "utf8")) as Fixture;
+  });
+
+  /** The item with everything that had to be open before it. */
+  function withRequired({ requires }: Fixture, id: string): string[] {
+    const ids = new Set([id]);
+    for (const x of ids) {
+      requires[x]!.forEach((need) => ids.add(need));
+    }
+    return [...ids];
+  }
+
+  it.each(fixtures)("version $schema_version", (fixture) => {
+    const { schema_version } = fixture;
+    for (const id of Object.keys(fixture.requires)) {
+      const text = JSON.stringify({ schema_version, stars: 5, opened: withRequired(fixture, id) });
+      expect(
+        readProfile(text).ok,
+        `a save with "${id}" is lost: add an upgrade in save.ts, do not edit the fixture`,
+      ).toBe(true);
+    }
+  });
+
+  it("lists every item that can be opened now in the newest fixture", () => {
+    const now = defaultChart().filter(isAvailable);
+    expect(
+      fixtures.at(-1)!.requires,
+      `add new items to profile-v${PROFILE_SCHEMA_VERSION}.json`,
+    ).toEqual(Object.fromEntries(now.map((i) => [i.id, i.requires])));
+  });
+});
