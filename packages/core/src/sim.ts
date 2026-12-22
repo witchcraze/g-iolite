@@ -47,7 +47,6 @@ import {
   within,
 } from "./num.js";
 import {
-  APEX_KINDS,
   ENEMY_NORMAL,
   ENEMY_STRONG,
   Escalation,
@@ -568,6 +567,14 @@ export class Sim {
     }
     if (this.setup.squadLimit > 0) {
       fnvInt(h, this.setup.squadLimit);
+    }
+    // The enemy and Hikui kinds (#160) likewise, only when the setup lists them.
+    if (this.setup.kindsSet) {
+      fnvInt(h, this.setup.strongAllowed ? 1 : 0);
+      fnvInt(h, this.setup.apexKinds.length);
+      for (let i = 0; i < this.setup.apexKinds.length; i++) {
+        fnvInt(h, this.setup.apexKinds[i]!);
+      }
     }
     fnvInt(h, this.revivals);
     fnvInt(h, this.depth);
@@ -1560,7 +1567,8 @@ export class Sim {
     // Tuning validation guarantees room for the most Hikui that can stand at once;
     // fall back to any angle rather than fail if a deeper map ever crowds them.
     const angle = n > 0 ? this.freeAngles[this.rngBoss.intn(n)]! : this.rngBoss.intn(360);
-    const kind = APEX_KINDS[this.rngMid.intn(APEX_KINDS.length)]!;
+    const kinds = this.setup.apexKinds;
+    const kind = kinds[this.rngMid.intn(kinds.length)]!;
     const pos = polar(this.guild, this.tuning.apex_radius, angle);
     const rec: ApexRecord = {
       tier,
@@ -2829,7 +2837,11 @@ export class Sim {
     if (this.windowLen > this.tuning.min_window_ticks) {
       choices.push(Escalation.Interval);
     }
-    if (this.tickNum >= 5 * TICKS_PER_MINUTE && this.strongPct < this.tuning.strong_max_percent) {
+    if (
+      this.setup.strongAllowed &&
+      this.tickNum >= 5 * TICKS_PER_MINUTE &&
+      this.strongPct < this.tuning.strong_max_percent
+    ) {
       choices.push(Escalation.Strong);
     }
     const esc = choices[this.rngEsc.intn(choices.length)]!;
@@ -2915,6 +2927,8 @@ function cloneSetup(s: Setup): Setup {
     ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
+    ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
+    ...(s.apex_kinds !== undefined ? { apex_kinds: [...s.apex_kinds] } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
   };

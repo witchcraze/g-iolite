@@ -124,6 +124,8 @@ function cloneSetup(s: Setup): Setup {
     ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
     start: s.start.map((m) => ({ squad: m.squad, job: m.job })),
     abilities: s.abilities.map((a) => ({ job: a.job, ability: a.ability })),
+    ...(s.enemy_kinds !== undefined ? { enemy_kinds: s.enemy_kinds.slice() } : {}),
+    ...(s.apex_kinds !== undefined ? { apex_kinds: s.apex_kinds.slice() } : {}),
   };
   if (s.no_boss) {
     return { ...out, no_boss: true };

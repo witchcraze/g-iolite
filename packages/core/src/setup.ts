@@ -1,5 +1,12 @@
-import { abilityIndex, jobIndex } from "./content/index.js";
-import { MAX_SQUADS, recruitNode, tables } from "./params.js";
+import { abilityIndex, enemyIndex, jobIndex } from "./content/index.js";
+import {
+  APEX_KINDS,
+  ENEMY_NORMAL,
+  ENEMY_STRONG,
+  MAX_SQUADS,
+  recruitNode,
+  tables,
+} from "./params.js";
 import { resolveTuning, type Tuning, type TuningOverrides } from "./tuning.js";
 
 export interface Unlocked {
@@ -32,6 +39,17 @@ export interface Setup {
   readonly squad_limit?: number;
   readonly start: readonly Member[];
   readonly abilities: readonly JobAbility[];
+  /**
+   * The enemy kinds that may come out of nests (#160): "normal" and, from
+   * the "strong kinds mix in" escalation, "strong". Omitted means both. A
+   * list without "strong" leaves that escalation out. "normal" is required.
+   */
+  readonly enemy_kinds?: readonly string[];
+  /**
+   * The kinds a Hikui (灯喰い) may take (#160): "fortress", "heavy", "boss".
+   * Omitted means all three, drawn as before.
+   */
+  readonly apex_kinds?: readonly string[];
   readonly no_boss?: boolean;
   readonly tuning?: TuningOverrides;
 }
@@ -75,6 +93,7 @@ export function firstPlaySetup(): Setup {
  * firstStateSetup is the first state before any unlock (prototype-spec §4.4,
  * #120, #121): one squad, one adventurer per squad, starting with one
  * warrior. Only the warrior is open, since jobs open at unlock step 4.
+ * Hikui come as the fortress only (#160).
  */
 export function firstStateSetup(): Setup {
   return {
@@ -86,6 +105,9 @@ export function firstStateSetup(): Setup {
     squad_limit: 1,
     start: [{ squad: 1, job: "warrior" }],
     abilities: [],
+    // The fortress has no attack, so one adventurer is not cut down by a
+    // Hikui at once (prototype-spec §5.2.5, #160).
+    apex_kinds: ["fortress"],
   };
 }
 
@@ -102,6 +124,12 @@ export interface ResolvedSetup {
   readonly squadLimit: number;
   readonly start: readonly Member[];
   readonly abilityOf: readonly number[];
+  /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
+  readonly strongAllowed: boolean;
+  /** Enemy rows a Hikui may take, in APEX_KINDS order; all of them when apex_kinds is omitted. */
+  readonly apexKinds: readonly number[];
+  /** True when the setup sets enemy_kinds or apex_kinds, so the run hashes them (#160). */
+  readonly kindsSet: boolean;
   readonly noBoss: boolean;
   readonly tuning: Tuning;
   readonly contentHash: string;
@@ -206,6 +234,41 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     }
   }
 
+  const kindList = (
+    field: string,
+    names: readonly string[] | undefined,
+    allowed: readonly number[],
+  ): boolean[] | undefined => {
+    if (names === undefined) {
+      return undefined;
+    }
+    if (!Array.isArray(names)) {
+      add(`${field} must be a list`);
+      return undefined;
+    }
+    const on = new Array<boolean>(tables.enemies.length).fill(false);
+    if (names.length === 0) {
+      add(`${field} is empty`);
+    }
+    for (const name of names) {
+      const e = enemyIndex(tables, name);
+      if (e < 0 || !allowed.includes(e)) {
+        add(`${field}: unknown kind "${name}"`);
+      } else if (on[e]) {
+        add(`${field}: kind "${name}" listed twice`);
+      } else {
+        on[e] = true;
+      }
+    }
+    return on;
+  };
+  const enemyOn = kindList("enemy_kinds", st.enemy_kinds, [ENEMY_NORMAL, ENEMY_STRONG]);
+  if (enemyOn !== undefined && st.enemy_kinds!.length > 0 && enemyOn[ENEMY_NORMAL] !== true) {
+    add(`enemy_kinds must include "normal"`);
+  }
+  const apexOn = kindList("apex_kinds", st.apex_kinds, APEX_KINDS);
+  const apexKinds = apexOn === undefined ? [...APEX_KINDS] : APEX_KINDS.filter((k) => apexOn[k]);
+
   const resolvedTuning = resolveTuning(st.tuning);
   for (const err of resolvedTuning.errors) {
     errs.push(err);
@@ -218,6 +281,9 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       squadLimit,
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),
       abilityOf,
+      strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
+      apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],
+      kindsSet: st.enemy_kinds !== undefined || st.apex_kinds !== undefined,
       noBoss: st.no_boss === true,
       tuning: resolvedTuning.tuning,
       contentHash: resolvedTuning.contentHash,
