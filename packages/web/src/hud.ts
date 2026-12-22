@@ -292,9 +292,13 @@ export class HudController {
     this.upgradeAdjutantNoticeEl.hidden = !selectedAdjutantOn;
 
     if (view !== null && sq !== null) {
-      this.recruitCostEl.textContent = String(view.recruit_cost);
-      this.recruitSubEl.textContent = `${jobLabel(sq.job)}を1人追加（現在 ${sq.members}人）`;
-      this.recruitBtn.disabled = !canControlSelected;
+      // A squad at the setup's per-squad limit cannot recruit (#121).
+      const squadFull = view.squad_limit !== undefined && sq.members >= view.squad_limit;
+      this.recruitCostEl.textContent = squadFull ? "—" : String(view.recruit_cost);
+      this.recruitSubEl.textContent = squadFull
+        ? `部隊の人数が上限です（${sq.members}/${view.squad_limit}人）`
+        : `${jobLabel(sq.job)}を1人追加（現在 ${sq.members}人）`;
+      this.recruitBtn.disabled = !canControlSelected || squadFull;
       this.recruitBtn.classList.toggle("unaffordable", view.loot < view.recruit_cost);
 
       this.upgradeCostEl.textContent = String(sq.upgrade_cost);

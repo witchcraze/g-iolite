@@ -99,7 +99,7 @@ async function bootstrap(): Promise<void> {
 
   const toggleSquadAdjutant = (squad: 1 | 2 | 3 | 4): void => {
     const state = client.getState();
-    if (state.status !== "running") {
+    if (state.status !== "running" || squad > squadCountOf(state)) {
       return;
     }
     const nextEnabled = !state.adjutantSquads[squad - 1];

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runSim } from "@g-iolite/core";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
@@ -19,6 +22,8 @@ import { HudController } from "../src/hud.js";
 import { NoticeLog } from "../src/log.js";
 import { ResultModalController } from "../src/resultModal.js";
 import { generateRunSeed, parseRunUrl } from "../src/url.js";
+
+const HERE_UI = dirname(fileURLToPath(import.meta.url));
 
 function createStructuredClonePortPair(): {
   clientPort: ClientMessagePort;
@@ -681,6 +686,30 @@ describe("ResultModalController and HudController player-facing display (#106)",
       expect(slots).toHaveLength(4);
       expect(slots.map((el) => Boolean(el.hidden))).toEqual([false, true, true, true]);
       expect(commandRoot.textContent).toContain("全女神 OFF");
+
+      // The stylesheet must let [hidden] win over .squad-slot's display: flex.
+      const css = readFileSync(resolve(HERE_UI, "../src/styles.css"), "utf-8");
+      expect(css).toMatch(/\.squad-slot\[hidden\]\s*\{\s*display:\s*none;/);
+
+      // Squad 1 already holds its one adventurer, so recruiting is shown as full.
+      hud.update(
+        {
+          status: "running",
+          seed: 42,
+          setup: resolveSetupPreset("first_state"),
+          view,
+          tick: view.tick,
+          adjutantSquads: [false, false, false, false],
+          result: null,
+          replay: null,
+          error: null,
+        },
+        { selectedSquad: 1, orderMode: "move", upgradeOpen: true },
+        new NoticeLog(),
+        60,
+      );
+      expect(upgradeRoot.textContent).toContain("部隊の人数が上限です（1/1人）");
+      expect(rejectReasonInfo("squad_limit").label).toBe("部隊の人数が上限です");
     });
   });
 });

@@ -58,7 +58,6 @@ import {
   NODE_UPGRADE_IDX,
   RUN_TICKS,
   SPAWN_MULT,
-  MAX_SQUADS,
   STAT_MULT,
   TICKS_PER_MINUTE,
   TICKS_PER_SECOND,
@@ -564,7 +563,7 @@ export class Sim {
     }
     // The squad count and the per-squad limit (#121) are hashed only when
     // they differ from the setups before them, so those hashes stay the same.
-    if (this.squads.length !== MAX_SQUADS) {
+    if (this.squads.length !== LEGACY_SQUAD_COUNT) {
       fnvInt(h, this.squads.length);
     }
     if (this.setup.squadLimit > 0) {
@@ -1048,7 +1047,12 @@ export class Sim {
       });
     }
     out.squads.length = nq;
-    out.squad_limit = this.setup.squadLimit > 0 ? this.setup.squadLimit : undefined;
+    if (this.setup.squadLimit > 0) {
+      out.squad_limit = this.setup.squadLimit;
+    } else {
+      // Leave the key out, as view() does.
+      delete out.squad_limit;
+    }
     for (let q = 0; q < nq; q++) {
       const o = this.squads[q]!;
       const sv = out.squads[q]!;
@@ -2892,6 +2896,9 @@ export class Sim {
     }
   }
 }
+
+/** Squads every setup had before #121; hashing the count only when it differs keeps those hashes. */
+const LEGACY_SQUAD_COUNT = 4;
 
 function cloneSetup(s: Setup): Setup {
   return {

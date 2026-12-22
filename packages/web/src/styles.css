@@ -582,6 +582,11 @@ body,
   gap: 3px;
 }
 
+/* Squads the run's setup does not have (#121). */
+.squad-slot[hidden] {
+  display: none;
+}
+
 .squad-btn-head {
   display: flex;
   align-items: center;

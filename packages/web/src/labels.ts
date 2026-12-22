@@ -83,6 +83,10 @@ const REJECT_REASON_META: Readonly<
     label: "存在しない部隊です",
     level: "warn",
   },
+  squad_limit: {
+    label: "部隊の人数が上限です",
+    level: "warn",
+  },
   unknown_node: {
     label: "存在しない強化項目です",
     level: "warn",
