@@ -72,6 +72,8 @@ export interface Tuning {
   readonly upgrade_step_percent: number;
   readonly upgrade_growth_percent: number;
   readonly upgrade_cost_growth_percent: number;
+  readonly upgrade_member_cost_percent: number;
+  readonly recruit_stage_percent: number;
   readonly stat_step_percent: number;
 
   readonly depth_need: number;
@@ -193,6 +195,12 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   // the additive steps of upgrade_step_percent and the price alone (prototype-spec §5.1.3).
   { key: "upgrade_growth_percent", defaultValue: 0, min: 0, max: 400 },
   { key: "upgrade_cost_growth_percent", defaultValue: 0, min: 0, max: 400 },
+  // What each member of a squad past the first adds to the price of its upgrade, in percent of
+  // one member's price; 100 charges every member in full (prototype-spec §5.1.3, #144).
+  { key: "upgrade_member_cost_percent", defaultValue: 100, min: 0, max: 100 },
+  // A recruit joins at this percent of the highest upgrade stage in its squad, at stage 1 or
+  // above; 0 is always stage 1.
+  { key: "recruit_stage_percent", defaultValue: 0, min: 0, max: 100 },
   { key: "stat_step_percent", defaultValue: 30, min: 0, max: 100 },
 
   // Depth gauge (夜の深さ, #99). Gauge amounts are in 1/100 points.

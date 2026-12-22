@@ -1398,9 +1398,11 @@ export class Sim {
           if (this.setup.squadLimit > 0) {
             minCount = Math.min(minCount, this.setup.squadLimit);
           }
-          if (count < minCount) {
-            c = Math.trunc((c * minCount + count - 1) / count);
-          }
+          // The average member's price, once for the first member and at
+          // upgrade_member_cost_percent for each of the others (#144).
+          const others = Math.max(count, minCount) - 1;
+          const percent = 100 + others * this.tuning.upgrade_member_cost_percent;
+          c = Math.trunc((c * percent + 100 * count - 1) / (100 * count));
         }
         return c;
       }
@@ -1433,14 +1435,27 @@ export class Sim {
     return n;
   }
 
+  /** The upgrade stage a new member of the squad starts at (recruit_stage_percent, #144). */
+  private recruitStage(squad: number): number {
+    let top = 1;
+    for (let i = 0; i < this.advs.length; i++) {
+      const a = this.advs[i]!;
+      if (a.squad === squad) {
+        top = Math.max(top, a.stage);
+      }
+    }
+    return Math.max(1, Math.trunc((top * this.tuning.recruit_stage_percent) / 100));
+  }
+
   private addAdventurer(squad: number, job: number): void {
     this.nextAdvID++;
-    const st = adventurerStats(job, 1, this.tuning, this.upgradeGrowth);
+    const stage = this.recruitStage(squad);
+    const st = adventurerStats(job, stage, this.tuning, this.upgradeGrowth);
     const adv: Adventurer = {
       id: this.nextAdvID,
       job,
       squad,
-      stage: 1,
+      stage,
       pos: { x: this.guild.x, y: this.guild.y },
       hp: st.hp,
       maxHP: st.hp,

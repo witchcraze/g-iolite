@@ -132,8 +132,8 @@ export function formatCentiLoot(centi: number): string {
 /**
  * How strong a squad is now (#227): its members' upgrade levels, and the sums
  * of their attack and full health, downed ones included, as the View gives
- * them. Undefined for an empty squad. Members recruited later start at level
- * 1, so levels can be a range.
+ * them. Undefined for an empty squad. Where recruits start at level 1
+ * (recruit_stage_percent), levels can be a range.
  */
 export function squadPower(
   view: View,
