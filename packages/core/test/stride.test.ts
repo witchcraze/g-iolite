@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CommandType, defaultSetup, newSim, type Command, type Setup } from "../src/index.js";
+import { cellOf } from "../src/terrain.js";
 
 // Far enemies keep their step for up to 2 seconds (prototype-spec §5.1.2, #200).
 
@@ -12,6 +13,7 @@ interface Walker {
 interface Insides {
   readonly enemies: readonly Walker[];
   readonly nearRange: number;
+  readonly terrain: { readonly cells: ArrayLike<number> };
 }
 
 /** One adventurer in each squad, all of them running back and forth across the map. */
@@ -110,6 +112,31 @@ describe("coarse walk of far enemies (#200)", () => {
         // No jumps: at most a normal enemy's speed on each axis (§5.1.4).
         expect(Math.abs(e.pos.x - b.x)).toBeLessThanOrEqual(10);
         expect(Math.abs(e.pos.y - b.y)).toBeLessThanOrEqual(10);
+      }
+    }
+    expect(checked).toBeGreaterThan(1000);
+  });
+
+  it("stays on its kind of ground while it keeps its step", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const sim = newSim({ seed, setup: defaultSetup() });
+      const inside = sim as unknown as Insides;
+      const ground = (p: { x: number; y: number }): number =>
+        inside.terrain.cells[cellOf(p.x, p.y)]!;
+      for (let k = 0; k < 3000 && !sim.over(); k++) {
+        const before = new Map(
+          inside.enemies.filter((e) => e.stride > 0).map((e) => [e.id, ground(e.pos)]),
+        );
+        sim.step([]);
+        for (const e of inside.enemies) {
+          const g = before.get(e.id);
+          if (g === undefined) continue;
+          checked++;
+          if (ground(e.pos) !== g) {
+            expect.fail(`seed ${seed} tick ${k}: enemy ${e.id} changed ground on a stride`);
+          }
+        }
       }
     }
     expect(checked).toBeGreaterThan(1000);

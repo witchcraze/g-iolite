@@ -2440,7 +2440,7 @@ export class Sim {
       if (ground === Ground.Blocked || cells[end] !== ground) return 0;
       const sideX = cellOf(px + dx * n, py);
       const sideY = cellOf(px, py + dy * n);
-      if (cells[sideX] === Ground.Blocked || cells[sideY] === Ground.Blocked) return 0;
+      if (cells[sideX] !== ground || cells[sideY] !== ground) return 0;
     }
     return n - 1;
   }
