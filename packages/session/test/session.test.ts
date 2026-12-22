@@ -308,6 +308,19 @@ describe("Command ordering, player blocking on goddess squads, and source attrib
     expect(session.result().hash).toBe(direct.hash);
   });
 
+  it("hands the run's terrain to every adjutant it sets (#151)", () => {
+    const session = createSession({ seed: 3, setup: defaultSetup() });
+    const got: number[] = [];
+    const bot: Bot = {
+      act: () => [],
+      useTerrain: (t) => {
+        got.push(t.cells.length);
+      },
+    };
+    session.setCustomSquadAdjutant(2, bot, { kind: BotKind.Goddess, bot_seed: 2 });
+    expect(got).toEqual([session.terrainView().cells.length]);
+  });
+
   it("drops player commands for goddess-owned squads without altering state or command cap, recording the reason (#66, #92)", () => {
     const setup = defaultSetup();
     const ref = createSession({ seed: 5, setup });

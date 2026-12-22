@@ -156,7 +156,7 @@ export function swarmTooLarge(v: View, nest: number, alive: number): boolean {
 /**
  * Distance a raid walks from `from` to `pos`. With terrain it is at least the gap
  * between their walks to the guild (#151): a target behind blocked ground counts as
- * farther than it looks, and one on the guild's side of it as nearer.
+ * farther than it looks.
  */
 export function travel(v: View, terrain: TerrainView | null, from: Vec, pos: Vec): number {
   const d = dist(from, pos);

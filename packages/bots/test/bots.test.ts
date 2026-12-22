@@ -62,6 +62,7 @@ describe("@g-iolite/bots", () => {
       const runOnce = () => {
         const s = newSim({ seed: 7, setup });
         const b = createRunBot(kind, setup, "16371180224515968467");
+        b.useTerrain?.(s.terrainView());
         while (!s.over()) {
           s.step(b.act(s.view()));
         }
@@ -72,7 +73,8 @@ describe("@g-iolite/bots", () => {
       expect(r1.hash).toBe(r2.hash);
       expect(r1.score).toBe(r2.score);
     }
-  }, 30_000);
+    // Every kind twice over terrain runs: about 22 s alone on a 4-core machine.
+  }, 90_000);
 
   it("executes custom fixed script moves and buys in tick order", () => {
     const setup = defaultSetup();
@@ -360,6 +362,7 @@ describe("@g-iolite/bots", () => {
           for (const seed of [1, 2]) {
             const s = newSim({ seed, setup });
             const b = createRunBot(kind, setup, seed);
+            b.useTerrain?.(s.terrainView());
             while (!s.over()) {
               s.step(b.act(s.view()));
             }
@@ -523,6 +526,25 @@ describe("bots read walking distance on the terrain (#151, prototype-spec §3.5)
     expect(travel(v, t, from, near.pos)).toBeGreaterThan(travel(v, t, from, far.pos));
     const withTerrain = bestTarget(v, from, 40, 100_000, 60, true, 14, t);
     expect(withTerrain.nest).not.toBe(near.id);
+  });
+
+  it("measures straight from a point in blocked ground", async () => {
+    const { travel } = await import("../src/reactive.js");
+    const { walkToGuild } = await import("@g-iolite/core");
+    const s = newSim({ seed: 2 });
+    const v = s.view();
+    const t = s.terrainView();
+    let c = 0;
+    while (t.cells[c] !== 2) c++;
+    const p = {
+      x: t.origin + (c % t.size) * t.cell + t.cell / 2,
+      y: t.origin + Math.trunc(c / t.size) * t.cell + t.cell / 2,
+    };
+    expect(walkToGuild(t, v.guild, p)).toBe(
+      Math.trunc(Math.hypot(p.x - v.guild.x, p.y - v.guild.y)),
+    );
+    const n = v.nests[0]!;
+    expect(travel(v, t, p, n.pos)).toBeLessThan(1_000_000);
   });
 
   it("hands the terrain to the person and every goddess of a pairing", () => {

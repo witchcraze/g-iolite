@@ -580,7 +580,10 @@ export function walkToGuild(t: TerrainView, guild: Vec, p: Vec): number {
   if (t.walk.length === 0) return isqrt(dx * dx + dy * dy);
   const c = cellOf(p.x, p.y);
   if (t.direct[c] === 1 || c === cellOf(guild.x, guild.y)) return isqrt(dx * dx + dy * dy);
-  return t.walk[c]!;
+  const w = t.walk[c]!;
+  // A blocked cell has no walk (a squad's center can fall in one): straight then.
+  if (w === UNREACHED) return isqrt(dx * dx + dy * dy);
+  return w;
 }
 
 /**
