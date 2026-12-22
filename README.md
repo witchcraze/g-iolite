@@ -42,7 +42,7 @@ docker compose run --rm node npm run sim -- batch \
 
 女神（今の副官）のオン・オフと上手い人役の比べ（Issue #107・#110）は `packages/batch/configs/goddess-loot150.json`・`goddess-loot600.json`・`goddess-loot2400.json` で回します。最初のともしびだけが違い、点は段に応じて重くし（`kill_score_depth_step_percent: 50`【仮】）、敵の出る数も段に応じて増やしています（`spawn_depth_step_percent: 5`【仮】、#111）。どちらも既定ではオフです。シードは探る用の1〜100です。2,000シードで確かめるときは、ファイルの `seed_count` を `2000` に書き換えた写しで回します（`-config` は `-seeds` と一緒に使えません）。
 
-開放前の最初の状態（部隊1つ・1人まで・戦士だけ、試作仕様 §4.4、#120・#121）は `packages/batch/configs/first-state.json` で、常に集結・反応型・女神（部隊1をオン）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。
+開放前の最初の状態（部隊1つ・1人まで・戦士だけ、試作仕様 §4.4、#120・#121）は `packages/batch/configs/first-state.json` で、常に集結・反応型・見習い女神（`apprentice_all`）・今の女神（`goddess_all`）・上手い人役（`skilled_mix`）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。
 
 第1段の全7条件の判定（固定手順の探索、暗記テスト、全ボットの攻守メトリクスを含む、Issue #22）は `search` と `stage1` で回します。
 

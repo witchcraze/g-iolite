@@ -4,6 +4,7 @@ export {
   DEFAULT_MAX_CATCH_UP_TICKS,
   MS_PER_TICK,
   Session,
+  adjutantKindForPreset,
   createSession,
   deriveAdjutantSeed,
   replaySession,

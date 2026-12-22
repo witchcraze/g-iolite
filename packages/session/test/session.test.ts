@@ -17,6 +17,7 @@ import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   Session,
   createSession,
+  adjutantKindForPreset,
   deriveAdjutantSeed,
   replaySession,
   resolveSetupPreset,
@@ -564,6 +565,27 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     }
     const rep = session.replay();
     expect(rep.setup.squad_limit).toBe(1);
+    expect(replaySession(rep).result.hash).toBe(session.result().hash);
+  });
+
+  it("uses the apprentice goddess for the first_state preset (#153)", () => {
+    expect(adjutantKindForPreset("first_state")).toBe(BotKind.ApprenticeGoddess);
+    expect(adjutantKindForPreset("default")).toBe(BotKind.Goddess);
+    expect(adjutantKindForPreset("first_play")).toBe(BotKind.Goddess);
+
+    const setup = resolveSetupPreset("first_state");
+    const session = createSession({
+      seed: 4,
+      setup,
+      adjutants: { 1: { kind: adjutantKindForPreset("first_state") } },
+    });
+    while (!session.over()) {
+      session.stepOnce();
+    }
+    const rep = session.replay();
+    expect(rep.adjutant_log[0]!.kind).toBe(BotKind.ApprenticeGoddess);
+    expect(rep.command_sources.length).toBeGreaterThan(0);
+    expect(rep.command_sources.every((c) => c === "adjutant")).toBe(true);
     expect(replaySession(rep).result.hash).toBe(session.result().hash);
   });
 

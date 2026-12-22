@@ -1,6 +1,11 @@
 import "./styles.css";
 import type { OrderKindName } from "@g-iolite/core";
-import { EV_APEX_FORECAST, EV_DEPTH, resolveSetupPreset } from "@g-iolite/session";
+import {
+  EV_APEX_FORECAST,
+  EV_DEPTH,
+  adjutantKindForPreset,
+  resolveSetupPreset,
+} from "@g-iolite/session";
 import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "./controls.js";
 import { HudController, type HudUiState } from "./hud.js";
@@ -211,34 +216,38 @@ async function bootstrap(): Promise<void> {
   );
   hud.bindUpgradeToggle(toggleUpgrade);
 
-  const client = new RunClient(worker as unknown as ClientMessagePort, {
-    onSnapshot: (view, events, ticksAdvanced) => {
-      interpolator.pushSnapshot(view, events, performance.now(), ticksAdvanced);
-      for (const ev of events) {
-        if (ev.kind === EV_APEX_FORECAST) {
-          noticeLog.push("warn", ev.tick, `灯喰いの出現予告（段${ev.v3}）`);
-        } else if (ev.kind === EV_DEPTH) {
-          noticeLog.push("info", ev.tick, `夜の深さが段 ${ev.v1} に上がりました`);
+  const client = new RunClient(
+    worker as unknown as ClientMessagePort,
+    {
+      onSnapshot: (view, events, ticksAdvanced) => {
+        interpolator.pushSnapshot(view, events, performance.now(), ticksAdvanced);
+        for (const ev of events) {
+          if (ev.kind === EV_APEX_FORECAST) {
+            noticeLog.push("warn", ev.tick, `灯喰いの出現予告（段${ev.v3}）`);
+          } else if (ev.kind === EV_DEPTH) {
+            noticeLog.push("info", ev.tick, `夜の深さが段 ${ev.v1} に上がりました`);
+          }
         }
-      }
-      syncHud();
+        syncHud();
+      },
+      onRejections: (rejections, tick) => {
+        for (const rej of rejections) {
+          const info = rejectReasonInfo(rej.reason);
+          noticeLog.push(info.level, rej.tick ?? tick, info.label);
+        }
+        syncHud();
+      },
+      onEnded: (result, replay) => {
+        syncHud();
+        resultModal.show(result, replay);
+      },
+      onError: (message) => {
+        noticeLog.push("error", client.getState().tick, message);
+        syncHud();
+      },
     },
-    onRejections: (rejections, tick) => {
-      for (const rej of rejections) {
-        const info = rejectReasonInfo(rej.reason);
-        noticeLog.push(info.level, rej.tick ?? tick, info.label);
-      }
-      syncHud();
-    },
-    onEnded: (result, replay) => {
-      syncHud();
-      resultModal.show(result, replay);
-    },
-    onError: (message) => {
-      noticeLog.push("error", client.getState().tick, message);
-      syncHud();
-    },
-  });
+    adjutantKindForPreset(parsedUrl.setupPreset),
+  );
 
   worker.addEventListener("error", (event) => {
     client.reportError(event.message || "Web Worker error");

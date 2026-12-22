@@ -5,6 +5,7 @@ import { runSim } from "@g-iolite/core";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   Session,
+  adjutantKindForPreset,
   SessionWorkerHost,
   replaySession,
   resolveSetupPreset,
@@ -953,5 +954,24 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
     // Final response [true, true, false, false] reconciles cleanly
     emit({ type: "adjutant_state", adjutantSquads: [true, true, false, false] });
     expect(client.getState().adjutantSquads).toEqual([true, true, false, false]);
+  });
+
+  it("switches on the goddess the page passes, such as the apprentice for first_state (#153)", () => {
+    const sent: WorkerRequest[] = [];
+    const mockPort: ClientMessagePort = {
+      postMessage(msg) {
+        sent.push(msg);
+      },
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    const client = new RunClient(mockPort, {}, adjutantKindForPreset("first_state"));
+    client.start({ seed: 1, setup: resolveSetupPreset("first_state") });
+    client.setSquadAdjutant(1, true);
+    client.setAllAdjutants(true);
+    const kinds = sent
+      .filter((m) => m.type === "set_squad_adjutant" || m.type === "set_all_adjutants")
+      .map((m) => ("adjutant" in m ? m.adjutant?.kind : undefined));
+    expect(kinds).toEqual(["apprentice_goddess", "apprentice_goddess"]);
   });
 });

@@ -1,4 +1,5 @@
 import {
+  APPRENTICE_GODDESS,
   BotKind,
   DEFAULT_GODDESS,
   createBot,
@@ -43,6 +44,15 @@ import {
 export const MS_PER_TICK = 1000 / TICKS_PER_SECOND;
 export const DEFAULT_MAX_CATCH_UP_TICKS = 600;
 export const DEFAULT_ADJUTANT_KIND: BotKindValue = BotKind.Goddess;
+
+/**
+ * The goddess a built-in setup preset uses: the apprentice goddess for the
+ * first state before any unlock (prototype-spec §4.4, #153), the M2 goddess
+ * otherwise.
+ */
+export function adjutantKindForPreset(preset: SetupPresetName): BotKindValue {
+  return preset === "first_state" ? BotKind.ApprenticeGoddess : DEFAULT_ADJUTANT_KIND;
+}
 
 /** Resolves a named built-in setup preset using @g-iolite/core definitions. */
 export function resolveSetupPreset(preset: SetupPresetName): Setup {
@@ -168,6 +178,9 @@ function assertValidSquad(squad: number, count: number): void {
 function buildSquadAdjutant(kind: BotKindValue, setup: Setup, squad: number, botSeed: number): Bot {
   if (kind === BotKind.Goddess) {
     return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad });
+  }
+  if (kind === BotKind.ApprenticeGoddess) {
+    return createGoddess(botSeed, { ...APPRENTICE_GODDESS, squad });
   }
   return createBot(kind, cloneSetup(setup), botSeed);
 }

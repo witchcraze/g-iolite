@@ -1,5 +1,5 @@
 {
-  "bots": ["gather", "reactive", "goddess_all"],
+  "bots": ["gather", "reactive", "apprentice_all", "goddess_all", "skilled_mix"],
   "seed_start": 1,
   "seed_count": 100,
   "bot_seed": 1,

@@ -8,6 +8,7 @@ import {
 } from "./fixed.js";
 import { createGather, createGatherMix } from "./gather.js";
 import {
+  APPRENTICE_GODDESS,
   DEFAULT_GODDESS,
   createGoddess,
   goddessSeeds,
@@ -60,9 +61,12 @@ export function createBot(
       return createReactiveOpts(setup, seed, { noJobChange: true });
     case BotKind.Goddess:
       return createGoddess(seed);
+    case BotKind.ApprenticeGoddess:
+      return createGoddess(seed, APPRENTICE_GODDESS);
     case BotKind.GatherMixGoddess:
     case BotKind.GoddessAll:
     case BotKind.SkilledMix:
+    case BotKind.ApprenticeAll:
       throw new Error(`${ERR_PAIR_KIND}: ${kind}`);
     default:
       throw new Error(`${ERR_UNKNOWN_KIND}: ${kind}`);
@@ -77,6 +81,8 @@ export function createBot(
  * - gather_mix_goddess: goddess on for squad 1, the person ("always gather
  *   and mix") runs squads 2-4.
  * - goddess_all: goddess on for every squad, no person.
+ * - apprentice_all: the apprentice goddess (#153) on for every squad, no
+ *   person, as goddess_all.
  * - skilled_mix: the 4-squad skilled player the goddess is judged against
  *   (#91, #107). No goddess: the person holds the guild with squads 2-4 like
  *   "always gather and mix" and attacks with squad 1 using the reactive bot's
@@ -93,14 +99,15 @@ export function createRunBot(
       { bot: createGoddess(seed, { ...DEFAULT_GODDESS, squad: 1 }), squad: 1 },
     ]);
   }
-  if (kind === BotKind.GoddessAll) {
+  if (kind === BotKind.GoddessAll || kind === BotKind.ApprenticeAll) {
     // One goddess per squad in the setup (#121). goddessSeeds draws in
     // order, so the first squads' seeds do not depend on the count.
+    const params = kind === BotKind.GoddessAll ? DEFAULT_GODDESS : APPRENTICE_GODDESS;
     const n = squadCount(setup);
     const seeds = goddessSeeds(seed, n);
     const seats: GoddessSeat[] = [];
     for (let q = 1; q <= n; q++) {
-      seats.push({ bot: createGoddess(seeds[q - 1]!, { ...DEFAULT_GODDESS, squad: q }), squad: q });
+      seats.push({ bot: createGoddess(seeds[q - 1]!, { ...params, squad: q }), squad: q });
     }
     return withGoddesses(null, seats);
   }
@@ -119,6 +126,7 @@ export function createRunBot(
 }
 
 export {
+  APPRENTICE_GODDESS,
   BOT_KINDS,
   BotKind,
   DEFAULT_GODDESS,

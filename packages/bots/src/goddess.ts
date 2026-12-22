@@ -59,6 +59,21 @@ export const DEFAULT_GODDESS: GoddessParams = {
   maxRaidSeconds: DEFAULT_REACTIVE.maxRaidSeconds,
 };
 
+/**
+ * APPRENTICE_GODDESS is the weakest goddess, used in the first state before
+ * any unlock (prototype-spec §4.4 and §6.2, #153). She reacts and buys half
+ * as often as DEFAULT_GODDESS, so stronger goddesses have room above her
+ * (unlock step 7, #91). Her squad is 1, the only squad of the first state;
+ * a caller sets another. Values are provisional.
+ */
+export const APPRENTICE_GODDESS: GoddessParams = {
+  ...DEFAULT_GODDESS,
+  squad: 1,
+  buyIntervalSeconds: 20,
+  reactMinSeconds: 20,
+  reactMaxSeconds: 40,
+};
+
 interface PendingMove {
   readonly tick: number;
   readonly to: Target;
