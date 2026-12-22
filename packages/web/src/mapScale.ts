@@ -1,4 +1,5 @@
-import { defaultContent, resolveTuning, type TuningOverrides } from "@g-iolite/core";
+import type { TuningOverrides } from "@g-iolite/core";
+import { defaultContent, resolveTuning } from "@g-iolite/session";
 
 /** Room beyond the farthest place in the view, for its marks. */
 export const VIEW_ROOM = 600;
