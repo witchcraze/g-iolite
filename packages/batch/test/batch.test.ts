@@ -11,8 +11,10 @@ import {
   formatStage1Judgment,
   judge,
   judgeStage1,
+  longestGap,
   parseConfigJson,
   play,
+  purchaseTicks,
   runCli,
   summarize,
   formatTable,
@@ -65,6 +67,57 @@ describe("@g-iolite/batch", () => {
     const { run } = play(BotKind.ApprenticeAll, setup, 3, 1);
     expect(run.result.record.downs).toBeGreaterThan(0);
     expect(run.downs_first_3min).toBe(0);
+  });
+
+  it("finds the longest stretch without a reward (#133)", () => {
+    expect(longestGap([], 50)).toBe(50);
+    expect(longestGap([30, 10], 35)).toBe(20);
+    expect(longestGap([10], 50)).toBe(40);
+
+    const { run } = play(BotKind.RaidOnce, firstStateSetup(), 1, 1);
+    const rec = run.result.record;
+    expect(run.purchase_ticks.length).toBe(rec.loot_spent.reduce((n, s) => n + s.count, 0));
+    expect(run.attack_per_minute.length).toBe(
+      Math.trunc((run.result.end_tick - 1) / TICKS_PER_MINUTE) + 1,
+    );
+    expect(run.longest_quiet).toBeLessThanOrEqual(run.longest_milestone_gap);
+    const marks = [rec.nests_destroyed[0]!.tick, ...rec.depth_ticks];
+    expect(run.longest_milestone_gap).toBe(longestGap(marks, run.result.end_tick));
+
+    // A refused purchase is not a reward. index counts within one tick.
+    const cmds = [
+      { tick: 5, type: "move", squad: 1, point: { x: 0, y: 0 } },
+      { tick: 5, type: "buy", squad: 1, node: "upgrade" },
+      { tick: 5, type: "buy", squad: 2, node: "upgrade" },
+      { tick: 9, type: "buy", squad: 1, node: "upgrade" },
+      { tick: 9, type: "buy", squad: 1, node: "upgrade" },
+    ] as const;
+    const refusing = (rejected: { tick: number; index: number }[]) =>
+      purchaseTicks(cmds, { ...run.result, record: { ...rec, rejected } } as never);
+    expect(refusing([])).toEqual([5, 5, 9, 9]);
+    expect(refusing([{ tick: 5, index: 1 }])).toEqual([5, 9, 9]);
+    expect(
+      refusing([
+        { tick: 5, index: 1 },
+        { tick: 5, index: 2 },
+        { tick: 9, index: 1 },
+      ]),
+    ).toEqual([9]);
+
+    const cfg: BatchConfig = {
+      bots: [BotKind.RaidOnce],
+      seed_start: 1,
+      seed_count: 1,
+      bot_seed: 1,
+    };
+    const sum = summarize({ config: cfg, code_version: "" }, [run]);
+    expect(Object.keys(sum.bots[0]!)).not.toContain("longest_quiet");
+    expect(sum.growth[0]!.longest_quiet.p50).toBe(run.longest_quiet);
+    expect(sum.growth[0]!.attack_per_minute.p50).toEqual(run.attack_per_minute);
+    expect(sum.growth[0]!.purchase_interval.n).toBe(
+      Math.max(0, run.purchase_ticks.filter((t) => t >= TICKS_PER_MINUTE).length - 1),
+    );
+    expect(formatTable(sum)).toMatch(/longest quiet/);
   });
 
   it("rejects unknown fields in config JSON", () => {

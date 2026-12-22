@@ -128,6 +128,10 @@ export function breakdownFromResult(res: Result, inputs: readonly Command[]): Br
     attack_per_second_at_12: -1,
     downs_first_3min: 0,
     enemies_per_minute: [],
+    attack_per_minute: [],
+    purchase_ticks: [],
+    longest_quiet: 0,
+    longest_milestone_gap: 0,
     result: res,
   });
   delete b.bot;

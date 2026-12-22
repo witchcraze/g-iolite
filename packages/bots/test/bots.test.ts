@@ -21,6 +21,7 @@ import {
   BotKind,
   DEFAULT_GODDESS,
   GODDESS_KINDS,
+  RAID_KINDS,
   createBot,
   createRunBot,
   createFixed,
@@ -28,6 +29,7 @@ import {
   defaultFixedScript,
   withGoddesses,
   type Bot,
+  type BotKindValue,
 } from "../src/index.js";
 import { mayHeadOut } from "../src/reactive.js";
 
@@ -52,13 +54,31 @@ describe("@g-iolite/bots", () => {
     ]);
   });
 
+  it("raid_once breaks one nest and goes home, raid_always keeps breaking them (#133)", () => {
+    const setup = firstStateSetup();
+    const runOf = (kind: BotKindValue) => {
+      const s = newSim({ seed: 1, setup });
+      const b = createRunBot(kind, setup, 1);
+      while (!s.over()) {
+        s.step(b.act(s.view()));
+      }
+      return { res: s.result(), moves: s.inputs().filter((c) => c.type === "move") };
+    };
+    const once = runOf(BotKind.RaidOnce);
+    expect(once.res.nests_destroyed).toBe(1);
+    expect(once.moves.length).toBe(2);
+    expect(once.moves[0]!.tick).toBe(30);
+    expect(once.moves[1]!.point).toEqual(newSim({ seed: 1, setup }).view().guild);
+    expect(runOf(BotKind.RaidAlways).res.nests_destroyed).toBeGreaterThan(1);
+  });
+
   it("throws on unknown bot kind", () => {
     expect(() => createBot("unknown_bot", defaultSetup(), 1)).toThrow(/unknown bot kind/);
   });
 
   it("is deterministic for the same bot seed and run seed", () => {
     const setup = defaultSetup();
-    for (const kind of [...BOT_KINDS, ...GODDESS_KINDS]) {
+    for (const kind of [...BOT_KINDS, ...GODDESS_KINDS, ...RAID_KINDS]) {
       const runOnce = () => {
         const s = newSim({ seed: 7, setup });
         const b = createRunBot(kind, setup, "16371180224515968467");
@@ -358,7 +378,7 @@ describe("@g-iolite/bots", () => {
     ];
     for (const { name, setup } of fewer) {
       it(`every bot plays a ${name} run to the end without commands the setup cannot take`, () => {
-        for (const kind of [...BOT_KINDS, ...GODDESS_KINDS]) {
+        for (const kind of [...BOT_KINDS, ...GODDESS_KINDS, ...RAID_KINDS]) {
           for (const seed of [1, 2]) {
             const s = newSim({ seed, setup });
             const b = createRunBot(kind, setup, seed);

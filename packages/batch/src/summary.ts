@@ -1,4 +1,4 @@
-import { TICKS_PER_SECOND } from "@g-iolite/core";
+import { TICKS_PER_MINUTE, TICKS_PER_SECOND } from "@g-iolite/core";
 import type { BotKindValue } from "@g-iolite/bots";
 import type { Header, Run } from "./batch.js";
 
@@ -62,6 +62,13 @@ export interface GrowthSummary {
    * runs still going then, and how many runs those are. Entry m-1 is m:00.
    */
   enemies_per_minute: { n: number[]; p50: number[]; p90: number[] };
+  /** attack_per_minute over the runs still going, from 0:00 (#133). Entry m is m:00. */
+  attack_per_minute: { n: number[]; p50: number[] };
+  purchases: Dist;
+  /** Ticks between two purchases in a row, both after 1:00, over all runs. */
+  purchase_interval: Dist;
+  longest_quiet: Dist;
+  longest_milestone_gap: Dist;
 }
 
 export interface Summary {
@@ -87,6 +94,11 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
     const aps: number[] = [];
     const downs: number[] = [];
     const enemies: number[][] = [];
+    const attack: number[][] = [];
+    const purchases: number[] = [];
+    const intervals: number[] = [];
+    const quiet: number[] = [];
+    const milestoneGap: number[] = [];
 
     for (let i = 0; i < runs.length; i++) {
       const r = runs[i]!;
@@ -114,6 +126,17 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
       for (let m = 0; m < r.enemies_per_minute.length; m++) {
         (enemies[m] ??= []).push(r.enemies_per_minute[m]!);
       }
+      for (let m = 0; m < r.attack_per_minute.length; m++) {
+        (attack[m] ??= []).push(r.attack_per_minute[m]!);
+      }
+      purchases.push(r.purchase_ticks.length);
+      for (let b = 1; b < r.purchase_ticks.length; b++) {
+        if (r.purchase_ticks[b - 1]! >= TICKS_PER_MINUTE) {
+          intervals.push(r.purchase_ticks[b]! - r.purchase_ticks[b - 1]!);
+        }
+      }
+      quiet.push(r.longest_quiet);
+      milestoneGap.push(r.longest_milestone_gap);
     }
 
     bots.push({
@@ -138,6 +161,14 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
         p50: enemies.map((vals) => distOf(vals).p50),
         p90: enemies.map((vals) => distOf(vals).p90),
       },
+      attack_per_minute: {
+        n: attack.map((vals) => vals.length),
+        p50: attack.map((vals) => distOf(vals).p50),
+      },
+      purchases: distOf(purchases),
+      purchase_interval: distOf(intervals),
+      longest_quiet: distOf(quiet),
+      longest_milestone_gap: distOf(milestoneGap),
     });
   }
   return { header: h, bots, growth };
@@ -217,6 +248,10 @@ export function formatTable(s: Summary): string {
       { name: "hikui kills", d: b.apex_kills, f: String },
       { name: "attack/s 12:00", d: b.attack_per_second_at_12, f: String },
       { name: "downs <3:00", d: g.downs_first_3min, f: String },
+      { name: "purchases", d: g.purchases, f: String },
+      { name: "buy interval", d: g.purchase_interval, f: clock },
+      { name: "longest quiet", d: g.longest_quiet, f: clock },
+      { name: "milestone gap", d: g.longest_milestone_gap, f: clock },
     ];
     for (let i = 0; i < metrics.length; i++) {
       const m = metrics[i]!;
@@ -251,6 +286,14 @@ export function formatTable(s: Summary): string {
     }
     if (m > 0) {
       enemyLines += `${g.bot} enemies at 1:00..${m}:00 median ${e.p50.slice(0, m).join(" ")} / p90 ${e.p90.slice(0, m).join(" ")}\n`;
+    }
+    const a = g.attack_per_minute;
+    let am = 0;
+    while (am < a.n.length && a.n[am]! * 2 >= s.bots[bi]!.runs) {
+      am++;
+    }
+    if (am > 0) {
+      enemyLines += `${g.bot} attack/s at 0:00..${am - 1}:00 median ${a.p50.slice(0, am).join(" ")}\n`;
     }
   }
   return headerLine + formatColumns(tableRows, true) + enemyLines;
