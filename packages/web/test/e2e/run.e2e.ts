@@ -87,6 +87,10 @@ for (const { setup, squads } of PRESETS) {
     // The page is up with the squads of the chosen setup, and the draw loop runs.
     await expect(page.locator("#stage-root canvas")).toBeVisible();
     await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(squads);
+    // Squad 1 always has someone, so its strength shows (#227).
+    await expect(page.getByRole("button", { name: /部隊1・/ })).toContainText(
+      /Lv\d+\s*攻撃\d+・体力\d+/,
+    );
     const fps = page.getByText(/^\d+ fps$/);
     await expect(fps).toBeVisible();
     // For reference only: CI draws in software, so there is no threshold (#102).
