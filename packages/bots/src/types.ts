@@ -1,4 +1,4 @@
-import { CommandType, NodeName, type Command, type View } from "@g-iolite/core";
+import { CommandType, NodeName, type Command, type TerrainView, type View } from "@g-iolite/core";
 
 /**
  * Bot decides commands from what a player sees.
@@ -9,6 +9,11 @@ import { CommandType, NodeName, type Command, type View } from "@g-iolite/core";
  */
 export interface Bot {
   act(v: View): Command[];
+  /**
+   * Hands the bot the run's terrain once, before the first act (prototype-spec §3.5).
+   * A bot that never gets it measures straight distances, as before terrain.
+   */
+  useTerrain?(t: TerrainView): void;
 }
 
 export const BotKind = {

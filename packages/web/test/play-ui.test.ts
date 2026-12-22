@@ -134,6 +134,15 @@ describe("URL parsing and run seed generation", () => {
       setupWasInvalid: false,
     });
 
+    for (const preset of ["squads_2", "squads_3", "squads_4"]) {
+      expect(parseRunUrl(`?setup=${preset}`)).toEqual({
+        explicitSeed: null,
+        setupPreset: preset,
+        seedWasInvalid: false,
+        setupWasInvalid: false,
+      });
+    }
+
     expect(parseRunUrl("?seed=abc&setup=unknown")).toEqual({
       explicitSeed: null,
       setupPreset: "default",

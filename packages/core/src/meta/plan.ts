@@ -1,0 +1,188 @@
+import { MAX_SQUADS, tables } from "../params.js";
+import { firstStateSetup, type JobAbility, type Setup } from "../setup.js";
+import type { TuningOverrides } from "../tuning.js";
+import { defaultChart, type Chart } from "./chart.js";
+import {
+  MetaReason,
+  checkProfile,
+  type MetaError,
+  type MetaReasonValue,
+  type MetaResult,
+  type Profile,
+} from "./profile.js";
+
+/** What the player picks before a run, inside what the profile has opened. */
+export interface Formation {
+  /** The first job of each squad, squad 1 first. Its length is the number of squads to bring. */
+  readonly squad_jobs: readonly string[];
+  /** The ability each job carries. Jobs left out carry none. */
+  readonly abilities: readonly JobAbility[];
+  /** Squads (from 1) the goddess takes charge of. */
+  readonly goddess_squads: readonly number[];
+}
+
+/**
+ * Everything a run starts from. The goddess stays beside the setup because the
+ * core does not read her (0002 §4.1).
+ */
+export interface RunPlan {
+  readonly setup: Setup;
+  readonly goddess: {
+    /** 1 is the apprentice (prototype-spec §4.4); higher ranks wait for #91. */
+    readonly rank: number;
+    /** Ascending. */
+    readonly squads: readonly number[];
+  };
+}
+
+/** What a profile allows in the formation. */
+export interface OpenRange {
+  readonly squads: number;
+  readonly squadLimit: number;
+  /** In the order of the content tables. */
+  readonly jobs: readonly string[];
+  readonly abilities: readonly string[];
+  readonly goddessRank: number;
+  readonly tuning: TuningOverrides;
+}
+
+/** Folds the opened items over the first state (stage 1). Expects a valid profile. */
+function foldItems(profile: Profile, chart: Chart): OpenRange {
+  const base = firstStateSetup();
+  let squads = base.squad_jobs.length;
+  let squadLimit = base.squad_limit!;
+  const jobs = [...base.unlocked.jobs];
+  const abilities = [...base.unlocked.abilities];
+  const tuning: Record<string, number | undefined> = { ...base.tuning };
+
+  // Chart order, never the order of profile.opened: a later item of the same
+  // line replaces the earlier one.
+  for (const it of chart) {
+    if (!profile.opened.includes(it.id)) {
+      continue;
+    }
+    const e = it.effect;
+    switch (e.kind) {
+      case "squads":
+        squads = e.count;
+        break;
+      case "squad_limit":
+        squadLimit = e.limit;
+        break;
+      case "tuning":
+        tuning[e.key] = e.value;
+        break;
+      case "job":
+        jobs.push(e.job);
+        break;
+      case "ability":
+        abilities.push(e.ability);
+        break;
+      case "ability_slots":
+      case "job_level":
+      case "ability_level":
+      case "goddess_rank":
+        // WAITING_EFFECTS: checkProfile refuses profiles that hold these.
+        break;
+    }
+  }
+  return {
+    squads,
+    squadLimit,
+    jobs: tables.jobs.map((j) => j.name).filter((n) => jobs.includes(n)),
+    abilities: tables.abilities.map((a) => a.name).filter((n) => abilities.includes(n)),
+    goddessRank: 1,
+    tuning: tuning as TuningOverrides,
+  };
+}
+
+export function openRange(profile: Profile, chart: Chart = defaultChart()): MetaResult<OpenRange> {
+  const bad = checkProfile(profile, chart);
+  return bad.length > 0
+    ? { ok: false, errors: bad }
+    : { ok: true, value: foldItems(profile, chart) };
+}
+
+/**
+ * Builds the run plan of a profile and a formation. Every pick outside what is
+ * open is refused with its reason, and then there is no plan.
+ */
+export function planRun(
+  profile: Profile,
+  formation: Formation,
+  chart: Chart = defaultChart(),
+): MetaResult<RunPlan> {
+  const range = openRange(profile, chart);
+  if (!range.ok) {
+    return range;
+  }
+  const open = range.value;
+  const errs: MetaError[] = [];
+  const add = (reason: MetaReasonValue, detail: string): void => {
+    errs.push({ reason, detail });
+  };
+
+  const count = formation.squad_jobs.length;
+  if (count < 1) {
+    add(MetaReason.SquadCount, "the formation has no squad");
+  } else if (count > open.squads) {
+    add(
+      MetaReason.LockedSquad,
+      `the formation has ${count} squads, ${open.squads} of ${MAX_SQUADS} are open`,
+    );
+  }
+  for (let q = 0; q < count; q++) {
+    const job = formation.squad_jobs[q]!;
+    if (!open.jobs.includes(job)) {
+      add(MetaReason.LockedJob, `squad ${q + 1}: job "${job}" is not open`);
+    }
+  }
+  const carrying: string[] = [];
+  for (const { job, ability } of formation.abilities) {
+    if (!open.jobs.includes(job)) {
+      add(MetaReason.LockedJob, `abilities: job "${job}" is not open`);
+    }
+    if (!open.abilities.includes(ability)) {
+      add(MetaReason.LockedAbility, `ability "${ability}" is not open`);
+    }
+    if (carrying.includes(job)) {
+      add(MetaReason.AbilitySlots, `job "${job}" has one ability slot`);
+    }
+    carrying.push(job);
+  }
+  const goddessSquads = [...formation.goddess_squads].sort((a, b) => a - b);
+  for (let i = 0; i < goddessSquads.length; i++) {
+    const q = goddessSquads[i]!;
+    if (!Number.isSafeInteger(q) || q < 1 || q > count) {
+      add(MetaReason.LockedSquad, `goddess: the formation has no squad ${q}`);
+    } else if (i > 0 && goddessSquads[i - 1] === q) {
+      add(MetaReason.RepeatedSquad, `goddess: squad ${q} is listed twice`);
+    }
+  }
+  if (errs.length > 0) {
+    return { ok: false, errors: errs };
+  }
+
+  // Parts of the first state that no item changes yet are kept: who starts
+  // (one adventurer in squad 1), the Hikui kinds (#159, #161), and the weaker
+  // upgrade step and larger spawns (#122). Which stage changes them is undecided.
+  const base = firstStateSetup();
+  const setup: Setup = {
+    ...base,
+    unlocked: { jobs: open.jobs, abilities: open.abilities },
+    squad_jobs: [...formation.squad_jobs],
+    squad_limit: open.squadLimit,
+    start: base.start.map((m) => ({ squad: m.squad, job: formation.squad_jobs[m.squad - 1]! })),
+    // Content-table order, so the same picks give the same setup.
+    abilities: open.jobs.flatMap((job) =>
+      formation.abilities
+        .filter((a) => a.job === job)
+        .map((a) => ({ job: a.job, ability: a.ability })),
+    ),
+    tuning: open.tuning,
+  };
+  return {
+    ok: true,
+    value: { setup, goddess: { rank: open.goddessRank, squads: goddessSquads } },
+  };
+}

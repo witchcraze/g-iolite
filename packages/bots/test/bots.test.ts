@@ -3,11 +3,16 @@ import {
   CommandType,
   NodeName,
   RejectReason,
+  TERRAIN_CELL,
+  TERRAIN_ORIGIN,
+  TERRAIN_SIZE,
   TICKS_PER_SECOND,
   defaultSetup,
   firstStateSetup,
+  moreSquadsSetup,
   newSim,
   type Setup,
+  type TerrainView,
   type View,
 } from "@g-iolite/core";
 import {
@@ -24,6 +29,7 @@ import {
   withGoddesses,
   type Bot,
 } from "../src/index.js";
+import { mayHeadOut } from "../src/reactive.js";
 
 describe("@g-iolite/bots", () => {
   it("lists the M1 bots and, apart from them, the goddess bots in fixed order", () => {
@@ -56,6 +62,7 @@ describe("@g-iolite/bots", () => {
       const runOnce = () => {
         const s = newSim({ seed: 7, setup });
         const b = createRunBot(kind, setup, "16371180224515968467");
+        b.useTerrain?.(s.terrainView());
         while (!s.over()) {
           s.step(b.act(s.view()));
         }
@@ -66,7 +73,8 @@ describe("@g-iolite/bots", () => {
       expect(r1.hash).toBe(r2.hash);
       expect(r1.score).toBe(r2.score);
     }
-  }, 30_000);
+    // Every kind twice over terrain runs: about 22 s alone on a 4-core machine.
+  }, 90_000);
 
   it("executes custom fixed script moves and buys in tick order", () => {
     const setup = defaultSetup();
@@ -323,6 +331,9 @@ describe("@g-iolite/bots", () => {
   describe("setups with fewer squads and a per-squad limit (#121)", () => {
     const fewer: readonly { name: string; setup: Setup }[] = [
       { name: "first_state", setup: firstStateSetup() },
+      { name: "squads_2", setup: moreSquadsSetup(2) },
+      { name: "squads_3", setup: moreSquadsSetup(3) },
+      { name: "squads_4", setup: moreSquadsSetup(4) },
       {
         name: "two squads, 2 each",
         setup: {
@@ -351,6 +362,7 @@ describe("@g-iolite/bots", () => {
           for (const seed of [1, 2]) {
             const s = newSim({ seed, setup });
             const b = createRunBot(kind, setup, seed);
+            b.useTerrain?.(s.terrainView());
             while (!s.over()) {
               s.step(b.act(s.view()));
             }
@@ -364,6 +376,75 @@ describe("@g-iolite/bots", () => {
         }
       }, 60_000);
     }
+
+    it("sends a full squad of one out only while another squad holds the guild (#143)", () => {
+      const v = (squad_limit?: number): View =>
+        ({ ...(squad_limit !== undefined ? { squad_limit } : {}) }) as View;
+      expect(mayHeadOut(v(1), 1, 1, 90)).toBe(true);
+      expect(mayHeadOut(v(1), 1, 1, 0)).toBe(false);
+      expect(mayHeadOut(v(1), 0, 0, 90)).toBe(false);
+      expect(mayHeadOut(v(1), 0, 1, 90)).toBe(false);
+      // Two or more allowed, or no limit: two members as before, whoever holds the guild.
+      for (const limit of [undefined, 2, 5]) {
+        expect(mayHeadOut(v(limit), 1, 1, 90), String(limit)).toBe(false);
+        expect(mayHeadOut(v(limit), 2, 2, 0), String(limit)).toBe(true);
+        expect(mayHeadOut(v(limit), 2, 3, 90), String(limit)).toBe(false);
+      }
+    });
+
+    it("does not count a squad raiding a nest close to the guild as holding it (#143)", () => {
+      const setup = moreSquadsSetup(4);
+      let headOuts = 0;
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        const s = newSim({ seed, setup });
+        const bot = createRunBot(BotKind.GoddessAll, setup, seed);
+        while (!s.over()) {
+          const v = s.view();
+          const holds = (p: { x: number; y: number }): boolean =>
+            Math.max(Math.abs(p.x - v.guild.x), Math.abs(p.y - v.guild.y)) <= 300;
+          const cmds = bot.act(v);
+          for (const c of cmds) {
+            if (c.point === undefined || holds(c.point) || !holds(v.squads[c.squad - 1]!.point)) {
+              continue;
+            }
+            headOuts++;
+            const guarded = v.adventurers.some(
+              (a) => !a.downed && a.squad !== c.squad && holds(v.squads[a.squad - 1]!.point),
+            );
+            expect(guarded, `seed ${seed} tick ${v.tick} squad ${c.squad}`).toBe(true);
+          }
+          s.step(cmds);
+        }
+      }
+      expect(headOuts).toBeGreaterThan(0);
+    }, 60_000);
+
+    it("raids at unlock step 2 and stays home in the first state (#143)", () => {
+      const away = (kind: string, setup: Setup): number => {
+        let n = 0;
+        for (const seed of [1, 2, 3, 4, 5, 6]) {
+          const s = newSim({ seed, setup });
+          const bot = createRunBot(kind, setup, seed);
+          while (!s.over()) {
+            const v = s.view();
+            const cmds = bot.act(v);
+            for (const c of cmds) {
+              if (c.point !== undefined && (c.point.x !== v.guild.x || c.point.y !== v.guild.y)) {
+                n++;
+              }
+            }
+            s.step(cmds);
+          }
+        }
+        return n;
+      };
+      for (const kind of [BotKind.Reactive, BotKind.SkilledMix]) {
+        expect(away(kind, firstStateSetup()), kind).toBe(0);
+        expect(away(kind, moreSquadsSetup(2)), kind).toBeGreaterThan(0);
+      }
+      expect(away(BotKind.ApprenticeAll, firstStateSetup())).toBe(0);
+      expect(away(BotKind.ApprenticeAll, moreSquadsSetup(4))).toBeGreaterThan(0);
+    }, 60_000);
 
     it("does not offer a recruit into a squad at the limit", () => {
       const setup: Setup = {
@@ -400,5 +481,85 @@ describe("raid estimates use each job's speed (#125)", () => {
       s = slowest(s, job);
     }
     expect(s).toBe(jobSpeed("mage"));
+  });
+});
+
+describe("bots read walking distance on the terrain (#151, prototype-spec §3.5)", () => {
+  // A terrain where every cell walks to the guild in `walk`, nothing is in plain sight.
+  function terrainOf(walk: (c: number) => number): TerrainView {
+    const size = TERRAIN_SIZE;
+    const w = new Int32Array(size * size);
+    for (let c = 0; c < w.length; c++) w[c] = walk(c);
+    return {
+      cell: TERRAIN_CELL,
+      size,
+      origin: TERRAIN_ORIGIN,
+      slow_percent: 50,
+      cells: new Uint8Array(size * size),
+      route: new Int16Array(size * size).fill(-1),
+      direct: new Uint8Array(size * size),
+      walk: w,
+    };
+  }
+  function cell(p: { x: number; y: number }): number {
+    const cx = Math.trunc((p.x - TERRAIN_ORIGIN) / TERRAIN_CELL);
+    const cy = Math.trunc((p.y - TERRAIN_ORIGIN) / TERRAIN_CELL);
+    return cy * TERRAIN_SIZE + cx;
+  }
+
+  it("picks the nest that is nearer on foot, not in a straight line", async () => {
+    const { bestTarget, travel } = await import("../src/reactive.js");
+    const v0 = newSim({ seed: 1 }).view();
+    // Only the ring nests, which share one HP, so walking distance decides.
+    const ring = v0.nests.filter((n) => !n.small && n.open);
+    const v: View = { ...v0, nests: ring };
+    expect(ring.length).toBeGreaterThanOrEqual(2);
+    const from = v.guild;
+    const d = (p: { x: number; y: number }): number => Math.hypot(p.x - from.x, p.y - from.y);
+    ring.sort((a, b) => d(a.pos) - d(b.pos));
+    const near = ring[0]!;
+    const far = ring[1]!;
+    const flat = bestTarget(v, from, 40, 100_000, 60, true, 14);
+    expect(flat.nest).toBe(near.id);
+    // Blocked ground in front of the near nest: its walk is three times the far one's.
+    const t = terrainOf((c) => (c === cell(near.pos) ? Math.trunc(d(far.pos) * 3) : 0));
+    expect(travel(v, t, from, near.pos)).toBeGreaterThan(travel(v, t, from, far.pos));
+    const withTerrain = bestTarget(v, from, 40, 100_000, 60, true, 14, t);
+    expect(withTerrain.nest).not.toBe(near.id);
+  });
+
+  it("measures straight from a point in blocked ground", async () => {
+    const { travel } = await import("../src/reactive.js");
+    const { walkToGuild } = await import("@g-iolite/core");
+    const s = newSim({ seed: 2 });
+    const v = s.view();
+    const t = s.terrainView();
+    let c = 0;
+    while (t.cells[c] !== 2) c++;
+    const p = {
+      x: t.origin + (c % t.size) * t.cell + t.cell / 2,
+      y: t.origin + Math.trunc(c / t.size) * t.cell + t.cell / 2,
+    };
+    expect(walkToGuild(t, v.guild, p)).toBe(
+      Math.trunc(Math.hypot(p.x - v.guild.x, p.y - v.guild.y)),
+    );
+    const n = v.nests[0]!;
+    expect(travel(v, t, p, n.pos)).toBeLessThan(1_000_000);
+  });
+
+  it("hands the terrain to the person and every goddess of a pairing", () => {
+    const seen: number[] = [];
+    const mk = (id: number): Bot => ({
+      act: () => [],
+      useTerrain: () => {
+        seen.push(id);
+      },
+    });
+    const b = withGoddesses(mk(0), [
+      { bot: mk(1), squad: 1 },
+      { bot: mk(2), squad: 2 },
+    ]);
+    b.useTerrain!(newSim({ seed: 1 }).terrainView());
+    expect(seen).toEqual([0, 1, 2]);
   });
 });
