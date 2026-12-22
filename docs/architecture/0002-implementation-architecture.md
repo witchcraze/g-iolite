@@ -337,7 +337,9 @@ packages/batch   ──► packages/bots ──► packages/core
 | Valkey | 進行中のランの検証用のシードとトークン（#49） | 30分（下の D2【仮の決定】）。1回使ったら消す |
 | Valkey | 回数の制限のカウンタ（#49） | 数える期間と同じ |
 
-- Valkey はディスクに書かない（`save ""`、AOF なし。設定例は [0001](0001-language-and-software.md#docker-での動かし方)）。期限切れは Valkey が消すので、MariaDB に期限切れの行や、それを消す定期の処理を作らない。
+- Valkey はディスクに書かない（`save ""`、AOF なし。動かし方は [0001](0001-language-and-software.md#docker-での動かし方)）。期限切れは Valkey が消すので、MariaDB に期限切れの行や、それを消す定期の処理を作らない。
+- 短期のデータも、サーバの中の小さな口（`packages/server/src/shortTerm/shortTermStore.ts` の `ShortTermStore`）を通す（#209）。§9.2 の保存の口と同じく、Valkey のものとテスト用のメモリのものが同じテスト（`packages/server/test/shortTerm/contract.ts`）を通る。
+- 動いている途中で Valkey が切れたら、呼び出しは待たずにすぐ失敗し、つながり直すと元に戻る。待たせると、Valkey が止まっただけで要求がたまっていくため。
 - Valkey だけにしかない永続データを作らない。MariaDB の読み出しを速くするための写しも、必要が見えるまで Valkey に置かない。
 - 提供元の `sub` と、回数の制限に使う IP アドレスは、個人の情報にあたりうる。残してよい期間、利用者への知らせ方、消してほしいと言われたときの扱いは、国ごとの法律に関わるので【要確認】。公開の前に確かめる。
 - MariaDB の表の列と索引は、それを作る Issue で決める。[#208](https://github.com/witchcraze/g-iolite/issues/208) で作ったのは次の3つ。`user_identities` は #209、`season_id` などランキングの表と欄は #210 で、下の版上げの1段として足す。

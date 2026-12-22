@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 /**
- * Tests that need MariaDB (#208). They are named *.db.ts, so `npm test` leaves
+ * Tests that need MariaDB (#208) or Valkey (#209). They are named *.db.ts, so `npm test` leaves
  * them out; `docker compose run --rm db-test` runs them.
  */
 export default defineConfig({

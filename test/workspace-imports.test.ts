@@ -64,7 +64,7 @@ const WORKSPACE_PACKAGE_RULES: Readonly<Record<string, PackageRule>> = {
     allowNodeBuiltins: true,
     allowThirdParty: false,
     // The approved DB, Valkey, and OIDC packages (0002 §2, table in 0001).
-    approvedThirdPartyDeps: ["mysql2"],
+    approvedThirdPartyDeps: ["mysql2", "redis"],
   },
 };
 
