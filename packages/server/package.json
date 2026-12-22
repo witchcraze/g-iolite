@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node dist/main.js",
-    "test:db": "vitest run --config test/store/vitest.db.config.ts",
+    "test:db": "vitest run --config test/vitest.db.config.ts",
     "test:e2e": "playwright test -c test/playwright.config.ts"
   },
   "files": [
@@ -13,7 +13,8 @@
   ],
   "dependencies": {
     "@g-iolite/core": "*",
-    "mysql2": "3.27.0"
+    "mysql2": "3.27.0",
+    "redis": "6.4.0"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1"

@@ -118,8 +118,8 @@ jobs:
       - name: Write uid and gid to .env
         run: printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
 
-      - name: Pull the Node and MariaDB images
-        run: docker compose pull node mariadb
+      - name: Pull the Node, MariaDB, and Valkey images
+        run: docker compose pull node mariadb valkey-test
 
       - name: Install dependencies
         run: docker compose run --rm node npm ci

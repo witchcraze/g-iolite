@@ -48,20 +48,7 @@
 - M2 以降：クライアントのビルドも `node` コンテナ（`docker compose run --rm node npm run build:web`）で行い、開発サーバは `web` サービス（`docker compose up web`、`http://localhost:5173`）、ビルド済み静的ファイルの配信確認は `web-preview` サービス（`docker compose up web-preview`、`http://localhost:4173`）で動かし、手元のブラウザで開く。ブラウザで動く試験（Playwright、#102）は、公式イメージ `mcr.microsoft.com/playwright:v1.66.1-noble` の `e2e` サービス（`docker compose run --rm e2e`）で動かす。試験のブラウザはこのコンテナの中の Chromium で、手元のブラウザは使わない。
 - M3 以降：ゲームの配信と API を1つにまとめたサーバは `server` サービス（`docker compose up server`、`http://localhost:8080`）で動かす（#208）。起動のときにクライアントをビルドし、MariaDB の表を今の版まで上げる。
 - MariaDB は `compose.yaml` の `mariadb` サービスで動かし、データはボリューム `mariadb-data` に残る（#208）。表のテスト（`docker compose run --rm db-test`）は中身を消すので、メモリの上だけに置く別の `mariadb-test` を使う。
-- Valkey は、初めて使う PR（M3）で `compose.yaml` に足す。短期のデータだけを置くので、ディスクに書かない設定にし、ボリュームも付けない。そのときの設定例：
-
-```yaml
-services:
-  valkey:
-    image: valkey/valkey:9
-    command: ["valkey-server", "--save", "", "--appendonly", "no"]
-    healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-```
-
+- Valkey は `compose.yaml` の `x-valkey` の設定で動かす（#209）。短期のデータだけを置くので、ディスクに書かず（`--save ""`、`--appendonly no`）、ボリュームも付けない。`db-test` は別の `valkey-test` を使う。
 - MariaDB の既定のパスワードは手元の開発用で、ポートは手元に公開せず同じ compose の中のサービスからだけつなぐ。本番の値は `.env`（git の対象外）で上書きする。`${VAR:?}` のように値を必須にすると、`.env` のない人は `node` サービスも動かせなくなる（compose はファイル全体の変数を先に展開する）ので使わない。
 
 ## 使うソフトウェア
@@ -83,8 +70,8 @@ services:
 | ログイン（OIDC のクライアント） | `openid-client`（選んだ理由は下の「OIDC のクライアントの候補」） | 導入する PR で固定 | MIT | M3（ログイン） |
 | RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログインした人の保存・ランキング。#208 導入済み） |
 | RDB の接続 | `mysql2`（MariaDB 公式の `mariadb` は LGPL-2.1-or-later なので使わない） | 3.27.0（`package-lock.json` で固定） | MIT（依存は MIT と Apache-2.0） | M3（#208 導入済み） |
-| 短期のデータ | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | M3（短期のデータ。ログインと同時） |
-| Valkey の接続 | 候補は `redis`（node-redis）【おすすめ】か `ioredis`（下の「DB と Valkey のクライアントの候補」） | 採用する PR で固定 | どちらも MIT | Valkey と同時 |
+| 短期のデータ | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | M3（短期のデータ。#209 導入済み） |
+| Valkey の接続 | `redis`（node-redis。選んだ理由は下の「DB と Valkey のクライアントの候補」） | 6.4.0（`package-lock.json` で固定） | MIT（依存の `@redis/*` も MIT） | M3（#209 導入済み） |
 | コンテナ | Docker Engine と Compose プラグイン、または Docker Desktop | 手元の最新 | Apache-2.0（Docker Engine） | M1（導入済み） |
 
 ### OIDC のクライアントの候補
@@ -106,16 +93,16 @@ services:
 
 ### DB と Valkey のクライアントの候補
 
-npm の登録情報と各パッケージの README を 2026-12-22 に確かめた。`mysql2` は #208 で採用した。Valkey 用の採用と版の固定は、初めて使う PR で行う。
+npm の登録情報と各パッケージの README を 2026-12-22 に確かめた。`mysql2` は #208 で、`redis` は #209 で採用した。
 
 | 用途 | 候補 | 最新版 | ライセンス | 状態 |
 |---|---|---|---|---|
-| Valkey | `redis`（node-redis）【おすすめ】 | 6.4.0 | MIT（依存も MIT） | 保守されている |
+| Valkey | `redis`（node-redis）【採用、#209】 | 6.4.0 | MIT（依存も MIT） | 保守されている |
 | Valkey | `ioredis` | 6.2.0 | MIT（依存は MIT と Apache-2.0） | 保守はできる範囲で行うとし、新しいプロジェクトには node-redis をすすめると README に書いてある |
 | MariaDB | `mysql2`【採用、#208】 | 3.27.0 | MIT（依存は MIT と Apache-2.0） | 保守されている |
 
-- 上の設定例のコンテナ（Valkey 9.2.2、MariaDB 12.3.4）に、3つとも Node.js 22 からつなぎ、期限つきの書き込み・取り出して消す操作・JSON の列の読み書きができた。`mysql2` は Node.js 26 でも、`db-test` で毎回の CI が確かめる（#208）。Valkey 用の2つは採用する PR で確かめる。
-- 2つの Valkey 用クライアントの README が対応をうたうのは Redis の版で、Valkey は挙げていない。採用した PR のテストで、使う命令が Valkey で動くことを確かめ続ける。
+- 公式イメージのコンテナ（Valkey 9.2.2、MariaDB 12.3.4）に、3つとも Node.js 22 からつなぎ、期限つきの書き込み・取り出して消す操作・JSON の列の読み書きができた。採用した `mysql2` と `redis` は Node.js 26 でも、`db-test` で毎回の CI が確かめる（#208、#209）。
+- 2つの Valkey 用クライアントの README が対応をうたうのは Redis の版で、Valkey は挙げていない。使う命令（期限つきの `SET`、`GETEX`、`GETDEL`、`DEL`）が Valkey で動くことは、`db-test` で確かめ続ける。
 
 ### 版の決め方
 

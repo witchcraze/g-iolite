@@ -31,7 +31,7 @@ docker compose run --rm db-test
 
 `e2e` はブラウザの自動テスト（Playwright）です。画面をビルドし、Playwright の公式イメージに入っている Chromium で開いて、1ランが結果画面まで進むことと、結果が Node.js で動かしたときと一致することを確かめます。手元のブラウザは使いません。初回はイメージ（約1GB）を取得します。1つの準備だけを回すときは、ビルドしたあとに `docker compose run --rm e2e npm run test:e2e -w @g-iolite/web -- -g first_state` のように絞れます。失敗したときの画面は `.cache/playwright/` に残ります。
 
-最後の `db-test` は、サーバの保存（`packages/server/src/store/`）を使い捨ての MariaDB で確かめます。`npm test` には入っていません。
+最後の `db-test` は、サーバの保存（`packages/server/src/store/` と `shortTerm/`）を使い捨ての MariaDB と Valkey で確かめます。`npm test` には入っていません。
 
 画面なしの実行ツールは `docker compose run --rm node npm run typecheck`（または `npm test`）でビルドしたあと、`docker compose run --rm node npm run sim -- -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。`-bot reactive -bot-seed <数>` ならボットが遊び、`-breakdown` を付けると点数・届いた段と灯喰い・破壊した巣・戦利品の獲得と使い道・毎分の命令数の内訳を表で出します。
 
