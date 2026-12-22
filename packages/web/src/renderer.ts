@@ -7,7 +7,7 @@ import { NumberLayer, ShapeLayer, Shapes } from "./figures.js";
 import { HomeView, MapCamera, WORLD_HALF_SIZE, clampToWorld, type Reach } from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 import { mapScale, type MapScale } from "./mapScale.js";
-import { GUILD_SIZE, drawGuild, drawNest, drawSpawnLight } from "./mapArt.js";
+import { drawGuild, drawNest, drawSpawnLight, houseSize } from "./mapArt.js";
 import { groundRects } from "./terrain.js";
 
 /** The ground is drawn this far, so that no edge shows on a wide or tall screen. */
@@ -363,19 +363,29 @@ export class TopDownRenderer {
     for (const nest of view.nests) {
       drawNest(g, nest.pos, nest.small ? 300 : 440, nest.open, pulse);
     }
-    drawGuild(g, view.guild, pulse);
+    const house = this.houseSize();
+    drawGuild(g, view.guild, house, pulse);
     if (guildHit) {
-      g.circle(view.guild.x, view.guild.y, GUILD_SIZE * 1.3).fill({
+      g.circle(view.guild.x, view.guild.y, house * 1.3).fill({
         color: COLOR_ATTACK_ENEMY,
         alpha: 0.5,
       });
     }
+  }
+
+  private houseSize(): number {
+    return houseSize(this.figureRadius("adventurer"), this.world.scale.x);
+  }
+
+  /** Over the figures, so that whoever guards the guild does not hide it. */
+  private drawGuildHp(view: View): void {
+    const house = this.houseSize();
     this.drawHpBar(
-      g,
+      this.hpBarsLayer,
       view.guild.x,
-      view.guild.y + GUILD_SIZE,
-      GUILD_SIZE * 2,
-      120,
+      view.guild.y + house,
+      house * 2,
+      house * 0.23,
       view.guild_durability / Math.max(1, this.guildMax),
       COLOR_HP_FRIENDLY,
     );
@@ -435,6 +445,7 @@ export class TopDownRenderer {
     const { combat } = interpolator;
     combat.prune(nowMs);
     this.crowd.update(view);
+    this.crowd.setHouse(view.guild, this.houseSize());
     this.spots.length = view.adventurers.length;
     for (let i = 0; i < view.adventurers.length; i++) {
       const adv = view.adventurers[i]!;
@@ -454,6 +465,7 @@ export class TopDownRenderer {
     this.drawApexMarks(view, pulse);
     this.drawEnemies(view, interpolator, alpha, nowMs);
     this.drawAdventurers(view, interpolator, alpha, nowMs);
+    this.drawGuildHp(view);
     this.drawFalls(interpolator, nowMs);
     this.drawAttacks(interpolator, alpha, nowMs);
     this.drawNumbers(interpolator, alpha, nowMs);
