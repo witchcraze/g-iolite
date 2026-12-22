@@ -97,7 +97,7 @@ volumes:
 | 2D 描画 | PixiJS v8 | 8.24.0（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
 | ブラウザの試験 | Playwright | 採用時の最新 | Apache-2.0 | M2 |
 | サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3 |
-| ログイン（OIDC のクライアント） | 候補は `openid-client`【おすすめ】か `Arctic`（下の「OIDC のクライアントの候補」） | 採用する PR で固定 | どちらも MIT | M3（ログイン） |
+| ログイン（OIDC のクライアント） | `openid-client`（選んだ理由は下の「OIDC のクライアントの候補」） | 導入する PR で固定 | MIT | M3（ログイン） |
 | RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログイン・開放チャート） |
 | RDB の接続 | 候補は `mysql2`（MariaDB 公式の `mariadb` は LGPL-2.1-or-later なので使わない） | 採用する PR で固定 | MIT | M3（MariaDB と同時） |
 | 短期のデータ | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | M3（短期のデータ。ログインと同時） |
@@ -106,14 +106,20 @@ volumes:
 
 ### OIDC のクライアントの候補
 
-npm の登録情報と各パッケージの README を 2026-12-22 に確かめた。採用と版の固定は、ログインを入れる PR（[#209](https://github.com/witchcraze/g-iolite/issues/209)）で行う。
+`openid-client` を使う。導入と版の固定は、ログインを入れる PR（[#209](https://github.com/witchcraze/g-iolite/issues/209)）で行い、そのときに保守の状態とライセンスを確かめ直す。
 
-| 候補 | 最新版 | ライセンス | 依存 | 状態 |
+選ぶ条件は、広く使われていること、保守が続いていること、ライセンスが依存先も含めて[規則 01 §6](../../.agents/rules/01-development-workflow.md#6-dependencies-and-licenses) の範囲にあること、Google と Microsoft の両方を1つで扱えること。npm の登録情報と各プロジェクトの公式リポジトリを 2026-12-22 に確かめた。
+
+| 候補 | 最新版（公開日） | ライセンス | 依存 | 判断 |
 |---|---|---|---|---|
-| `openid-client`【おすすめ】 | 6.9.1 | MIT | `jose`・`oauth4webapi`（どちらも MIT） | 保守されている。OpenID Certified（Basic・FAPI の Relying Party） |
-| `Arctic` | 3.7.0（2025-05-21 公開） | MIT | `@oslojs/crypto`・`@oslojs/encoding`・`@oslojs/jwt`（どれも MIT） | npm で非推奨の印がつき、「Package no longer supported」と表示される |
+| `openid-client`【採用】 | 6.9.1（2026-11-20） | MIT | `jose`・`oauth4webapi`（どちらも MIT、その先の依存なし） | 2016年から続き、2026年も版が出ている。OpenID Certified（Basic・FAPI の Relying Party）。発行者の設定の読み込みと ID トークンの検査まで持つ |
+| `Arctic` | 3.7.0（2025-05-21） | MIT | `@oslojs/*`（MIT） | 使わない。作者が2026年7月に非推奨とし、もう手を入れないとしている |
+| `oauth4webapi` | 3.8.9（2026-11-20） | MIT | なし | `openid-client` と同じ作者の低い層の部品。`openid-client` が中で使っているので、直接使うと書く量が増えるだけになる |
+| `passport` | 0.7.0（2023-11-27） | MIT | 3つ（提供元ごとの部品が別に要る） | 使わない。提供元ごとに別のパッケージが要り、`passport-google-oauth20` は2019年から版が出ていない |
+| `google-auth-library` と `@azure/msal-node` | 11.4.1（2026-12-14）と 7.2.5（2026-12-18） | Apache-2.0 と MIT | それぞれ複数 | 使わない。各社の公式だが、2つの書き方を並べて持つことになる |
 
-#44 は2つを候補に挙げたが、`Arctic` は今は非推奨なので `openid-client` をすすめる。`Arctic` は OAuth 2.0 のクライアント集で、`openid-client` は OIDC の Relying Party として認証を受けている。
+- **広さ**：`openid-client` の週の取得数は2千万回を超える（npm の集計を載せる [Socket](https://socket.dev/npm/package/openid-client/overview/6.8.1) と [npm-compare](https://npm-compare.com/openid-client) の表示。数字は2つで違う）。
+- **弱み**：`openid-client` と依存先2つは、どれも同じ1人の作者が保守している。保守が止まったときに替えられるよう、使う所は `packages/server` のログインの部分だけに閉じ込める。
 
 ### DB と Valkey のクライアントの候補
 
@@ -157,6 +163,6 @@ npm の登録情報と各パッケージの README を 2026-12-22 に確かめ�
 - MariaDB：[endoflife.date/mariadb](https://endoflife.date/mariadb)、[MariaDB の 2026年第3四半期保守リリース](https://mariadb.org/?p=41784)
 - Valkey：[Releases and versioning schema](https://valkey.io/topics/releases/)、[endoflife.date/valkey](https://www.endoflife.date/valkey)
 - Node.js：[endoflife.date/nodejs](https://endoflife.date/nodejs)
-- OIDC のクライアント（2026-12-22 確認）：[openid-client](https://www.npmjs.com/package/openid-client)、[Arctic](https://www.npmjs.com/package/arctic)
+- OIDC のクライアント（2026-12-22 確認）：[openid-client](https://github.com/panva/openid-client)、[oauth4webapi](https://github.com/panva/oauth4webapi)、[jose](https://github.com/panva/jose)、[Arctic](https://github.com/pilcrowonpaper/arctic) と[非推奨の知らせ](https://pilcrowonpaper.com/blog/18)、[passport](https://www.npmjs.com/package/passport)、[google-auth-library](https://www.npmjs.com/package/google-auth-library)、[@azure/msal-node](https://www.npmjs.com/package/@azure/msal-node)
 - DB と Valkey のクライアント（2026-12-22 確認）：[redis](https://www.npmjs.com/package/redis)、[ioredis](https://www.npmjs.com/package/ioredis)、[mysql2](https://www.npmjs.com/package/mysql2)、[mariadb](https://www.npmjs.com/package/mariadb)
 - Redis のライセンス：[redis.io/legal/licenses](https://redis.io/legal/licenses/)
