@@ -112,6 +112,7 @@ export {
   TERRAIN_ORIGIN,
   TERRAIN_SIZE,
   routeToGuild,
+  walkToGuild,
   type GroundValue,
   type TerrainView,
 } from "./terrain.js";
