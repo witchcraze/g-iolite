@@ -29,7 +29,7 @@ function recordCommands(): void {
 
 /** What a player needs at the same time (#258), with the upgrade tree open. */
 async function needed(page: Page): Promise<ReadonlyMap<string, Locator>> {
-  const parts = new Map<string, Locator>([["map", page.locator("#stage-root canvas")]]);
+  const parts = new Map<string, Locator>([["map", page.locator("#stage-root")]]);
   for (const label of ["ともしび", "出張所耐久"]) {
     parts.set(label, page.locator(`.hud-label:text-is("${label}") + .hud-value`));
   }

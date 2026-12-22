@@ -972,10 +972,10 @@ body,
 
   .upgrade-node-sub {
     font-size: 10px;
-    line-height: 1.3;
   }
 
   .upgrade-node-btn .upgrade-node-sub {
+    line-height: 1.3;
     min-height: 3lh;
   }
 
