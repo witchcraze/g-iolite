@@ -1,0 +1,402 @@
+import { describe, expect, it } from "vitest";
+import {
+  defaultSetup,
+  firstStateSetup,
+  resolveTuning,
+  runSim,
+  validateSetup,
+} from "../src/index.js";
+import {
+  MetaReason,
+  applyRunResult,
+  checkChart,
+  checkProfile,
+  defaultChart,
+  isAvailable,
+  newProfile,
+  openItem,
+  openRange,
+  planRun,
+  starsForRun,
+  type Chart,
+  type ChartItem,
+  type Formation,
+  type MetaReasonValue,
+  type MetaResult,
+  type Profile,
+  type RunPlan,
+} from "../src/meta/index.js";
+
+// The unlock chart and the way from a profile to a run setup (#167).
+
+const LAST_OPEN_STAGE = 5;
+
+/** The profile that has opened everything available up to a stage. */
+function upToStage(stage: number): Profile {
+  return {
+    stars: 0,
+    opened: defaultChart()
+      .filter((i) => i.stage <= stage && isAvailable(i))
+      .map((i) => i.id),
+  };
+}
+
+const ONE_WARRIOR: Formation = { squad_jobs: ["warrior"], abilities: [], goddess_squads: [1] };
+
+function value<T>(r: MetaResult<T>): T {
+  if (!r.ok) {
+    throw new Error(JSON.stringify(r.errors));
+  }
+  return r.value;
+}
+
+function reasons(r: MetaResult<unknown>): MetaReasonValue[] {
+  return r.ok ? [] : r.errors.map((e) => e.reason);
+}
+
+/** The default chart with one item changed. */
+function withItem(id: string, change: Partial<ChartItem>): Chart {
+  return defaultChart().map((i) => (i.id === id ? { ...i, ...change } : i));
+}
+
+describe("unlock chart checks (#167)", () => {
+  it("passes on the default chart", () => {
+    expect(checkChart(defaultChart())).toEqual([]);
+  });
+
+  it("opens the stages in the order of prototype-spec §4.4", () => {
+    const kinds: string[] = [];
+    for (const i of defaultChart()) {
+      const k = `${i.stage} ${i.effect.kind}`;
+      if (!kinds.includes(k)) {
+        kinds.push(k);
+      }
+    }
+    expect(kinds).toEqual([
+      "2 squads",
+      "3 squad_limit",
+      "3 tuning",
+      "4 job",
+      "5 ability",
+      "5 ability_slots",
+      "6 job_level",
+      "6 ability_level",
+      "7 goddess_rank",
+    ]);
+  });
+
+  // The first state is still 【仮】 (#122). If one of its values reaches or passes
+  // a step here, a player would pay for nothing, or for less than before.
+  it("makes the next run better with every item, starting from the first state", () => {
+    const amounts = (opened: readonly string[]): number[] => {
+      const r = value(openRange({ stars: 0, opened }));
+      const { start_loot, loot_per_tick } = resolveTuning(r.tuning).tuning;
+      return [r.squads, r.squadLimit, r.jobs.length, r.abilities.length, start_loot, loot_per_tick];
+    };
+    const opened: string[] = [];
+    for (const i of defaultChart().filter(isAvailable)) {
+      const before = amounts(opened);
+      opened.push(i.id);
+      const after = amounts(opened);
+      expect(
+        after.every((x, n) => x >= before[n]!),
+        i.id,
+      ).toBe(true);
+      expect(
+        after.some((x, n) => x > before[n]!),
+        i.id,
+      ).toBe(true);
+    }
+  });
+
+  const bad: readonly (readonly [string, Chart, RegExp])[] = [
+    [
+      "a requirement that does not exist",
+      withItem("squads_3", { requires: ["squads_x"] }),
+      /item "squads_3": requires "squads_x", which does not exist/,
+    ],
+    [
+      "a cycle",
+      withItem("squads_2", { requires: ["squads_4"] }),
+      /item "squads_2": requires itself \(cycle\)/,
+    ],
+    [
+      "an item that requires itself",
+      withItem("squads_2", { requires: ["squads_2"] }),
+      /item "squads_2": requires itself \(cycle\)/,
+    ],
+    ["a price of 0", withItem("squads_2", { price: 0 }), /item "squads_2": price 0/],
+    ["a negative price", withItem("squads_2", { price: -5 }), /item "squads_2": price -5/],
+    ["a fractional price", withItem("squads_2", { price: 1.5 }), /item "squads_2": price 1.5/],
+    ["a repeated id", [...defaultChart(), defaultChart()[0]!], /item "squads_2": repeated id/],
+    [
+      "an unknown job",
+      withItem("job_mage", { effect: { kind: "job", job: "ninja" } }),
+      /item "job_mage": unknown job "ninja"/,
+    ],
+    [
+      "an unknown ability",
+      withItem("ability_pin", { effect: { kind: "ability", ability: "fly" } }),
+      /item "ability_pin": unknown ability "fly"/,
+    ],
+    [
+      "a skipped stage",
+      withItem("job_mage", { requires: ["squads_4"] }),
+      /item "job_mage": requires no item of stage 3/,
+    ],
+    [
+      "a requirement of a later stage",
+      withItem("squad_limit_up_3", { stage: 4 }),
+      /item "squad_limit_up_4": requires an item of a later stage/,
+    ],
+    [
+      "an open item behind one that is not available yet",
+      withItem("ability_pin", { stage: 6, requires: ["ability_slots_2"] }),
+      /item "ability_pin": requires an item that is not available yet/,
+    ],
+    [
+      "two items that open the same job",
+      withItem("job_mage", { effect: { kind: "job", job: "archer" } }),
+      /item "job_mage": opens the same thing as "job_archer"/,
+    ],
+    [
+      "a step that does not go further",
+      withItem("squads_4", { effect: { kind: "squads", count: 3 } }),
+      /item "squads_4": does not raise squads above "squads_3"/,
+    ],
+    [
+      "steps of one line that do not follow each other",
+      withItem("income_up_2", { requires: ["squads_4"] }),
+      /item "income_up_2": sets tuning loot_per_tick like "income_up_1" but does not require it/,
+    ],
+    [
+      "more squads than the core takes",
+      withItem("squads_4", { effect: { kind: "squads", count: 5 } }),
+      /item "squads_4": .*squad_jobs has 5 entries/,
+    ],
+    [
+      "a tuning value the core refuses",
+      withItem("income_up_2", { effect: { kind: "tuning", key: "loot_per_tick", value: -1 } }),
+      /item "income_up_2": .*loot_per_tick/,
+    ],
+  ];
+  for (const [name, chart, want] of bad) {
+    it(`rejects ${name}`, () => {
+      expect(checkChart(chart).join("\n")).toMatch(want);
+    });
+  }
+});
+
+describe("profile (#167)", () => {
+  it("opens an item for its price without changing the given profile", () => {
+    const p: Profile = { stars: 25, opened: [] };
+    const price = defaultChart()[0]!.price;
+    const next = value(openItem(p, "squads_2"));
+    expect(next).toEqual({ stars: 25 - price, opened: ["squads_2"] });
+    expect(p).toEqual({ stars: 25, opened: [] });
+  });
+
+  it("refuses with a reason and gives no profile", () => {
+    const rich: Profile = { stars: 1000, opened: ["squads_2"] };
+    expect(reasons(openItem(rich, "squads_9"))).toEqual([MetaReason.UnknownItem]);
+    expect(reasons(openItem(rich, "squads_2"))).toEqual([MetaReason.AlreadyOpen]);
+    expect(reasons(openItem(rich, "squads_4"))).toEqual([MetaReason.MissingRequirement]);
+    const price = defaultChart()[0]!.price;
+    expect(reasons(openItem({ stars: price - 1, opened: [] }, "squads_2"))).toEqual([
+      MetaReason.NotEnoughStars,
+    ]);
+    expect(reasons(openItem({ stars: 5, opened: ["squads_3"] }, "squads_2"))).toEqual([
+      MetaReason.BadProfile,
+    ]);
+  });
+
+  it("does not sell items whose content is undecided, even with everything before them", () => {
+    const all: Profile = { ...upToStage(LAST_OPEN_STAGE), stars: 1_000_000 };
+    const waiting = defaultChart().filter((i) => !all.opened.includes(i.id));
+    expect(waiting.length).toBeGreaterThan(0);
+    for (const i of waiting) {
+      expect(reasons(openItem(all, i.id)), i.id).toEqual([MetaReason.NotAvailable]);
+      expect(checkProfile({ stars: 0, opened: [...all.opened, i.id] }).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives the same profile whatever order items are opened in", () => {
+    const start: Profile = { ...upToStage(2), stars: 1000 };
+    const open = (ids: string[]): Profile => ids.reduce((p, id) => value(openItem(p, id)), start);
+    expect(open(["income_up_1", "squad_limit_up_1", "start_loot_up_1"])).toEqual(
+      open(["start_loot_up_1", "income_up_1", "squad_limit_up_1"]),
+    );
+  });
+
+  it("can open every available item one by one from a new profile", () => {
+    const items = defaultChart().filter(isAvailable);
+    let p: Profile = { ...newProfile(), stars: items.reduce((sum, i) => sum + i.price, 0) };
+    for (const i of items) {
+      p = value(openItem(p, i.id));
+    }
+    expect(p).toEqual(upToStage(LAST_OPEN_STAGE));
+  });
+
+  it("reports damaged data instead of throwing", () => {
+    for (const damaged of [
+      null,
+      undefined,
+      "x",
+      {},
+      { stars: -1, opened: [] },
+      { stars: 1.5, opened: [] },
+      { stars: "3", opened: [] },
+      { stars: 0, opened: "squads_2" },
+      { stars: 0, opened: [null] },
+      { stars: 0, opened: ["squads_2", "squads_2"] },
+      { stars: 0, opened: ["squads_3"] },
+    ]) {
+      const errs = checkProfile(damaged);
+      expect(errs.length, JSON.stringify(damaged)).toBeGreaterThan(0);
+      expect(errs.every((e) => e.reason === MetaReason.BadProfile)).toBe(true);
+    }
+    expect(checkProfile(newProfile())).toEqual([]);
+  });
+
+  it("adds the 星章 of a run without changing the given profile", () => {
+    const result = runSim({ seed: 1, setup: firstStateSetup() });
+    const earned = starsForRun(result);
+    expect(Number.isSafeInteger(earned)).toBe(true);
+    expect(earned).toBeGreaterThanOrEqual(1);
+    const p: Profile = { stars: 3, opened: ["squads_2"] };
+    expect(applyRunResult(p, result)).toEqual({ stars: 3 + earned, opened: ["squads_2"] });
+    expect(p.stars).toBe(3);
+  });
+});
+
+describe("run plan from a profile and a formation (#167)", () => {
+  // Add a row when a stage gets its named setup (#143-#145, #173, #174).
+  it("equals the named setup of each stage that has one", () => {
+    const named = [{ stage: 1, setup: firstStateSetup(), formation: ONE_WARRIOR }];
+    for (const n of named) {
+      const plan = value(planRun(upToStage(n.stage), n.formation));
+      expect(plan.setup, `stage ${n.stage}`).toEqual(n.setup);
+      for (const seed of [1, 2, 3]) {
+        expect(runSim({ seed, setup: plan.setup })).toEqual(runSim({ seed, setup: n.setup }));
+      }
+    }
+  });
+
+  it("gives the same setup for the same profile and picks, in any order", () => {
+    const p = upToStage(LAST_OPEN_STAGE);
+    const f: Formation = {
+      squad_jobs: ["priest", "archer", "mage"],
+      abilities: [
+        { job: "mage", ability: "fireball" },
+        { job: "archer", ability: "snipe" },
+      ],
+      goddess_squads: [3, 1],
+    };
+    const a = value(planRun(p, f));
+    const b = value(
+      planRun(
+        { ...p, opened: [...p.opened].reverse() },
+        { ...f, abilities: [...f.abilities].reverse(), goddess_squads: [1, 3] },
+      ),
+    );
+    expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+    expect(runSim({ seed: 7, setup: a.setup })).toEqual(runSim({ seed: 7, setup: b.setup }));
+    expect(a.setup.squad_jobs).toEqual(["priest", "archer", "mage"]);
+    expect(a.setup.start).toEqual([{ squad: 1, job: "priest" }]);
+    expect(a.goddess).toEqual({ rank: 1, squads: [1, 3] });
+  });
+
+  it("puts each opened step into the setup, and the core accepts it", () => {
+    const setupAt = (stage: number, f: Formation): RunPlan["setup"] =>
+      value(planRun(upToStage(stage), f)).setup;
+    const four: Formation = {
+      ...ONE_WARRIOR,
+      squad_jobs: ["warrior", "warrior", "warrior", "warrior"],
+    };
+    expect(setupAt(2, four).squad_jobs.length).toBe(4);
+    expect(setupAt(2, four).squad_limit).toBe(1);
+    const s3 = setupAt(3, four);
+    expect(s3.squad_limit).toBe(10);
+    expect(s3.tuning).toEqual({ ...firstStateSetup().tuning, start_loot: 600, loot_per_tick: 10 });
+    expect(s3.unlocked.jobs).toEqual(["warrior"]);
+    expect(setupAt(4, four).unlocked.jobs).toEqual(["warrior", "archer", "mage", "priest"]);
+    for (let stage = 1; stage <= LAST_OPEN_STAGE; stage++) {
+      expect(validateSetup(setupAt(stage, ONE_WARRIOR)), `stage ${stage}`).toEqual([]);
+    }
+  });
+
+  // With all items open, only what no Issue has placed in a stage yet differs
+  // from the full-unlock setup. When this fails because content was added,
+  // give it a chart item; when a difference is settled, take it off the list.
+  it("differs from the full-unlock setup only in what is undecided", () => {
+    const full = defaultSetup();
+    const { setup } = value(
+      planRun(upToStage(LAST_OPEN_STAGE), {
+        squad_jobs: full.squad_jobs,
+        abilities: full.abilities,
+        goddess_squads: [],
+      }),
+    );
+    const { squad_limit, start, apex_kinds, tuning, ...rest } = setup;
+    const { start: fullStart, ...fullRest } = full;
+    expect(rest).toEqual(fullRest);
+    expect(squad_limit).toBe(10);
+    expect(start).not.toEqual(fullStart);
+    expect(apex_kinds).toEqual(["fortress"]);
+    expect(Object.keys(tuning!)).toEqual([
+      "upgrade_step_percent",
+      "spawn_per_window",
+      "start_loot",
+      "loot_per_tick",
+    ]);
+  });
+
+  it("refuses picks that are not open, with a reason and no plan", () => {
+    const cases: readonly (readonly [string, Profile, Partial<Formation>, MetaReasonValue[]])[] = [
+      ["no squad", newProfile(), { squad_jobs: [], goddess_squads: [] }, [MetaReason.SquadCount]],
+      ["squad", newProfile(), { squad_jobs: ["warrior", "warrior"] }, [MetaReason.LockedSquad]],
+      ["job", upToStage(3), { squad_jobs: ["archer"] }, [MetaReason.LockedJob]],
+      ["unknown job", upToStage(5), { squad_jobs: ["ninja"] }, [MetaReason.LockedJob]],
+      [
+        "ability",
+        upToStage(4),
+        { abilities: [{ job: "warrior", ability: "brace" }] },
+        [MetaReason.LockedAbility],
+      ],
+      [
+        "ability of a locked job",
+        newProfile(),
+        { abilities: [{ job: "mage", ability: "fireball" }] },
+        [MetaReason.LockedJob, MetaReason.LockedAbility],
+      ],
+      [
+        "second ability of a job",
+        upToStage(5),
+        {
+          abilities: [
+            { job: "warrior", ability: "brace" },
+            { job: "warrior", ability: "taunt" },
+          ],
+        },
+        [MetaReason.AbilitySlots],
+      ],
+      ["goddess squad", upToStage(2), { goddess_squads: [2] }, [MetaReason.LockedSquad]],
+      ["goddess squad twice", newProfile(), { goddess_squads: [1, 1] }, [MetaReason.RepeatedSquad]],
+      ["bad profile", { stars: 0, opened: ["squads_3"] }, {}, [MetaReason.BadProfile]],
+    ];
+    for (const [name, profile, pick, want] of cases) {
+      const r = planRun(profile, { ...ONE_WARRIOR, ...pick });
+      expect(reasons(r), name).toEqual(want);
+      expect("value" in r, name).toBe(false);
+    }
+  });
+
+  it("does not share state between plans", () => {
+    const before = JSON.stringify(openRange(upToStage(3)));
+    const plan = value(planRun(upToStage(3), ONE_WARRIOR));
+    (plan.setup.tuning as { start_loot?: number }).start_loot = 1;
+    (plan.setup.squad_jobs as string[]).push("mage");
+    expect(JSON.stringify(openRange(upToStage(3)))).toBe(before);
+    expect(value(planRun(newProfile(), ONE_WARRIOR)).setup).toEqual(firstStateSetup());
+  });
+});
