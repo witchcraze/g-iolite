@@ -12,6 +12,9 @@ const VALID_PRESETS: ReadonlySet<string> = new Set<SetupPresetName>([
   "default",
   "first_play",
   "first_state",
+  "squads_2",
+  "squads_3",
+  "squads_4",
 ]);
 
 /**
@@ -30,7 +33,7 @@ export function generateRunSeed(): number {
 }
 
 /**
- * Parses URL query parameters (?seed=<int>&setup=default|first_play|first_state) for testing/reproduction.
+ * Parses URL query parameters (?seed=<int>&setup=<a SetupPresetName>) for testing/reproduction.
  * Normal play omits ?seed= so each run starts with a freshly generated seed.
  */
 export function parseRunUrl(search: string): ParsedRunUrl {

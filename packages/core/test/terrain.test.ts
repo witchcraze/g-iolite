@@ -6,6 +6,7 @@ import {
   defaultSetup,
   newSim,
   routeToGuild,
+  walkToGuild,
   type Command,
   type Setup,
   type TerrainView,
@@ -278,5 +279,18 @@ describe("terrain hand-off and tuning", () => {
     expect(
       validateTuningOverrides({ terrain_min_radius: 900, terrain_max_radius: 800 }),
     ).toHaveLength(1);
+  });
+});
+
+describe("walkToGuild (#151)", () => {
+  it("matches the sim's walking cost on every open cell", () => {
+    const g = { x: 300, y: -700 };
+    const t = Terrain.generate(new Rng({ hi: 0, lo: 9 }, STREAM_TERRAIN), g, DEFAULT_TUNING);
+    const v = t.view(g);
+    for (let c = 0; c < v.cells.length; c++) {
+      if (v.cells[c] === Ground.Blocked) continue;
+      const p = { x: cellCenterX(c), y: cellCenterY(c) };
+      expect(walkToGuild(v, g, p), `cell ${c}`).toBe(t.costToGuild(g, p));
+    }
   });
 });

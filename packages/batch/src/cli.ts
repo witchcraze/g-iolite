@@ -17,6 +17,20 @@ import {
   type Header,
 } from "./batch.js";
 import { breakdownFromResult, buildBreakdown, formatBreakdown } from "./breakdown.js";
+import {
+  parseDiversityConfig,
+  runDiversity,
+  type DiversityReport,
+  type Estimate,
+} from "./diversity.js";
+import {
+  checkAddition,
+  compareReports,
+  formatRecord,
+  parseRecord,
+  replayRecord,
+} from "./diversityRecord.js";
+import { formatAddition, formatComparison, formatDiversity } from "./diversityReport.js";
 import { formatJudgment, judge } from "./judge.js";
 import { runMemorization, searchFixed, type SearchResult } from "./search.js";
 import { formatStage1Judgment, judgeStage1 } from "./stage1.js";
@@ -419,6 +433,71 @@ async function runStage1Cli(args: readonly string[], io: CliStreams): Promise<nu
   }
 }
 
+async function runDiversityCli(args: readonly string[], io: CliStreams): Promise<number> {
+  const modes = ["config", "compare", "added"];
+  const allowed = new Set([...modes, "record", "out", "code-version", "workers"]);
+  let flags: ParsedFlags;
+  let workers: number;
+  try {
+    flags = parseFlags(args, new Set());
+    for (const k of flags.values.keys()) {
+      if (!allowed.has(k)) {
+        throw new Error(`unknown flag: -${k}`);
+      }
+    }
+    if (flags.positional.length > 0) {
+      throw new Error(`unexpected arguments: ${flags.positional.join(" ")}`);
+    }
+    if (modes.filter((m) => flags.values.has(m)).length !== 1) {
+      throw new Error("give exactly one of -config, -compare, and -added");
+    }
+    if (flags.values.has("record") && !flags.values.has("config")) {
+      throw new Error("-record goes with -config; a record is replaced only by a full check");
+    }
+    if (flags.values.has("out") && flags.values.has("config")) {
+      throw new Error("-out goes with -compare or -added; use -record with -config");
+    }
+    workers = parseIntFlag(flags, "workers", defaultWorkers());
+  } catch (err) {
+    io.stderr(`sim diversity: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+
+  const code = flags.values.get("code-version") ?? "";
+  // On stderr: it depends on the machine, and the output must not.
+  const onEstimate = (e: Estimate): void =>
+    io.stderr(`sim diversity: ${e.runs} runs, about ${e.minutes} min on ${workers} workers\n`);
+  const readRecord = (flag: string): DiversityReport =>
+    parseRecord(readFileSync(flags.values.get(flag)!, "utf8"));
+  const write = (flag: string, text: string): void => {
+    const path = flags.values.get(flag) ?? "";
+    if (path !== "") {
+      writeFileSync(path, text, "utf8");
+    }
+  };
+  try {
+    if (flags.values.has("config")) {
+      const cfg = parseDiversityConfig(readFileSync(flags.values.get("config")!, "utf8"));
+      const report = await runDiversity(cfg, code, workers, onEstimate);
+      write("record", formatRecord(report));
+      io.stdout(formatDiversity(report));
+    } else if (flags.values.has("compare")) {
+      const record = readRecord("compare");
+      const diff = compareReports(record, await replayRecord(record, code, workers, onEstimate));
+      write("out", JSON.stringify(diff, null, 2) + "\n");
+      io.stdout(formatComparison(diff));
+    } else {
+      const added = await checkAddition(readRecord("added"), code, workers, onEstimate);
+      write("out", JSON.stringify(added, null, 2) + "\n");
+      io.stdout(formatAddition(added));
+    }
+    return 0;
+  } catch (err) {
+    io.stderr(`sim diversity: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 1;
+  }
+}
+
 export async function runCli(
   args: readonly string[],
   io: CliStreams = DEFAULT_STREAMS,
@@ -431,6 +510,8 @@ export async function runCli(
         return runSearchCli(args.slice(1), io);
       case "stage1":
         return runStage1Cli(args.slice(1), io);
+      case "diversity":
+        return runDiversityCli(args.slice(1), io);
     }
   }
   return runSingle(args, io);

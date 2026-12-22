@@ -98,7 +98,7 @@ volumes:
 | ブラウザの試験 | Playwright | 採用時の最新 | Apache-2.0 | M2 |
 | サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3 |
 | ログイン（OIDC のクライアント） | `openid-client`（選んだ理由は下の「OIDC のクライアントの候補」） | 導入する PR で固定 | MIT | M3（ログイン） |
-| RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログイン・開放チャート） |
+| RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログインした人の保存・ランキング） |
 | RDB の接続 | 候補は `mysql2`（MariaDB 公式の `mariadb` は LGPL-2.1-or-later なので使わない） | 採用する PR で固定 | MIT | M3（MariaDB と同時） |
 | 短期のデータ | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | M3（短期のデータ。ログインと同時） |
 | Valkey の接続 | 候補は `redis`（node-redis）【おすすめ】か `ioredis`（下の「DB と Valkey のクライアントの候補」） | 採用する PR で固定 | どちらも MIT | Valkey と同時 |
@@ -106,7 +106,7 @@ volumes:
 
 ### OIDC のクライアントの候補
 
-`openid-client` を使う。導入と版の固定は、ログインを入れる PR（[#209](https://github.com/witchcraze/g-iolite/issues/209)）で行い、そのときに保守の状態とライセンスを確かめ直す。
+`openid-client` を使う。導入と版の固定は、ログインを入れる PR（[#209](https://github.com/witchcraze/g-iolite/issues/209)）で行い、そのときに保守の状態とライセンスを確かめ直す。[0002 §2](0002-implementation-architecture.md#2-パッケージと依存の向き決定) でいう「承認済み」になるのは、版を固定したその PR から。
 
 選ぶ条件は、広く使われていること、保守が続いていること、ライセンスが依存先も含めて[規則 01 §6](../../.agents/rules/01-development-workflow.md#6-dependencies-and-licenses) の範囲にあること、Google と Microsoft の両方を1つで扱えること。npm の登録情報と各プロジェクトの公式リポジトリを 2026-12-22 に確かめた。
 

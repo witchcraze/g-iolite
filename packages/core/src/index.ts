@@ -81,6 +81,7 @@ export {
   defaultSetup,
   firstPlaySetup,
   firstStateSetup,
+  moreSquadsSetup,
   squadCount,
   validateSetup,
   type JobAbility,
@@ -111,6 +112,7 @@ export {
   TERRAIN_ORIGIN,
   TERRAIN_SIZE,
   routeToGuild,
+  walkToGuild,
   type GroundValue,
   type TerrainView,
 } from "./terrain.js";
