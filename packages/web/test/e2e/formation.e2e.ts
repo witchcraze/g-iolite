@@ -1,7 +1,7 @@
 import type { WorkerRequest } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 
-const SQUADS_2_PRICE = 20;
+const SQUADS_2_PRICE = 3;
 
 /** From the first visit to the second squad, with the stars of real runs (#168). */
 const screen = (page: Page) => page.getByRole("dialog", { name: "編成画面" });
