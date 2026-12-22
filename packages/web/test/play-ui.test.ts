@@ -6,6 +6,7 @@ import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   Session,
   adjutantKindForPreset,
+  SETUP_PRESET_NAMES,
   SessionWorkerHost,
   replaySession,
   resolveSetupPreset,
@@ -15,7 +16,7 @@ import {
   type WorkerResponse,
 } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
-import { RunClient, type ClientMessagePort } from "../src/client.js";
+import { RunClient, allAdjutantsOn, type ClientMessagePort } from "../src/client.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "../src/controls.js";
 import { extractForecasts } from "../src/forecasts.js";
 import { formatCentiLoot, formatGameTime, rejectReasonInfo, squadPower } from "../src/labels.js";
@@ -134,15 +135,6 @@ describe("URL parsing and run seed generation", () => {
       setupWasInvalid: false,
     });
 
-    for (const preset of ["squads_2", "squads_3", "squads_4"]) {
-      expect(parseRunUrl(`?setup=${preset}`)).toEqual({
-        explicitSeed: null,
-        setupPreset: preset,
-        seedWasInvalid: false,
-        setupWasInvalid: false,
-      });
-    }
-
     expect(parseRunUrl("?seed=abc&setup=unknown")).toEqual({
       explicitSeed: null,
       setupPreset: "default",
@@ -153,6 +145,47 @@ describe("URL parsing and run seed generation", () => {
     const generated = generateRunSeed();
     expect(Number.isSafeInteger(generated)).toBe(true);
     expect(generated).toBeGreaterThan(0);
+  });
+
+  it.each(SETUP_PRESET_NAMES)("starts a run from ?setup=%s (#206)", (preset) => {
+    const parsed = parseRunUrl(`?setup=${preset}`);
+    expect(parsed).toEqual({
+      explicitSeed: null,
+      setupPreset: preset,
+      seedWasInvalid: false,
+      setupWasInvalid: false,
+    });
+    expect(parseRunUrl(`?setup=${preset.toUpperCase()}`).setupPreset).toBe(preset);
+
+    const setup = resolveSetupPreset(parsed.setupPreset);
+    const { clientPort, workerPort } = createStructuredClonePortPair();
+    const clock = new FakeWorkerClock();
+    const host = new SessionWorkerHost(workerPort, clock);
+    const client = new RunClient(clientPort, {}, adjutantKindForPreset(parsed.setupPreset));
+    client.start({ seed: 1, setup });
+    client.setAllAdjutants(true);
+    for (let i = 0; i < 100; i++) {
+      clock.step(100);
+    }
+
+    const state = client.getState();
+    expect(state.error).toBeNull();
+    expect(state.status).toBe("running");
+    expect(state.tick).toBeGreaterThan(0);
+    expect(state.setup).toEqual(setup);
+    expect(state.view!.squads).toHaveLength(setup.squad_jobs.length);
+    expect(allAdjutantsOn(state)).toBe(true);
+    client.dispose();
+    host.dispose();
+  });
+
+  it("does not take the name of an object's built-in property for a setup (#206)", () => {
+    for (const name of ["constructor", "tostring", "__proto__"]) {
+      expect(parseRunUrl(`?setup=${name}`)).toMatchObject({
+        setupPreset: "default",
+        setupWasInvalid: true,
+      });
+    }
   });
 });
 
