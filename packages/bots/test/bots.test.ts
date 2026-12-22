@@ -13,6 +13,8 @@ import {
   moreMembersSetup,
   moreSquadsSetup,
   newSim,
+  walkToGuild,
+  type Command,
   type Setup,
   type TerrainView,
   type View,
@@ -23,6 +25,7 @@ import {
   BotKind,
   DEFAULT_GODDESS,
   GODDESS_KINDS,
+  PLACE_KINDS,
   RAID_KINDS,
   createBot,
   createRunBot,
@@ -34,6 +37,7 @@ import {
   type BotKindValue,
 } from "../src/index.js";
 import { mayHeadOut } from "../src/reactive.js";
+import { busiestPlace, placesToHold } from "../src/roads.js";
 
 describe("@g-iolite/bots", () => {
   it("lists the M1 bots and, apart from them, the goddess bots in fixed order", () => {
@@ -79,7 +83,7 @@ describe("@g-iolite/bots", () => {
 
   it("is deterministic for the same bot seed and run seed", () => {
     const setup = defaultSetup();
-    for (const kind of [...BOT_KINDS, ...GODDESS_KINDS, ...RAID_KINDS]) {
+    for (const kind of [...BOT_KINDS, ...GODDESS_KINDS, ...RAID_KINDS, ...PLACE_KINDS]) {
       const runOnce = () => {
         const s = newSim({ seed: 7, setup });
         const b = createRunBot(kind, setup, "16371180224515968467");
@@ -383,7 +387,7 @@ describe("@g-iolite/bots", () => {
     ];
     for (const { name, setup } of fewer) {
       it(`every bot plays a ${name} run to the end without commands the setup cannot take`, () => {
-        for (const kind of [...BOT_KINDS, ...GODDESS_KINDS, ...RAID_KINDS]) {
+        for (const kind of [...BOT_KINDS, ...GODDESS_KINDS, ...RAID_KINDS, ...PLACE_KINDS]) {
           for (const seed of [1, 2]) {
             const s = newSim({ seed, setup });
             const b = createRunBot(kind, setup, seed);
@@ -605,5 +609,99 @@ describe("bots read walking distance on the terrain (#151, prototype-spec §3.5)
     ]);
     b.useTerrain!(newSim({ seed: 1 }).terrainView());
     expect(seen).toEqual([0, 1, 2]);
+  });
+});
+
+describe("hold_roads (#304)", () => {
+  const isMove = (c: Command): boolean => c.type !== CommandType.Buy;
+
+  it("is gather_mix with one squad", () => {
+    const setup = firstStateSetup();
+    const hashOf = (kind: BotKindValue): string => {
+      const s = newSim({ seed: 3, setup });
+      const bot = createRunBot(kind, setup, 1);
+      bot.useTerrain!(s.terrainView());
+      while (!s.over()) {
+        s.step(bot.act(s.view()));
+      }
+      return s.result().hash;
+    };
+    const mix = newSim({ seed: 3, setup });
+    const bot = createRunBot(BotKind.GatherMix, setup, 1);
+    while (!mix.over()) {
+      mix.step(bot.act(mix.view()));
+    }
+    expect(hashOf(BotKind.HoldRoads)).toBe(mix.result().hash);
+  });
+
+  it.each([
+    ["terrain", {}],
+    ["a flat map", { terrain_blocked_count: 0, terrain_slow_count: 0 }],
+  ])(
+    "leaves squad 1 home and moves the others only when the open nests change, on %s",
+    (_, tuning) => {
+      const base = moreSquadsSetup(3);
+      const setup: Setup = { ...base, tuning: { ...base.tuning, ...tuning } };
+      let held = 0;
+      for (const seed of [1, 2, 3]) {
+        const s = newSim({ seed, setup });
+        const t = s.terrainView();
+        const bot = createRunBot(BotKind.HoldRoads, setup, 1);
+        const buyer = createRunBot(BotKind.GatherMix, setup, 1);
+        bot.useTerrain!(t);
+        let nests = "";
+        let changes = 0;
+        const moved = [0, 0, 0];
+        while (!s.over()) {
+          const v = s.view();
+          const cmds = bot.act(v);
+          // The same purchases as gather_mix, one squad at home, the others in the band.
+          expect(cmds.filter((c) => !isMove(c))).toEqual(buyer.act(v));
+          const open = v.nests
+            .filter((n) => n.open)
+            .map((n) => n.id)
+            .join();
+          if (open !== nests) {
+            nests = open;
+            changes++;
+          }
+          for (const c of cmds.filter(isMove)) {
+            moved[c.squad - 1]!++;
+            if (c.point!.x === v.guild.x && c.point!.y === v.guild.y) {
+              continue;
+            }
+            held++;
+            const walk = walkToGuild(t, v.guild, c.point!);
+            expect(walk).toBeGreaterThanOrEqual(900);
+            expect(walk).toBeLessThanOrEqual(1900);
+          }
+          s.step(cmds);
+        }
+        expect(moved[0]).toBe(0);
+        expect(Math.max(...moved)).toBeLessThanOrEqual(changes);
+      }
+      expect(held).toBeGreaterThan(0);
+    },
+    60_000,
+  );
+
+  it("picks the place that most roads pass", () => {
+    const p = (x: number, y: number) => ({ x, y });
+    const a = [p(0, 1900), p(0, 1500), p(0, 1000)];
+    const b = [p(900, 1500), p(100, 1000)];
+    const c = [p(-1900, 0), p(-1000, 0)];
+    expect(busiestPlace([a, b, c])).toEqual(p(0, 1000));
+    expect(busiestPlace([c, [], []])).toEqual(p(-1900, 0));
+    expect(busiestPlace([[], []])).toBeUndefined();
+  });
+
+  it("gives each squad a place on roads that no other squad holds, while there are any", () => {
+    const p = (x: number, y: number) => ({ x, y });
+    const a = [p(0, 1900), p(0, 1500), p(0, 1000)];
+    const b = [p(900, 1500), p(100, 1000)];
+    const c = [p(-1900, 0), p(-1000, 0)];
+    expect(placesToHold([a, b, c], 1)).toEqual([p(0, 1000)]);
+    expect(placesToHold([a, b, c], 3)).toEqual([p(0, 1000), p(-1900, 0)]);
+    expect(placesToHold([[], []], 3)).toEqual([]);
   });
 });

@@ -24,6 +24,7 @@ import {
   type ReactiveOpts,
   type ReactiveParams,
 } from "./reactive.js";
+import { createHoldRoads } from "./roads.js";
 import {
   BOT_KINDS,
   BotKind,
@@ -31,6 +32,7 @@ import {
   ERR_UNKNOWN_KIND,
   GODDESS_KINDS,
   PAIR_KINDS,
+  PLACE_KINDS,
   RAID_KINDS,
   type Bot,
   type BotKindValue,
@@ -67,6 +69,8 @@ export function createBot(
       return createRaid(1);
     case BotKind.RaidAlways:
       return createRaid(Infinity);
+    case BotKind.HoldRoads:
+      return createHoldRoads();
     case BotKind.GatherMixGoddess:
     case BotKind.GoddessAll:
     case BotKind.SkilledMix:
@@ -139,11 +143,13 @@ export {
   ERR_UNKNOWN_KIND,
   GODDESS_KINDS,
   PAIR_KINDS,
+  PLACE_KINDS,
   RAID_KINDS,
   createFixed,
   createGather,
   createGatherMix,
   createGoddess,
+  createHoldRoads,
   createRaid,
   createReactive,
   createReactiveOpts,
