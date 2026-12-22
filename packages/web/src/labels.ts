@@ -1,4 +1,4 @@
-import type { OrderKindName, RejectReasonValue } from "@g-iolite/core";
+import type { OrderKindName, RejectReasonValue, View } from "@g-iolite/core";
 import { MS_PER_TICK } from "@g-iolite/session";
 import type { LogLevel } from "./log.js";
 
@@ -149,6 +149,31 @@ export function formatRemainingSeconds(targetTick: number, currentTick: number):
 /** Formats internal centi-loot (1/100 unit) from Result.record as whole loot units. */
 export function formatCentiLoot(centi: number): string {
   return String(Math.trunc(centi / 100));
+}
+
+/**
+ * How strong a squad is now (#227): its members' upgrade levels and the sums
+ * of their attack and full health, as the View gives them. "—" for an empty
+ * squad. Members recruited later start at level 1, so levels can be a range.
+ */
+export function squadPowerLabel(view: View, squad: number): string {
+  let low = 0;
+  let high = 0;
+  let attack = 0;
+  let hp = 0;
+  for (const a of view.adventurers) {
+    if (a.squad !== squad) {
+      continue;
+    }
+    low = high === 0 ? a.stage : Math.min(low, a.stage);
+    high = Math.max(high, a.stage);
+    attack += a.attack;
+    hp += a.max_hp;
+  }
+  if (high === 0) {
+    return "—";
+  }
+  return `Lv${low === high ? low : `${low}〜${high}`}・攻撃${attack}・体力${hp}`;
 }
 
 const DIRECTIONS_8 = ["東", "南東", "南", "南西", "西", "北西", "北", "北東"] as const;

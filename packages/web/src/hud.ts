@@ -1,7 +1,7 @@
 import type { OrderKindName, View } from "@g-iolite/core";
 import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
 import { extractForecasts } from "./forecasts.js";
-import { formatGameTime, jobLabel, nodeLabel, orderLabel } from "./labels.js";
+import { formatGameTime, jobLabel, nodeLabel, orderLabel, squadPowerLabel } from "./labels.js";
 import { LOG_LEVELS, type LogLevel, type NoticeLog } from "./log.js";
 
 export { formatGameTime } from "./labels.js";
@@ -245,7 +245,9 @@ export class HudController {
       const sq = view?.squads[i];
       const titleEl = btn.querySelector(".squad-btn-title");
       const metaEl = btn.querySelector(".squad-btn-meta");
-      if (titleEl && metaEl) {
+      const powerEl = btn.querySelector(".squad-btn-power");
+      if (titleEl && metaEl && powerEl) {
+        powerEl.textContent = view !== null && sq ? squadPowerLabel(view, squadNum) : "—";
         if (sq) {
           titleEl.textContent = `[${squadNum}] 部隊${squadNum}・${jobLabel(sq.job)}`;
           const downedPart = sq.downed > 0 ? ` (倒${sq.downed})` : "";
@@ -302,7 +304,7 @@ export class HudController {
       this.recruitBtn.classList.toggle("unaffordable", view.loot < view.recruit_cost);
 
       this.upgradeCostEl.textContent = String(sq.upgrade_cost);
-      this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1段強化`;
+      this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1Lv強化（今 ${squadPowerLabel(view, ui.selectedSquad)}）`;
       this.upgradeBtn.disabled = !canControlSelected;
       this.upgradeBtn.classList.toggle(
         "unaffordable",
@@ -541,7 +543,10 @@ export class HudController {
       const meta = document.createElement("span");
       meta.className = "squad-btn-meta";
       meta.textContent = "—";
-      btn.append(head, meta);
+      const power = document.createElement("span");
+      power.className = "squad-btn-power";
+      power.textContent = "—";
+      btn.append(head, meta, power);
       btn.addEventListener("click", () => {
         this.callbacks.onSelectSquad(squadNum);
       });
