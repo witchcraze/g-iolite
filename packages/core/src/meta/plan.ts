@@ -13,7 +13,7 @@ import {
 
 /** What the player picks before a run, inside what the profile has opened. */
 export interface Formation {
-  /** The first job of each squad, squad 1 first. Its length is the number of squads to bring. */
+  /** The job of each squad, squad 1 first. Its length is the number of squads to bring. */
   readonly squad_jobs: readonly string[];
   /** The ability each job carries. Jobs left out carry none. */
   readonly abilities: readonly JobAbility[];

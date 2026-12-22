@@ -5,6 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 const screen = (page: Page) => page.getByRole("dialog", { name: "編成画面" });
 const squads = (page: Page) => page.getByRole("button", { name: /部隊\d・/ });
 const openSquads2 = (page: Page) => screen(page).getByRole("button", { name: "部隊の数：2つ" });
+const goddess = (page: Page, squad: number) =>
+  screen(page).getByRole("button", { name: `部隊${squad}の女神` });
 
 async function stars(page: Page): Promise<number> {
   const text = await screen(page)
@@ -29,7 +31,7 @@ test("a new player earns stars from the first state until the second squad opens
     };
   });
   await page.goto("/");
-  await expect(screen(page).getByRole("listitem")).toHaveCount(3);
+  await expect(screen(page).getByRole("listitem")).toHaveCount(4);
   expect(await stars(page)).toBe(0);
 
   // Escape does not leave the player without a run and without the screen.
@@ -50,26 +52,42 @@ test("a new player earns stars from the first state until the second squad opens
     before = after;
   }
 
+  // The goddess picked for squad 1 stays on when squad 2 comes, across a reload.
+  await goddess(page, 1).click();
   await openSquads2(page).click();
   await expect(screen(page).getByRole("listitem").first()).toContainText("開いている");
   expect(await stars(page)).toBe(before - 10);
   await page.reload();
   expect(await stars(page)).toBe(before - 10);
+  await expect(goddess(page, 1)).toHaveAttribute("aria-pressed", "true");
+  await expect(goddess(page, 2)).toHaveAttribute("aria-pressed", "false");
   await screen(page).getByRole("button", { name: "ランを始める" }).click();
   await expect(squads(page)).toHaveCount(2);
+  await expect(page.locator(".squad-btn.adjutant-on")).toHaveText(/部隊1/);
 });
 
 for (const width of [360, 412]) {
   test(`the screen fits a phone ${width}px wide, with buttons for a finger`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
+    // Both kinds of buttons: three squads, and an item that is still to open.
+    await page.addInitScript(() => {
+      const formation = {
+        squad_jobs: ["warrior", "warrior", "warrior"],
+        abilities: [],
+        goddess_squads: [],
+      };
+      const save = { schema_version: 1, stars: 0, opened: ["squads_2", "squads_3"], formation };
+      localStorage.setItem("g-iolite.profile", JSON.stringify(save));
+    });
     await page.goto("/");
     const box = (await screen(page).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(await screen(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     const buttons = await screen(page).getByRole("button").all();
-    expect(buttons).toHaveLength(5);
+    expect(buttons).toHaveLength(6);
     for (const button of buttons) {
+      await button.scrollIntoViewIfNeeded();
       const b = (await button.boundingBox())!;
       expect(b.height).toBeGreaterThanOrEqual(40);
       expect(b.x + b.width).toBeLessThanOrEqual(width);
