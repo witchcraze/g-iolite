@@ -24,6 +24,7 @@ import { SnapshotInterpolator } from "./interpolator.js";
 import { nodeLabel, rejectReasonInfo } from "./labels.js";
 import { NoticeLog } from "./log.js";
 import { MapGestures } from "./mapGestures.js";
+import { PressGuard } from "./pressGuard.js";
 import { TopDownRenderer } from "./renderer.js";
 import { ResultModalController } from "./resultModal.js";
 import { ProfileStore, SAVE_PROBLEM_LABELS, browserStorage } from "./save.js";
@@ -82,6 +83,11 @@ async function bootstrap(): Promise<void> {
     lastHudSyncAt = performance.now();
   };
 
+  const pressGuard = new PressGuard();
+  const holdSecondPress = (): void => pressGuard.hold(performance.now());
+  window.addEventListener("pointerdown", (event) => pressGuard.pointerDown(event), true);
+  window.addEventListener("click", (event) => pressGuard.click(event), true);
+
   const startNewRun = (): void => {
     const seed = parsedUrl.explicitSeed ?? generateRunSeed();
     const run = nextRun();
@@ -90,6 +96,10 @@ async function bootstrap(): Promise<void> {
     noticeLog.clear();
     client.start({ seed, setup: run.setup, adjutants: run.adjutants });
     syncHud();
+  };
+  const startByPress = (): void => {
+    holdSecondPress();
+    startNewRun();
   };
 
   const selectSquad = (squad: SquadNumber): void => {
@@ -160,9 +170,14 @@ async function bootstrap(): Promise<void> {
   };
 
   const resultModal = new ResultModalController(modalRoot, {
-    onRestart: startNewRun,
+    onRestart: startByPress,
     onOpenSave: () => saveDialog.show(),
-    ...(picked === null && { onOpenFormation: () => formation.show() }),
+    ...(picked === null && {
+      onOpenFormation: () => {
+        formation.show();
+        holdSecondPress();
+      },
+    }),
   });
   // A picked run adds nothing to the save, so it shows no stars.
   const showResult = (result: Result, replay: SessionReplay | null): void =>
@@ -172,13 +187,14 @@ async function bootstrap(): Promise<void> {
     window.location.assign(window.location.pathname),
   );
   const formation = new FormationScreen(modalRoot, store, {
-    onStart: startNewRun,
+    onStart: startByPress,
+    onOpened: holdSecondPress,
     onOpenSave: () => saveDialog.show(),
   });
 
   const infoPanel = new InfoPanel(infoRoot);
   const controlPanel = new ControlPanel(controlRoot, {
-    onRestart: startNewRun,
+    onRestart: startByPress,
     onNextSpeed: changeSpeed,
     onSelectSquad: selectSquad,
     onWholeMap: () => renderer.goHome(),

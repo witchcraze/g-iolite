@@ -20,7 +20,12 @@ export class FormationScreen {
   constructor(
     root: HTMLElement,
     private readonly store: ProfileStore,
-    callbacks: { readonly onStart: () => void; readonly onOpenSave: () => void },
+    private readonly callbacks: {
+      readonly onStart: () => void;
+      readonly onOpenSave: () => void;
+      /** An item has opened, and the list was made anew under the pointer. */
+      readonly onOpened: () => void;
+    },
   ) {
     this.dialogEl.className = "account-dialog formation-screen";
     this.dialogEl.setAttribute("aria-labelledby", "formation-title");
@@ -111,6 +116,8 @@ export class FormationScreen {
 
   private chartItem(row: ChartRow): HTMLLIElement {
     const itemEl = document.createElement("li");
+    itemEl.dataset["item"] = row.id;
+    itemEl.tabIndex = -1;
     const textEl = document.createElement("span");
     const stateEl = document.createElement("span");
     stateEl.className = "formation-state";
@@ -128,8 +135,9 @@ export class FormationScreen {
       const openBtn = button("開ける", () => {
         this.store.update((profile) => openForNextRun(profile, row.id));
         this.render();
-        // The button is gone.
-        this.startBtn.focus();
+        this.callbacks.onOpened();
+        // The button is gone. Not to the start of a run, which the same key would press.
+        this.chartEl.querySelector<HTMLElement>(`[data-item="${row.id}"]`)?.focus();
       });
       openBtn.setAttribute("aria-label", `${row.name} を開ける`);
       openBtn.disabled = row.refusal !== null;
