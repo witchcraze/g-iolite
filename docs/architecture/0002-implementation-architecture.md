@@ -159,7 +159,7 @@ packages/batch   ──► packages/bots ──► packages/core
 | `schema_version` | 形の版。1から始める |
 | `stars` | 残りの星章 |
 | `opened` | 開けた項目の ID（`packages/core/src/meta/chart.ts`） |
-| `formation` | 最後に選んだ編成（`planRun()` に渡すもの）。まだ選んでいなければ `null` |
+| `formation` | 最後に選んだ編成（`planRun()` に渡すもの）。まだ選んでいなければ `null`。`goddess_squads` は、女神を最初からオンにする部隊の番号（1から）。女神は部隊ごとに1人 |
 
 - **開放の中身は保存しない。** 部隊の人数の段（2・3・5・10）や値段は、読むたびに開放チャートの表から引く。ID は「何段目か」を指すので、中身の数字を変えても保存はそのまま読める。星章の稼ぎ方と値段（[#163](https://github.com/witchcraze/g-iolite/issues/163)）が決まっても、形は変わらない。
 - **シードとリプレイは入れない。** シードは遊ぶ人に見せない（§3.1）。
