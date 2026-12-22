@@ -1,6 +1,6 @@
 # 0001 言語・構成・使うソフトウェア
 
-- 状態：決定（2026-12-18 初版、2026-12-20 改定・本人了承）。LICENSE は暫定を含む（下の「見直し」）。
+- 状態：決定（2026-12-18 初版、2026-12-20 改定・本人了承、2026-12-22 に M3 の方針を追加）。LICENSE は暫定を含む（下の「見直し」）。
 - 経緯：初版は [#2](https://github.com/witchcraze/g-iolite/issues/2) とその[比較コメント](https://github.com/witchcraze/g-iolite/issues/2#issuecomment-7839669917) で M1 を Go として開始。M1 の第1段判定（#22・#51）完了後、[#41](https://github.com/witchcraze/g-iolite/issues/41)（本人合意：2026-12-19）および [#58](https://github.com/witchcraze/g-iolite/issues/58) で TypeScript（npm workspaces）統一構成へ移行し、Go 実装を退役した。
 
 ## 決めたこと
@@ -10,6 +10,7 @@
 3. **Valkey は 9 系**（当初決定時は 9.2、本人の言葉「最終バージョンでいいよ」「9.2でいいよ」、2026-12-18 時点の最新は 9.2.2。のちのイメージタグ方針改定で `valkey/valkey:9` のメジャー固定とし、9 系の最新マイナーに追従する）。
 4. **プロジェクトのライセンスは暫定で MIT**。使うソフトウェアがそろった時点で最終決定する（本人案）。
 5. **すべて Docker で動かす**。ビルド・テスト・ボットの実行・サーバ・MariaDB・Valkey は Docker のコンテナで動かし、設定は docker compose の形式で書く（本人の言葉「すべてdocker で動作させること前提のプロジェクトにしてください。設定例はdocker compose形式で。」）。開発者の手元に要るのは Docker だけにする。ブラウザだけはコンテナの外、手元で動く。
+6. **ログインは、Google と Microsoft の OIDC を `packages/server` の中の薄いクライアントで直接扱う**（本人合意：2026-12-19、[#44](https://github.com/witchcraze/g-iolite/issues/44)）。外部の認証サービス（Auth0・Clerk など）、専用の IdP コンテナ（Keycloak など）、多機能な認証フレームワーク（Better Auth など）は使わない。流れとセッションは [0002 §9.3](0002-implementation-architecture.md#93-ログインm344) にある。
 
 ## 理由（要約）
 
@@ -21,6 +22,7 @@
   - 計算の決定性は、ゲームの値を $2^{53}$ 未満の整数（`Math.imul` やビット演算を含む）で扱い、64bit が必要な乱数（SplitMix64）とハッシュ（FNV-1a）だけを 32bit×2 の補助関数（`packages/core/src/u64.ts`）で再現することで、毎ティック `BigInt` を使わずに満たしている（[規則 02 §2](../../.agents/rules/02-simulation-core.md#2-determinism)）。
 - **保存**：リプレイ（シードと入力の列）と進み具合の大きさは、言語に依存しない JSON 形式にしているため変わらない。
 - **書く人の効率と保守性**：ブラウザ・シミュ中核・ボット・サーバをすべて TypeScript の単一モノレポ（npm workspaces）で共有できるため、型の受け渡しや二重実装の負担がない。
+- **ログインを薄いクライアントにした理由**：Google と Microsoft はどちらも標準の OIDC と PKCE に対応しているので、パスワードの保管・再設定やメールの送信を自分たちで持たずに済む。認証サービスや IdP コンテナを足すと運用するものと依存が増え、多機能なフレームワークは使わない機能のぶんまで攻撃面が増える（#44）。
 - **M1・M2 に DB が要らない理由**：M1 は画面なしのシミュとボットで結果はファイルに出せば足りる。M2 のブラウザ版も、ゲストの進み具合はブラウザに保存する方針のため、DB なしで作れる見込み。
 
 ## 構成
@@ -96,11 +98,23 @@ volumes:
 | 2D 描画 | PixiJS v8 | 8.24.0（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
 | ブラウザの試験 | Playwright | 採用時の最新 | Apache-2.0 | M2 |
 | サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3 |
+| ログイン（OIDC のクライアント） | 候補は `openid-client`【おすすめ】か `Arctic`（下の「OIDC のクライアントの候補」） | 採用する PR で固定 | どちらも MIT | M3（ログイン） |
 | RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログイン・開放チャート） |
 | RDB の接続 | Node.js 向け MySQL/MariaDB ドライバ（MIT / Apache-2.0 / BSD / ISC / MPL-2.0 準拠、LGPL 不可） | 採用時の最新 | 採用時に記録 | M3（MariaDB と同時） |
 | 共有状態 | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | ルームか複数サーバ |
 | Valkey の接続 | Node.js 向け Valkey/Redis 互換クライアント（MIT / Apache-2.0 / BSD / ISC / MPL-2.0 準拠） | 採用時の最新 | 採用時に記録 | Valkey と同時 |
 | コンテナ | Docker Engine と Compose プラグイン、または Docker Desktop | 手元の最新 | Apache-2.0（Docker Engine） | M1（導入済み） |
+
+### OIDC のクライアントの候補
+
+npm の登録情報と各パッケージの README を 2026-12-22 に確かめた。採用と版の固定は、ログインを入れる PR（[#209](https://github.com/witchcraze/g-iolite/issues/209)）で行う。
+
+| 候補 | 最新版 | ライセンス | 依存 | 状態 |
+|---|---|---|---|---|
+| `openid-client`【おすすめ】 | 6.9.1 | MIT | `jose`・`oauth4webapi`（どちらも MIT） | 保守されている。OpenID Certified（Basic・FAPI の Relying Party） |
+| `Arctic` | 3.7.0（2025-05-21 公開） | MIT | `@oslojs/crypto`・`@oslojs/encoding`・`@oslojs/jwt`（どれも MIT） | npm で非推奨の印がつき、「Package no longer supported」と表示される |
+
+#44 は2つを候補に挙げたが、`Arctic` は今は非推奨なので `openid-client` をすすめる。`Arctic` は OAuth 2.0 のクライアント集で、`openid-client` は OIDC の Relying Party として認証を受けている。
 
 ### 版の決め方
 
@@ -131,4 +145,5 @@ volumes:
 - MariaDB：[endoflife.date/mariadb](https://endoflife.date/mariadb)、[MariaDB の 2026年第3四半期保守リリース](https://mariadb.org/?p=41784)
 - Valkey：[Releases and versioning schema](https://valkey.io/topics/releases/)、[endoflife.date/valkey](https://www.endoflife.date/valkey)
 - Node.js：[endoflife.date/nodejs](https://endoflife.date/nodejs)
+- OIDC のクライアント（2026-12-22 確認）：[openid-client](https://www.npmjs.com/package/openid-client)、[Arctic](https://www.npmjs.com/package/arctic)
 - Redis のライセンス：[redis.io/legal/licenses](https://redis.io/legal/licenses/)
