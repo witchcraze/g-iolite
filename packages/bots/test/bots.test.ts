@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CommandType,
+  DEFAULT_TUNING,
   NodeName,
   RejectReason,
   TERRAIN_CELL,
@@ -463,7 +464,14 @@ describe("@g-iolite/bots", () => {
         expect(away(kind, moreSquadsSetup(2)), kind).toBeGreaterThan(0);
       }
       expect(away(BotKind.ApprenticeAll, firstStateSetup())).toBe(0);
-      expect(away(BotKind.ApprenticeAll, moreSquadsSetup(4))).toBeGreaterThan(0);
+      // With the few ともしび of the first state (#133) the apprentice seldom gets
+      // strong enough in time to head out (prototype-spec §4.4, #134), so this
+      // checks her judgment with the default start.
+      const four = moreSquadsSetup(4);
+      const start_loot = DEFAULT_TUNING.start_loot;
+      expect(
+        away(BotKind.ApprenticeAll, { ...four, tuning: { ...four.tuning, start_loot } }),
+      ).toBeGreaterThan(0);
     }, 60_000);
 
     it("does not offer a recruit into a squad at the limit", () => {

@@ -1,5 +1,5 @@
-# Runs the Node.js/TypeScript checks and the browser tests through the same
-# compose.yaml services that contributors use locally.
+# Runs the Node.js/TypeScript checks, the browser tests, and the database tests
+# through the same compose.yaml services that contributors use locally.
 name: CI
 
 on:
@@ -101,3 +101,35 @@ jobs:
 
       - name: Browser tests
         run: docker compose run --rm e2e
+
+      # The client is already built by the step before.
+      - name: Browser test on the server
+        run: docker compose run --rm e2e npm run test:e2e -w @g-iolite/server
+
+  # The server's tables on MariaDB, beside the node job for the same reason.
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Write uid and gid to .env
+        run: printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
+
+      - name: Pull the Node, MariaDB, and Valkey images
+        run: docker compose pull node mariadb valkey-test
+
+      - name: Install dependencies
+        run: docker compose run --rm node npm ci
+
+      - name: Database tests
+        run: docker compose run --rm db-test
+
+      # Starts the server as a player's host would: client build, MariaDB, tables.
+      - name: Start the server with its database
+        run: |
+          docker compose up -d --wait server || { docker compose logs server mariadb; exit 1; }
+          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep '<title>'
+          docker compose stop server

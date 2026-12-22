@@ -26,9 +26,12 @@ docker compose run --rm node npm run lint
 docker compose run --rm node npm run typecheck
 docker compose run --rm node npm test
 docker compose run --rm e2e
+docker compose run --rm db-test
 ```
 
-最後の `e2e` はブラウザの自動テスト（Playwright）です。画面をビルドし、Playwright の公式イメージに入っている Chromium で開いて、1ランが結果画面まで進むことと、結果が Node.js で動かしたときと一致することを確かめます。手元のブラウザは使いません。初回はイメージ（約1GB）を取得します。1つの準備だけを回すときは、ビルドしたあとに `docker compose run --rm e2e npm run test:e2e -w @g-iolite/web -- -g first_state` のように絞れます。失敗したときの画面は `.cache/playwright/` に残ります。
+`e2e` はブラウザの自動テスト（Playwright）です。画面をビルドし、Playwright の公式イメージに入っている Chromium で開いて、1ランが結果画面まで進むことと、結果が Node.js で動かしたときと一致することを確かめます。手元のブラウザは使いません。初回はイメージ（約1GB）を取得します。1つの準備だけを回すときは、ビルドしたあとに `docker compose run --rm e2e npm run test:e2e -w @g-iolite/web -- -g first_state` のように絞れます。失敗したときの画面は `.cache/playwright/` に残ります。
+
+最後の `db-test` は、サーバの保存（`packages/server/src/store/` と `shortTerm/`）を使い捨ての MariaDB と Valkey で確かめます。`npm test` には入っていません。
 
 画面なしの実行ツールは `docker compose run --rm node npm run typecheck`（または `npm test`）でビルドしたあと、`docker compose run --rm node npm run sim -- -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。`-bot reactive -bot-seed <数>` ならボットが遊び、`-breakdown` を付けると点数・届いた段と灯喰い・破壊した巣・戦利品の獲得と使い道・毎分の命令数の内訳を表で出します。
 
@@ -96,6 +99,10 @@ docker compose up web
 # 静的ファイルのビルドとプレビュー配信（http://localhost:4173）
 docker compose up web-preview
 
+# ゲームの配信と API を1つにまとめたサーバ（http://localhost:8080。動いているかは /api/health）。
+# MariaDB も一緒に起きる。手元以外で動かすときは、先に .env で MARIADB_PASSWORD と MARIADB_ROOT_PASSWORD を決める
+docker compose up server
+
 # 静的ファイルだけをビルド（出力先：packages/web/dist/app）
 docker compose run --rm node npm run build:web
 ```
@@ -106,6 +113,7 @@ docker compose run --rm node npm run build:web
 - **部隊の強さ**：部隊ボタンに、強化の段階（`Lv`）、攻撃と最大体力の合計を出す。強化を買うと、人が買っても女神が買っても上がる
 - **移動モードの切替**：`戦闘あり移動`（キー `M`）／`戦闘なし移動`（キー `R`）
 - **移動命令**：マップ上をクリックして選択中の部隊の行き先を指定（キー `G` で出張所へ集結）
+- **地形**：マップの灰色は通れない所、暗い黄土色は遅くなる所。赤い線は、開いている闇だまりから出張所まで敵が歩く道筋（遠回りする敵はこの線を通らない）
 - **強化ツリー**：`強化ツリー (U)` ボタンまたはキー `U` で開閉し、増員・強化・転職・その場の復活を購入
 - **女神（副官）の切替**：各部隊の `女神: ON/OFF` ボタンまたはキー `A` で選択中の部隊の女神をオン・オフ、`全女神 ON/OFF` ボタンまたは `Shift+A` で全部隊をまとめて切替。女神がオンの部隊は女神が自動で動かし、人の移動・買い物操作はロックされる（手動で操作したいときはその部隊の女神をオフにする）。ラン終了後の結果画面では、人と女神の手数を分けて確認できる
 - **ログ表示**：左下のログパネルで `ERROR` / `WARN` / `INFO` ごとに表示・非表示を切り替え可能
@@ -115,7 +123,11 @@ docker compose run --rm node npm run build:web
 テストや再現確認でシードや準備を固定したいときは、URL クエリで指定できます。
 
 - `?seed=<非負整数>`：指定したシードでランを開始・再実行する（省略時はランごとに新しいシードを生成）
-- `&setup=default|first_play|first_state|squads_2|squads_3|squads_4`：準備プリセットを指定する（省略時は `default`）。`first_state` は開放前の最初の状態（部隊1つ・1人まで・戦士だけ、値は仮、試作仕様 §4.4）。`squads_2`〜`squads_4` は開放の段2で、最初の状態の部隊を2〜4つに増やしたもの（名前と値は仮、#143）
+- `&setup=<名前>`：準備を指定する（省略時と、知らない名前のときは `default`）。名前と中身は `packages/session/src/presets.ts` の表にあり、表に足せばそのまま指定できる。今ある名前は次のとおり
+  - `default`：標準（ジョブとアビリティを全部開放）
+  - `first_play`：初回の状態（戦士と弓使いだけ・アビリティなし。M1 の測り方のためのもの、試作仕様 §5.2.6）
+  - `first_state`：開放前の最初の状態（部隊1つ・1人まで・戦士だけ、値は仮、試作仕様 §4.4）
+  - `squads_2`・`squads_3`・`squads_4`：開放の段2。最初の状態の部隊を2〜4つに増やしたもの（名前と値は仮、#143）
 
 ## ライセンス
 

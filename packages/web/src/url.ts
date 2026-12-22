@@ -1,4 +1,4 @@
-import type { SetupPresetName } from "@g-iolite/session";
+import { isSetupPresetName, type SetupPresetName } from "@g-iolite/session";
 
 export interface ParsedRunUrl {
   /** Explicitly pinned seed from ?seed=<int> (for testing), or null when omitted/invalid. */
@@ -7,15 +7,6 @@ export interface ParsedRunUrl {
   readonly seedWasInvalid: boolean;
   readonly setupWasInvalid: boolean;
 }
-
-const VALID_PRESETS: ReadonlySet<string> = new Set<SetupPresetName>([
-  "default",
-  "first_play",
-  "first_state",
-  "squads_2",
-  "squads_3",
-  "squads_4",
-]);
 
 /**
  * Generates a fresh non-negative 31-bit integer seed for a new player run.
@@ -62,8 +53,8 @@ export function parseRunUrl(search: string): ParsedRunUrl {
 
   if (rawSetup !== null && rawSetup.trim() !== "") {
     const normalized = rawSetup.trim().toLowerCase();
-    if (VALID_PRESETS.has(normalized)) {
-      setupPreset = normalized as SetupPresetName;
+    if (isSetupPresetName(normalized)) {
+      setupPreset = normalized;
     } else {
       setupWasInvalid = true;
     }
