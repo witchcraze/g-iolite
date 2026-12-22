@@ -372,7 +372,7 @@ describe("@g-iolite/bots", () => {
         squad_jobs: ["warrior", "archer"],
         squad_limit: 1,
         start: [{ squad: 1, job: "warrior" }],
-        tuning: { start_loot: 5000 },
+        tuning: { ...firstStateSetup().tuning, start_loot: 5000 },
       };
       const s = newSim({ seed: 4, setup });
       const v: View = s.view();

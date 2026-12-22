@@ -49,13 +49,30 @@ export interface BotSummary {
   attack_per_second_at_12: Dist;
 }
 
+/**
+ * GrowthSummary is how hard the early run is and how enemies pile up (#122).
+ * It is kept apart from BotSummary so the conformance summary stays the same.
+ */
+export interface GrowthSummary {
+  bot: BotKindValue;
+  /** Adventurers that fell before 3:00. */
+  downs_first_3min: Dist;
+  /**
+   * Enemies on the map at each minute from 1:00: the median and p90 over the
+   * runs still going then, and how many runs those are. Entry m-1 is m:00.
+   */
+  enemies_per_minute: { n: number[]; p50: number[]; p90: number[] };
+}
+
 export interface Summary {
   header: Header;
   bots: BotSummary[];
+  growth: GrowthSummary[];
 }
 
 export function summarize(h: Header, runs: readonly Run[]): Summary {
   const bots: BotSummary[] = [];
+  const growth: GrowthSummary[] = [];
   for (const k of h.config.bots) {
     let runCount = 0;
     let won = 0;
@@ -68,6 +85,8 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
     const depth: number[] = [];
     const apexKills: number[] = [];
     const aps: number[] = [];
+    const downs: number[] = [];
+    const enemies: number[][] = [];
 
     for (let i = 0; i < runs.length; i++) {
       const r = runs[i]!;
@@ -91,6 +110,10 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
       advs.push(r.result.adventurers);
       cmds.push(r.max_commands_per_minute);
       capRejections += r.cap_rejections;
+      downs.push(r.downs_first_3min);
+      for (let m = 0; m < r.enemies_per_minute.length; m++) {
+        (enemies[m] ??= []).push(r.enemies_per_minute[m]!);
+      }
     }
 
     bots.push({
@@ -107,8 +130,17 @@ export function summarize(h: Header, runs: readonly Run[]): Summary {
       apex_kills: distOf(apexKills),
       attack_per_second_at_12: distOf(aps),
     });
+    growth.push({
+      bot: k,
+      downs_first_3min: distOf(downs),
+      enemies_per_minute: {
+        n: enemies.map((vals) => vals.length),
+        p50: enemies.map((vals) => distOf(vals).p50),
+        p90: enemies.map((vals) => distOf(vals).p90),
+      },
+    });
   }
-  return { header: h, bots };
+  return { header: h, bots, growth };
 }
 
 export function clock(tick: number): string {
@@ -173,7 +205,9 @@ export function formatTable(s: Summary): string {
   const tableRows: string[][] = [
     ["bot", "runs", "won", "metric", "p10", "p25", "median", "p75", "p90"],
   ];
-  for (const b of s.bots) {
+  for (let bi = 0; bi < s.bots.length; bi++) {
+    const b = s.bots[bi]!;
+    const g = s.growth[bi]!;
     const metrics: { name: string; d: Dist; f: (v: number) => string }[] = [
       { name: "score", d: b.score, f: String },
       { name: "guild fell", d: b.fell_tick, f: clock },
@@ -182,6 +216,7 @@ export function formatTable(s: Summary): string {
       { name: "depth", d: b.depth, f: String },
       { name: "hikui kills", d: b.apex_kills, f: String },
       { name: "attack/s 12:00", d: b.attack_per_second_at_12, f: String },
+      { name: "downs <3:00", d: g.downs_first_3min, f: String },
     ];
     for (let i = 0; i < metrics.length; i++) {
       const m = metrics[i]!;
@@ -205,5 +240,18 @@ export function formatTable(s: Summary): string {
       }
     }
   }
-  return headerLine + formatColumns(tableRows, true);
+  let enemyLines = "";
+  // Only the minutes at which at least half of the runs are still going.
+  for (let bi = 0; bi < s.growth.length; bi++) {
+    const g = s.growth[bi]!;
+    const e = g.enemies_per_minute;
+    let m = 0;
+    while (m < e.n.length && e.n[m]! * 2 >= s.bots[bi]!.runs) {
+      m++;
+    }
+    if (m > 0) {
+      enemyLines += `${g.bot} enemies at 1:00..${m}:00 median ${e.p50.slice(0, m).join(" ")} / p90 ${e.p90.slice(0, m).join(" ")}\n`;
+    }
+  }
+  return headerLine + formatColumns(tableRows, true) + enemyLines;
 }

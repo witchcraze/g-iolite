@@ -82,7 +82,8 @@ export interface BatchConformanceFile {
     bot_seed_str: string;
   }[];
   runs: BatchConformanceRun[];
-  summary: Summary;
+  // Written before the growth section (#122); only `bots` is compared.
+  summary: Omit<Summary, "growth">;
 }
 
 function normalizeView(v: RawView): View {
