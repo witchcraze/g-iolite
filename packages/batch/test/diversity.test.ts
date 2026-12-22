@@ -11,6 +11,7 @@ import {
 import { BotKind } from "@g-iolite/bots";
 import {
   checkAddition,
+  comparePairs,
   compareReports,
   formatAddition,
   formatComparison,
@@ -29,6 +30,7 @@ import {
   type DiversityConfig,
   type DiversityReport,
   type LoadoutStats,
+  type TopEntry,
 } from "../src/index.js";
 import { stageCandidates, stageSetup, withLoadout } from "../src/diversity.js";
 import { runBlock, sumUp } from "../src/diversityRun.js";
@@ -204,6 +206,182 @@ describe("what was used in a run (#117)", () => {
       groupOptions([opt("n", 0, 0), opt("a", 1, 0), opt("b", 0, 2), opt("e", 3, 3)], 3),
     ).toEqual({ neither: ["job n"], only_a: ["job a"], only_b: ["job b"], every: ["job e"] });
   });
+});
+
+describe("options compared on the same seeds (#222)", () => {
+  const u = { jobs: ["warrior", "archer"], abilities: ["brace", "snipe"] };
+  /** An entry whose first two squads were used, with the same use in both seed ranges. */
+  const entry = (jobs: string[], abilities: Record<string, string> = {}): TopEntry => {
+    const seen = { squad_jobs_seen: [...jobs.map((j) => [j]), []] } as unknown as LoadoutStats;
+    return {
+      candidate: 0,
+      select_p50: 0,
+      select_p10: 0,
+      squad_jobs: [...jobs, "warrior"],
+      abilities: Object.entries(abilities).map(([job, ability]) => ({ job, ability })),
+      sets: [seen, seen],
+    };
+  };
+
+  it("suspects an option only when it is at least as good on every seed of both ranges", () => {
+    const top = [entry(["warrior", "archer"]), entry(["archer", "archer"])];
+    const better = comparePairs(u, top, [
+      [
+        [5, 5, 9],
+        [7, 7],
+      ],
+      [
+        [5, 4, 3],
+        [6, 7],
+      ],
+    ]);
+    expect(better).toEqual([
+      {
+        kind: "job",
+        first: "warrior",
+        second: "archer",
+        loadouts: 1,
+        sets: [
+          { higher: 2, equal: 1, lower: 0 },
+          { higher: 1, equal: 1, lower: 0 },
+        ],
+        never_worse: ["warrior"],
+      },
+    ]);
+    // One lower seed, in the second range only, is enough to clear it.
+    const once = comparePairs(u, top, [
+      [
+        [5, 5, 9],
+        [7, 7],
+      ],
+      [
+        [5, 4, 3],
+        [6, 8],
+      ],
+    ])[0]!;
+    expect(once.sets[1]).toEqual({ higher: 1, equal: 0, lower: 1 });
+    expect(once.never_worse).toEqual([]);
+    // The order of the entries does not matter, only the order of the options.
+    const swapped = comparePairs(u, [...top].reverse(), [
+      [[4], [6]],
+      [[5], [7]],
+    ])[0]!;
+    expect(swapped.sets[0]).toEqual({ higher: 1, equal: 0, lower: 0 });
+    expect(swapped.never_worse).toEqual(["warrior"]);
+  });
+
+  it("compares only entries that differ in one used option", () => {
+    const pairs = (a: TopEntry, b: TopEntry): string[] =>
+      comparePairs(
+        u,
+        [a, b],
+        [
+          [[1], [1]],
+          [[1], [1]],
+        ],
+      ).map((p) => `${p.kind} ${p.first} ${p.second}`);
+    const brace = { warrior: "brace" };
+    const snipe = { warrior: "snipe" };
+    expect(pairs(entry(["warrior", "warrior"]), entry(["archer", "archer"]))).toEqual([]);
+    expect(
+      pairs(entry(["warrior", "warrior"], brace), entry(["archer", "warrior"], snipe)),
+    ).toEqual([]);
+    expect(pairs(entry(["warrior", "archer"], brace), entry(["warrior", "archer"], snipe))).toEqual(
+      ["ability brace snipe"],
+    );
+    // An ability against none is not a pair of options.
+    expect(pairs(entry(["warrior", "archer"], brace), entry(["warrior", "archer"]))).toEqual([]);
+    // Nobody in the first loadout was an archer, so the archer's ability is not a difference.
+    expect(
+      pairs(
+        entry(["warrior", "warrior"], brace),
+        entry(["warrior", "archer"], { ...brace, archer: "snipe" }),
+      ),
+    ).toEqual(["job warrior archer"]);
+  });
+
+  it("gives the pairs of a stage whose loadouts are all in the top, and only there", async () => {
+    const r = await smallReport();
+    const [first, more] = r.stages;
+    for (const b of first!.bots) {
+      const seeds = (jobs: string[], start: number): number[] => {
+        const setup = withLoadout(first!.setup, { squad_jobs: jobs, abilities: [] });
+        return runBlock({ bot: b.bot, setup, bot_seed: 1, seed_start: start, seed_count: 2 }).map(
+          (x) => x.score,
+        );
+      };
+      const count = (start: number) => {
+        const w = seeds(["warrior"], start);
+        const a = seeds(["archer"], start);
+        const n = (f: (d: number) => boolean): number => w.filter((x, i) => f(x - a[i]!)).length;
+        return { higher: n((d) => d > 0), equal: n((d) => d === 0), lower: n((d) => d < 0) };
+      };
+      expect(b.pairs).toHaveLength(1);
+      expect(b.pairs![0]).toMatchObject({ kind: "job", first: "warrior", second: "archer" });
+      expect(b.pairs![0]!.loadouts).toBe(1);
+      expect(b.pairs![0]!.sets).toEqual([count(1), count(101)]);
+    }
+    // Some of the four candidates stayed out of the top two.
+    expect(more!.bots.map((b) => b.pairs)).toEqual([null, null]);
+    const text = formatDiversity(r);
+    expect(text.match(/options compared on the same seeds/g)).toHaveLength(2);
+    expect(text).toMatch(/A higher +equal +lower +B higher +equal +lower/);
+    expect(text).toMatch(/job warrior +archer +\d/);
+  }, 120_000);
+
+  it("goes by what was used, not by the number of candidates", async () => {
+    // 16 candidates, but the reactive bot fills squads 1 and 2 only.
+    const r = await runDiversity(
+      smallConfig({
+        stages: [{ name: "all", unlocked: { jobs: ["warrior", "archer"], abilities: [] } }],
+        bots: [BotKind.Reactive],
+        candidates: 16,
+        top: 10,
+        confirm: [
+          { seed_start: 1, seed_count: 1 },
+          { seed_start: 101, seed_count: 1 },
+        ],
+      }),
+      "",
+      1,
+    );
+    expect(r.stages[0]!.candidates).toBe(16);
+    const { top, pairs } = r.stages[0]!.bots[0]!;
+    expect(top).toHaveLength(4);
+    // Squad 1 with either job in squad 2, and squad 2 with either job in squad 1.
+    expect(pairs).toHaveLength(1);
+    expect(pairs![0]!.loadouts).toBe(4);
+    for (const s of pairs![0]!.sets) {
+      expect(s.higher + s.equal + s.lower).toBe(4);
+    }
+  }, 60_000);
+
+  it("shows a change of the pairs against the record, and reads records without them", async () => {
+    const record = structuredClone(await smallReport());
+    const now = structuredClone(record);
+    const pair = record.stages[0]!.bots[0]!.pairs![0]!;
+    pair.sets[1].higher -= 1;
+    pair.sets[1].lower += 1;
+    pair.never_worse = ["archer"];
+    const diff = compareReports(record, now);
+    expect(diff.stages[0]!.bots[0]!.pairs![0]).toMatchObject({
+      sets: [
+        { higher: 0, equal: 0, lower: 0 },
+        { higher: 1, equal: 0, lower: -1 },
+      ],
+      never_worse: { record: ["archer"], now: now.stages[0]!.bots[0]!.pairs![0]!.never_worse },
+    });
+    expect(diff.stages[1]!.bots[0]!.pairs).toBeNull();
+    expect(formatComparison(diff)).toMatch(/job warrior +archer +0 +0 +0 +\+1 +0 +-1 +archer/);
+
+    // The records in the repository were made before the pairs.
+    const old = parseRecord(
+      readFileSync(new URL("../records/diversity-step-1.json", import.meta.url), "utf8"),
+    );
+    const same = compareReports(old, old);
+    expect(same.stages[0]!.bots[0]).not.toHaveProperty("pairs");
+    expect(formatComparison(same)).toContain("not in this record");
+  }, 120_000);
 });
 
 describe("diversity check (#117) and its record (#118)", () => {
