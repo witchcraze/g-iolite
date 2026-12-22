@@ -137,7 +137,7 @@ packages/batch   ──► packages/bots ──► packages/core
 
 ### 4.4 プロフィールの形と版【仮の決定】
 
-[#48](https://github.com/witchcraze/g-iolite/issues/48)。いちばん単純な形を仮に決めておくのは本人の依頼（2026-12-22）で、下の表の1つずつは、まだ本人の確認を受けていない。変えるときは表を書き換え、選ばなかった案も残す。ブラウザの保存（[#207](https://github.com/witchcraze/g-iolite/issues/207)）はこれで作る。
+[#48](https://github.com/witchcraze/g-iolite/issues/48)。2026-12-22 に、いちばん単純な形で仮に決めた。下の表の1つずつは、まだ本人の確認を受けていない。変えるときは表を書き換え、選ばなかった案も残す。ブラウザの保存（[#207](https://github.com/witchcraze/g-iolite/issues/207)）はこれで作る。
 
 ブラウザの保存・サーバの保存・書き出した文字列は、どれも同じ1つの JSON にする。
 
