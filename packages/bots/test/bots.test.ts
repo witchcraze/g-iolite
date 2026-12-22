@@ -449,13 +449,16 @@ describe("@g-iolite/bots", () => {
         for (const seed of [1, 2, 3, 4, 5, 6]) {
           const s = newSim({ seed, setup });
           const bot = createRunBot(kind, setup, seed);
+          let left = false;
           while (!s.over()) {
             const v = s.view();
             const cmds = bot.act(v);
             for (const c of cmds) {
               if (c.point !== undefined && (c.point.x !== v.guild.x || c.point.y !== v.guild.y)) {
                 n++;
-                if (setup.squad_jobs.length === 1) {
+                // The first order leaves from the guild, so its distance can be read here.
+                if (setup.squad_jobs.length === 1 && !left) {
+                  left = true;
                   expect(dist(c.point, v.guild)).toBeLessThanOrEqual(
                     APPRENTICE_GODDESS.alone!.maxTravel,
                   );

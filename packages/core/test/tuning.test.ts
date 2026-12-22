@@ -479,22 +479,28 @@ describe("Growth by multiplying, and what makes runs short (#133)", () => {
     ]);
   });
 
-  it("keeps every number a safe integer at the largest growth", () => {
+  it("stops the growth of stats, so they stay safe integers past the cap", () => {
     const s = newSim({
       seed: 1,
       setup: solo({
         start_loot: 1_000_000,
+        commands_per_min: 1000,
         upgrade_step_percent: 1000,
         upgrade_growth_percent: 400,
         adventurer_hp_percent: 1000,
       }),
     });
-    for (let i = 0; i < 100 && !s.over(); i++) {
-      s.step(i % 20 === 0 ? [upgrade(i)] : []);
-      for (const n of [s.view().adventurers[0]!.attack, s.view().adventurers[0]!.max_hp]) {
-        expect(Number.isSafeInteger(n)).toBe(true);
-      }
+    const stats = (): { stage: number; attack: number; max_hp: number } => s.view().adventurers[0]!;
+    for (let i = 0; i < 60; i++) {
+      s.step([upgrade(i)]);
     }
+    const { stage, attack, max_hp } = stats();
+    // 400% more each time passes 100,000 times at stage 9; from there only the steps add up.
+    expect(stage).toBe(61);
+    const steps = (100 + 1000 * (stage - 1)) / 100;
+    expect(attack).toBe(90 * steps * 100_000);
+    expect(max_hp).toBe(9000 * steps * 100_000);
+    expect(Number.isSafeInteger(9000 * steps * 100_000_000)).toBe(true);
   });
 
   it("passes what a hit has left to the next enemies in range, up to carry_max_targets", () => {

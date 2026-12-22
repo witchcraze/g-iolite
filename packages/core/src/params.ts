@@ -122,10 +122,10 @@ export function bandPercent(tick: number, early: number, middle: number, late: n
 }
 
 // Upgrades that multiply (upgrade_growth_percent, upgrade_cost_growth_percent):
-// the multiplier stops at a million times, so stats and prices stay safe
+// the multiplier stops at 100,000 times, so stats and prices stay safe
 // integers whatever the other tuning values are.
 const GROWTH_STEPS = 60;
-const GROWTH_CAP = 1_000_000_000;
+const GROWTH_CAP = 100_000_000;
 
 /** Per-mille multipliers of upgrade stage 1, 2, ...; read them with growthAt. */
 export function growthTable(percent: number): number[] {

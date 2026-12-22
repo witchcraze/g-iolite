@@ -37,7 +37,7 @@ export interface AloneParams {
   readonly dangerSeconds: number;
   readonly safeSeconds: number;
   readonly maxRaidSeconds: number;
-  /** The farthest she walks to a target. */
+  /** The farthest she walks to a target, from where her squad stands. */
   readonly maxTravel: number;
 }
 
@@ -78,7 +78,7 @@ export const DEFAULT_GODDESS: GoddessParams = {
 };
 
 /**
- * APPRENTICE_GODDESS is the weakest goddess, used in the first state before
+ * APPRENTICE_GODDESS is the goddess of the first state, before
  * any unlock (prototype-spec §4.4 and §6.2, #153). Runs of the first state
  * are over in a few minutes, so her times are shorter than those of
  * DEFAULT_GODDESS, which fit the 15 minutes of the full unlock. She is weaker
