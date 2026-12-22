@@ -325,10 +325,35 @@ export interface OptionCount {
   counts: [number, number];
 }
 
+/** Seeds on which the first option of a pair scored higher / equal / lower than the second. */
+export interface SeedCounts {
+  higher: number;
+  equal: number;
+  lower: number;
+}
+
+/** Two options compared seed by seed between top entries that differ in nothing else (#222). */
+export interface OptionPair {
+  kind: OptionKind;
+  first: string;
+  second: string;
+  /** Pairs of top entries behind the counts. */
+  loadouts: number;
+  /** One per confirm seed range, summed over those pairs of entries. */
+  sets: [SeedCounts, SeedCounts];
+  /** Options at least as good on every seed of both ranges: suspected strict upgrades. */
+  never_worse: string[];
+}
+
 export interface BotReport {
   bot: BotKindValue;
   top: TopEntry[];
   options: OptionCount[];
+  /**
+   * Null when some candidate stayed out of the top entries, so that the
+   * option counts can tell the options apart. Absent in records older than #222.
+   */
+  pairs?: OptionPair[] | null;
 }
 
 export interface StageReport {
@@ -423,6 +448,17 @@ export async function measure(
 
 type Selected = Omit<TopEntry, "sets">;
 
+const usedKey = (l: Loadout, s: LoadoutStats): string => JSON.stringify(fieldedPart(l, s));
+
+/** Whether the top entries hold every loadout that differs in what was used. */
+export function allInTop(
+  cands: readonly { loadout: Loadout }[],
+  stats: readonly LoadoutStats[],
+  top: number,
+): boolean {
+  return new Set(cands.map((c, i) => usedKey(c.loadout, stats[i]!))).size <= top;
+}
+
 /**
  * selectTop orders by median, then bottom 10%, then candidate order. Loadouts
  * that differ only in what nobody used play the same runs, so only the first
@@ -442,7 +478,7 @@ export function selectTop(
   const seen = new Set<string>();
   const out: Selected[] = [];
   for (const { candidate, loadout, s } of order) {
-    const key = JSON.stringify(fieldedPart(loadout, s));
+    const key = usedKey(loadout, s);
     if (seen.has(key)) {
       continue;
     }
@@ -467,26 +503,139 @@ export interface Group<T> {
   entries: readonly T[];
 }
 
+/** The score of every seed of each confirm seed range, in seed order. */
+export type SeedScores = [number[], number[]];
+
+export interface Confirmed<T> {
+  top: (T & { sets: [LoadoutStats, LoadoutStats] })[];
+  /** One per entry of `top`. Kept apart so that the record does not hold them. */
+  scores: SeedScores[];
+}
+
 /** confirmGroups plays every entry of every group on both confirm seed ranges. */
 export async function confirmGroups<T extends Loadout>(
   cfg: DiversityConfig,
   groups: readonly Group<T>[],
   workers: number,
-): Promise<(T & { sets: [LoadoutStats, LoadoutStats] })[][]> {
+): Promise<Confirmed<T>[]> {
   const items = groups.flatMap((g) =>
     g.entries.flatMap((e) =>
       cfg.confirm.map((seeds) => ({ bot: g.bot, setup: withLoadout(g.setup, e), seeds })),
     ),
   );
-  const stats = await measure(cfg, items, workers);
-  let at = 0;
-  return groups.map((g) =>
-    g.entries.map((e) => {
-      const sets: [LoadoutStats, LoadoutStats] = [stats[at]!, stats[at + 1]!];
-      at += 2;
-      return { ...e, sets };
-    }),
+  const runs = await runBlocks(
+    items.map((i) => block(cfg, i.bot, i.setup, i.seeds)),
+    workers,
   );
+  let at = 0;
+  return groups.map((g) => {
+    const out: Confirmed<T> = { top: [], scores: [] };
+    for (const e of g.entries) {
+      const a = runs[at++]!;
+      const b = runs[at++]!;
+      out.top.push({ ...e, sets: [sumUp(a), sumUp(b)] });
+      out.scores.push([a.map((r) => r.score), b.map((r) => r.score)]);
+    }
+    return out;
+  });
+}
+
+interface Difference {
+  kind: OptionKind;
+  /** The option of each of the two loadouts. */
+  names: [string, string];
+}
+
+/**
+ * onlyDifference is the one option two entries differ in, or undefined when
+ * they differ in more. What nobody used is not compared (#117): a squad has to
+ * be used in both, and the ability of a job counts only when both had
+ * adventurers of that job. An ability against none is not a pair of options.
+ */
+function onlyDifference(a: TopEntry, b: TopEntry, set: 0 | 1): Difference | undefined {
+  const usedA = fieldedPart(a, a.sets[set]);
+  const usedB = fieldedPart(b, b.sets[set]);
+  const diffs: Difference[] = [];
+  usedA.squad_jobs.forEach((job, q) => {
+    const other = usedB.squad_jobs[q]!;
+    if (job !== other) {
+      diffs.push({ kind: "job", names: [job, other] });
+    }
+  });
+  const seenB = new Set(b.sets[set].squad_jobs_seen.flat());
+  const abilityOf = (l: Loadout, job: string): string =>
+    l.abilities.find((x) => x.job === job)?.ability ?? "";
+  for (const job of new Set(a.sets[set].squad_jobs_seen.flat())) {
+    const names: [string, string] = [abilityOf(a, job), abilityOf(b, job)];
+    if (seenB.has(job) && names[0] !== names[1]) {
+      diffs.push({ kind: "ability", names });
+    }
+  }
+  return diffs.length === 1 && !diffs[0]!.names.includes("") ? diffs[0] : undefined;
+}
+
+/**
+ * comparePairs compares the options of a stage on the same seeds, between top
+ * entries that differ in one option only (#222). Pairs that no two entries
+ * could compare are left out.
+ */
+export function comparePairs(
+  u: Unlocked,
+  top: readonly TopEntry[],
+  scores: readonly SeedScores[],
+): OptionPair[] {
+  const out: OptionPair[] = [];
+  for (const kind of ["job", "ability"] as const) {
+    const names = kind === "job" ? u.jobs : u.abilities;
+    names.forEach((first, i) => {
+      for (const second of names.slice(i + 1)) {
+        out.push({
+          kind,
+          first,
+          second,
+          loadouts: 0,
+          sets: [
+            { higher: 0, equal: 0, lower: 0 },
+            { higher: 0, equal: 0, lower: 0 },
+          ],
+          never_worse: [],
+        });
+      }
+    });
+  }
+  for (let i = 0; i < top.length; i++) {
+    for (let j = i + 1; j < top.length; j++) {
+      const d = onlyDifference(top[i]!, top[j]!, 0);
+      const d1 = onlyDifference(top[i]!, top[j]!, 1);
+      if (d === undefined || JSON.stringify(d) !== JSON.stringify(d1)) {
+        continue;
+      }
+      const pair = out.find(
+        (p) => p.kind === d.kind && d.names.includes(p.first) && d.names.includes(p.second),
+      );
+      if (pair === undefined) {
+        continue;
+      }
+      const [x, y] = pair.first === d.names[0] ? [i, j] : [j, i];
+      pair.loadouts++;
+      for (const set of [0, 1] as const) {
+        const other = scores[y]![set];
+        scores[x]![set].forEach((score, n) => {
+          const key = score > other[n]! ? "higher" : score === other[n]! ? "equal" : "lower";
+          pair.sets[set][key]++;
+        });
+      }
+    }
+  }
+  for (const p of out) {
+    if (p.sets.every((s) => s.lower === 0)) {
+      p.never_worse.push(p.first);
+    }
+    if (p.sets.every((s) => s.higher === 0)) {
+      p.never_worse.push(p.second);
+    }
+  }
+  return out.filter((p) => p.loadouts > 0);
 }
 
 export function countOptions(u: Unlocked, top: readonly TopEntry[]): OptionCount[] {
@@ -558,7 +707,12 @@ export async function runDiversity(
   const selected = groups.map((g) => {
     const stats = select.slice(at, at + g.cands.length);
     at += g.cands.length;
-    return { bot: g.bot, setup: g.setup, entries: selectTop(g.cands, stats, cfg.top) };
+    return {
+      bot: g.bot,
+      setup: g.setup,
+      entries: selectTop(g.cands, stats, cfg.top),
+      all: allInTop(g.cands, stats, cfg.top),
+    };
   });
   const tops = await confirmGroups(cfg, selected, workers);
 
@@ -568,8 +722,15 @@ export async function runDiversity(
     setup: stages[si]!.setup,
     candidates: stages[si]!.cands.length,
     bots: cfg.bots.map((bot, bi) => {
-      const top = tops[si * cfg.bots.length + bi]!;
-      return { bot, top, options: countOptions(stageUnlocked(s), top) };
+      const at = si * cfg.bots.length + bi;
+      const { top, scores } = tops[at]!;
+      const u = stageUnlocked(s);
+      return {
+        bot,
+        top,
+        options: countOptions(u, top),
+        pairs: selected[at]!.all ? comparePairs(u, top, scores) : null,
+      };
     }),
   }));
   return {
