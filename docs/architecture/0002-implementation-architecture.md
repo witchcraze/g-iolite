@@ -49,7 +49,7 @@ packages/batch   ──► packages/bots ──► packages/core
 | `packages/batch` | `@g-iolite/batch` | シード×ボット×編成をまとめて回し、結果と集計・判定・探索・画面なし CLI（`src/cli.ts`）を提供する。設定は `packages/batch/configs/` | `@g-iolite/core`、`@g-iolite/bots`、Node 標準モジュール（`worker_threads` 等） | あり |
 | `packages/session` | `@g-iolite/session` | 1ランを Web Worker 上で実時間と命令の受け口で包む（§8） | `@g-iolite/core`、`@g-iolite/bots` | あり |
 | `packages/web` | `@g-iolite/web` | ブラウザのクライアント（描画・入力・表示名・文言） | `@g-iolite/session`、および View・命令・結果の型（ルール計算は持たない） | あり（#64 最小クライアント導入済み。操作 UI・副官は #65〜#66） |
-| `packages/server` | `@g-iolite/server` | Node.js（TypeScript）の HTTP サーバ。`packages/web` のビルド結果の配信、再実行の検証、ランキング、保存、ログイン（§9.2〜§9.6） | `@g-iolite/core`（`meta/` 含む）、Node 標準モジュール、承認済みの DB/Valkey ドライバと OIDC クライアント（条件は下） | あり（配信と API の入口、#208）。保存・ログイン・検証は M3【後で】 |
+| `packages/server` | `@g-iolite/server` | Node.js（TypeScript）の HTTP サーバ。`packages/web` のビルド結果の配信、再実行の検証、ランキング、保存、ログイン（§9.2〜§9.6） | `@g-iolite/core`（`meta/` 含む）、Node 標準モジュール、承認済みの DB/Valkey ドライバと OIDC クライアント（条件は下） | あり（配信と API の入口、保存の口、#208）。ログイン・検証は M3【後で】 |
 
 - 矢印は「依存してよい」向き。逆向きは作らない。`packages/core` は `packages/core/src/` の外の何にも依存しない（規則 02 §1 のとおり）。
 - `packages/server` のテスト以外のコードが使ってよい外部パッケージは、DB/Valkey のドライバと、ログインに使う OIDC のクライアントだけ。承認したものだけを依存方向テスト（`test/workspace-imports.test.ts`）の一覧に載せ、ほかは CI で落とす（#208）。「承認済み」とは、次の2つを導入する PR で確かめ、パッケージの名前・版・ライセンスを [0001](0001-language-and-software.md#使うソフトウェア) の表に載せたものを指す（候補として挙げただけのものは含まない）。
@@ -277,7 +277,10 @@ packages/batch   ──► packages/bots ──► packages/core
 ### 9.2 サーバ（M3 以降）
 
 - HTTP のハンドラは薄くし（Node.js 標準の `node:http`）、ルールは `@g-iolite/core`（`src/meta/` 含む）を呼ぶだけにする。
-- 保存は、サーバの中の小さな口（インタフェース）を通す。実装は MariaDB のものと、テスト用のメモリのものの2つ。DB の表はそのとき決める。
+- 保存は、サーバの中の小さな口（インタフェース）を通す。実装は MariaDB のものと、テスト用のメモリのものの2つ。どちらも同じテスト（`packages/server/test/store/contract.ts`）を通す（#208）。
+  - 口（`packages/server/src/store/store.ts` の `Store`）は、利用者を足すこと、プロフィールとランの記録を読み書きすることだけを持ち、ゲームの規則は知らない。
+  - プロフィールは渡された JSON のまま置き、あとの保存で丸ごと置き換える。形と版は #48 で決めるので、読んだ側が確かめる（`checkProfile()`、§4.3）。
+  - ランの記録は、点とリプレイ（中核が読まない外側の欄も含む）を持つ。点を持つのは、版が上がると流し直せなくなる（§4.2）ため。何を残すか（§9.6 の R4）は口では決めず、渡されたものをすべて残す。
 - 再実行の検証は、受け取ったリプレイを `@g-iolite/core` で流して結果のハッシュを比べる（§4.2）。M2 のブラウザ版はサーバなしで作り、検証は M3 でログインといっしょに入れる。M2 は不正対策を考えないので、検証がなくても困らない。
 - エージェントの口：1人で遊ぶときの口はブラウザの `packages/session`（§8）にし、サーバにエージェントの口が要るのはルームのときだけとする。
 - Valkey は M3 で、期限つきの短期のデータのために入れる（§9.4）。ルームや複数のサーバで状態を共有するときも、同じ Valkey を使う見込み。
@@ -443,7 +446,7 @@ Valkey が止まっている間も、静的ファイルの配信とゲストの�
 ### 11.2 後でよいこと
 
 - M2：`packages/session`（#62 実装済み）、演出用のイベントと毎分の状態のハッシュ（#63 実装済み）、`packages/web` の最小クライアント（#64 実装済み）・操作 UI・副官オンオフ（#65〜#66）、表示名と文言の表、Playwright でのブラウザ決定性テスト（#102 実装済み）。
-- M3：`packages/core/src/meta/`（表と関数は #167 で実装済み）、`packages/server`（配信と API の入口は #208 で実装済み）、保存の口と MariaDB、短期のデータの Valkey、ログイン、リプレイの検証とランキング。
+- M3：`packages/core/src/meta/`（表と関数は #167 で実装済み）、`packages/server`（配信と API の入口、保存の口は #208 で実装済み）、MariaDB、短期のデータの Valkey、ログイン、リプレイの検証とランキング。
 - その先：エージェントの中継、ルーム（ロックステップ）。
 - その先：エージェントの中継、ルーム（ロックステップ）。
 
