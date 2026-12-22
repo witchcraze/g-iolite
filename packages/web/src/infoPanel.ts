@@ -34,8 +34,12 @@ export class InfoPanel {
   private readonly gaugeEl = element("span", "info-gauge-fill");
   private readonly timeEl = element("span", "info-value");
   private readonly alertsEl = element("div", "info-alerts");
+  private readonly noticeEl = element("div", "info-notice");
+  /** The part that stays, without the short answers to what the player did. */
+  readonly lasting: HTMLElement;
   private readonly errorEl = element("div", "info-error");
   private alertText = "";
+  private noticeText = "";
   private noticeId = 0;
   private noticeUntil = 0;
 
@@ -48,15 +52,16 @@ export class InfoPanel {
     };
     this.errorEl.hidden = true;
     this.alertsEl.setAttribute("role", "status");
-    root.append(
+    this.noticeEl.setAttribute("role", "status");
+    this.lasting = element("div", "info-lasting", [
       element("div", "info-row", [
         item("ともしび", "loot", this.lootEl),
         item("夜の深さ", "depth", this.depthEl, element("span", "info-gauge", [this.gaugeEl])),
         item("経過時間", "time", this.timeEl),
       ]),
       this.alertsEl,
-      this.errorEl,
-    );
+    ]);
+    root.append(this.lasting, this.noticeEl, this.errorEl);
   }
 
   update(state: RunClientState, log: NoticeLog): void {
@@ -70,7 +75,8 @@ export class InfoPanel {
     const alerts =
       view !== null && state.status === "running" ? alertsOf(view, state.guildMax) : [];
     const notice = this.noticeNow(log);
-    this.showAlerts(notice === null ? alerts : [...alerts, notice]);
+    this.alertText = showLines(this.alertsEl, alerts, this.alertText);
+    this.noticeText = showLines(this.noticeEl, notice === null ? [] : [notice], this.noticeText);
 
     this.errorEl.hidden = state.error === null;
     this.errorEl.textContent = state.error ?? "";
@@ -86,18 +92,16 @@ export class InfoPanel {
     }
     return newest !== undefined && now < this.noticeUntil ? newest.message : null;
   }
+}
 
-  private showAlerts(alerts: readonly string[]): void {
-    const text = alerts.join("\n");
-    if (text === this.alertText) {
-      return;
-    }
-    this.alertText = text;
-    this.alertsEl.innerHTML = "";
-    for (const alert of alerts) {
-      this.alertsEl.append(
-        element("div", "info-alert", [icon("alert"), element("span", "", alert)]),
-      );
+/** Shows one line for each of `lines`, unless it did so before (`shown`), and returns their text. */
+function showLines(root: HTMLElement, lines: readonly string[], shown: string): string {
+  const text = lines.join("\n");
+  if (text !== shown) {
+    root.innerHTML = "";
+    for (const line of lines) {
+      root.append(element("div", "info-alert", [icon("alert"), element("span", "", line)]));
     }
   }
+  return text;
 }

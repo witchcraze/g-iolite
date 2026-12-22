@@ -901,12 +901,15 @@ describe("InfoPanel and DebugPanel (#128, #129)", () => {
       }
       const state = stateOf(session);
       const alerts = () => info.querySelector(".info-alerts")!.textContent;
+      const notice = () => info.querySelector(".info-notice")!.textContent;
       log.push("info", 0, "部隊1へ移動を指示");
       infoPanel.update(state, log);
-      expect(alerts()).toBe("");
+      expect(alerts() + notice()).toBe("");
       log.push("warn", 0, "ともしびが足りません");
       infoPanel.update(state, log);
-      expect(alerts()).toBe("ともしびが足りません");
+      expect(notice()).toBe("ともしびが足りません");
+      // It goes away soon, so the map makes no room for it (#297).
+      expect(infoPanel.lasting.textContent).not.toContain("ともしびが足りません");
 
       const debug = new FakeElement("aside");
       const debugPanel = new DebugPanel(debug as unknown as HTMLElement, log);

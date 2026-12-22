@@ -4,7 +4,7 @@ import { Application, Container, Graphics } from "pixi.js";
 import { ATTACK_MS, FALL_MS, NUMBER_MS, type Attack, type Side } from "./combat.js";
 import { Crowd, type Spot } from "./crowd.js";
 import { NumberLayer, ShapeLayer, Shapes } from "./figures.js";
-import { HomeView, MapCamera, WORLD_HALF_SIZE, clampToWorld } from "./camera.js";
+import { HomeView, MapCamera, WORLD_HALF_SIZE, clampToWorld, type Reach } from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 import { mapScale, type MapScale } from "./mapScale.js";
 import { drawGuild, drawNest, drawSpawnLight, houseSize } from "./mapArt.js";
@@ -121,6 +121,7 @@ export class TopDownRenderer {
   private selectedSquad = 1;
   private guildMax = 0;
   private scale: MapScale = mapScale();
+  private news: Reach = { x: 0, y: 0 };
   private homeView = new HomeView(this.scale.nestView);
   private readonly debug: boolean;
   private initialized = false;
@@ -259,6 +260,11 @@ export class TopDownRenderer {
     this.app.render();
   }
 
+  /** Sets the right and the bottom edge of the news in the top left corner of the map. */
+  setNews(right: number, bottom: number): void {
+    this.news = { x: right, y: bottom };
+  }
+
   render(interpolator: SnapshotInterpolator, nowMs: number): void {
     if (!this.initialized || this.destroyed) {
       return;
@@ -269,8 +275,10 @@ export class TopDownRenderer {
       return;
     }
 
-    const reach = this.homeView.reach(view.guild, view.apexes, nowMs);
-    this.camera.setHome(view.guild, reach, this.scale.apexView);
+    const { roomWidth: width, roomHeight: height } = this.camera;
+    const room = { width, height, news: this.news };
+    const home = this.homeView.frame(view.guild, view.apexes, room, nowMs);
+    this.camera.setHome(view.guild, home, this.scale.apexView);
     this.applyCamera();
 
     const alpha = interpolator.alphaAt(nowMs);

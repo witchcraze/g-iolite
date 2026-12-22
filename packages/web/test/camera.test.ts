@@ -4,7 +4,7 @@ import { HomeView, MAX_ZOOM, MapCamera, WIDEN_MS, WORLD_HALF_SIZE } from "../src
 const GUILD = { x: 1200, y: -700 };
 const RADIUS = 4600;
 const WIDEST = 7600;
-const square = (radius: number) => ({ x: radius, y: radius });
+const square = (radius: number) => ({ x: radius, y: radius, shiftX: 0, shiftY: 0 });
 
 function desktop(): MapCamera {
   const camera = new MapCamera();
@@ -89,15 +89,17 @@ describe("MapCamera", () => {
 });
 
 describe("HomeView", () => {
-  const settled = (home: HomeView, apexes: { pos: { x: number; y: number } }[]) => {
-    home.reach(GUILD, apexes, 1000);
-    return home.reach(GUILD, apexes, 1000 + WIDEN_MS);
+  const NO_NEWS = { x: 0, y: 0 };
+  const ROOM = { width: 1280, height: 600, news: NO_NEWS };
+  const settled = (home: HomeView, apexes: { pos: { x: number; y: number } }[], room = ROOM) => {
+    home.frame(GUILD, apexes, room, 1000);
+    return home.frame(GUILD, apexes, room, 1000 + WIDEN_MS);
   };
   const west = { pos: { x: GUILD.x - 7000, y: GUILD.y + 100 } };
 
   it("widens only in the direction a 灯喰い stands in", () => {
     const home = new HomeView(RADIUS);
-    expect(home.reach(GUILD, [], 0)).toEqual(square(RADIUS));
+    expect(home.frame(GUILD, [], ROOM, 0)).toEqual(square(RADIUS));
     const reach = settled(home, [west]);
     expect(reach.x).toBeGreaterThan(7000);
     expect(reach.y).toBe(RADIUS);
@@ -112,15 +114,90 @@ describe("HomeView", () => {
 
   it("widens smoothly, starts anew from where it is, and never narrows", () => {
     const home = new HomeView(RADIUS);
-    let last = home.reach(GUILD, [west], 0).x;
+    let last = home.frame(GUILD, [west], ROOM, 0).x;
     expect(last).toBe(RADIUS);
     for (let ms = 50; ms <= WIDEN_MS * 3; ms += 50) {
       const farther = { pos: { x: GUILD.x + 9000, y: GUILD.y } };
-      const { x } = home.reach(GUILD, ms < 600 ? [west] : [west, farther], ms);
+      const { x } = home.frame(GUILD, ms < 600 ? [west] : [west, farther], ROOM, ms);
       expect(x).toBeGreaterThanOrEqual(last);
       expect(x - last).toBeLessThan(400);
       last = x;
     }
-    expect(home.reach(GUILD, [], WIDEN_MS * 4).x).toBe(last);
+    expect(home.frame(GUILD, [], ROOM, WIDEN_MS * 4).x).toBe(last);
+  });
+
+  // The sizes of the first unlock steps: 闇だまり at 2500, 灯喰い at 4500.
+  const NESTS = 3100;
+  const APEX = 4500;
+  /** The news as wide and high as it is while a 灯喰い is announced, and what the panel leaves. */
+  const NEWS = { x: 295, y: 74 };
+  const around = Array.from({ length: 72 }, (_, i) => {
+    const angle = (i * Math.PI) / 36;
+    return { pos: { x: GUILD.x + APEX * Math.cos(angle), y: GUILD.y + APEX * Math.sin(angle) } };
+  });
+
+  for (const [name, width, height, bottom, leastScale] of [
+    ["a phone held sideways", 780, 360, 60, 1],
+    ["a desktop", 1280, 720, 60, 1],
+    ["a phone held upright", 360, 640, 120, 0.94],
+    // Hardly any room on any side, so that it has to get smaller.
+    ["a small window", 420, 360, 60, 0.65],
+  ] as const) {
+    it(`shows a 灯喰い on any side beside the news on ${name} (#297)`, () => {
+      for (const apex of around) {
+        const shown = (news: { x: number; y: number }) => {
+          const camera = new MapCamera();
+          camera.setViewport(width, height, bottom);
+          const home = new HomeView(NESTS);
+          const room = { width, height: height - bottom, news };
+          const frame = settled(home, [apex], room);
+          // It stays there, also once the 灯喰い is gone.
+          expect(home.frame(GUILD, [apex], room, 9000)).toEqual(frame);
+          expect(home.frame(GUILD, [], room, 9999)).toEqual(frame);
+          camera.setHome(GUILD, frame, WIDEST);
+          return camera;
+        };
+        const camera = shown(NEWS);
+        const { x, y } = camera.worldToScreen(apex.pos);
+        const reach = 600 * camera.scale;
+        expect(x - reach >= NEWS.x || y - reach >= NEWS.y).toBe(true);
+        expect(x - reach).toBeGreaterThan(-1);
+        expect(x + reach).toBeLessThan(width + 1);
+        expect(y - reach).toBeGreaterThan(-1);
+        expect(y + reach).toBeLessThan(height - bottom + 1);
+        // As large as without the news, or nearly so where the screen has no room to spare.
+        expect(camera.scale).toBeGreaterThanOrEqual(shown(NO_NEWS).scale * leastScale - 1e-9);
+      }
+    });
+  }
+
+  it("keeps two 灯喰い on opposite sides in sight, one of them where the news lies (#297)", () => {
+    const room = { width: 780, height: 300, news: NEWS };
+    const home = new HomeView(NESTS);
+    const [northWest, east] = [around[45]!, around[0]!];
+    const first = settled(home, [northWest], room);
+    const camera = new MapCamera();
+    camera.setViewport(780, 360, 60);
+    for (const apexes of [[northWest], [northWest, east]]) {
+      home.frame(GUILD, apexes, room, 5000);
+      camera.setHome(GUILD, home.frame(GUILD, apexes, room, 9000), WIDEST);
+      const { x, y } = camera.worldToScreen(northWest.pos);
+      expect(x > NEWS.x || y > NEWS.y).toBe(true);
+    }
+    expect(first.shiftX).toBeGreaterThan(0);
+    expect(camera.worldToScreen(east.pos).x + 600 * camera.scale).toBeLessThan(781);
+  });
+
+  it("finds its place anew on a screen of another size (#297)", () => {
+    const home = new HomeView(NESTS);
+    const northWest = [around[45]!];
+    expect(settled(home, northWest, { width: 780, height: 300, news: NEWS }).shiftX).not.toBe(0);
+    const { shiftX, shiftY } = home.frame(
+      GUILD,
+      northWest,
+      { ...ROOM, width: 1800, news: NEWS },
+      5000,
+    );
+    expect([shiftX, shiftY]).toEqual([0, 0]);
   });
 });
