@@ -167,8 +167,9 @@ body,
   color: #f0f9ff;
 }
 
-/* Only a phone has details to open (below). */
-.hud-details-btn {
+/* Only a phone has details to open, and no log to read (below). */
+.hud-details-btn,
+.hud-notice {
   display: none;
 }
 
@@ -913,6 +914,28 @@ body,
 
   .hud-details-btn {
     display: inline-block;
+  }
+
+  /* The latest warning, beside the buttons: two lines at most, so that the map does not move. */
+  .hud-actions {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  .hud-actions > .hud-button {
+    flex: none;
+  }
+
+  .hud-notice {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    max-height: 2lh;
+    overflow: hidden;
+    line-height: 1.4;
+    color: #fde047;
   }
 
   /*

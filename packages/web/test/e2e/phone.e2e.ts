@@ -137,6 +137,36 @@ test.describe("a phone with a server that has a login", () => {
   });
 });
 
+test.describe("a phone that has no log", () => {
+  test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
+
+  test("says for a while why an order did nothing, and the map stays in place (#258)", async ({
+    page,
+  }) => {
+    await page.goto("/?seed=1&setup=squads_4");
+    const stage = page.locator("#stage-root");
+    await page.getByRole("button", { name: "女神: OFF" }).first().tap();
+    await expect(page.getByRole("button", { name: "女神: ON" })).toBeVisible();
+    const box = await stage.boundingBox();
+    await stage.tap();
+    const notice = page.locator("#hud").getByText("部隊1は女神が操作中です（オフにしてください）");
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    // The whole text fits.
+    expect(await notice.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+    expect(await stage.boundingBox()).toEqual(box);
+    await expect(notice).toBeHidden({ timeout: 10_000 });
+  });
+});
+
+test("a slow press on the key of 全女神 works while the numbers change (#258)", async ({
+  page,
+}) => {
+  await page.goto("/?setup=squads_4");
+  await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
+  await page.getByText("(Shift+A)").click({ delay: 500 });
+  await expect(page.getByRole("button", { name: "全女神 OFF (Shift+A)" })).toBeVisible();
+});
+
 test("a desktop window shows every number, the legend, and the keys, without 詳細 (#258)", async ({
   page,
 }) => {
