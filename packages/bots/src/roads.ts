@@ -1,0 +1,123 @@
+import {
+  CommandType,
+  TERRAIN_CELL,
+  dist,
+  routeToGuild,
+  walkToGuild,
+  type Command,
+  type TerrainView,
+  type Vec,
+  type View,
+} from "@g-iolite/core";
+import { createGatherMix } from "./gather.js";
+import { commandsLeft, type Bot } from "./types.js";
+
+/** How far from the guild a road is held: 9 to 19 s of walking at 100 map units a second (#304). */
+const HOLD_NEAR = 900;
+const HOLD_FAR = 1900;
+/** A road counts as passing a place when it comes this close, about the reach of a squad there. */
+const PASS_RANGE = TERRAIN_CELL;
+const SAMPLE_STEP = TERRAIN_CELL / 2;
+
+/** Points along the enemies' road from `from` to the guild, in the band where roads are held. */
+function heldPart(t: TerrainView | null, guild: Vec, from: Vec): Vec[] {
+  const road = t === null ? [from, guild] : routeToGuild(t, guild, from);
+  const out: Vec[] = [];
+  for (let i = 1; i < road.length; i++) {
+    const a = road[i - 1]!;
+    const b = road[i]!;
+    const steps = Math.max(1, Math.trunc(dist(a, b) / SAMPLE_STEP));
+    for (let k = 0; k < steps; k++) {
+      const p = {
+        x: a.x + Math.trunc(((b.x - a.x) * k) / steps),
+        y: a.y + Math.trunc(((b.y - a.y) * k) / steps),
+      };
+      const walk = t === null ? dist(p, guild) : walkToGuild(t, guild, p);
+      if (walk >= HOLD_NEAR && walk <= HOLD_FAR) {
+        out.push(p);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The place most of the roads pass, or undefined when no road has a part in
+ * the band. Between places with the same number of roads, the one where the
+ * roads come closest together, then the first: roads are in the order of the
+ * nests, each from its nest to the guild.
+ */
+export function busiestPlace(roads: readonly (readonly Vec[])[]): Vec | undefined {
+  let best: Vec | undefined;
+  let bestCount = 0;
+  let bestSpread = 0;
+  for (const road of roads) {
+    for (const p of road) {
+      let count = 0;
+      let spread = 0;
+      for (const other of roads) {
+        let near = PASS_RANGE + 1;
+        for (const q of other) {
+          near = Math.min(near, dist(p, q));
+        }
+        if (near <= PASS_RANGE) {
+          count++;
+          spread += near;
+        }
+      }
+      if (count > bestCount || (count === bestCount && spread < bestSpread)) {
+        best = p;
+        bestCount = count;
+        bestSpread = spread;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * HoldRoads keeps squad 1 at the guild and holds the place most of the open
+ * nests' roads pass with every other squad (prototype-spec §6.1, #304). It buys
+ * like "always gather and mix", so the two differ only in where the squads
+ * stand. It goes home when no open nest's road can be held, and with one squad
+ * it is the same bot.
+ */
+export function createHoldRoads(): Bot {
+  const buyer = createGatherMix();
+  let terrain: TerrainView | null = null;
+  let openNests = "";
+  let place: Vec | undefined;
+  /** Where each squad was last sent; undefined while it stands at the guild. */
+  const sent: (Vec | undefined)[] = [];
+  return {
+    act(v: View): Command[] {
+      const buys = buyer.act(v);
+      if (v.squads.length < 2) {
+        return buys;
+      }
+      const open = v.nests.filter((n) => n.open);
+      const key = open.map((n) => n.id).join();
+      if (key !== openNests) {
+        openNests = key;
+        place = busiestPlace(open.map((n) => heldPart(terrain, v.guild, n.pos)));
+      }
+      const cmds: Command[] = [];
+      // The purchase comes first, as in "always gather and mix".
+      let left = commandsLeft(v) - buys.length;
+      for (let q = 2; q <= v.squads.length && left > 0; q++) {
+        const at = sent[q];
+        if (at?.x === place?.x && at?.y === place?.y) {
+          continue;
+        }
+        sent[q] = place;
+        const p = place ?? v.guild;
+        cmds.push({ tick: v.tick, type: CommandType.Move, squad: q, point: { x: p.x, y: p.y } });
+        left--;
+      }
+      return [...buys, ...cmds];
+    },
+    useTerrain(t: TerrainView): void {
+      terrain = t;
+    },
+  };
+}

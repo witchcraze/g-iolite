@@ -31,6 +31,7 @@ export const BotKind = {
   ApprenticeAll: "apprentice_all",
   RaidOnce: "raid_once",
   RaidAlways: "raid_always",
+  HoldRoads: "hold_roads",
 } as const;
 
 export type BotKindValue = (typeof BotKind)[keyof typeof BotKind];
@@ -66,6 +67,13 @@ export const GODDESS_KINDS: readonly BotKindValue[] = [
  * one squad is open. Not in BOT_KINDS; name them to run them.
  */
 export const RAID_KINDS: readonly BotKindValue[] = [BotKind.RaidOnce, BotKind.RaidAlways];
+
+/**
+ * PLACE_KINDS buy like gather_mix and stand elsewhere, so that a comparison
+ * with it shows what the place is worth on a map (prototype-spec §6.1, #304).
+ * Not in BOT_KINDS; name them to run them.
+ */
+export const PLACE_KINDS: readonly BotKindValue[] = [BotKind.HoldRoads];
 
 /**
  * PAIR_KINDS run two bots in one run for the judge. They are not one bot, so
