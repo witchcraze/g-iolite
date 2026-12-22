@@ -6,6 +6,7 @@ import {
   adjutantKindForPreset,
   resolveSetupPreset,
 } from "@g-iolite/session";
+import { AccountController, withoutLoginFailure } from "./account.js";
 import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "./controls.js";
 import { HudController, type HudUiState } from "./hud.js";
@@ -381,6 +382,19 @@ async function bootstrap(): Promise<void> {
   renderer.setSelectedSquad(uiState.selectedSquad);
   startNewRun();
   startLoop();
+
+  // Login is an extra on the side: the run above does not wait for it.
+  const account = new AccountController(hudRoot, (message) => {
+    noticeLog.push("warn", client.getState().tick, message);
+    syncHud();
+  });
+  const cleanHref = withoutLoginFailure(window.location.href);
+  if (cleanHref !== null) {
+    window.history.replaceState(null, "", cleanHref);
+    noticeLog.push("warn", 0, "ログインできませんでした。もう一度お試しください。");
+    syncHud();
+  }
+  void account.start();
 }
 
 bootstrap().catch((err: unknown) => {

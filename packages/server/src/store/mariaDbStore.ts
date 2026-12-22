@@ -1,7 +1,14 @@
 import type { Replay } from "@g-iolite/core";
 import { createPool, type Pool, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 import { migrate } from "./migrations.js";
-import { UnknownUserError, checkRun, type NewRun, type Store, type StoredRun } from "./store.js";
+import {
+  UnknownUserError,
+  checkRun,
+  type Identity,
+  type NewRun,
+  type Store,
+  type StoredRun,
+} from "./store.js";
 
 export interface DatabaseConfig {
   readonly host: string;
@@ -12,19 +19,49 @@ export interface DatabaseConfig {
 
 /** MariaDB's error for a row that points to a missing row of another table. */
 const NO_REFERENCED_ROW = "ER_NO_REFERENCED_ROW_2";
+/** ... and for a second row with the same key. */
+const DUPLICATE_KEY = "ER_DUP_ENTRY";
+
+function hasCode(error: unknown, code: string): boolean {
+  return error instanceof Error && "code" in error && error.code === code;
+}
 
 function unknownUserOr(error: unknown, userId: number): unknown {
-  return error instanceof Error && "code" in error && error.code === NO_REFERENCED_ROW
-    ? new UnknownUserError(userId)
-    : error;
+  return hasCode(error, NO_REFERENCED_ROW) ? new UnknownUserError(userId) : error;
 }
 
 class MariaDbStore implements Store {
   constructor(private readonly pool: Pool) {}
 
-  async createUser(): Promise<number> {
-    const [res] = await this.pool.execute<ResultSetHeader>("INSERT INTO users () VALUES ()");
-    return res.insertId;
+  async findUser({ provider, subject }: Identity): Promise<number | null> {
+    const [rows] = await this.pool.execute<RowDataPacket[]>(
+      "SELECT user_id FROM user_identities WHERE provider = ? AND subject = ?",
+      [provider, subject],
+    );
+    return (rows[0]?.["user_id"] as number | undefined) ?? null;
+  }
+
+  async createUser(identity: Identity): Promise<number> {
+    const conn = await this.pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [res] = await conn.execute<ResultSetHeader>("INSERT INTO users () VALUES ()");
+      await conn.execute(
+        "INSERT INTO user_identities (provider, subject, user_id) VALUES (?, ?, ?)",
+        [identity.provider, identity.subject, res.insertId],
+      );
+      await conn.commit();
+      return res.insertId;
+    } catch (error) {
+      await conn.rollback();
+      const known = hasCode(error, DUPLICATE_KEY) ? await this.findUser(identity) : null;
+      if (known === null) {
+        throw error;
+      }
+      return known;
+    } finally {
+      conn.release();
+    }
   }
 
   async loadProfile(userId: number): Promise<unknown> {
