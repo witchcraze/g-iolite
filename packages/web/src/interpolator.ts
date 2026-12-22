@@ -22,7 +22,8 @@ export interface MutablePoint {
  * Cuts interpolation on revive, teleport, new spawns, and multi-tick catch-up jumps.
  */
 export class SnapshotInterpolator {
-  private readonly tickDurationMs: number;
+  private readonly normalTickMs: number;
+  private tickDurationMs: number;
   private prevView: View | null = null;
   private currView: View | null = null;
   private snapshotTimeMs = 0;
@@ -45,7 +46,13 @@ export class SnapshotInterpolator {
   };
 
   constructor(tickDurationMs: number = MS_PER_TICK) {
+    this.normalTickMs = tickDurationMs;
     this.tickDurationMs = tickDurationMs;
+  }
+
+  /** Ticks come `speed` times as often, so moves between them take as much less time (#132). */
+  setSpeed(speed: number): void {
+    this.tickDurationMs = this.normalTickMs / speed;
   }
 
   reset(): void {

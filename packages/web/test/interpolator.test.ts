@@ -13,11 +13,8 @@ import {
   SnapshotInterpolator,
   TELEPORT_CUT_DISTANCE,
 } from "../src/interpolator.js";
-import {
-  APEX_RING_GUIDE_RADIUS,
-  NEST_RING_GUIDE_RADIUS,
-  WORLD_HALF_SIZE,
-} from "../src/renderer.js";
+import { WORLD_HALF_SIZE } from "../src/camera.js";
+import { APEX_RING_GUIDE_RADIUS, NEST_RING_GUIDE_RADIUS } from "../src/renderer.js";
 
 function makeAdv(overrides: Partial<AdventurerView> = {}): AdventurerView {
   return {
@@ -170,6 +167,17 @@ describe("SnapshotInterpolator", () => {
     expect(interp.alphaAt(1600)).toBe(1);
     interp.enemyPosition(v2.enemies[0]!, 0.1, pt);
     expect(pt).toEqual({ x: TELEPORT_CUT_DISTANCE + 600, y: 0 });
+  });
+
+  it("moves between ticks in less time when they come faster (#132)", () => {
+    const interp = new SnapshotInterpolator(100);
+    interp.pushSnapshot(makeView({ tick: 0 }), [], 1000, 0);
+    interp.pushSnapshot(makeView({ tick: 1 }), [], 1100, 1);
+    expect(interp.alphaAt(1110)).toBeCloseTo(0.1);
+    interp.setSpeed(4);
+    expect(interp.alphaAt(1110)).toBeCloseTo(0.4);
+    interp.setSpeed(1);
+    expect(interp.alphaAt(1110)).toBeCloseTo(0.1);
   });
 });
 

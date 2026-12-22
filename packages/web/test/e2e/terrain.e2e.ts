@@ -1,5 +1,6 @@
 import { Ground, Session, resolveSetupPreset } from "@g-iolite/session";
 import { expect, test } from "@playwright/test";
+import { NEST_VIEW_RADIUS, WORLD_HALF_SIZE } from "../../src/camera.js";
 
 const SEED = 1;
 
@@ -13,25 +14,29 @@ test("first_state: blocked, slow, and open ground have their own colors on the m
   await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
 
   // The same run's terrain, from Node.js.
-  const terrain = new Session({
-    seed: SEED,
-    setup: resolveSetupPreset("first_state"),
-  }).terrainView();
+  const session = new Session({ seed: SEED, setup: resolveSetupPreset("first_state") });
+  const terrain = session.terrainView();
+  const { guild } = session.view();
+  const barTop = (await page.locator("#command-bar").boundingBox())!.y;
   const png = await canvas.screenshot({
     style: "#hud, #forecast-panel, #log-panel, #command-bar { visibility: hidden; }",
   });
   const colors = await page.evaluate(
-    async ({ base64, size, cells, grounds }) => {
+    async ({ base64, size, cells, grounds, guild, room, radius, half }) => {
       const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
       const image = await createImageBitmap(blob);
       const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
       ctx.drawImage(image, 0, 0);
-      // The square map fills the shorter side but for a 24 px margin, centered.
-      const cellPx = (Math.min(image.width, image.height) - 48) / size;
+      // Everything within `radius` of the guild fits above the command bar.
+      const scale = Math.min(image.width, room) / (radius * 2);
+      const cell = (half * 2) / size;
       const counts = grounds.map(() => new Map<string, number>());
       cells.forEach((ground, i) => {
-        const x = image.width / 2 + ((i % size) + 0.5 - size / 2) * cellPx;
-        const y = image.height / 2 + (Math.floor(i / size) + 0.5 - size / 2) * cellPx;
+        const x = image.width / 2 + (((i % size) + 0.5) * cell - half - guild.x) * scale;
+        const y = room / 2 + ((Math.floor(i / size) + 0.5) * cell - half - guild.y) * scale;
+        if (x < 0 || y < 0 || x >= image.width || y >= image.height) {
+          return;
+        }
         const color = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data.join(",");
         const count = counts[grounds.indexOf(ground)]!;
         count.set(color, (count.get(color) ?? 0) + 1);
@@ -49,6 +54,10 @@ test("first_state: blocked, slow, and open ground have their own colors on the m
       size: terrain.size,
       cells: [...terrain.cells],
       grounds: [Ground.Open, Ground.Slow, Ground.Blocked] as number[],
+      guild,
+      room: barTop,
+      radius: NEST_VIEW_RADIUS,
+      half: WORLD_HALF_SIZE,
     },
   );
   expect(new Set(colors.map((c) => c.color)).size).toBe(3);

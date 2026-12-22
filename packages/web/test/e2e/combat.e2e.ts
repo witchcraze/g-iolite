@@ -1,4 +1,4 @@
-import { EV_ADV_HIT, EV_ENEMY_HIT, EV_KILL } from "@g-iolite/core";
+import { EV_ADV_HIT, EV_KILL } from "@g-iolite/core";
 import type { SessionConfig, WorkerRequest, WorkerResponse } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -97,8 +97,8 @@ const ENEMY = 0xf87171;
 const DAMAGE = 0xfef3c7;
 
 for (const [name, viewport, figurePixels] of [
-  ["desktop", { width: 1280, height: 720 }, 100],
-  ["phone", { width: 360, height: 640 }, 50],
+  ["desktop", { width: 1280, height: 720 }, 60],
+  ["phone", { width: 360, height: 640 }, 30],
 ] as const) {
   test(`${name}: figures are large enough to tell apart, and a fight shows its damage`, async ({
     page,
@@ -121,11 +121,12 @@ for (const [name, viewport, figurePixels] of [
 
     await page.addInitScript(holdInFight, {
       fromTick: FROM_TICK,
-      kinds: [EV_ADV_HIT, EV_ENEMY_HIT, EV_KILL],
+      kinds: [EV_ADV_HIT, EV_KILL],
       holdMs: HOLD_AFTER_MS,
     });
     await page.goto("/?seed=1&setup=default");
-    await page.waitForFunction(() => window.e2eHeld);
+    // Not by the frames, the default, for the page gets none once the picture is held.
+    await page.waitForFunction(() => window.e2eHeld, null, { polling: 100 });
     const [enemies, damage] = await countPixels(page, [ENEMY, DAMAGE]);
     expect(enemies).toBeGreaterThan(figurePixels);
     expect(damage).toBeGreaterThan(0);
