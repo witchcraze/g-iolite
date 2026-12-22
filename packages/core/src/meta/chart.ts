@@ -81,17 +81,17 @@ const ABILITIES = [
 ];
 
 const jobItems = JOBS.map((job) =>
-  item(4, `job_${job}`, 1700, ["squad_limit_up_4"], { kind: "job", job }),
+  item(4, `job_${job}`, 3000, ["squad_limit_up_4"], { kind: "job", job }),
 );
 const abilityItems = ABILITIES.map((ability) =>
-  item(5, `ability_${ability}`, 1800, ids(jobItems), { kind: "ability", ability }),
+  item(5, `ability_${ability}`, 3200, ids(jobItems), { kind: "ability", ability }),
 );
 const levelItems = [
   ...["warrior", ...JOBS].map((job) =>
-    item(6, `job_level_${job}_1`, 2000, ids(abilityItems), { kind: "job_level", job, level: 1 }),
+    item(6, `job_level_${job}_1`, 3500, ids(abilityItems), { kind: "job_level", job, level: 1 }),
   ),
   ...ABILITIES.map((ability) =>
-    item(6, `ability_level_${ability}_1`, 2000, ids(abilityItems), {
+    item(6, `ability_level_${ability}_1`, 3500, ids(abilityItems), {
       kind: "ability_level",
       ability,
       level: 1,
@@ -139,13 +139,13 @@ const DEFAULT_CHART: Chart = [
   // Stage 4: jobs (#146). Stage 5: abilities and slots (#147).
   ...jobItems,
   ...abilityItems,
-  item(5, "ability_slots_2", 1850, ids(jobItems), { kind: "ability_slots", slots: 2 }),
+  item(5, "ability_slots_2", 3300, ids(jobItems), { kind: "ability_slots", slots: 2 }),
 
   // Stage 6: levels of jobs and abilities (#148).
   ...levelItems,
 
   // Stage 7: rank of the goddess, above the apprentice (rank 1) (#91).
-  item(7, "goddess_rank_2", 2500, ids(levelItems), { kind: "goddess_rank", rank: 2 }),
+  item(7, "goddess_rank_2", 4000, ids(levelItems), { kind: "goddess_rank", rank: 2 }),
 ];
 
 export function defaultChart(): Chart {
