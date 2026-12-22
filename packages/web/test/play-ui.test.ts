@@ -877,10 +877,12 @@ describe("InfoPanel and DebugPanel (#128, #129)", () => {
     expect(alertsOf({ ...view, guild_durability: 2999 }, 10_000)).toEqual(["出張所の耐久 残り30%"]);
     expect(alertsOf({ ...view, guild_durability: -5 }, 10_000)).toEqual(["出張所の耐久 残り0%"]);
 
-    let now = view;
-    while (now.apexes.length === 0 && !session.over()) {
-      session.stepOnce();
-      now = session.view();
+    // Without commands the first state ends before its first 灯喰い, so take the full unlock.
+    const later = new Session({ seed: 1 });
+    let now = later.view();
+    while (now.apexes.length === 0 && !later.over()) {
+      later.stepOnce();
+      now = later.view();
     }
     const seconds = Math.ceil((now.apexes[0]!.appears_at - now.tick) / 10);
     expect(alertsOf(now, now.guild_durability)).toEqual([
