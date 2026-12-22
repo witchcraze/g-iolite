@@ -5,6 +5,7 @@ import {
   defaultContent,
   defaultSetup,
   firstStateSetup,
+  moreSquadsSetup,
   validateSetup,
   type Ability,
 } from "@g-iolite/core";
@@ -123,6 +124,17 @@ describe("diversity candidates (#117)", () => {
     const cfg = parseDiversityConfig(readConfig("diversity-step-1.json"));
     expect(cfg.stages.map(stageSetup)).toEqual([firstStateSetup()]);
     expect(stageCandidates(cfg, cfg.stages[0]!)).toHaveLength(1);
+  });
+
+  it("checks unlock step 2 next to the first state with the setups people play (#134)", () => {
+    const cfg = parseDiversityConfig(readConfig("diversity-step-2.json"));
+    expect(cfg.stages.map(stageSetup)).toEqual([
+      firstStateSetup(),
+      ...[2, 3, 4].map((n) => moreSquadsSetup(n)),
+    ]);
+    for (const stage of cfg.stages) {
+      expect(stageCandidates(cfg, stage), stage.name).toHaveLength(1);
+    }
   });
 
   it("gives a starting member without a job the job of its squad (#121)", () => {
@@ -442,7 +454,7 @@ describe("options compared on the same seeds (#222)", () => {
 });
 
 it("reads the records in the repository", () => {
-  for (const name of ["diversity.json", "diversity-step-1.json"]) {
+  for (const name of ["diversity.json", "diversity-step-1.json", "diversity-step-2.json"]) {
     const raw = readFileSync(new URL(`../records/${name}`, import.meta.url), "utf8");
     expect(parseRecord(raw).config, name).toEqual(parseDiversityConfig(readConfig(name)));
   }

@@ -70,7 +70,7 @@ docker compose run --rm node npm run sim -- diversity \
   -code-version "$(git describe --always --dirty)"
 ```
 
-開放の段ごとの点検は、段ごとに分けた設定と記録で回します。段1（#133）は `packages/batch/configs/diversity-step-1.json` と `packages/batch/records/diversity-step-1.json` で、660ラン、1分以内です。
+開放の段ごとの点検は、段ごとに分けた設定と記録で回します。段1（#133）は `packages/batch/configs/diversity-step-1.json` と `packages/batch/records/diversity-step-1.json` で、660ラン、1分以内です。段2（#134）は `diversity-step-2.json` という名前で同じ2つの場所にあり、4,400ラン、4並列で1分ほどです。
 
 `-compare` と `-added` は記録の中に残した設定で回し、`-out <ファイル>` で結果を JSON にも書きます。設定ファイルを変えたときは、点検を全部回して記録を書き換えます。コードの規則の版か調整値の既定が記録のときと違えば出力に出ますが、設定ファイルと記録の設定との違いは出ません。走る前にラン数と見込みの時間を出し、設定の `budget_minutes` を超えるなら始めません。見込みは `run_ms`（1ランの時間）と並列の数（`-workers`、省略時はコア数）で決まります。
 
@@ -150,7 +150,7 @@ PUBLIC_URL=https://game.example
   - `default`：標準（ジョブとアビリティを全部開放）
   - `first_play`：初回の状態（戦士と弓使いだけ・アビリティなし。M1 の測り方のためのもの、試作仕様 §5.2.6）
   - `first_state`：開放前の最初の状態（部隊1つ・1人まで・戦士だけ、値は仮、試作仕様 §4.4）
-  - `squads_2`・`squads_3`・`squads_4`：開放の段2。最初の状態の部隊を2〜4つに増やしたもの（名前と値は仮、#143）
+  - `squads_2`・`squads_3`・`squads_4`：開放の段2。最初の状態の部隊を2〜4つに増やし、最初のともしびと巣を壊したボーナスを変えたもの（名前と値は仮、#143、#134）
 
 ## ライセンス
 

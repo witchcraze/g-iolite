@@ -1,0 +1,87 @@
+{
+  "stages": [
+    {
+      "name": "first_state",
+      "unlocked": { "jobs": ["warrior"], "abilities": [] },
+      "squads": 1,
+      "squad_limit": 1,
+      "start": [{ "squad": 1, "job": "warrior" }],
+      "apex_kinds": ["fortress"],
+      "tuning": {
+        "upgrade_step_percent": 35,
+        "spawn_per_window": 4000,
+        "start_loot": 10,
+        "kill_loot_percent": 500,
+        "nest_score": 50,
+        "depth_need": 3800,
+        "stat_step_percent": 15
+      }
+    },
+    {
+      "name": "squads_2",
+      "unlocked": { "jobs": ["warrior"], "abilities": [] },
+      "squads": 2,
+      "squad_limit": 1,
+      "start": [{ "squad": 1, "job": "warrior" }],
+      "apex_kinds": ["fortress"],
+      "tuning": {
+        "upgrade_step_percent": 35,
+        "spawn_per_window": 4000,
+        "start_loot": 100,
+        "kill_loot_percent": 500,
+        "nest_score": 50,
+        "nest_loot_bonus": 330,
+        "depth_need": 3800,
+        "stat_step_percent": 15
+      }
+    },
+    {
+      "name": "squads_3",
+      "unlocked": { "jobs": ["warrior"], "abilities": [] },
+      "squads": 3,
+      "squad_limit": 1,
+      "start": [{ "squad": 1, "job": "warrior" }],
+      "apex_kinds": ["fortress"],
+      "tuning": {
+        "upgrade_step_percent": 35,
+        "spawn_per_window": 4000,
+        "start_loot": 100,
+        "kill_loot_percent": 500,
+        "nest_score": 50,
+        "nest_loot_bonus": 330,
+        "depth_need": 3800,
+        "stat_step_percent": 15
+      }
+    },
+    {
+      "name": "squads_4",
+      "unlocked": { "jobs": ["warrior"], "abilities": [] },
+      "squads": 4,
+      "squad_limit": 1,
+      "start": [{ "squad": 1, "job": "warrior" }],
+      "apex_kinds": ["fortress"],
+      "tuning": {
+        "upgrade_step_percent": 35,
+        "spawn_per_window": 4000,
+        "start_loot": 100,
+        "kill_loot_percent": 500,
+        "nest_score": 50,
+        "nest_loot_bonus": 330,
+        "depth_need": 3800,
+        "stat_step_percent": 15
+      }
+    }
+  ],
+  "bots": ["reactive", "skilled_mix", "gather_mix_goddess", "goddess_all", "apprentice_all"],
+  "bot_seed": 1,
+  "candidates": 200,
+  "candidate_seed": 1,
+  "top": 10,
+  "select": { "seed_start": 100001, "seed_count": 20 },
+  "confirm": [
+    { "seed_start": 1, "seed_count": 100 },
+    { "seed_start": 101, "seed_count": 100 }
+  ],
+  "budget_minutes": 60,
+  "run_ms": 200
+}

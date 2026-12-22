@@ -126,16 +126,33 @@ export function firstStateSetup(): Setup {
 }
 
 /**
+ * The values that change once a second squad opens (unlock step 2,
+ * prototype-spec §4.4, #134): enough ともしび to fill squads early, so the
+ * goddess gets strong enough to head out, and more ともしび per kill after each
+ * nest, so sending one of several squads out still beats only guarding. The
+ * points stay as in step 1, so scores of both steps count alike. 【仮】
+ */
+export const MORE_SQUADS_TUNING: TuningOverrides = Object.freeze({
+  start_loot: 100,
+  nest_loot_bonus: 330,
+});
+
+/**
  * moreSquadsSetup is unlock step 2 (prototype-spec §4.4, #143): the first
- * state with 2 to MAX_SQUADS squads open. Everything else stays as in the
- * first state, so a run still starts with one adventurer in squad 1, and the
- * other squads get theirs by recruiting. 【仮】
+ * state with 2 to MAX_SQUADS squads open and MORE_SQUADS_TUNING on top.
+ * Everything else stays as in the first state, so a run still starts with one
+ * adventurer in squad 1, and the other squads get theirs by recruiting. 【仮】
  */
 export function moreSquadsSetup(squads: number): Setup {
   if (!Number.isSafeInteger(squads) || squads < 2 || squads > MAX_SQUADS) {
     throw new RangeError(`core: moreSquadsSetup takes 2 to ${MAX_SQUADS} squads (got ${squads})`);
   }
-  return { ...firstStateSetup(), squad_jobs: new Array<string>(squads).fill("warrior") };
+  const first = firstStateSetup();
+  return {
+    ...first,
+    squad_jobs: new Array<string>(squads).fill("warrior"),
+    tuning: { ...first.tuning, ...MORE_SQUADS_TUNING },
+  };
 }
 
 /** squadCount is the number of squads a setup has (#121). */
