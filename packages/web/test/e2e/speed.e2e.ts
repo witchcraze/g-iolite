@@ -38,7 +38,8 @@ for (const [name, viewport] of [
     await expect(speedButton(page)).toHaveAccessibleName(/^速さ 4倍/);
     expect(await secondsIn(page, 2000)).toBeGreaterThan(6);
 
-    await page.locator("#stage-root").click({ position: { x: 300, y: 380 } });
+    // At the right edge, which the debug panel never covers, however many forecasts it lists.
+    await page.locator("#stage-root").click({ position: { x: viewport.width - 20, y: 200 } });
     await expect(page.getByText("部隊1へ移動を指示")).toBeVisible();
     await page
       .getByRole("button", { name: /^女神: OFF/ })
