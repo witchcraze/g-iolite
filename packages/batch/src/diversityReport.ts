@@ -1,7 +1,16 @@
-import type { DiversityReport, GrowthPoint, OptionCount, TopEntry } from "./diversity.js";
+import {
+  effectivePart,
+  type DiversityReport,
+  type GrowthPoint,
+  type OptionCount,
+  type OptionPair,
+  type SeedCounts,
+  type TopEntry,
+} from "./diversity.js";
 import type {
   Addition,
   Comparison,
+  PairDiff,
   Replacement,
   StatDiff,
   VersionChange,
@@ -18,14 +27,24 @@ const tenth = (n: number): string => `${Math.trunc(n / 10)}.${Math.abs(n % 10)}%
 const list = (names: readonly string[]): string => (names.length === 0 ? "-" : names.join(", "));
 const optionName = (o: { kind: string; name: string }): string => `${o.kind} ${o.name}`;
 
-/** Jobs by squad, then abilities by job. What `used` lacks is put in brackets. */
-function loadoutName(l: Loadout, used?: ReturnType<typeof fieldedPart>): string {
+/**
+ * Jobs by squad, then abilities by job. What `used` lacks is put in brackets,
+ * and abilities without effect in square brackets.
+ */
+function loadoutName(
+  l: Loadout,
+  used?: ReturnType<typeof fieldedPart>,
+  noEffect: Loadout["abilities"] = [],
+): string {
   const jobs = l.squad_jobs.map((j, q) =>
     used !== undefined && used.squad_jobs[q] === "" ? `(${j})` : j,
   );
   const abilities = l.abilities.map((a) => {
     const name = `${a.job}:${a.ability}`;
-    return used !== undefined && !used.abilities.some((u) => u.job === a.job) ? `(${name})` : name;
+    if (used !== undefined && !used.abilities.some((u) => u.job === a.job)) {
+      return `(${name})`;
+    }
+    return noEffect.some((n) => n.job === a.job && n.ability === a.ability) ? `[${name}]` : name;
   });
   return `${jobs.join(",")} | ${abilities.length === 0 ? "no abilities" : abilities.join(" ")}`;
 }
@@ -60,18 +79,31 @@ function statCells(s: LoadoutStats): string[] {
 }
 
 function topTable(top: readonly TopEntry[]): string {
-  const rows = [["#", ...STAT_HEADER, "loadout (brackets: nobody used it)"]];
+  const legend = top.some((e) => (e.no_effect ?? []).length > 0)
+    ? "loadout (brackets: nobody used it; square brackets: no effect)"
+    : "loadout (brackets: nobody used it)";
+  const rows = [["#", ...STAT_HEADER, legend]];
   top.forEach((e, rank) => {
     for (const i of SETS) {
       rows.push([
         i === 0 ? String(rank + 1) : "",
         SET_NAMES[i],
         ...statCells(e.sets[i]),
-        loadoutName(e, fieldedPart(e, e.sets[i])),
+        loadoutName(e, fieldedPart(e, e.sets[i]), e.no_effect),
       ]);
     }
   });
   return formatColumns(rows);
+}
+
+/** Ranks of the top entries that differ only in abilities without effect (#223). */
+export function sameButNoEffect(top: readonly TopEntry[]): number[][] {
+  const groups = new Map<string, number[]>();
+  top.forEach((e, rank) => {
+    const key = JSON.stringify([effectivePart(e, 0), effectivePart(e, 1)]);
+    groups.set(key, [...(groups.get(key) ?? []), rank + 1]);
+  });
+  return [...groups.values()].filter((ranks) => ranks.length > 1);
 }
 
 /** Sorts the options by where they made the top entries (#117). */
@@ -89,6 +121,61 @@ export function groupOptions(
   };
 }
 
+const PAIR_HEADER = [
+  "first",
+  "second",
+  ...SET_NAMES.flatMap((s) => [`${s} higher`, "equal", "lower"]),
+];
+
+function pairCells(p: OptionPair | PairDiff, cell: (n: number) => string): string[] {
+  const counts = (s: SeedCounts): string[] => [cell(s.higher), cell(s.equal), cell(s.lower)];
+  return [optionName({ kind: p.kind, name: p.first }), p.second, ...p.sets.flatMap(counts)];
+}
+
+/** Shown only when every loadout that differs in what was used made the top (#222). */
+function pairTable(pairs: readonly OptionPair[]): string {
+  const title = "options compared on the same seeds (every used loadout is in the top)\n";
+  if (pairs.length === 0) {
+    return `${title}no two entries differ in one option only (abilities without effect aside)\n`;
+  }
+  const result = (p: OptionPair): string => {
+    if (p.never_worse.length === 0) {
+      return "each is sometimes worse";
+    }
+    // Both are never worse only when every seed scored the same.
+    return `${p.never_worse.join(" and ")} NEVER WORSE: ${
+      p.never_worse.length === 1 ? "suspected strict upgrade" : "SAME SCORE ON EVERY SEED"
+    }`;
+  };
+  return (
+    title +
+    formatColumns([
+      [...PAIR_HEADER, "loadout pairs", "result"],
+      ...pairs.map((p) => [...pairCells(p, String), String(p.loadouts), result(p)]),
+    ])
+  );
+}
+
+function pairDiffTable(pairs: readonly PairDiff[] | null | undefined): string {
+  if (pairs === undefined) {
+    return "options compared on the same seeds: not in this record\n";
+  }
+  if (pairs === null || pairs.length === 0) {
+    return "";
+  }
+  return (
+    "options compared on the same seeds\n" +
+    formatColumns([
+      [...PAIR_HEADER, "never worse: record", "now"],
+      ...pairs.map((p) => [
+        ...pairCells(p, signed),
+        list(p.never_worse.record),
+        list(p.never_worse.now),
+      ]),
+    ])
+  );
+}
+
 export function formatDiversity(r: DiversityReport): string {
   const c = r.config;
   const range = (s: { seed_start: number; seed_count: number }): string =>
@@ -102,15 +189,29 @@ export function formatDiversity(r: DiversityReport): string {
     for (const b of s.bots) {
       const g = groupOptions(b.options, b.top.length);
       out += `\n-- ${s.name} / ${b.bot}: top ${b.top.length}\n${topTable(b.top)}`;
+      const same = sameButNoEffect(b.top);
+      if (same.length > 0) {
+        out += `entries that differ only in abilities without effect: ${list(
+          same.map((ranks) => ranks.map((n) => `#${n}`).join(" = ")),
+        )}\n`;
+      }
       out += `\noption counts in the top ${b.top.length} (fielded only)\n`;
+      const effects = b.options.some((o) => o.no_effect !== undefined);
       out += formatColumns([
-        ["option", "A", "B"],
-        ...b.options.map((o) => [optionName(o), String(o.counts[0]), String(o.counts[1])]),
+        ["option", "A", "B", ...(effects ? ["no effect A", "no effect B"] : [])],
+        ...b.options.map((o) => [
+          optionName(o),
+          ...o.counts.map(String),
+          ...(effects ? (o.no_effect?.map(String) ?? ["-", "-"]) : []),
+        ]),
       ]);
       out += `in neither: ${list(g.neither)}\n`;
       out += `only in A: ${list(g.only_a)}\n`;
       out += `only in B: ${list(g.only_b)}\n`;
       out += `in every entry: ${list(g.every)}\n`;
+      if (b.pairs) {
+        out += pairTable(b.pairs);
+      }
     }
   }
   out += "\n== growth by stage (medians over the top entries)\n";
@@ -164,6 +265,10 @@ export function formatComparison(c: Comparison): string {
   ];
   let out =
     "comparison with the record (now - record; no pass or fail)\n" + formatVersions(c.versions);
+  if (!c.effects_checked) {
+    out +=
+      "the record was made before the effect check: abilities without effect count on both sides\n";
+  }
   for (const s of c.stages) {
     for (const b of s.bots) {
       const rows = [["#", ...STAT_HEADER.slice(0, 9), "loadout"]];
@@ -178,10 +283,17 @@ export function formatComparison(c: Comparison): string {
         }
       });
       out += `\n-- ${s.name} / ${b.bot}\n${formatColumns(rows)}`;
-      const moved = b.options.filter((o) => o.counts[0] !== 0 || o.counts[1] !== 0);
-      out += `option counts that changed (A/B): ${list(
-        moved.map((o) => `${optionName(o)} ${signed(o.counts[0])}/${signed(o.counts[1])}`),
-      )}\n`;
+      const changed = (what: string, counts: (o: OptionCount) => [number, number]): string => {
+        const moved = b.options.filter((o) => counts(o).some((n) => n !== 0));
+        return `${what} that changed (A/B): ${list(
+          moved.map((o) => `${optionName(o)} ${counts(o).map(signed).join("/")}`),
+        )}\n`;
+      };
+      out += changed("option counts", (o) => o.counts);
+      if (b.options.some((o) => o.no_effect !== undefined)) {
+        out += changed("counts without effect", (o) => o.no_effect ?? [0, 0]);
+      }
+      out += pairDiffTable(b.pairs);
     }
   }
   const rows = [["bot", "seeds", "stage", "median step", "p10 step"]];
@@ -224,7 +336,7 @@ export function formatAddition(a: Addition): string {
   return (
     out +
     formatColumns([
-      ["added", "existing", "pairs", "better", "equal", "worse", "unused", "result"],
+      ["added", "existing", "pairs", "better", "equal", "worse", "unused", "no effect", "result"],
       ...a.replacements.map((r) => [
         optionName({ kind: r.kind, name: r.added }),
         r.existing,
@@ -233,6 +345,7 @@ export function formatAddition(a: Addition): string {
         String(r.equal),
         String(r.worse),
         String(r.unused),
+        String(r.no_effect),
         verdict(r),
       ]),
     ])

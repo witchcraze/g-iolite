@@ -1,4 +1,4 @@
-export { EV_APEX_FORECAST, EV_DEPTH } from "@g-iolite/core";
+export { EV_APEX_FORECAST, EV_DEPTH, Ground, routeToGuild } from "@g-iolite/core";
 export {
   DEFAULT_ADJUTANT_KIND,
   DEFAULT_MAX_CATCH_UP_TICKS,
