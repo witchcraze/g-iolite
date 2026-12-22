@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  allowMethod,
   clearedCookie,
   cookie,
   isRead,
@@ -46,13 +47,6 @@ interface PendingLogin {
   readonly codeVerifier: string;
   /** Hash of the cookie of the browser that started the login. */
   readonly browser: string;
-}
-
-function allowMethod(res: ServerResponse, allowed: boolean, methods: string): boolean {
-  if (!allowed) {
-    sendJson(res, 405, { error: "method_not_allowed" }, { Allow: methods });
-  }
-  return allowed;
 }
 
 /** Login, logout, and who is logged in (0002 §9.3). */
@@ -174,7 +168,7 @@ export class LoginApi {
   }
 
   /** The user of the request's session, whose time starts anew, or null. */
-  private async userOf(req: IncomingMessage): Promise<number | null> {
+  async userOf(req: IncomingMessage): Promise<number | null> {
     const token = readCookie(req, SESSION_COOKIE);
     if (token === null) {
       return null;
@@ -257,8 +251,7 @@ export class LoginApi {
     if (!allowMethod(res, req.method === "POST", "POST")) {
       return;
     }
-    // Browsers send Origin with every POST, and pages cannot forge it.
-    if (req.headers.origin !== this.options.publicOrigin) {
+    if (!this.isFromOwnPage(req)) {
       sendJson(res, 403, { error: "wrong_origin" });
       return;
     }
@@ -268,6 +261,14 @@ export class LoginApi {
       console.error(`${what} failed: ${describeError(error)}`);
       sendJson(res, 503, { error: "unavailable" });
     }
+  }
+
+  /**
+   * Whether our own page sent a request that changes something. Browsers send
+   * Origin with every one of those, and pages cannot forge it.
+   */
+  isFromOwnPage(req: IncomingMessage): boolean {
+    return req.headers.origin === this.options.publicOrigin;
   }
 
   private callbackUrl(name: string): string {

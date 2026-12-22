@@ -1,5 +1,11 @@
 import type { Replay } from "@g-iolite/core";
-import { createPool, type Pool, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
+import {
+  createPool,
+  type Pool,
+  type PoolConnection,
+  type ResultSetHeader,
+  type RowDataPacket,
+} from "mysql2/promise";
 import { migrate } from "./migrations.js";
 import {
   UnknownUserError,
@@ -30,15 +36,22 @@ function unknownUserOr(error: unknown, userId: number): unknown {
   return hasCode(error, NO_REFERENCED_ROW) ? new UnknownUserError(userId) : error;
 }
 
+async function findUserOn(
+  db: Pool | PoolConnection,
+  { provider, subject }: Identity,
+): Promise<number | null> {
+  const [rows] = await db.execute<RowDataPacket[]>(
+    "SELECT user_id FROM user_identities WHERE provider = ? AND subject = ?",
+    [provider, subject],
+  );
+  return (rows[0]?.["user_id"] as number | undefined) ?? null;
+}
+
 class MariaDbStore implements Store {
   constructor(private readonly pool: Pool) {}
 
-  async findUser({ provider, subject }: Identity): Promise<number | null> {
-    const [rows] = await this.pool.execute<RowDataPacket[]>(
-      "SELECT user_id FROM user_identities WHERE provider = ? AND subject = ?",
-      [provider, subject],
-    );
-    return (rows[0]?.["user_id"] as number | undefined) ?? null;
+  async findUser(identity: Identity): Promise<number | null> {
+    return findUserOn(this.pool, identity);
   }
 
   async createUser(identity: Identity): Promise<number> {
@@ -54,7 +67,9 @@ class MariaDbStore implements Store {
       return res.insertId;
     } catch (error) {
       await conn.rollback();
-      const known = hasCode(error, DUPLICATE_KEY) ? await this.findUser(identity) : null;
+      // On this connection: waiting for another one while holding this one could
+      // leave every connection of the pool waiting for the others.
+      const known = hasCode(error, DUPLICATE_KEY) ? await findUserOn(conn, identity) : null;
       if (known === null) {
         throw error;
       }

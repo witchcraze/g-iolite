@@ -1,8 +1,9 @@
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
-import { createRequestListener } from "./app.js";
+import { createRequestListener, type Apis } from "./app.js";
 import { readServerConfig } from "./config.js";
 import { LoginApi } from "./login/loginApi.js";
+import { ProfileApi } from "./profileApi.js";
 import { openValkeyStore } from "./shortTerm/valkeyStore.js";
 import { loadStaticFiles } from "./staticFiles.js";
 import { openMariaDbStore } from "./store/mariaDbStore.js";
@@ -15,11 +16,16 @@ const files = loadStaticFiles(CLIENT_DIR);
 // Opened even without login: it keeps the tables at the version this server needs.
 const store = config.database === null ? null : await openMariaDbStore(config.database);
 const shortTerm = config.login === null ? null : await openValkeyStore(config.login.valkeyHost);
-const login =
-  config.login === null
-    ? null
-    : new LoginApi({ ...config.login, store: store!, shortTerm: shortTerm! });
-const server = createServer(createRequestListener(files, login));
+
+function openApis(): Apis | null {
+  if (config.login === null || store === null || shortTerm === null) {
+    return null;
+  }
+  const login = new LoginApi({ ...config.login, store, shortTerm });
+  return { login, profile: new ProfileApi(login, store) };
+}
+
+const server = createServer(createRequestListener(files, openApis()));
 
 server.listen(config.port, config.host, () => {
   const saving = store === null ? "no database, nothing is saved" : "saving to MariaDB";
