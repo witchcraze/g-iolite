@@ -1,11 +1,9 @@
 import type { AdventurerView, EnemyView, Vec, View } from "@g-iolite/core";
 import { MS_PER_TICK, type SessionEvent } from "@g-iolite/session";
+import { CombatEffects, type CombatScene } from "./combat.js";
 
-/** Event kind constants matching @g-iolite/core result.ts (presentation/cut triggers only). */
+/** Event kind constant matching @g-iolite/core result.ts (cut trigger only). */
 export const EV_REVIVE_KIND = 10;
-export const EV_ADV_HIT_KIND = 18;
-export const EV_ADV_HIT_NEST_KIND = 19;
-export const EV_ENEMY_HIT_KIND = 20;
 
 /**
  * Squared distance threshold above which a single-tick position jump is treated as a teleport
@@ -13,20 +11,6 @@ export const EV_ENEMY_HIT_KIND = 20;
  */
 export const TELEPORT_CUT_DISTANCE = 2500;
 const TELEPORT_CUT_DISTANCE_SQ = TELEPORT_CUT_DISTANCE * TELEPORT_CUT_DISTANCE;
-
-/** Short-lived combat hit line drawn by the placeholder renderer. */
-export interface HitPulse {
-  readonly kind: "adv_enemy" | "adv_nest" | "enemy_adv";
-  readonly fromX: number;
-  readonly fromY: number;
-  readonly toX: number;
-  readonly toY: number;
-  readonly createdAtMs: number;
-  readonly expiresAtMs: number;
-}
-
-const HIT_PULSE_DURATION_MS = 140;
-const MAX_HIT_PULSES = 64;
 
 export interface MutablePoint {
   x: number;
@@ -49,9 +33,17 @@ export class SnapshotInterpolator {
   private readonly prevEnemyById = new Map<number, EnemyView>();
   private readonly currAdvById = new Map<number, AdventurerView>();
   private readonly currEnemyById = new Map<number, EnemyView>();
-  private readonly currNestById = new Map<number, Vec>();
+  /** Also those that the last tick destroyed. */
+  private readonly nestById = new Map<number, Vec>();
   private readonly revivedAdvIds = new Set<number>();
-  private readonly hitPulses: HitPulse[] = [];
+  /** What the map shows of the fighting (#131). */
+  readonly combat = new CombatEffects();
+  private readonly scene: CombatScene = {
+    adventurer: (id) => this.currAdvById.get(id),
+    enemy: (id) => this.currEnemyById.get(id) ?? this.prevEnemyById.get(id),
+    nest: (id) => this.nestById.get(id),
+    enemyHpBefore: (id) => this.prevEnemyById.get(id)?.hp,
+  };
 
   constructor(tickDurationMs: number = MS_PER_TICK) {
     this.normalTickMs = tickDurationMs;
@@ -72,9 +64,9 @@ export class SnapshotInterpolator {
     this.prevEnemyById.clear();
     this.currAdvById.clear();
     this.currEnemyById.clear();
-    this.currNestById.clear();
+    this.nestById.clear();
     this.revivedAdvIds.clear();
-    this.hitPulses.length = 0;
+    this.combat.clear();
   }
 
   /**
@@ -116,9 +108,11 @@ export class SnapshotInterpolator {
       this.currEnemyById.set(enemy.id, enemy);
     }
 
-    this.currNestById.clear();
-    for (const nest of view.nests) {
-      this.currNestById.set(nest.id, nest.pos);
+    this.nestById.clear();
+    for (const nests of [this.prevView?.nests ?? [], view.nests]) {
+      for (const nest of nests) {
+        this.nestById.set(nest.id, nest.pos);
+      }
     }
 
     this.revivedAdvIds.clear();
@@ -128,9 +122,9 @@ export class SnapshotInterpolator {
       }
     }
 
-    // Record combat hit pulses only for live single-tick updates (skip catch-up bursts).
-    if (ticksAdvanced <= 1 && events.length > 0) {
-      this.recordHitPulses(events, nowMs);
+    // Show the fighting only for live single-tick updates (skip catch-up bursts).
+    if (ticksAdvanced <= 1) {
+      this.combat.record(view, events, this.scene, nowMs);
     }
   }
 
@@ -201,69 +195,13 @@ export class SnapshotInterpolator {
     out.y = prev.pos.y + dy * alpha;
   }
 
-  /** Prunes expired hit pulses and returns the currently active list. */
-  activeHitPulses(nowMs: number): readonly HitPulse[] {
-    let writeIdx = 0;
-    for (let i = 0; i < this.hitPulses.length; i++) {
-      const p = this.hitPulses[i]!;
-      if (p.expiresAtMs > nowMs) {
-        this.hitPulses[writeIdx] = p;
-        writeIdx++;
-      }
-    }
-    this.hitPulses.length = writeIdx;
-    return this.hitPulses;
+  /** The enemy in the current View, if it still stands. */
+  enemyById(id: number): EnemyView | undefined {
+    return this.currEnemyById.get(id);
   }
 
-  private recordHitPulses(events: readonly SessionEvent[], nowMs: number): void {
-    const expiresAtMs = nowMs + HIT_PULSE_DURATION_MS;
-    for (const ev of events) {
-      if (this.hitPulses.length >= MAX_HIT_PULSES) {
-        break;
-      }
-      if (ev.kind === EV_ADV_HIT_KIND) {
-        const adv = this.currAdvById.get(ev.v1);
-        const enemy = this.currEnemyById.get(ev.v2);
-        if (adv && enemy) {
-          this.hitPulses.push({
-            kind: "adv_enemy",
-            fromX: adv.pos.x,
-            fromY: adv.pos.y,
-            toX: enemy.pos.x,
-            toY: enemy.pos.y,
-            createdAtMs: nowMs,
-            expiresAtMs,
-          });
-        }
-      } else if (ev.kind === EV_ADV_HIT_NEST_KIND) {
-        const adv = this.currAdvById.get(ev.v1);
-        const nestPos = this.currNestById.get(ev.v2);
-        if (adv && nestPos) {
-          this.hitPulses.push({
-            kind: "adv_nest",
-            fromX: adv.pos.x,
-            fromY: adv.pos.y,
-            toX: nestPos.x,
-            toY: nestPos.y,
-            createdAtMs: nowMs,
-            expiresAtMs,
-          });
-        }
-      } else if (ev.kind === EV_ENEMY_HIT_KIND) {
-        const enemy = this.currEnemyById.get(ev.v1);
-        const adv = this.currAdvById.get(ev.v2);
-        if (enemy && adv) {
-          this.hitPulses.push({
-            kind: "enemy_adv",
-            fromX: enemy.pos.x,
-            fromY: enemy.pos.y,
-            toX: adv.pos.x,
-            toY: adv.pos.y,
-            createdAtMs: nowMs,
-            expiresAtMs,
-          });
-        }
-      }
-    }
+  /** The adventurer in the current View. */
+  adventurerById(id: number): AdventurerView | undefined {
+    return this.currAdvById.get(id);
   }
 }

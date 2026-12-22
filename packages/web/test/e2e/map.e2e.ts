@@ -29,9 +29,8 @@ function recordCommands(): void {
 
 async function start(page: Page): Promise<void> {
   await page.addInitScript(recordCommands);
-  await page.goto(`/?seed=${SEED}&setup=first_state`);
-  // The draw loop runs. A phone keeps the frame rate behind 詳細.
-  await expect(page.getByText(/^\d+ fps$/)).toBeAttached();
+  await page.goto(`/?seed=${SEED}&setup=first_state&debug`);
+  await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
 }
 
 const commands = (page: Page): Promise<CommandInput[]> => page.evaluate(() => window.e2eCommands);
@@ -42,11 +41,11 @@ test("a drag moves the map without an order, and a click orders to the place sho
   await start(page);
   const { guild } = new Session({ seed: SEED, setup: resolveSetupPreset("first_state") }).view();
   const { width } = page.viewportSize()!;
-  const room = (await page.locator("#command-bar").boundingBox())!.y;
+  const room = (await page.locator("#control-panel").boundingBox())!.y;
   const home = page.getByRole("button", { name: "全体表示" });
-  await expect(home).toBeHidden();
+  await expect(home).toBeDisabled();
 
-  // The guild is in the middle of the room above the command bar.
+  // The guild is in the middle of the room above the control panel.
   const at = { x: width / 2, y: room / 2 };
   const scale = Math.min(width, room) / (NEST_VIEW_RADIUS * 2);
   await page.mouse.move(at.x, at.y);
@@ -54,7 +53,7 @@ test("a drag moves the map without an order, and a click orders to the place sho
   await page.mouse.move(at.x + 40, at.y + 20, { steps: 4 });
   await page.mouse.move(at.x + 90, at.y - 60, { steps: 4 });
   await page.mouse.up();
-  await expect(home).toBeVisible();
+  await expect(home).toBeEnabled();
   expect(await commands(page)).toEqual([]);
 
   // The guild went along. Zooming in there keeps it under the cursor.
@@ -76,7 +75,7 @@ test("a drag moves the map without an order, and a click orders to the place sho
   expect(distance).toBeLessThan(80 * px);
 
   await home.click();
-  await expect(home).toBeHidden();
+  await expect(home).toBeDisabled();
   await page.mouse.click(at.x, at.y);
   await expect.poll(() => commands(page)).toHaveLength(3);
   const back = (await commands(page))[2]!.point!;
@@ -109,7 +108,7 @@ test.describe("on a phone", () => {
       await touch("touchMove", half);
     }
     await touch("touchEnd", 0);
-    await expect(page.getByRole("button", { name: "全体表示" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "全体表示" })).toBeEnabled();
     expect(await commands(page)).toEqual([]);
     // The browser itself did not zoom the page.
     expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);

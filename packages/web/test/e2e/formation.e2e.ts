@@ -68,7 +68,7 @@ test("a new player earns stars from the first state until the second squad opens
   await expect(goddess(page, 2)).toHaveAttribute("aria-pressed", "false");
   await screen(page).getByRole("button", { name: "ランを始める" }).click();
   await expect(squads(page)).toHaveCount(2);
-  await expect(page.locator(".squad-btn.adjutant-on")).toHaveText(/部隊1/);
+  await expect(page.locator(".squad-btn.goddess-on")).toHaveAccessibleName(/部隊1/);
 });
 
 for (const width of [360, 412]) {

@@ -16,11 +16,18 @@ import {
   type WorkerResponse,
 } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
-import { RunClient, allAdjutantsOn, type ClientMessagePort } from "../src/client.js";
+import {
+  RunClient,
+  allAdjutantsOn,
+  type ClientMessagePort,
+  type RunClientState,
+} from "../src/client.js";
+import { ControlPanel, type ControlCallbacks, type ControlUiState } from "../src/controlPanel.js";
+import { DebugPanel } from "../src/debugPanel.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "../src/controls.js";
 import { extractForecasts } from "../src/forecasts.js";
 import { formatCentiLoot, formatGameTime, rejectReasonInfo, squadPower } from "../src/labels.js";
-import { HudController } from "../src/hud.js";
+import { InfoPanel, alertsOf } from "../src/infoPanel.js";
 import { NoticeLog } from "../src/log.js";
 import { ResultModalController } from "../src/resultModal.js";
 import { generateRunSeed, parseRunUrl } from "../src/url.js";
@@ -119,6 +126,7 @@ describe("URL parsing and run seed generation", () => {
       setupPreset: "default",
       seedWasInvalid: false,
       setupWasInvalid: false,
+      debug: false,
     });
 
     expect(parseRunUrl("?seed=42&setup=first_play")).toEqual({
@@ -126,6 +134,7 @@ describe("URL parsing and run seed generation", () => {
       setupPreset: "first_play",
       seedWasInvalid: false,
       setupWasInvalid: false,
+      debug: false,
     });
 
     expect(parseRunUrl("?setup=first_state")).toEqual({
@@ -133,6 +142,7 @@ describe("URL parsing and run seed generation", () => {
       setupPreset: "first_state",
       seedWasInvalid: false,
       setupWasInvalid: false,
+      debug: false,
     });
 
     expect(parseRunUrl("?seed=abc&setup=unknown")).toEqual({
@@ -140,6 +150,7 @@ describe("URL parsing and run seed generation", () => {
       setupPreset: "default",
       seedWasInvalid: true,
       setupWasInvalid: true,
+      debug: false,
     });
 
     const generated = generateRunSeed();
@@ -154,6 +165,7 @@ describe("URL parsing and run seed generation", () => {
       setupPreset: preset,
       seedWasInvalid: false,
       setupWasInvalid: false,
+      debug: false,
     });
     expect(parseRunUrl(`?setup=${preset.toUpperCase()}`).setupPreset).toBe(preset);
 
@@ -184,6 +196,7 @@ describe("URL parsing and run seed generation", () => {
       expect(parseRunUrl(`?setup=${name}`)).toMatchObject({
         setupPreset: "default",
         setupWasInvalid: true,
+        debug: false,
       });
     }
   });
@@ -193,9 +206,10 @@ describe("configurable keyboard controls and leveled notice log", () => {
   it("resolves default and customized key bindings", () => {
     expect(resolveKeyAction("1")).toEqual({ kind: "select_squad", squad: 1 });
     expect(resolveKeyAction("4")).toEqual({ kind: "select_squad", squad: 4 });
-    expect(resolveKeyAction("M")).toEqual({ kind: "set_order_mode", mode: "move" });
-    expect(resolveKeyAction("r")).toEqual({ kind: "set_order_mode", mode: "run" });
-    expect(resolveKeyAction("u")).toEqual({ kind: "toggle_upgrade" });
+    // One kind of move (#126) and purchases that are always there (#129): nothing to switch.
+    for (const key of ["M", "r", "u"]) {
+      expect(resolveKeyAction(key)).toBeNull();
+    }
     expect(resolveKeyAction("g")).toEqual({ kind: "gather_guild" });
     expect(resolveKeyAction("a")).toEqual({ kind: "toggle_squad_adjutant" });
     expect(resolveKeyAction("A", DEFAULT_CONTROL_BINDINGS, { shiftKey: true })).toEqual({
@@ -204,8 +218,8 @@ describe("configurable keyboard controls and leveled notice log", () => {
     expect(resolveKeyAction("f")).toEqual({ kind: "next_speed" });
     expect(resolveKeyAction("z")).toBeNull();
 
-    const custom = { ...DEFAULT_CONTROL_BINDINGS, runModeKey: "x" };
-    expect(resolveKeyAction("x", custom)).toEqual({ kind: "set_order_mode", mode: "run" });
+    const custom = { ...DEFAULT_CONTROL_BINDINGS, gatherGuildKey: "x" };
+    expect(resolveKeyAction("x", custom)).toEqual({ kind: "gather_guild" });
   });
 
   it("filters entries by log level and preserves newest-first order", () => {
@@ -392,6 +406,11 @@ class FakeClassList {
     return add;
   }
 
+  add(token: string): void {
+    this.classes.add(token);
+    this.owner.syncClassName();
+  }
+
   remove(token: string): void {
     this.classes.delete(token);
     this.owner.syncClassName();
@@ -568,34 +587,56 @@ function withFakeDom(fn: () => void): void {
   }
 }
 
-/**
- * The upgrade panel over a run whose squad 1 holds two warriors, with loot and
- * commands to spare. Call it inside withFakeDom.
- */
-function openUpgradePanel(tuning = { start_loot: 1_000_000 }) {
-  const upgradeRoot = new FakeElement("div");
-  const root = () => new FakeElement("div") as unknown as HTMLElement;
-  const hud = new HudController(
-    {
-      hudRoot: root(),
-      forecastRoot: root(),
-      commandRoot: root(),
-      upgradeRoot: upgradeRoot as unknown as HTMLElement,
-      logRoot: root(),
-    },
-    {
-      onRestart: () => {},
-      onSelectSquad: () => {},
-      onSetOrderMode: () => {},
-      onGatherGuild: () => {},
-      onBuyNode: () => {},
-      onOpenResultModal: () => {},
-      onNextSpeed: () => {},
-      onToggleLogLevel: () => {},
-      onToggleSquadAdjutant: () => {},
-      onToggleAllAdjutants: () => {},
-    },
-  );
+const NO_CONTROLS: ControlCallbacks = {
+  onRestart: () => {},
+  onSelectSquad: () => {},
+  onBuyNode: () => {},
+  onOpenResultModal: () => {},
+  onNextSpeed: () => {},
+  onWholeMap: () => {},
+  onToggleSquadAdjutant: () => {},
+  onToggleAllAdjutants: () => {},
+};
+
+/** What the page knows of a run that stands where the session does. */
+function stateOf(session: Session, more: Partial<RunClientState> = {}): RunClientState {
+  const view = session.view();
+  return {
+    status: "running",
+    seed: 1,
+    setup: null,
+    view,
+    guildMax: 10_000,
+    tick: view.tick,
+    adjutantSquads: [false, false, false, false],
+    result: null,
+    replay: null,
+    error: null,
+    ...more,
+  };
+}
+
+/** The control panel. Call it inside withFakeDom. */
+function openControls() {
+  const root = new FakeElement("nav");
+  const panel = new ControlPanel(root as unknown as HTMLElement, NO_CONTROLS);
+  const byClass = (name: string) => root.findAll((el) => el.classList.contains(name));
+  return {
+    root,
+    slots: () => byClass("control-squads")[0]!.children,
+    squads: () => byClass("squad-btn"),
+    buys: () => byClass("buy-btn"),
+    goddess: () => byClass("goddess-btn")[0]!,
+    show: (state: RunClientState, ui: Partial<ControlUiState> = {}) =>
+      panel.update(state, { selectedSquad: 1, speed: 1, wholeMap: true, ...ui }),
+  };
+}
+
+const nameOf = (el: FakeElement) => el.attributes.get("aria-label")!;
+
+/** The purchases of a run whose squad 1 holds two warriors, with loot and commands to spare. */
+function openPurchases(tuning = { start_loot: 1_000_000 }) {
+  const controls = openControls();
   const setup = {
     ...resolveSetupPreset("default"),
     start: [
@@ -607,27 +648,11 @@ function openUpgradePanel(tuning = { start_loot: 1_000_000 }) {
   const session = new Session({ seed: 1, setup });
   return {
     session,
-    upgradeRoot,
+    /** In order: 増員, 強化, その場の復活. */
+    buys: controls.buys,
+    cost: (i: number) => controls.buys()[i]!.querySelector(".control-text")!.textContent,
     /** Draws the panel for a squad from the run's View now. */
-    show(selectedSquad: 1 | 2): void {
-      const view = session.view();
-      hud.update(
-        {
-          status: "running",
-          seed: 1,
-          setup,
-          view,
-          tick: view.tick,
-          adjutantSquads: [false, false, false, false],
-          result: null,
-          replay: null,
-          error: null,
-        },
-        { selectedSquad, orderMode: "move", upgradeOpen: true, speed: 1 },
-        new NoticeLog(),
-        60,
-      );
-    },
+    show: (selectedSquad: 1 | 2) => controls.show(stateOf(session), { selectedSquad }),
     /** Buys for squad 1, or another one, and returns why the core refused, if it did. */
     buy(node: string, squad = 1): string[] {
       session.enqueue({ type: "buy", squad, node }, "player");
@@ -652,7 +677,7 @@ function resultPairs(modalRoot: FakeElement, heading: string): [string, string][
   return pairs;
 }
 
-describe("ResultModalController and HudController player-facing display (#106)", () => {
+describe("ResultModalController and ControlPanel player-facing display (#106)", () => {
   it("shows 最初のともしび matching loot_start_centi and hides 時間獲得, 結果ハッシュ, and 準備 on the result modal", () => {
     withFakeDom(() => {
       const root = new FakeElement("div");
@@ -718,177 +743,63 @@ describe("ResultModalController and HudController player-facing display (#106)",
     });
   });
 
-  it("hides setup preset label from the player-facing HUD", () => {
+  it("tells the player neither the setup nor the seed", () => {
     withFakeDom(() => {
-      const hudRoot = new FakeElement("div");
-      const forecastRoot = new FakeElement("div");
-      const commandRoot = new FakeElement("div");
-      const upgradeRoot = new FakeElement("div");
-      const logRoot = new FakeElement("div");
-
-      const hud = new HudController(
-        {
-          hudRoot: hudRoot as unknown as HTMLElement,
-          forecastRoot: forecastRoot as unknown as HTMLElement,
-          commandRoot: commandRoot as unknown as HTMLElement,
-          upgradeRoot: upgradeRoot as unknown as HTMLElement,
-          logRoot: logRoot as unknown as HTMLElement,
-        },
-        {
-          onRestart: () => {},
-          onSelectSquad: () => {},
-          onSetOrderMode: () => {},
-          onGatherGuild: () => {},
-          onBuyNode: () => {},
-          onOpenResultModal: () => {},
-          onNextSpeed: () => {},
-          onToggleLogLevel: () => {},
-          onToggleSquadAdjutant: () => {},
-          onToggleAllAdjutants: () => {},
-        },
-      );
-
-      const session = new Session({ seed: 42, setup: resolveSetupPreset("first_play") });
-      const view = session.view();
-      hud.update(
-        {
-          status: "running",
-          seed: 42,
-          setup: resolveSetupPreset("first_play"),
-          view,
-          tick: view.tick,
-          adjutantSquads: [false, false, false, false],
-          result: null,
-          replay: null,
-          error: null,
-        },
-        {
-          selectedSquad: 1,
-          orderMode: "move",
-          upgradeOpen: false,
-          speed: 1,
-        },
-        new NoticeLog(),
-        60,
-      );
-
-      const hudLabels = hudRoot
-        .findAll((el) => el.classList.contains("hud-label"))
-        .map((el) => el.textContent);
-      expect(hudLabels).not.toContain("準備");
-      expect(hudRoot.textContent).not.toContain("標準（全開放）");
-      expect(hudRoot.textContent).not.toContain("初回状態");
+      const info = new FakeElement("aside");
+      const infoPanel = new InfoPanel(info as unknown as HTMLElement);
+      const controls = openControls();
+      const setup = resolveSetupPreset("first_play");
+      const state = stateOf(new Session({ seed: 987654, setup }), { seed: 987654, setup });
+      infoPanel.update(state, new NoticeLog());
+      controls.show(state);
+      for (const root of [info, controls.root]) {
+        const names = root.findAll((el) => el.attributes.has("aria-label")).map(nameOf);
+        for (const word of ["準備", "標準（全開放）", "初回状態", "987654"]) {
+          expect(root.textContent + names.join()).not.toContain(word);
+        }
+      }
     });
   });
 
   it("shows only the squads the first_state setup has, and its goddess as all of them (#121)", () => {
     withFakeDom(() => {
-      const hudRoot = new FakeElement("div");
-      const forecastRoot = new FakeElement("div");
-      const commandRoot = new FakeElement("div");
-      const upgradeRoot = new FakeElement("div");
-      const logRoot = new FakeElement("div");
+      const { root, slots, buys, show } = openControls();
+      const setup = resolveSetupPreset("first_state");
+      const session = new Session({ seed: 42, setup });
+      show(stateOf(session, { setup, adjutantSquads: [true, false, false, false] }));
+      expect(slots().map((el) => Boolean(el.hidden))).toEqual([false, true, true, true]);
+      expect(root.textContent).toContain("全女神 OFF");
 
-      const hud = new HudController(
-        {
-          hudRoot: hudRoot as unknown as HTMLElement,
-          forecastRoot: forecastRoot as unknown as HTMLElement,
-          commandRoot: commandRoot as unknown as HTMLElement,
-          upgradeRoot: upgradeRoot as unknown as HTMLElement,
-          logRoot: logRoot as unknown as HTMLElement,
-        },
-        {
-          onRestart: () => {},
-          onSelectSquad: () => {},
-          onSetOrderMode: () => {},
-          onGatherGuild: () => {},
-          onBuyNode: () => {},
-          onOpenResultModal: () => {},
-          onNextSpeed: () => {},
-          onToggleLogLevel: () => {},
-          onToggleSquadAdjutant: () => {},
-          onToggleAllAdjutants: () => {},
-        },
-      );
-
-      const session = new Session({ seed: 42, setup: resolveSetupPreset("first_state") });
-      const view = session.view();
-      hud.update(
-        {
-          status: "running",
-          seed: 42,
-          setup: resolveSetupPreset("first_state"),
-          view,
-          tick: view.tick,
-          adjutantSquads: [true, false, false, false],
-          result: null,
-          replay: null,
-          error: null,
-        },
-        {
-          selectedSquad: 1,
-          orderMode: "move",
-          upgradeOpen: false,
-          speed: 1,
-        },
-        new NoticeLog(),
-        60,
-      );
-
-      const slots = commandRoot.findAll((el) => el.classList.contains("squad-slot"));
-      expect(slots).toHaveLength(4);
-      expect(slots.map((el) => Boolean(el.hidden))).toEqual([false, true, true, true]);
-      expect(commandRoot.textContent).toContain("全女神 OFF");
-
-      // The stylesheet must let [hidden] win over .squad-slot's display: flex.
+      // The stylesheet must let [hidden] win over display: flex.
       const css = readFileSync(resolve(HERE_UI, "../src/styles.css"), "utf-8");
-      expect(css).toMatch(/\.squad-slot\[hidden\]\s*\{\s*display:\s*none;/);
+      expect(css).toMatch(/\.control-slot\[hidden\]\s*\{\s*display:\s*none;/);
 
       // Squad 1 already holds its one adventurer, so recruiting is shown as full.
-      hud.update(
-        {
-          status: "running",
-          seed: 42,
-          setup: resolveSetupPreset("first_state"),
-          view,
-          tick: view.tick,
-          adjutantSquads: [false, false, false, false],
-          result: null,
-          replay: null,
-          error: null,
-        },
-        { selectedSquad: 1, orderMode: "move", upgradeOpen: true, speed: 1 },
-        new NoticeLog(),
-        60,
-      );
-      expect(upgradeRoot.textContent).toContain("部隊の人数が上限です（1/1人）");
+      show(stateOf(session, { setup }));
+      expect(nameOf(buys()[0]!)).toContain("部隊の人数が上限です（1/1人）");
       expect(rejectReasonInfo("squad_limit").label).toBe("部隊の人数が上限です");
     });
   });
 
   it("offers three purchases and no job change (#267)", () => {
     withFakeDom(() => {
-      const { show, buy, upgradeRoot } = openUpgradePanel();
+      const { show, buy, buys } = openPurchases();
       show(1);
-      const names = upgradeRoot
-        .findAll((el) => el.classList.contains("upgrade-node-name"))
-        .map((el) => el.textContent);
-      expect(names).toEqual(["増員", "強化", "その場の復活"]);
-      expect(upgradeRoot.textContent).not.toContain("転職");
+      expect(buys().map((el) => nameOf(el).split(" ")[0])).toEqual([
+        "増員",
+        "強化",
+        "その場の復活",
+      ]);
       expect(buy("job_change")).toEqual(["unknown_node"]);
     });
   });
 
   it("shows recruiting at the limit for all squads as unbuyable, without a cost of 0 (#199)", () => {
     withFakeDom(() => {
-      const { session, show, buy, upgradeRoot } = openUpgradePanel();
-      const recruit = () =>
-        upgradeRoot.findAll((el) => el.classList.contains("upgrade-node-btn"))[0]!;
-      const cost = () => recruit().querySelector(".upgrade-node-cost")!.textContent;
-
+      const { session, show, buy, buys, cost } = openPurchases();
       show(1);
-      expect(recruit().disabled).toBe(false);
-      expect(cost()).toBe(String(session.view().recruit_cost));
+      expect(buys()[0]!.disabled).toBe(false);
+      expect(cost(0)).toBe(String(session.view().recruit_cost));
 
       // The View's recruit cost turns 0 at the limit.
       while (session.view().recruit_cost > 0) {
@@ -896,35 +807,31 @@ describe("ResultModalController and HudController player-facing display (#106)",
       }
       expect(session.view().adventurers).toHaveLength(40);
       show(1);
-      expect(cost()).toBe("—");
-      expect(recruit().disabled).toBe(true);
-      expect(recruit().textContent).toContain("冒険者の人数が上限です（全部隊で40人）");
+      expect(cost(0)).toBe("—");
+      expect(buys()[0]!.disabled).toBe(true);
+      expect(nameOf(buys()[0]!)).toContain("冒険者の人数が上限です（全部隊で40人）");
       expect(buy("recruit")).toEqual(["adventurer_limit"]);
     });
   });
 
   it("shows upgrading an empty squad and reviving nobody as unbuyable, with the reason (#249)", () => {
     withFakeDom(() => {
-      const { session, show, buy, upgradeRoot } = openUpgradePanel();
-      const node = (name: string) =>
-        upgradeRoot
-          .findAll((el) => el.classList.contains("upgrade-node-btn"))
-          .find((el) => el.querySelector(".upgrade-node-name")!.textContent === name)!;
-      const note = (name: string) => node(name).querySelector(".upgrade-node-sub")!.textContent;
+      const { session, show, buy, buys, cost } = openPurchases();
+      const [, upgrade, revive] = buys() as [FakeElement, FakeElement, FakeElement];
 
       // Squad 2 has nobody.
       show(2);
-      expect(node("強化").disabled).toBe(true);
-      expect(note("強化")).toBe("部隊2に強化できる冒険者がいません");
-      expect(node("強化").querySelector(".upgrade-node-cost")!.textContent).toBe("—");
+      expect(upgrade.disabled).toBe(true);
+      expect(nameOf(upgrade)).toContain("部隊2に強化できる冒険者がいません");
+      expect(cost(1)).toBe("—");
       expect(buy("upgrade", 2)).toEqual(["empty_squad"]);
 
       // Squad 1 has two warriors, both standing.
       show(1);
-      expect(node("強化").disabled).toBe(false);
-      expect(note("強化")).toContain("部隊1の全員を1Lv強化");
-      expect(node("その場の復活").disabled).toBe(true);
-      expect(note("その場の復活")).toBe("倒れている冒険者がいません");
+      expect(upgrade.disabled).toBe(false);
+      expect(nameOf(upgrade)).toContain("部隊1の全員を1Lv強化");
+      expect(revive.disabled).toBe(true);
+      expect(nameOf(revive)).toContain("倒れている冒険者がいません");
       expect(buy("revive")).toEqual(["nobody_downed"]);
 
       while (session.view().squads[0]!.downed === 0 && !session.over()) {
@@ -933,20 +840,81 @@ describe("ResultModalController and HudController player-facing display (#106)",
       const { downed } = session.view().squads[0]!;
       expect(downed).toBeGreaterThan(0);
       show(1);
-      expect(node("その場の復活").disabled).toBe(false);
-      expect(note("その場の復活")).toBe(`倒れている冒険者: ${downed}人`);
+      expect(revive.disabled).toBe(false);
+      expect(nameOf(revive)).toContain(`倒れている冒険者: ${downed}人`);
       expect(buy("revive")).toEqual([]);
     });
   });
 
-  it("keeps a purchase that only lacks loot pressable and dimmed (#249)", () => {
+  it("lights a purchase up once there is the loot for it, and keeps it pressable before (#249)", () => {
     withFakeDom(() => {
-      const { session, show, upgradeRoot } = openUpgradePanel({ start_loot: 0 });
-      const upgrade = upgradeRoot.findAll((el) => el.classList.contains("upgrade-node-btn"))[1]!;
+      const { session, show, buys } = openPurchases({ start_loot: 0 });
+      const upgrade = buys()[1]!;
       expect(session.view().loot).toBeLessThan(session.view().squads[0]!.upgrade_cost);
       show(1);
       expect(upgrade.disabled).toBe(false);
       expect(upgrade.classList.contains("unaffordable")).toBe(true);
+      expect(upgrade.classList.contains("affordable")).toBe(false);
+
+      const rich = openPurchases();
+      rich.show(1);
+      expect(rich.buys().map((el) => el.classList.contains("affordable"))).toEqual([
+        true,
+        true,
+        false, // Nobody is down.
+      ]);
+    });
+  });
+});
+
+describe("InfoPanel and DebugPanel (#128, #129)", () => {
+  it("tells in words only of a guild in danger and of a 灯喰い that comes", () => {
+    const session = new Session({ seed: 1, setup: resolveSetupPreset("first_state") });
+    const view = session.view();
+    expect(view.markers.length + view.nests.length).toBeGreaterThan(0);
+    expect(alertsOf(view, view.guild_durability)).toEqual([]);
+    expect(alertsOf({ ...view, guild_durability: 3001 }, 10_000)).toEqual([]);
+    expect(alertsOf({ ...view, guild_durability: 2999 }, 10_000)).toEqual(["出張所の耐久 残り30%"]);
+    expect(alertsOf({ ...view, guild_durability: -5 }, 10_000)).toEqual(["出張所の耐久 残り0%"]);
+
+    let now = view;
+    while (now.apexes.length === 0 && !session.over()) {
+      session.stepOnce();
+      now = session.view();
+    }
+    const seconds = Math.ceil((now.apexes[0]!.appears_at - now.tick) / 10);
+    expect(alertsOf(now, now.guild_durability)).toEqual([
+      expect.stringMatching(new RegExp(`^灯喰いの出現予告 [東西南北]+ あと${seconds}秒$`)),
+    ]);
+  });
+
+  it("answers what the player just did for a while, but leaves the log to ?debug", () => {
+    withFakeDom(() => {
+      const info = new FakeElement("aside");
+      const infoPanel = new InfoPanel(info as unknown as HTMLElement);
+      const log = new NoticeLog();
+      const session = new Session({ seed: 1 });
+      while (session.view().markers.length === 0) {
+        session.stepOnce();
+      }
+      const state = stateOf(session);
+      const alerts = () => info.querySelector(".info-alerts")!.textContent;
+      log.push("info", 0, "部隊1へ移動を指示");
+      infoPanel.update(state, log);
+      expect(alerts()).toBe("");
+      log.push("warn", 0, "ともしびが足りません");
+      infoPanel.update(state, log);
+      expect(alerts()).toBe("ともしびが足りません");
+
+      const debug = new FakeElement("aside");
+      const debugPanel = new DebugPanel(debug as unknown as HTMLElement, log);
+      debugPanel.update(state, log, 60);
+      expect(debug.textContent).toContain("60 fps");
+      expect(debug.textContent).toContain("部隊1へ移動を指示");
+      // What comes is above what happened.
+      const rows = debug.querySelector(".log-list")!.children.map((el) => el.className);
+      expect(rows.findIndex((c) => c.includes("forecast"))).toBe(0);
+      expect(rows.at(-1)).toContain("log-info");
     });
   });
 });
@@ -1008,119 +976,44 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
     host.dispose();
   });
 
-  it("shows goddess badges on enabled squads, disables controls for selected goddess squad, and separates player/goddess command counts in ResultModal", () => {
+  it("shows which squads a goddess runs, disables the purchases for selected goddess squad, and separates player/goddess command counts in ResultModal", () => {
     withFakeDom(() => {
-      const hudRoot = new FakeElement("div");
-      const forecastRoot = new FakeElement("div");
-      const commandRoot = new FakeElement("div");
-      const upgradeRoot = new FakeElement("div");
-      const logRoot = new FakeElement("div");
-
-      const hud = new HudController(
-        {
-          hudRoot: hudRoot as unknown as HTMLElement,
-          forecastRoot: forecastRoot as unknown as HTMLElement,
-          commandRoot: commandRoot as unknown as HTMLElement,
-          upgradeRoot: upgradeRoot as unknown as HTMLElement,
-          logRoot: logRoot as unknown as HTMLElement,
-        },
-        {
-          onRestart: () => {},
-          onSelectSquad: () => {},
-          onSetOrderMode: () => {},
-          onGatherGuild: () => {},
-          onBuyNode: () => {},
-          onOpenResultModal: () => {},
-          onNextSpeed: () => {},
-          onToggleLogLevel: () => {},
-          onToggleSquadAdjutant: () => {},
-          onToggleAllAdjutants: () => {},
-        },
-      );
-
+      const { squads, buys, goddess, show } = openControls();
       const session = new Session({ seed: 42, setup: resolveSetupPreset("default") });
       const view = session.view();
 
-      // Squad 1 goddess ON, squad 2 goddess OFF; selected = squad 1 with upgrade panel open
-      hud.update(
-        {
-          status: "running",
-          seed: 42,
-          setup: resolveSetupPreset("default"),
-          view,
-          tick: view.tick,
-          adjutantSquads: [true, false, false, false],
-          result: null,
-          replay: null,
-          error: null,
-        },
-        {
-          selectedSquad: 1,
-          orderMode: "move",
-          upgradeOpen: true,
-          speed: 1,
-        },
-        new NoticeLog(),
-        60,
-      );
-
-      const squadBtns = commandRoot.findAll((el) => el.classList.contains("squad-btn"));
-      expect(squadBtns[0]!.classList.contains("adjutant-on")).toBe(true);
-      expect(squadBtns[1]!.classList.contains("adjutant-on")).toBe(false);
-      // Each squad button shows how strong the squad is now (#227).
-      const textsOf = (cls: string) =>
-        commandRoot.findAll((el) => el.classList.contains(cls)).map((el) => el.textContent);
-      const power = squadPower(view, 1)!;
-      expect(textsOf("squad-btn-level").slice(0, 2)).toEqual(["Lv1", "—"]);
-      expect(textsOf("squad-btn-stats").slice(0, 2)).toEqual([power.stats, "—"]);
-      const nodeSubs = upgradeRoot.findAll((el) => el.textContent.startsWith("部隊1の全員を1Lv"));
-      expect(nodeSubs.some((el) => el.textContent.endsWith(`（今 Lv1・${power.stats}）`))).toBe(
+      // Squad 1 goddess ON, squad 2 goddess OFF; squad 1 selected
+      const state = stateOf(session, { adjutantSquads: [true, false, false, false] });
+      show(state);
+      expect(squads().map((el) => el.classList.contains("goddess-on"))).toEqual([
         true,
-      );
-      const badges = commandRoot.findAll((el) => el.classList.contains("squad-adjutant-badge"));
-      expect(badges[0]!.hidden).toBe(false);
-      expect(badges[1]!.hidden).toBe(true);
+        false,
+        false,
+        false,
+      ]);
+      // Each squad button shows how strong the squad is now (#227).
+      const power = squadPower(view, 1)!;
+      expect(squads().map((el) => el.querySelector(".control-text")!.textContent)).toEqual([
+        "Lv1",
+        "—",
+        "—",
+        "—",
+      ]);
+      expect(nameOf(squads()[0]!)).toMatch(/^部隊1・戦士 /);
+      expect(nameOf(squads()[0]!)).toContain(`Lv1 ${power.stats}`);
+      expect(goddess().attributes.get("aria-pressed")).toBe("true");
 
-      // Move / Run / Gather buttons and upgrade buttons must all be disabled for goddess-owned squad 1
-      const modeBtns = commandRoot.findAll(
-        (el) => el.classList.contains("mode-btn") && !el.classList.contains("all-adjutant-btn"),
-      );
-      expect(modeBtns.length).toBe(3);
-      expect(modeBtns.every((b) => b.disabled)).toBe(true);
-
-      const upgradeNodeBtns = upgradeRoot.findAll((el) =>
-        el.classList.contains("upgrade-node-btn"),
-      );
-      expect(upgradeNodeBtns.every((b) => b.disabled)).toBe(true);
-      expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(false);
+      // The purchases must all be disabled for goddess-owned squad 1
+      expect(buys().every((b) => b.disabled)).toBe(true);
+      expect(nameOf(buys()[1]!)).toContain("女神が操作中");
 
       // Switching selection to human-owned squad 2 re-enables the manual controls,
       // except what needs someone: the squad is empty (#199, #249)
-      hud.update(
-        {
-          status: "running",
-          seed: 42,
-          setup: resolveSetupPreset("default"),
-          view,
-          tick: view.tick,
-          adjutantSquads: [true, false, false, false],
-          result: null,
-          replay: null,
-          error: null,
-        },
-        {
-          selectedSquad: 2,
-          orderMode: "move",
-          upgradeOpen: true,
-          speed: 1,
-        },
-        new NoticeLog(),
-        60,
-      );
-      expect(modeBtns.every((b) => !b.disabled)).toBe(true);
+      show(state, { selectedSquad: 2 });
+      expect(goddess().attributes.get("aria-pressed")).toBe("false");
       // In order: 増員, 強化, その場の復活.
-      expect(upgradeNodeBtns.map((b) => b.disabled)).toEqual([false, true, true]);
-      expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(true);
+      expect(buys().map((b) => b.disabled)).toEqual([false, true, true]);
+      expect(nameOf(buys()[0]!)).not.toContain("女神が操作中");
 
       // ResultModal shows separate 人の手数 and 女神の手数 from SessionReplay.command_sources
       const modalRoot = new FakeElement("div");

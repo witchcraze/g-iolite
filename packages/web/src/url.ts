@@ -6,6 +6,8 @@ export interface ParsedRunUrl {
   readonly setupPreset: SetupPresetName;
   readonly seedWasInvalid: boolean;
   readonly setupWasInvalid: boolean;
+  /** ?debug: the exact numbers, the log, and the enemies' routes are shown. */
+  readonly debug: boolean;
 }
 
 /**
@@ -74,5 +76,6 @@ export function parseRunUrl(search: string): ParsedRunUrl {
     setupPreset,
     seedWasInvalid,
     setupWasInvalid,
+    debug: params.has("debug"),
   };
 }

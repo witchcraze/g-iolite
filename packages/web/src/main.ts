@@ -1,5 +1,6 @@
 import "./styles.css";
-import type { OrderKindName, Result } from "@g-iolite/core";
+import "./icons.css";
+import type { Result } from "@g-iolite/core";
 import {
   EV_APEX_FORECAST,
   EV_DEPTH,
@@ -13,11 +14,14 @@ import {
 } from "@g-iolite/session";
 import { AccountController, withoutLoginFailure } from "./account.js";
 import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
+import { ControlPanel, type ControlUiState, type SquadNumber } from "./controlPanel.js";
 import { DEFAULT_CONTROL_BINDINGS, nextSpeed, resolveKeyAction } from "./controls.js";
+import { DebugPanel } from "./debugPanel.js";
 import { FormationScreen } from "./formation.js";
-import { HudController, type HudUiState } from "./hud.js";
+import { attachHints } from "./hints.js";
+import { InfoPanel } from "./infoPanel.js";
 import { SnapshotInterpolator } from "./interpolator.js";
-import { nodeLabel, orderLabel, rejectReasonInfo } from "./labels.js";
+import { nodeLabel, rejectReasonInfo } from "./labels.js";
 import { NoticeLog } from "./log.js";
 import { MapGestures } from "./mapGestures.js";
 import { TopDownRenderer } from "./renderer.js";
@@ -38,11 +42,9 @@ function requireElement(id: string): HTMLElement {
 
 async function bootstrap(): Promise<void> {
   const stageRoot = requireElement("stage-root");
-  const hudRoot = requireElement("hud");
-  const forecastRoot = requireElement("forecast-panel");
-  const commandRoot = requireElement("command-bar");
-  const upgradeRoot = requireElement("upgrade-panel");
-  const logRoot = requireElement("log-panel");
+  const infoRoot = requireElement("info-panel");
+  const debugRoot = requireElement("debug-panel");
+  const controlRoot = requireElement("control-panel");
   const modalRoot = requireElement("result-modal-root");
 
   const parsedUrl = parseRunUrl(window.location.search);
@@ -57,7 +59,7 @@ async function bootstrap(): Promise<void> {
     : null;
   const nextRun = (): ProfileRun => picked ?? runFromProfile(store.profile());
 
-  const renderer = new TopDownRenderer(stageRoot);
+  const renderer = new TopDownRenderer(stageRoot, parsedUrl.debug);
   await renderer.init();
 
   const interpolator = new SnapshotInterpolator();
@@ -70,15 +72,13 @@ async function bootstrap(): Promise<void> {
   let rafId: number | null = null;
   let lastHudSyncAt = 0;
 
-  let uiState: HudUiState = {
-    selectedSquad: 1,
-    orderMode: "move",
-    upgradeOpen: false,
-    speed: 1,
-  };
+  let uiState: ControlUiState = { selectedSquad: 1, speed: 1, wholeMap: true };
 
   const syncHud = (): void => {
-    hud.update(client.getState(), uiState, noticeLog, currentFps);
+    const state = client.getState();
+    infoPanel.update(state, noticeLog);
+    controlPanel.update(state, uiState);
+    debugPanel?.update(state, noticeLog, currentFps);
     lastHudSyncAt = performance.now();
   };
 
@@ -92,27 +92,13 @@ async function bootstrap(): Promise<void> {
     syncHud();
   };
 
-  const selectSquad = (squad: 1 | 2 | 3 | 4): void => {
+  const selectSquad = (squad: SquadNumber): void => {
     // The setup may have fewer squads than the keys 1-4 (#121).
     if (squad > squadCountOf(client.getState())) {
       return;
     }
     uiState = { ...uiState, selectedSquad: squad };
     renderer.setSelectedSquad(squad);
-    syncHud();
-  };
-
-  const setOrderMode = (mode: OrderKindName): void => {
-    const state = client.getState();
-    if (state.adjutantSquads[uiState.selectedSquad - 1]) {
-      return;
-    }
-    uiState = { ...uiState, orderMode: mode };
-    syncHud();
-  };
-
-  const toggleUpgrade = (): void => {
-    uiState = { ...uiState, upgradeOpen: !uiState.upgradeOpen };
     syncHud();
   };
 
@@ -124,7 +110,7 @@ async function bootstrap(): Promise<void> {
     syncHud();
   };
 
-  const toggleSquadAdjutant = (squad: 1 | 2 | 3 | 4): void => {
+  const toggleSquadAdjutant = (squad: SquadNumber): void => {
     const state = client.getState();
     if (state.status !== "running" || squad > squadCountOf(state)) {
       return;
@@ -167,13 +153,8 @@ async function bootstrap(): Promise<void> {
       syncHud();
       return;
     }
-    const mode = uiState.orderMode;
-    if (client.sendCommand({ type: mode, squad, point })) {
-      noticeLog.push(
-        "info",
-        state.tick,
-        `部隊${squad}へ${orderLabel(mode)}を指示 (${point.x}, ${point.y})`,
-      );
+    if (client.sendCommand({ type: "move", squad, point })) {
+      noticeLog.push("info", state.tick, `部隊${squad}へ移動を指示 (${point.x}, ${point.y})`);
       syncHud();
     }
   };
@@ -195,71 +176,57 @@ async function bootstrap(): Promise<void> {
     onOpenSave: () => saveDialog.show(),
   });
 
-  const hud = new HudController(
-    { hudRoot, forecastRoot, commandRoot, upgradeRoot, logRoot },
-    {
-      onRestart: startNewRun,
-      onNextSpeed: changeSpeed,
-      onSelectSquad: selectSquad,
-      onSetOrderMode: setOrderMode,
-      onGatherGuild: () => {
-        const view = client.getState().view;
-        if (view !== null) {
-          issueMoveCommand({ x: view.guild.x, y: view.guild.y });
-        }
-      },
-      onBuyNode: (node) => {
-        const state = client.getState();
-        if (state.status !== "running") {
-          return;
-        }
-        const squad = uiState.selectedSquad;
-        if (state.adjutantSquads[squad - 1]) {
-          noticeLog.push(
-            "warn",
-            state.tick,
-            `部隊${squad}は女神が操作中です（オフにしてください）`,
-          );
-          syncHud();
-          return;
-        }
-        const sent = client.sendCommand({
-          type: "buy",
-          squad,
-          node,
-        });
-        if (sent) {
-          noticeLog.push("info", state.tick, `部隊${squad}: ${nodeLabel(node)} の購入を指示`);
-          syncHud();
-        }
-      },
-      onOpenResultModal: () => {
-        const state = client.getState();
-        if (state.result !== null) {
-          showResult(state.result, state.replay);
-        }
-      },
-      onToggleLogLevel: (level) => {
-        noticeLog.toggleLevel(level);
+  const infoPanel = new InfoPanel(infoRoot);
+  const controlPanel = new ControlPanel(controlRoot, {
+    onRestart: startNewRun,
+    onNextSpeed: changeSpeed,
+    onSelectSquad: selectSquad,
+    onWholeMap: () => renderer.goHome(),
+    onBuyNode: (node) => {
+      const state = client.getState();
+      if (state.status !== "running") {
+        return;
+      }
+      const squad = uiState.selectedSquad;
+      if (state.adjutantSquads[squad - 1]) {
+        noticeLog.push("warn", state.tick, `部隊${squad}は女神が操作中です（オフにしてください）`);
         syncHud();
-      },
-      onToggleSquadAdjutant: toggleSquadAdjutant,
-      onToggleAllAdjutants: toggleAllAdjutants,
+        return;
+      }
+      const sent = client.sendCommand({
+        type: "buy",
+        squad,
+        node,
+      });
+      if (sent) {
+        noticeLog.push("info", state.tick, `部隊${squad}: ${nodeLabel(node)} の購入を指示`);
+        syncHud();
+      }
     },
-  );
-  hud.bindUpgradeToggle(toggleUpgrade);
+    onOpenResultModal: () => {
+      const state = client.getState();
+      if (state.result !== null) {
+        showResult(state.result, state.replay);
+      }
+    },
+    onToggleSquadAdjutant: toggleSquadAdjutant,
+    onToggleAllAdjutants: toggleAllAdjutants,
+  });
+  attachHints(controlRoot);
+  debugRoot.hidden = !parsedUrl.debug;
+  const debugPanel = parsedUrl.debug ? new DebugPanel(debugRoot, noticeLog) : null;
 
   const client = new RunClient(
     worker as unknown as ClientMessagePort,
     {
       onTerrain: (terrain) => {
-        renderer.setTerrain(terrain);
+        renderer.startRun(terrain, client.getState().guildMax);
       },
       onSnapshot: (view, events, ticksAdvanced) => {
         interpolator.pushSnapshot(view, events, performance.now(), ticksAdvanced);
         for (const ev of events) {
           if (ev.kind === EV_APEX_FORECAST) {
-            noticeLog.push("warn", ev.tick, `灯喰いの出現予告（段${ev.v3}）`);
+            noticeLog.push("info", ev.tick, `灯喰いの出現予告（段${ev.v3}）`);
           } else if (ev.kind === EV_DEPTH) {
             noticeLog.push("info", ev.tick, `夜の深さが段 ${ev.v1} に上がりました`);
           }
@@ -297,14 +264,6 @@ async function bootstrap(): Promise<void> {
   worker.addEventListener("messageerror", () => {
     client.reportError("Web Worker message deserialization error");
   });
-
-  const homeButton = document.createElement("button");
-  homeButton.type = "button";
-  homeButton.className = "hud-button map-home-btn";
-  homeButton.textContent = "全体表示";
-  homeButton.hidden = true;
-  homeButton.addEventListener("click", () => renderer.goHome());
-  stageRoot.append(homeButton);
 
   const canvas = renderer.getCanvas();
   if (canvas !== null) {
@@ -378,12 +337,6 @@ async function bootstrap(): Promise<void> {
       case "select_squad":
         selectSquad(action.squad);
         break;
-      case "set_order_mode":
-        setOrderMode(action.mode);
-        break;
-      case "toggle_upgrade":
-        toggleUpgrade();
-        break;
       case "next_speed":
         changeSpeed();
         break;
@@ -421,7 +374,10 @@ async function bootstrap(): Promise<void> {
     }
 
     renderer.render(interpolator, nowMs);
-    homeButton.hidden = renderer.isHome();
+    if (renderer.isHome() !== uiState.wholeMap) {
+      uiState = { ...uiState, wholeMap: renderer.isHome() };
+      syncHud();
+    }
     rafId = requestAnimationFrame(frame);
   };
 
@@ -448,15 +404,15 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  // The window, or on a phone also a panel that opens, changes the room for the map.
-  // On a wide screen the command bar lies on the map and covers its bottom.
+  // The window changes the room for the map.
+  // The control panel lies on the map and covers its bottom.
   const roomObserver = new ResizeObserver(() => {
     const mapBottom = stageRoot.getBoundingClientRect().bottom;
-    const barTop = commandRoot.getBoundingClientRect().top;
+    const barTop = controlRoot.getBoundingClientRect().top;
     renderer.resize(Math.max(0, mapBottom - barTop));
   });
   roomObserver.observe(stageRoot);
-  roomObserver.observe(commandRoot);
+  roomObserver.observe(controlRoot);
 
   window.addEventListener("beforeunload", () => {
     stopLoop();
@@ -481,7 +437,7 @@ async function bootstrap(): Promise<void> {
   startLoop();
 
   // Login is an extra on the side: the run above does not wait for it.
-  const account = new AccountController(hudRoot, (message) => {
+  const account = new AccountController(controlPanel.menuRoot, modalRoot, (message) => {
     noticeLog.push("warn", client.getState().tick, message);
     syncHud();
   });
@@ -495,12 +451,12 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((err: unknown) => {
-  const hudRoot = document.getElementById("hud");
-  if (hudRoot !== null) {
+  const infoRoot = document.getElementById("info-panel");
+  if (infoRoot !== null) {
     const message = err instanceof Error ? err.message : String(err);
     const box = document.createElement("div");
-    box.className = "hud-error";
+    box.className = "info-error";
     box.textContent = `初期化エラー: ${message}`;
-    hudRoot.append(box);
+    infoRoot.append(box);
   }
 });
