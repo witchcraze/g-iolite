@@ -32,6 +32,7 @@ import {
   type Command,
   type Config,
   type EventKindValue,
+  type Result,
   type TickCheckpoint,
 } from "../src/index.js";
 
@@ -49,6 +50,7 @@ interface CoreConformanceCase {
   seed: number;
   config: Config;
   inputs: Command[];
+  expected: Result;
 }
 
 interface CoreConformanceFile {
@@ -153,7 +155,10 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
     const runsData = JSON.parse(
       readFileSync(resolve(CONFORMANCE_DIR, "core-runs.json"), "utf-8"),
     ) as CoreConformanceFile;
-    const nestCase = runsData.cases.find((c) => c.name === "attack" && c.seed === 2);
+    // An attack case whose adventurers destroy a nest (which case depends on the terrain, #150).
+    const nestCase = runsData.cases.find(
+      (c) => c.name === "attack" && c.expected.record.nests_destroyed.length > 0,
+    );
     expect(nestCase).toBeDefined();
 
     const sim = newSim(nestCase!.config);
