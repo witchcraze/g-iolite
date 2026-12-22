@@ -120,7 +120,8 @@ export interface EnemyDef {
   readonly range: number;
   readonly interval: number;
   readonly speed: number;
-  readonly loot: number;
+  /** Normal enemies only: a Hikui (灯喰い) pays the tuning value apex_loot by its tier (#99). */
+  readonly loot?: number;
   readonly scales: boolean;
   readonly escortKind: string;
   readonly escortEvery: number;

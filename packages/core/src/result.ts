@@ -3,7 +3,7 @@ import type { EscalationName } from "./params.js";
 import type { Command } from "./command.js";
 import type { Setup } from "./setup.js";
 
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 /**
  * Integer version of the simulation rules and default content.

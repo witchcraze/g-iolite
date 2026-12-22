@@ -77,7 +77,6 @@ describe("depth gauge and Hikui rules (#99)", () => {
     expect(v.apexes.map((a) => a.tier)).toEqual([2, 3]);
     expect(v.depth_stopped).toBe(true);
     expect(v.stage).toBe(v.depth - 1);
-    expect(v.boss?.max_hp).toBe(v.apexes[1]!.max_hp);
   });
 
   it("announces no Hikui with no_boss but still raises the depth", () => {

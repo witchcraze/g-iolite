@@ -1,5 +1,5 @@
 {
-  "format_version": 3,
+  "format_version": 4,
   "rules_version": 7,
   "default_setup": {
     "unlocked": {
@@ -743,16 +743,6 @@
           "max_hp": 8100
         }
       ],
-      "boss": {
-        "pos": {
-          "x": -5100,
-          "y": 1100
-        },
-        "appears_at": 2060,
-        "present": false,
-        "hp": 8100,
-        "max_hp": 8100
-      },
       "recruit_cost": 47,
       "job_change_cost": 20,
       "revive_cost": 70,
@@ -1283,16 +1273,6 @@
           "max_hp": 8100
         }
       ],
-      "boss": {
-        "pos": {
-          "x": -5100,
-          "y": 1100
-        },
-        "appears_at": 2060,
-        "present": true,
-        "hp": 8100,
-        "max_hp": 8100
-      },
       "recruit_cost": 47,
       "job_change_cost": 20,
       "revive_cost": 70,
@@ -2126,16 +2106,6 @@
           "max_hp": 8100
         }
       ],
-      "boss": {
-        "pos": {
-          "x": -5100,
-          "y": 1100
-        },
-        "appears_at": 2060,
-        "present": true,
-        "hp": 8100,
-        "max_hp": 8100
-      },
       "recruit_cost": 59,
       "job_change_cost": 20,
       "revive_cost": 88,
@@ -2200,7 +2170,7 @@
     }
   ],
   "result": {
-    "format_version": 3,
+    "format_version": 4,
     "seed": 1,
     "won": false,
     "fell_tick": 6786,
