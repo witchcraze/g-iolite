@@ -1,45 +1,25 @@
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
+import { isRead, send, sendJson } from "./http.js";
+import { describeError } from "./log.js";
+import type { LoginApi } from "./login/loginApi.js";
 import type { StaticFiles } from "./staticFiles.js";
 
-function send(
+async function handleApi(
+  req: IncomingMessage,
   res: ServerResponse,
-  status: number,
-  body: Buffer | string,
-  headers: Readonly<Record<string, string>>,
-): void {
-  res.writeHead(status, {
-    "Content-Length": Buffer.byteLength(body),
-    "X-Content-Type-Options": "nosniff",
-    ...headers,
-  });
-  // Node.js leaves the body out of the answer to a HEAD request.
-  res.end(body);
-}
-
-function sendJson(
-  res: ServerResponse,
-  status: number,
-  value: unknown,
-  headers: Readonly<Record<string, string>> = {},
-): void {
-  send(res, status, JSON.stringify(value), {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    ...headers,
-  });
-}
-
-function isRead(req: IncomingMessage): boolean {
-  return req.method === "GET" || req.method === "HEAD";
-}
-
-function handleApi(req: IncomingMessage, res: ServerResponse, urlPath: string): void {
-  if (urlPath !== "/api/health") {
+  urlPath: string,
+  login: LoginApi | null,
+): Promise<void> {
+  if (urlPath === "/api/health") {
+    if (isRead(req)) {
+      sendJson(res, 200, { status: "ok" });
+    } else {
+      sendJson(res, 405, { error: "method_not_allowed" }, { Allow: "GET, HEAD" });
+    }
+  } else if (login === null && urlPath === "/api/me" && isRead(req)) {
+    sendJson(res, 200, { status: "guest", providers: [] });
+  } else if (!(await login?.handle(req, res, urlPath))) {
     sendJson(res, 404, { error: "not_found" });
-  } else if (!isRead(req)) {
-    sendJson(res, 405, { error: "method_not_allowed" }, { Allow: "GET, HEAD" });
-  } else {
-    sendJson(res, 200, { status: "ok" });
   }
 }
 
@@ -65,12 +45,25 @@ function handleStatic(
   }
 }
 
-/** Answers /api/ itself and everything else from the built client (0002 §9.5). */
-export function createRequestListener(files: StaticFiles): RequestListener {
+/**
+ * Answers /api/ itself and everything else from the built client (0002 §9.5).
+ * Without `login`, there is nothing to log in to and everybody is a guest.
+ */
+export function createRequestListener(
+  files: StaticFiles,
+  login: LoginApi | null = null,
+): RequestListener {
   return (req, res) => {
     const urlPath = (req.url ?? "/").split("?", 1)[0]!;
     if (urlPath === "/api" || urlPath.startsWith("/api/")) {
-      handleApi(req, res, urlPath);
+      handleApi(req, res, urlPath, login).catch((error: unknown) => {
+        console.error(`${urlPath} failed: ${describeError(error)}`);
+        if (!res.headersSent) {
+          sendJson(res, 500, { error: "internal" });
+        } else {
+          res.destroy();
+        }
+      });
     } else {
       handleStatic(req, res, urlPath, files);
     }
