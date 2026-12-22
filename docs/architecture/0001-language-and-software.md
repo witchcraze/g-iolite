@@ -107,7 +107,7 @@ volumes:
 
 ### OIDC のクライアントの候補
 
-`openid-client` を使う。導入と版の固定は、ログインを入れる PR（[#209](https://github.com/witchcraze/g-iolite/issues/209)）で行い、そのときに保守の状態とライセンスを確かめ直す。
+`openid-client` を使う。導入と版の固定は、ログインを入れる PR（[#209](https://github.com/witchcraze/g-iolite/issues/209)）で行い、そのときに保守の状態とライセンスを確かめ直す。[0002 §2](0002-implementation-architecture.md#2-パッケージと依存の向き決定) でいう「承認済み」になるのは、版を固定したその PR から。
 
 選ぶ条件は、広く使われていること、保守が続いていること、ライセンスが依存先も含めて[規則 01 §6](../../.agents/rules/01-development-workflow.md#6-dependencies-and-licenses) の範囲にあること、Google と Microsoft の両方を1つで扱えること。npm の登録情報と各プロジェクトの公式リポジトリを 2026-12-22 に確かめた。
 
