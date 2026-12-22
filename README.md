@@ -70,7 +70,7 @@ docker compose run --rm node npm run sim -- diversity \
   -code-version "$(git describe --always --dirty)"
 ```
 
-開放の段ごとの点検は、段ごとに分けた設定と記録で回します。段1（#133）は `packages/batch/configs/diversity-step-1.json` と `packages/batch/records/diversity-step-1.json` で、660ラン、1分以内です。段2（#134）は `diversity-step-2.json` という名前で同じ2つの場所にあり、4,400ラン、4並列で1分ほどです。段3（#135）は `diversity-step-3.json` で、9,900ラン、4並列で@@MIN@@分ほどです。
+開放の段ごとの点検は、段ごとに分けた設定と記録で回します。段1（#133）は `packages/batch/configs/diversity-step-1.json` と `packages/batch/records/diversity-step-1.json` で、660ラン、1分以内です。段2（#134）は `diversity-step-2.json` という名前で同じ2つの場所にあり、4,400ラン、4並列で1分ほどです。段3（#135）は `diversity-step-3.json` で、9,900ラン、4並列で10分ほどです。
 
 `-compare` と `-added` は記録の中に残した設定で回し、`-out <ファイル>` で結果を JSON にも書きます。設定ファイルを変えたときは、点検を全部回して記録を書き換えます。コードの規則の版か調整値の既定が記録のときと違えば出力に出ますが、設定ファイルと記録の設定との違いは出ません。走る前にラン数と見込みの時間を出し、設定の `budget_minutes` を超えるなら始めません。見込みは `run_ms`（1ランの時間）と並列の数（`-workers`、省略時はコア数）で決まります。
 
