@@ -30,6 +30,8 @@ export interface RunStats {
   squad_jobs_seen: string[][];
   goddess_moves: number;
   goddess_buys: number;
+  /** Ticks from the start to the end of the run. */
+  length: number;
 }
 
 const cmpString = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -104,6 +106,7 @@ function runStats(b: RunBlock, seed: number): RunStats {
     squad_jobs_seen: seen.map((s) => [...s].sort(cmpString)),
     goddess_moves: goddess.moves,
     goddess_buys: goddess.buys,
+    length: r.end_tick,
   };
 }
 
@@ -163,12 +166,16 @@ export interface LoadoutStats {
   squad_jobs_seen: string[][];
   goddess_moves_p50: number;
   goddess_buys_p50: number;
+  /** Length of the run in ticks. Absent in records made before it was kept (#135). */
+  length_p50?: number;
+  length_p10?: number;
 }
 
 export function sumUp(runs: readonly RunStats[]): LoadoutStats {
   const p50 = (f: (r: RunStats) => number): number => distOf(runs.map(f)).p50;
   const total = (f: (r: RunStats) => number): number => runs.reduce((sum, r) => sum + f(r), 0);
   const score = distOf(runs.map((r) => r.score));
+  const length = distOf(runs.map((r) => r.length));
   const squads = runs[0]!.squad_max.map((_, q) => q);
   return {
     runs: runs.length,
@@ -193,12 +200,20 @@ export function sumUp(runs: readonly RunStats[]): LoadoutStats {
     ),
     goddess_moves_p50: p50((r) => r.goddess_moves),
     goddess_buys_p50: p50((r) => r.goddess_buys),
+    length_p50: length.p50,
+    length_p10: length.p10,
   };
 }
 
-/** Whether two lists of runs on the same seeds ended with the same numbers on every seed. */
+/**
+ * Whether two lists of runs on the same seeds ended with the same numbers on
+ * every seed. The length is left out: the records count abilities without
+ * effect (#223) by the other numbers.
+ */
 export function sameRuns(a: readonly RunStats[], b: readonly RunStats[]): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  const key = (runs: readonly RunStats[]): string =>
+    JSON.stringify(runs.map((r) => ({ ...r, length: 0 })));
+  return key(a) === key(b);
 }
 
 export type OptionKind = "job" | "ability";

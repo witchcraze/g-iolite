@@ -41,6 +41,7 @@ import {
 } from "./diversityRecord.js";
 import { formatAddition, formatComparison, formatDiversity } from "./diversityReport.js";
 import { formatJudgment, judge } from "./judge.js";
+import { formatPace, parsePaceConfig, runPace } from "./pace.js";
 import { conditionDiff, runMemorization, searchFixed, type SearchResult } from "./search.js";
 import { formatStage1Judgment, judgeStage1 } from "./stage1.js";
 import { formatSummaryJson, formatTable, summarize } from "./summary.js";
@@ -533,6 +534,47 @@ async function runDiversityCli(args: readonly string[], io: CliStreams): Promise
   }
 }
 
+async function runPaceCli(args: readonly string[], io: CliStreams): Promise<number> {
+  const allowed = new Set(["config", "out", "code-version", "workers"]);
+  let flags: ParsedFlags;
+  let workers: number;
+  try {
+    flags = parseFlags(args, new Set());
+    for (const k of flags.values.keys()) {
+      if (!allowed.has(k)) {
+        throw new Error(`unknown flag: -${k}`);
+      }
+    }
+    if (flags.positional.length > 0) {
+      throw new Error(`unexpected arguments: ${flags.positional.join(" ")}`);
+    }
+    workers = parseIntFlag(flags, "workers", defaultWorkers());
+  } catch (err) {
+    io.stderr(`sim pace: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+  try {
+    const out = flags.values.get("out") ?? "";
+    if (out !== "") {
+      checkWritable(out);
+    }
+    const path = flags.values.get("config") ?? "packages/batch/configs/pace.json";
+    const cfg = parsePaceConfig(readFileSync(path, "utf8"));
+    const code = flags.values.get("code-version") ?? "";
+    const report = await runPace(cfg, code, workers, (runs) =>
+      io.stderr(`sim pace: ${runs} runs on ${workers} workers\n`),
+    );
+    io.stdout(formatPace(report));
+    if (out !== "") {
+      writeFileSync(out, JSON.stringify(report, null, 2) + "\n", "utf8");
+    }
+    return 0;
+  } catch (err) {
+    io.stderr(`sim pace: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 1;
+  }
+}
+
 export async function runCli(
   args: readonly string[],
   io: CliStreams = DEFAULT_STREAMS,
@@ -547,6 +589,8 @@ export async function runCli(
         return runStage1Cli(args.slice(1), io);
       case "diversity":
         return runDiversityCli(args.slice(1), io);
+      case "pace":
+        return runPaceCli(args.slice(1), io);
     }
   }
   return runSingle(args, io);

@@ -1,0 +1,15 @@
+{
+  "styles": [
+    { "name": "skilled", "bot": "skilled_mix", "one_squad_bot": "raid_once" },
+    { "name": "apprentice", "bot": "apprentice_all" }
+  ],
+  "until": "income_up_2",
+  "bot_seed": 1,
+  "seed_sets": [
+    { "seed_start": 1, "seed_count": 100 },
+    { "seed_start": 101, "seed_count": 100 }
+  ],
+  "draws": 400,
+  "draw_seed": 1,
+  "length_at_runs": [1, 2, 3, 4, 7, 12, 16]
+}

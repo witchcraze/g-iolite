@@ -50,6 +50,13 @@ docker compose run --rm node npm run sim -- batch \
 
 開放前の最初の状態（部隊1つ・1人まで・戦士だけ・灯喰いは守りの固い巣だけ、試作仕様 §4.4、#120・#121・#160）は `packages/batch/configs/first-state.json` で、常に集結・反応型・見習い女神（`apprentice_all`）・今の女神（`goddess_all`）・上手い人役（`skilled_mix`）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。開放の段2（部隊の数、#143）は、同じ形の `squads-2.json`・`squads-3.json`・`squads-4.json` で回します。段3の部隊の人数（#144）は `members-2.json`〜`members-5.json`、最初のともしびと毎秒の収入（#145）は `start-loot-up-1.json`・`income-up-1.json`・`start-loot-up-2.json`・`income-up-2.json` です。
 
+開放がどのペースで開くか（#135）は `pace` で出します。最初の状態から、値段の安い順に項目を1つずつ開けた準備をボットが遊び、星章がたまりしだい次を開けながらランを重ねて、項目ごとの「開くまでのラン数と分」、準備ごとのランの長さと1分あたりの星章、1・2・3…ラン目の長さを並べます。合否は出しません。設定の既定は `packages/batch/configs/pace.json` で、上手い人役と見習い女神をシード1〜100と101〜200で回し、4,800ラン、4並列で5分ほどです。`-config` で別の設定を渡せ、`-out <ファイル>` で JSON にも書きます。準備と値段は開放チャート（`packages/core/src/meta/chart.ts`）から取るので、中核や値を変える前と後で回して比べられます。
+
+```sh
+docker compose run --rm node npm run sim -- pace \
+  -out pace.json -code-version "$(git describe --always --dirty)"
+```
+
 開放の段ごとに、どの選択肢も上位に入る場面があるか、段が上がると点が伸びるかを並べる点検（Issue #117・#118）は `diversity` で回します。合否は出さず、CI でも回しません。中核を変えたとき、ジョブやアビリティを足したときに手で回します。測り方は [試作仕様 §6.3](docs/design/prototype-spec.md) にあります。
 
 ```sh
