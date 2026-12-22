@@ -70,6 +70,8 @@ export interface Job {
   readonly attack: number;
   readonly range: number;
   readonly interval: number;
+  /** Distance walked per tick (prototype-spec §5.2.1). The enemy unit is 10. */
+  readonly speed: number;
   readonly effects: readonly Effect[];
 }
 

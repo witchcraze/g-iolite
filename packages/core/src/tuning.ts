@@ -35,7 +35,7 @@ export interface Tuning {
   readonly nest_base_hp: number;
   readonly small_nest_hp: number;
 
-  readonly adventurer_speed: number;
+  readonly adventurer_speed_percent: number;
   readonly nest_attack_range: number;
   readonly aggro_range: number;
   readonly guild_reach_range: number;
@@ -123,7 +123,8 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "nest_base_hp", defaultValue: 12000, min: 1, max: 100_000_000 },
   { key: "small_nest_hp", defaultValue: 5400, min: 1, max: 100_000_000 },
 
-  { key: "adventurer_speed", defaultValue: 14, min: 1, max: 1000 },
+  // Scales every job's speed (content table, prototype-spec §5.2.1); 100 keeps the table (#125).
+  { key: "adventurer_speed_percent", defaultValue: 100, min: 1, max: 1000 },
   { key: "nest_attack_range", defaultValue: 100, min: 1, max: 5000 },
   { key: "aggro_range", defaultValue: 200, min: 0, max: 5000 },
   { key: "guild_reach_range", defaultValue: 30, min: 1, max: 5000 },

@@ -38,6 +38,7 @@ describe("content tables and strict-upgrade checks", () => {
       attack: 95,
       range: 50,
       interval: 10,
+      speed: 14,
       effects: [],
     });
     const upgrades = strictUpgrades(s);

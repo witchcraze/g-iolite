@@ -63,6 +63,7 @@ export function checkContent(s: ContentSet): string[] {
     rangeCheck(add, `job ${j.name}`, "attack", j.attack, 1, 100000);
     rangeCheck(add, `job ${j.name}`, "range", j.range, 1, 1000);
     rangeCheck(add, `job ${j.name}`, "interval", j.interval, 1, 100);
+    rangeCheck(add, `job ${j.name}`, "speed", j.speed, 1, 100);
     checkEffects(add, `job ${j.name}`, j.effects);
   }
 
@@ -335,6 +336,7 @@ function jobValues(j: Job): MetricValue[] {
     { key: "attack", v: j.attack, higher: true },
     { key: "range", v: j.range, higher: true },
     { key: "interval", v: j.interval, higher: false },
+    { key: "speed", v: j.speed, higher: true },
     ...effectValues(j.effects),
   ];
 }

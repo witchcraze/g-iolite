@@ -1928,7 +1928,7 @@ export class Sim {
 
   private computeStatsInto(a: Adventurer, st: AdvStats): void {
     const j = tables.jobs[a.job]!;
-    st.speed = this.tuning.adventurer_speed;
+    st.speed = j.speed;
     st.rng = j.range;
     st.takenPM = 1000;
     st.splashPct = 0;
@@ -1966,7 +1966,12 @@ export class Sim {
         }
       }
     }
-    st.speed = Math.trunc((st.speed * (100 + this.speedPctRef.v)) / 100);
+    st.speed = Math.max(
+      Math.trunc(
+        (st.speed * this.tuning.adventurer_speed_percent * (100 + this.speedPctRef.v)) / 10000,
+      ),
+      1,
+    );
     const cut = Math.min(st.quickPct * (a.stage - 1), this.tuning.quick_cast_cap);
     st.interval = Math.max(Math.trunc((j.interval * (100 - cut)) / 100), 1);
   }

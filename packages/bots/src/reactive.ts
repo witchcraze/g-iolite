@@ -72,10 +72,29 @@ const MIN_GUARDS_FOR_MAGE = 4;
 export const REACT_MIN_TICKS = 1 * TICKS_PER_SECOND;
 export const REACT_MAX_TICKS = 2 * TICKS_PER_SECOND;
 
-const ADVENTURER_SPEED_PER_TICK = 14;
+// Used when no job's speed is known (an empty squad); the warrior's speed (#125).
+const FALLBACK_SPEED_PER_TICK = 14;
 // A Hikui kill fills a whole depth, a nest half of one (#99): weigh raid time by that.
 const HIKUI_WORTH = 2;
 export const RETARGET_DIST = 300;
+
+const CONTENT = defaultContent();
+
+/**
+ * Speed per tick of the job named in a View, from the content table (#125).
+ * Bots read the table, not the setup's adventurer_speed_percent: this only
+ * ranks raid targets, so a rough value is enough.
+ */
+export function jobSpeed(job: string): number {
+  const i = jobIndex(CONTENT, job);
+  return i >= 0 ? CONTENT.jobs[i]!.speed : FALLBACK_SPEED_PER_TICK;
+}
+
+/** Folds one more member into a squad's speed: a squad gets there with its slowest member. */
+export function slowest(speed: number, job: string): number {
+  const s = jobSpeed(job);
+  return speed === 0 || s < speed ? s : speed;
+}
 
 export function nestById(v: View, id: number): NestView | undefined {
   for (let i = 0; i < v.nests.length; i++) {
@@ -122,7 +141,9 @@ export function bestTarget(
   attack: number,
   maxRaidSeconds: number,
   nests: boolean,
+  speed: number,
 ): Target {
+  const perTick = speed > 0 ? speed : FALLBACK_SPEED_PER_TICK;
   if (attack <= 0) {
     return HOME;
   }
@@ -134,8 +155,7 @@ export function bestTarget(
       return;
     }
     const ticks = Math.trunc(
-      (Math.trunc(dist(from, pos) / ADVENTURER_SPEED_PER_TICK) +
-        Math.trunc((hp * TICKS_PER_SECOND) / attack)) /
+      (Math.trunc(dist(from, pos) / perTick) + Math.trunc((hp * TICKS_PER_SECOND) / attack)) /
         worth,
     );
     if (isHome(best) || ticks < bestTicks) {
@@ -225,6 +245,7 @@ export function createReactiveOpts(
     let attack = 0;
     let sx = 0;
     let sy = 0;
+    let speed = 0;
     let guard = 0;
 
     for (let i = 0; i < v.adventurers.length; i++) {
@@ -237,6 +258,7 @@ export function createReactiveOpts(
         attack += a.attack;
         sx += a.pos.x;
         sy += a.pos.y;
+        speed = slowest(speed, a.job);
       } else if (a.squad === GUARD_SQUAD) {
         guard += a.attack;
       }
@@ -272,7 +294,7 @@ export function createReactiveOpts(
     }
 
     const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
-    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, !noNest);
+    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, !noNest, speed);
   }
 
   function move(v: View): Command | undefined {
