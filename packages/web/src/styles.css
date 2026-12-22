@@ -878,11 +878,11 @@ body,
     gap: 4px 8px;
   }
 
-  #hud > * {
+  #hud > :not(dialog) {
     margin: 0;
   }
 
-  #hud:not(.details-open) :is(.hud-header, .hud-detail, .hud-legend) {
+  #hud:not(.details-open) :is(.hud-header, .hud-detail, .hud-legend, .account-line) {
     display: none;
   }
 
@@ -890,7 +890,8 @@ body,
   .hud-header,
   .hud-grid,
   .hud-error,
-  .hud-legend {
+  .hud-legend,
+  .account-line {
     flex: 1 0 100%;
   }
 

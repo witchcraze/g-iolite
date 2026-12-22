@@ -10,12 +10,18 @@ declare global {
   }
 }
 
+/** Records the commands, and starts runs with loot to buy with, whatever the setup's own is. */
 function recordCommands(): void {
   window.e2eCommands = [];
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
     if (message.type === "command") {
       window.e2eCommands.push(message.command);
+    }
+    if (message.type === "start") {
+      const { setup } = message.config;
+      const tuning = { ...setup!.tuning, start_loot: 1000 };
+      message = { ...message, config: { ...message.config, setup: { ...setup!, tuning } } };
     }
     post.call(this, message);
   };
@@ -102,6 +108,34 @@ for (const viewport of [
     });
   });
 }
+
+test.describe("a phone with a server that has a login", () => {
+  test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
+
+  test("the login waits behind 詳細, and its dialog is in the middle of the screen (#258)", async ({
+    page,
+  }) => {
+    await page.route("**/api/me", (route) =>
+      route.fulfill({ json: { status: "guest", providers: ["google", "microsoft"] } }),
+    );
+    const answered = page.waitForResponse("**/api/me");
+    await page.goto("/?setup=squads_4");
+    await answered;
+    const login = page.getByRole("button", { name: "ログイン" });
+    await page.getByRole("button", { name: "詳細" }).tap();
+    await expect(login).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("#command-bar")).toBeInViewport({ ratio: 1 });
+    await login.tap();
+    const dialog = page.getByRole("dialog", { name: "ログイン" });
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    const { x, y, width, height } = (await dialog.boundingBox())!;
+    expect(x + width / 2).toBeCloseTo(180, 0);
+    expect(y + height / 2).toBeCloseTo(320, 0);
+    await dialog.getByRole("button", { name: "やめる" }).tap();
+    await page.getByRole("button", { name: "詳細" }).tap();
+    await expect(login).toBeHidden();
+  });
+});
 
 test("a desktop window shows every number, the legend, and the keys, without 詳細 (#258)", async ({
   page,
