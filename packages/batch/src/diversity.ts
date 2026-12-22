@@ -562,8 +562,10 @@ interface Difference {
  * onlyDifference is the one option two entries differ in, or undefined when
  * they differ in more. What nobody used is not compared (#117): a squad has to
  * be used in both, and the ability of a job counts only when both had
- * adventurers of that job. An ability against none is not a pair of options,
- * and one without effect plays as none (#223), so it is not compared either.
+ * adventurers of that job. An ability against none is not a pair of options.
+ * Two abilities that both had no effect (#223) are no difference: they play the
+ * same runs. One that worked against one that did not is compared, because a
+ * seed on which it scored lower clears it.
  */
 function onlyDifference(a: TopEntry, b: TopEntry, set: 0 | 1): Difference | undefined {
   const usedA = fieldedPart(a, a.sets[set]);
@@ -576,18 +578,13 @@ function onlyDifference(a: TopEntry, b: TopEntry, set: 0 | 1): Difference | unde
     }
   });
   const seenB = new Set(b.sets[set].squad_jobs_seen.flat());
-  const nameOf = (list: Loadout["abilities"], job: string): string =>
-    list.find((x) => x.job === job)?.ability ?? "";
+  const abilityOf = (l: Loadout, job: string): string =>
+    l.abilities.find((x) => x.job === job)?.ability ?? "";
+  const worked = (e: TopEntry, job: string): boolean =>
+    effectivePart(e, set).abilities.some((x) => x.job === job);
   for (const job of new Set(a.sets[set].squad_jobs_seen.flat())) {
-    // The same ability on both sides is no difference, even if it worked on one side only.
-    if (!seenB.has(job) || nameOf(a.abilities, job) === nameOf(b.abilities, job)) {
-      continue;
-    }
-    const names: [string, string] = [
-      nameOf(effectivePart(a, set).abilities, job),
-      nameOf(effectivePart(b, set).abilities, job),
-    ];
-    if (names[0] !== names[1]) {
+    const names: [string, string] = [abilityOf(a, job), abilityOf(b, job)];
+    if (seenB.has(job) && names[0] !== names[1] && (worked(a, job) || worked(b, job))) {
       diffs.push({ kind: "ability", names });
     }
   }

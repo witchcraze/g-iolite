@@ -136,7 +136,7 @@ function pairCells(p: OptionPair | PairDiff, cell: (n: number) => string): strin
 function pairTable(pairs: readonly OptionPair[]): string {
   const title = "options compared on the same seeds (every used loadout is in the top)\n";
   if (pairs.length === 0) {
-    return `${title}no two entries differ in one option only\n`;
+    return `${title}no two entries differ in one option only (abilities without effect aside)\n`;
   }
   const result = (p: OptionPair): string => {
     if (p.never_worse.length === 0) {

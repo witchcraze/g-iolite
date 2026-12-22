@@ -309,7 +309,7 @@ describe("options compared on the same seeds (#222)", () => {
     ).toEqual(["job warrior archer"]);
   });
 
-  it("does not compare abilities that had no effect (#223)", () => {
+  it("does not compare two abilities that both had no effect (#223)", () => {
     const pairs = (a: TopEntry, b: TopEntry): string[] =>
       comparePairs(
         u,
@@ -324,9 +324,9 @@ describe("options compared on the same seeds (#222)", () => {
     const brace = entry(jobs, { warrior: "brace" });
     const snipe = entry(jobs, { warrior: "snipe" });
     expect(pairs(brace, snipe)).toEqual(["ability brace snipe"]);
-    // Without effect on both sides, every seed ties; on one side, it is an ability against none.
     expect(pairs(idle(brace), idle(snipe))).toEqual([]);
-    expect(pairs(idle(brace), snipe)).toEqual([]);
+    // Against one that did nothing, a lower seed still shows that the other can be worse.
+    expect(pairs(idle(brace), snipe)).toEqual(["ability brace snipe"]);
     // Abilities without effect do not hide that only a job differs.
     const other = entry(["warrior", "warrior"], { warrior: "snipe" });
     expect(pairs(brace, other)).toEqual([]);
