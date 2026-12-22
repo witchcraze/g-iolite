@@ -11,6 +11,7 @@
 4. **プロジェクトのライセンスは暫定で MIT**。使うソフトウェアがそろった時点で最終決定する（本人案）。
 5. **すべて Docker で動かす**。ビルド・テスト・ボットの実行・サーバ・MariaDB・Valkey は Docker のコンテナで動かし、設定は docker compose の形式で書く（本人の言葉「すべてdocker で動作させること前提のプロジェクトにしてください。設定例はdocker compose形式で。」）。開発者の手元に要るのは Docker だけにする。ブラウザだけはコンテナの外、手元で動く。
 6. **ログインは、Google と Microsoft の OIDC を `packages/server` の中の薄いクライアントで直接扱う**（本人合意：2026-12-19、[#44](https://github.com/witchcraze/g-iolite/issues/44)）。外部の認証サービス（Auth0・Clerk など）、専用の IdP コンテナ（Keycloak など）、多機能な認証フレームワーク（Better Auth など）は使わない。流れとセッションは [0002 §9.3](0002-implementation-architecture.md#93-ログインm344) にある。
+7. **静的ファイルの配信と API は、1つのサーバ（`packages/server`）から行うのを既定にする**（[#49](https://github.com/witchcraze/g-iolite/issues/49)）。CDN への分離と API サーバを複数にすることは、要るまで後回しにする。中身は [0002 §9.5](0002-implementation-architecture.md#95-配信とサーバの構成m349) にある。
 
 ## 理由（要約）
 
@@ -34,7 +35,7 @@
 | `packages/batch` | 一括実行・判定・画面なし CLI（`@g-iolite/batch`、Node.js `worker_threads` 並列実行）。設定ファイルは `packages/batch/configs/` | M1.5（実装済み） |
 | `packages/session` | ブラウザ用ランセッション管理。Web Worker で実時間進行と命令の順序化を担う | M2 |
 | `packages/web` | TypeScript のブラウザクライアント（描画・入力・表示名・文言） | M2 |
-| `packages/server` | Node.js（TypeScript）の HTTP サーバ。再実行の検証・ログイン・保存・（将来の）ルーム | M3 |
+| `packages/server` | Node.js（TypeScript）の HTTP サーバ。`packages/web` のビルド結果の配信、再実行の検証・ランキング・ログイン・保存・（将来の）ルーム | M3 |
 
 リポジトリは1つ。ルートの `package.json` で `packages/*` を管理する npm workspaces 構成とする。
 
