@@ -74,6 +74,15 @@ export {
   type Judgment,
 } from "./judge.js";
 export {
+  chartStates,
+  drawPace,
+  formatPace,
+  parsePaceConfig,
+  runPace,
+  type PaceConfig,
+  type PaceReport,
+} from "./pace.js";
+export {
   runMemorization,
   searchFixed,
   validateSearchConfig,

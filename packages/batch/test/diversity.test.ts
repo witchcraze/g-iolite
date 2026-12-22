@@ -655,6 +655,22 @@ describe("diversity check (#117) and its record (#118)", () => {
     unnamed.versions.record.code = unnamed.versions.now.code = "";
     expect(formatComparison(unnamed)).toMatch(/code +- +- +UNKNOWN/);
 
+    // The length of the runs is in the record, in the tables, and in the growth (#135).
+    const sets = r.stages[0]!.bots[0]!.top[0]!.sets;
+    expect(sets.every((x) => x.length_p50! >= x.length_p10! && x.length_p10! > 0)).toBe(true);
+    expect(r.growth[0]!.sets[0][0]!.length_p50).toBeGreaterThan(0);
+    // A record made before it was kept is read, and shows no difference in it.
+    const before = structuredClone(back);
+    for (const x of before.stages.flatMap((s) =>
+      s.bots.flatMap((b) => b.top.flatMap((e) => e.sets)),
+    )) {
+      delete x.length_p50;
+      delete x.length_p10;
+    }
+    const noLength = compareReports(before, now);
+    expect(noLength.stages[0]!.bots[0]!.top[0]!.sets[0]).not.toHaveProperty("length_p50");
+    expect(formatComparison(noLength)).not.toMatch(/NaN|undefined/);
+
     // A changed number shows up as now - record.
     const older = structuredClone(back);
     older.stages[0]!.bots[0]!.top[0]!.sets[1].score_p50 -= 7;

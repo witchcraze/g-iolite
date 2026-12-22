@@ -138,7 +138,11 @@ const STAT_KEYS = [
   "depth_p50",
 ] as const;
 
-export type StatDiff = Record<(typeof STAT_KEYS)[number], number>;
+const LENGTH_KEYS = ["length_p50", "length_p10"] as const;
+
+/** The lengths are absent when the record does not hold them. */
+export type StatDiff = Record<(typeof STAT_KEYS)[number], number> &
+  Partial<Record<(typeof LENGTH_KEYS)[number], number>>;
 
 export interface GrowthDiff {
   stage: string;
@@ -195,7 +199,12 @@ function comparePairTables(record: readonly OptionPair[], now: readonly OptionPa
 /** compareReports lists now minus record; `now` comes from replayRecord. */
 export function compareReports(record: DiversityReport, now: DiversityReport): Comparison {
   const stat = (a: LoadoutStats, b: LoadoutStats): StatDiff =>
-    Object.fromEntries(STAT_KEYS.map((k) => [k, b[k] - a[k]])) as StatDiff;
+    Object.fromEntries([
+      ...STAT_KEYS.map((k) => [k, b[k] - a[k]]),
+      ...LENGTH_KEYS.flatMap((k) =>
+        a[k] === undefined || b[k] === undefined ? [] : [[k, b[k] - a[k]]],
+      ),
+    ]) as StatDiff;
   const growth = (bi: number, i: 0 | 1): GrowthDiff[] => {
     const a = record.growth[bi]!.sets[i];
     const b = now.growth[bi]!.sets[i];

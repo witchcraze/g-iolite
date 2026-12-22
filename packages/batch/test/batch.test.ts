@@ -161,7 +161,7 @@ describe("@g-iolite/batch", () => {
 
     it("reads every batch config in configs/", () => {
       const dir = new URL("../configs/", import.meta.url);
-      const names = readdirSync(dir).filter((n) => !n.startsWith("diversity"));
+      const names = readdirSync(dir).filter((n) => !/^(diversity|pace)/.test(n));
       expect(names.length).toBeGreaterThan(0);
       for (const name of names) {
         expect(() => parseConfigJson(readFileSync(new URL(name, dir), "utf8")), name).not.toThrow();

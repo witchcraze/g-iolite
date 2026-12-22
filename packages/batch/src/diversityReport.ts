@@ -17,13 +17,14 @@ import type {
 } from "./diversityRecord.js";
 import { fieldedPart, type LoadoutStats } from "./diversityRun.js";
 import type { Loadout } from "./search.js";
-import { formatColumns, percent } from "./summary.js";
+import { clock, formatColumns, percent } from "./summary.js";
 
 const SETS = [0, 1] as const;
 const SET_NAMES = ["A", "B"] as const;
 
 const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 const tenth = (n: number): string => `${Math.trunc(n / 10)}.${Math.abs(n % 10)}%`;
+const length = (ticks: number | undefined): string => (ticks === undefined ? "-" : clock(ticks));
 const list = (names: readonly string[]): string => (names.length === 0 ? "-" : names.join(", "));
 const optionName = (o: { kind: string; name: string }): string => `${o.kind} ${o.name}`;
 
@@ -53,6 +54,8 @@ const STAT_HEADER = [
   "seeds",
   "median",
   "p10",
+  "length",
+  "length p10",
   "kills",
   "nests",
   "hikui",
@@ -67,6 +70,8 @@ function statCells(s: LoadoutStats): string[] {
   return [
     String(s.score_p50),
     String(s.score_p10),
+    length(s.length_p50),
+    length(s.length_p10),
     String(s.kills_p50),
     String(s.nests_p50),
     String(s.apex_p50),
@@ -216,7 +221,7 @@ export function formatDiversity(r: DiversityReport): string {
   }
   out += "\n== growth by stage (medians over the top entries)\n";
   const grew = (v: boolean | undefined): string => (v === undefined ? "-" : v ? "yes" : "NO");
-  const rows = [["bot", "seeds", "stage", "median", "grew", "p10", "grew"]];
+  const rows = [["bot", "seeds", "stage", "median", "grew", "p10", "grew", "length"]];
   for (const g of r.growth) {
     for (const i of SETS) {
       g.sets[i].forEach((p: GrowthPoint) =>
@@ -228,6 +233,7 @@ export function formatDiversity(r: DiversityReport): string {
           grew(p.p50_grew),
           String(p.score_p10),
           grew(p.p10_grew),
+          length(p.length_p50),
         ]),
       );
     }
@@ -256,6 +262,8 @@ export function formatComparison(c: Comparison): string {
   const cells = (d: StatDiff): string[] => [
     signed(d.score_p50),
     signed(d.score_p10),
+    lengthDiff(d.length_p50),
+    lengthDiff(d.length_p10),
     signed(d.kills_p50),
     signed(d.nests_p50),
     signed(d.apex_p50),
@@ -263,6 +271,8 @@ export function formatComparison(c: Comparison): string {
     signed(d.won),
     signed(d.depth_p50),
   ];
+  const lengthDiff = (n: number | undefined): string =>
+    n === undefined ? "-" : `${n < 0 ? "-" : n > 0 ? "+" : ""}${clock(Math.abs(n))}`;
   let out =
     "comparison with the record (now - record; no pass or fail)\n" + formatVersions(c.versions);
   if (!c.effects_checked) {
@@ -271,7 +281,7 @@ export function formatComparison(c: Comparison): string {
   }
   for (const s of c.stages) {
     for (const b of s.bots) {
-      const rows = [["#", ...STAT_HEADER.slice(0, 9), "loadout"]];
+      const rows = [["#", ...STAT_HEADER.slice(0, -2), "loadout"]];
       b.top.forEach((e, rank) => {
         for (const i of SETS) {
           rows.push([
