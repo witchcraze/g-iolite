@@ -364,6 +364,7 @@ describe("run plan from a profile and a formation (#167)", () => {
       "nest_score",
       "depth_need",
       "stat_step_percent",
+      "nest_loot_bonus",
       "loot_per_tick",
     ]);
   });
