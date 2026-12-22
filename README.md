@@ -109,7 +109,7 @@ docker compose run --rm node npm run build:web
 
 #### ログインの設定（任意）
 
-設定しなければログインは出ず、全員がゲストとして今までどおり遊べます。使うには、自分で提供元にアプリを登録し、もらった値を `.env`（git の対象外）に書いて `server` を起こし直します。片方の提供元だけでも動きます。
+設定しなければ画面にログインは出ず、全員がゲストとして今までどおり遊べます。使うには、自分で提供元にアプリを登録し、もらった値を `.env`（git の対象外）に書いて `server` を起こし直します。片方の提供元だけでも動きます。
 
 1. **登録する**（画面の名前は変わることがあるので、公式の手順に従う）
    - Google：[OpenID Connect の手順](https://developers.google.com/identity/openid-connect/openid-connect)で、種類が「ウェブ アプリケーション」の OAuth クライアントを作る

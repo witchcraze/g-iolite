@@ -1,14 +1,19 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Plays the client's own browser test (packages/web/test/e2e) on this server
+ * client: the client's own browser test (packages/web/test/e2e) on this server
  * instead of Vite's preview (#208). One setup is enough here: the other setups
  * differ in the game, not in how the files are served.
+ *
+ * login: the ways in and out of login (#209). Each test starts its own server
+ * and a stand-in for the login providers.
  */
 export default defineConfig({
-  testDir: "../../web/test/e2e",
   testMatch: "**/*.e2e.ts",
-  grep: /first_state:/,
+  projects: [
+    { name: "client", testDir: "../../web/test/e2e", grep: /first_state:/ },
+    { name: "login", testDir: "login" },
+  ],
   outputDir: "../../../.cache/playwright-server",
   forbidOnly: true,
   retries: 0,
