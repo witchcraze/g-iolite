@@ -23,17 +23,19 @@ test.beforeEach(async () => {
   await new Promise<void>((resolve) => server.listen(0, resolve));
   origin = `http://localhost:${(server.address() as AddressInfo).port}`;
   const store = new MemoryStore();
+  const shortTerm = new MemoryShortTermStore();
   const login = new LoginApi({
     publicOrigin: origin,
     providers: [provider.config("google"), provider.config("microsoft")],
     store,
-    shortTerm: new MemoryShortTermStore(),
+    shortTerm,
+    trustedProxies: 0,
   });
   server.on(
     "request",
     createRequestListener(loadStaticFiles(CLIENT_DIR), {
       login,
-      profile: new ProfileApi(login, store),
+      profile: new ProfileApi(login, store, shortTerm),
     }),
   );
 });

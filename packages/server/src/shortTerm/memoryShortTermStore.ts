@@ -30,6 +30,15 @@ export class MemoryShortTermStore implements ShortTermStore {
     this.entries.delete(key);
   }
 
+  async count(key: string, seconds: number): Promise<number> {
+    checkSeconds(seconds);
+    const before = this.read(key);
+    const count = Number(before ?? 0) + 1;
+    const until = before === null ? this.now() + seconds * 1000 : this.entries.get(key)!.until;
+    this.entries.set(key, { value: String(count), until });
+    return count;
+  }
+
   async close(): Promise<void> {}
 
   private read(key: string): string | null {

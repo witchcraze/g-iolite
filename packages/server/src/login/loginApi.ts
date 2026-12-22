@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createHmac, randomBytes } from "node:crypto";
+import { clientAddress } from "../clientAddress.js";
 import {
   allowMethod,
   clearedCookie,
@@ -10,6 +12,7 @@ import {
   type Headers,
 } from "../http.js";
 import { describeError } from "../log.js";
+import { LOGIN_LIMIT, withinLimit } from "../rateLimit.js";
 import type { ShortTermStore } from "../shortTerm/shortTermStore.js";
 import type { Identity, Store } from "../store/store.js";
 import { OidcProvider } from "./oidcProvider.js";
@@ -40,6 +43,8 @@ export interface LoginOptions {
   readonly providers: readonly ProviderConfig[];
   readonly store: Store;
   readonly shortTerm: ShortTermStore;
+  /** How many proxies of our own stand in front of the server (clientAddress). */
+  readonly trustedProxies: number;
 }
 
 interface PendingLogin {
@@ -52,6 +57,11 @@ interface PendingLogin {
 /** Login, logout, and who is logged in (0002 §9.3). */
 export class LoginApi {
   private readonly providers: ReadonlyMap<string, OidcProvider>;
+  /**
+   * Addresses are counted under a hash with this key, which only this process
+   * knows, so that nobody who reads the short-term store finds an address there.
+   */
+  private readonly addressKey = randomBytes(32);
 
   constructor(private readonly options: LoginOptions) {
     this.providers = new Map(options.providers.map((p) => [p.name, new OidcProvider(p)]));
@@ -83,7 +93,7 @@ export class LoginApi {
     if (allowMethod(res, req.method === "GET", "GET")) {
       try {
         await (callback === undefined
-          ? this.start(res, name, provider)
+          ? this.start(req, res, name, provider)
           : this.finish(req, res, name, provider));
       } catch (error) {
         console.error(`login with ${name} failed: ${describeError(error)}`);
@@ -93,7 +103,20 @@ export class LoginApi {
     return true;
   }
 
-  private async start(res: ServerResponse, name: string, provider: OidcProvider): Promise<void> {
+  private async start(
+    req: IncomingMessage,
+    res: ServerResponse,
+    name: string,
+    provider: OidcProvider,
+  ): Promise<void> {
+    const address = clientAddress(req, this.options.trustedProxies);
+    const who = createHmac("sha256", this.addressKey).update(address).digest("base64url");
+    if (!(await withinLimit(this.options.shortTerm, LOGIN_LIMIT, who))) {
+      // Not in the log, which would grow with every try. A login that this
+      // browser has under way stays as it is.
+      redirect(res, FAILED_PAGE);
+      return;
+    }
     const { url, state, codeVerifier } = await provider.start(this.callbackUrl(name));
     const browser = newToken();
     const pending: PendingLogin = { provider: name, codeVerifier, browser: hashToken(browser) };

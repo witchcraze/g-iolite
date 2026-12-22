@@ -124,7 +124,11 @@ MICROSOFT_CLIENT_ID=...
 MICROSOFT_CLIENT_SECRET=...
 # 遊ぶ人が開くアドレス。手元の http://localhost:8080 なら要らない。ほかは https だけ
 PUBLIC_URL=https://game.example
+# サーバの前に置いた中継（リバースプロキシ）の数。なければ書かない
+TRUSTED_PROXIES=1
 ```
+
+ログインの開始は、同じ IP アドレスから10分に30回までです。中継を置いたのに `TRUSTED_PROXIES` を書かないと、全員が1つのアドレスに見え、合わせて30回になります。中継は、接続してきた相手のアドレスを `X-Forwarded-For` の後ろに足すように設定してください（[0002 §9.4](docs/architecture/0002-implementation-architecture.md#94-保存するデータの分け方m345)）。
 
 ゲームは `PUBLIC_URL` と同じアドレスで開きます（`localhost` のかわりに `127.0.0.1` で開くと、ログインが完了しません）。本物の提供元とのやりとりは自動のテストでは確かめていないので、登録したら一度ログインとログアウトを試してください。公開の前には、年齢の確かめ方と個人の情報の扱いについて法律の確認が要ります（[0002 §9.3](docs/architecture/0002-implementation-architecture.md#93-ログインm344) の L4、[§9.4](docs/architecture/0002-implementation-architecture.md#94-保存するデータの分け方m345)）。
 
