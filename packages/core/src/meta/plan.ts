@@ -105,6 +105,15 @@ export function openRange(profile: Profile, chart: Chart = defaultChart()): Meta
     : { ok: true, value: foldItems(profile, chart) };
 }
 
+/** A formation for whoever has not picked one: every open squad, with the first open job. */
+export function firstFormation(range: OpenRange): Formation {
+  return {
+    squad_jobs: new Array<string>(range.squads).fill(range.jobs[0]!),
+    abilities: [],
+    goddess_squads: [],
+  };
+}
+
 /**
  * Builds the run plan of a profile and a formation. Every pick outside what is
  * open is refused with its reason, and then there is no plan.

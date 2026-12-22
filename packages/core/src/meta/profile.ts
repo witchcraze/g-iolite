@@ -2,8 +2,8 @@ import type { Result } from "../result.js";
 import { defaultChart, isAvailable, type Chart } from "./chart.js";
 
 /**
- * What a player keeps between runs, as far as the chart needs it. The saved
- * form and its version are decided in #48.
+ * What a player keeps between runs, as far as the chart needs it. save.ts adds
+ * the rest of the saved form (0002 §4.4).
  */
 export interface Profile {
   /** 星章 left to spend. */
@@ -15,6 +15,7 @@ export interface Profile {
 /** Why a meta function refused. Seen from outside: never rename. */
 export const MetaReason = {
   BadProfile: "bad_profile",
+  NewerVersion: "newer_version",
   UnknownItem: "unknown_item",
   AlreadyOpen: "already_open",
   NotAvailable: "not_available",
@@ -91,11 +92,11 @@ export function checkProfile(profile: unknown, chart: Chart = defaultChart()): M
 }
 
 /** Pays for one item and opens it. The given profile is not changed. */
-export function openItem(
-  profile: Profile,
+export function openItem<P extends Profile>(
+  profile: P,
   id: string,
   chart: Chart = defaultChart(),
-): MetaResult<Profile> {
+): MetaResult<P> {
   const bad = checkProfile(profile, chart);
   if (bad.length > 0) {
     return { ok: false, errors: bad };
@@ -133,7 +134,11 @@ export function starsForRun(result: Pick<Result, "depth">): number {
   return result.depth;
 }
 
-/** Adds what a finished run earned. The given profile is not changed. */
-export function applyRunResult(profile: Profile, result: Pick<Result, "depth">): Profile {
-  return { ...profile, stars: profile.stars + starsForRun(result) };
+/**
+ * Adds what a finished run earned. The given profile is not changed. Stops at
+ * the largest number that checkProfile takes, or the save could not be read again.
+ */
+export function applyRunResult<P extends Profile>(profile: P, result: Pick<Result, "depth">): P {
+  const stars = Math.min(profile.stars + starsForRun(result), Number.MAX_SAFE_INTEGER);
+  return { ...profile, stars };
 }

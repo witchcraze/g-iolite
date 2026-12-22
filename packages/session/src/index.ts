@@ -7,6 +7,14 @@ export {
   type SetupPresetName,
 } from "./presets.js";
 export {
+  applyRunResult,
+  readProfile,
+  runFromProfile,
+  writeProfile,
+  type ProfileRun,
+  type SavedProfile,
+} from "./profile.js";
+export {
   DEFAULT_ADJUTANT_KIND,
   DEFAULT_MAX_CATCH_UP_TICKS,
   MS_PER_TICK,
