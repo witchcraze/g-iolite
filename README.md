@@ -44,6 +44,28 @@ docker compose run --rm node npm run sim -- batch \
 
 開放前の最初の状態（部隊1つ・1人まで、#121）は `packages/batch/configs/first-state.json` で、常に集結・反応型・女神（部隊1をオン）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。
 
+開放の段ごとに、どの選択肢も上位に入る場面があるか、段が上がると点が伸びるかを並べる点検（Issue #117・#118）は `diversity` で回します。合否は出さず、CI でも回しません。中核を変えたとき、ジョブやアビリティを足したときに手で回します。測り方は [試作仕様 §6.3](docs/design/prototype-spec.md) にあります。
+
+```sh
+# 記録と同じ編成・同じシードで回し直し、差を並べる（中核を変えたとき）
+docker compose run --rm node npm run sim -- diversity \
+  -compare packages/batch/records/diversity.json \
+  -code-version "$(git describe --always --dirty)"
+
+# 記録にないジョブ・アビリティの入った編成だけを回し、置き換えの検査をする（要素を足したとき）
+docker compose run --rm node npm run sim -- diversity \
+  -added packages/batch/records/diversity.json \
+  -code-version "$(git describe --always --dirty)"
+
+# 点検を全部回して記録を書き換える（理由を PR に書く）
+docker compose run --rm node npm run sim -- diversity \
+  -config packages/batch/configs/diversity.json \
+  -record packages/batch/records/diversity.json \
+  -code-version "$(git describe --always --dirty)"
+```
+
+`-compare` と `-added` は `-out <ファイル>` で結果を JSON にも書きます。走る前にラン数と見込みの時間を出し、設定の `budget_minutes` を超えるなら始めません。見込みは `run_ms`（1ランの時間）と並列の数（`-workers`、省略時はコア数）で決まります。
+
 第1段の全7条件の判定（固定手順の探索、暗記テスト、全ボットの攻守メトリクスを含む、Issue #22）は `search` と `stage1` で回します。
 
 ```sh

@@ -239,6 +239,7 @@ function playBotWithInputs(
   bot: Bot,
   runSeed: number,
   bSeedStr: string,
+  observe?: (v: View) => void,
 ): { run: Run; inputs: Command[] } {
   const s = newSim({ seed: runSeed, setup });
   const viewBuf = createViewBuffer();
@@ -248,6 +249,7 @@ function playBotWithInputs(
     if (v.tick === MEASURE_TICK) {
       perSecond = attackPerSecond(v);
     }
+    observe?.(v);
     s.step(bot.act(v));
   }
   const res = s.result();
@@ -274,16 +276,18 @@ function playBotWithInputs(
   };
 }
 
+/** play runs one bot; `observe` sees every tick's View but must not keep it (buffers are reused). */
 export function play(
   kind: BotKindValue,
   setup: Setup,
   runSeed: number,
   bSeed: U64 | number | bigint | string,
+  observe?: (v: View) => void,
 ): { run: Run; inputs: Command[] } {
   validateSetup(setup);
   const seedU64 = seedToU64(bSeed);
   const bot = createRunBot(kind, setup, seedU64);
-  return playBotWithInputs(kind, setup, bot, runSeed, u64ToDecimal(seedU64));
+  return playBotWithInputs(kind, setup, bot, runSeed, u64ToDecimal(seedU64), observe);
 }
 
 export function playFixed(
