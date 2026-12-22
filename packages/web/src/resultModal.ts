@@ -13,6 +13,8 @@ import {
 export interface ResultModalCallbacks {
   readonly onRestart: () => void;
   readonly onOpenSave: () => void;
+  /** Left out where there is no formation screen. */
+  readonly onOpenFormation?: () => void;
 }
 
 /**
@@ -144,10 +146,17 @@ export class ResultModalController {
       this.hide();
       this.callbacks.onRestart();
     });
-    actionRow.append(
-      button("セーブデータ", () => this.callbacks.onOpenSave()),
-      restartBtn,
-    );
+    actionRow.append(button("セーブデータ", () => this.callbacks.onOpenSave()));
+    const { onOpenFormation } = this.callbacks;
+    if (onOpenFormation !== undefined) {
+      actionRow.append(
+        button("編成画面へ", () => {
+          this.hide();
+          onOpenFormation();
+        }),
+      );
+    }
+    actionRow.append(restartBtn);
 
     footer.append(actionRow);
     dialog.append(header, body, footer);

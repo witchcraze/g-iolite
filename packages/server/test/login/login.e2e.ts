@@ -47,6 +47,11 @@ test.afterEach(async () => {
 const loginButton = (page: Page) => page.getByRole("button", { name: "ログイン", exact: true });
 const logoutButton = (page: Page) => page.getByRole("button", { name: "ログアウト" });
 
+/** Leaves the formation screen, which every visit starts with (#168). */
+async function startRun(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "ランを始める" }).click();
+}
+
 async function goThroughProvider(page: Page, name = "Google"): Promise<void> {
   await loginButton(page).click();
   await page.getByRole("link", { name: `${name} でログイン` }).click();
@@ -63,6 +68,7 @@ test("a new player logs in, is asked about the age once, and logs out", async ({
   browser,
 }) => {
   await page.goto(origin);
+  await startRun(page);
   await goThroughProvider(page);
   const question = page.getByRole("dialog", { name: "13歳以上ですか？" });
   await question.getByRole("button", { name: "はい、13歳以上です" }).click();
@@ -73,10 +79,12 @@ test("a new player logs in, is asked about the age once, and logs out", async ({
 
   const elsewhere = await browser.newPage();
   await elsewhere.goto(origin);
+  await startRun(elsewhere);
   await goThroughProvider(elsewhere);
   await expect(logoutButton(elsewhere)).toBeVisible();
   await elsewhere.close();
 
+  await startRun(page);
   await logoutButton(page).click();
   await expect(loginButton(page)).toBeVisible();
   await expectRunning(page);
@@ -84,28 +92,36 @@ test("a new player logs in, is asked about the age once, and logs out", async ({
 
 test("a player who says no goes on as a guest", async ({ page }) => {
   await page.goto(origin);
+  await startRun(page);
   await goThroughProvider(page, "Microsoft");
   await page.getByRole("button", { name: "いいえ" }).click();
   await expect(loginButton(page)).toBeVisible();
+  await startRun(page);
   await expectRunning(page);
 });
 
 test("a failed login is told once, and the game goes on", async ({ page }) => {
   await page.goto(origin);
+  await startRun(page);
   provider.fault = "signature";
   await goThroughProvider(page);
-  await expect(page.locator("#log-panel")).toContainText("ログインできませんでした");
+  await expect(page.getByRole("dialog", { name: "編成画面" })).toContainText(
+    "ログインできませんでした",
+  );
   expect(new URL(page.url()).search).toBe("");
+  await startRun(page);
   await expect(loginButton(page)).toBeVisible();
   await expectRunning(page);
 });
 
 test("a session that ended does not stop the page", async ({ page, context }) => {
   await page.goto(origin);
+  await startRun(page);
   await goThroughProvider(page);
   await page.getByRole("button", { name: "はい、13歳以上です" }).click();
   await expect(logoutButton(page)).toBeVisible();
   await context.clearCookies();
+  await startRun(page);
   await expectRunning(page);
   await logoutButton(page).click();
   await expect(loginButton(page)).toBeVisible();
@@ -113,6 +129,7 @@ test("a session that ended does not stop the page", async ({ page, context }) =>
 
 test("the keys of the game do nothing behind the dialog", async ({ page }) => {
   await page.goto(origin);
+  await startRun(page);
   await loginButton(page).click();
   const dialog = page.getByRole("dialog", { name: "ログイン" });
   await page.keyboard.press("u");

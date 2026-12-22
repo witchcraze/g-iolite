@@ -370,7 +370,7 @@ describe("@g-iolite/batch", () => {
     expect(memo.replay_pairs).toBe(2);
 
     const s1 = judgeStage1(cfg, runs, memo);
-    expect(s1.bot_metrics.length).toBe(7);
+    expect(s1.bot_metrics.length).toBe(6);
     expect(formatStage1Judgment(s1)).toContain("stage 1 judgment (#22):");
 
     const { run } = play(BotKind.Reactive, defaultSetup(), 1, 1);

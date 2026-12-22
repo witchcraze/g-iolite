@@ -50,7 +50,6 @@ export interface CommandInput {
   readonly squad: number;
   readonly point?: Vec;
   readonly node?: string;
-  readonly job?: string;
 }
 
 /**

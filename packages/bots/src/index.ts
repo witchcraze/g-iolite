@@ -52,15 +52,13 @@ export function createBot(
     case BotKind.GatherMix:
       return createGatherMix();
     case BotKind.Fixed:
-      return createFixed(setup, defaultFixedScript());
+      return createFixed(defaultFixedScript());
     case BotKind.Reactive:
-      return createReactive(setup, seed);
+      return createReactive(seed);
     case BotKind.ReactiveFull:
-      return createReactiveOpts(setup, seed, { noDelay: true });
+      return createReactiveOpts(seed, { noDelay: true });
     case BotKind.ReactiveNoNest:
-      return createReactiveOpts(setup, seed, { noNest: true });
-    case BotKind.ReactiveNoJobChange:
-      return createReactiveOpts(setup, seed, { noJobChange: true });
+      return createReactiveOpts(seed, { noNest: true });
     case BotKind.Goddess:
       return createGoddess(seed);
     case BotKind.ApprenticeGoddess:

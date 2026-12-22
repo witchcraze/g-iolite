@@ -15,7 +15,6 @@ const JOB_LABELS: Readonly<Record<string, string>> = {
 const NODE_LABELS: Readonly<Record<string, string>> = {
   recruit: "増員",
   upgrade: "強化",
-  job_change: "転職",
   revive: "その場の復活",
 };
 
@@ -59,20 +58,12 @@ const REJECT_REASON_META: Readonly<
     label: "冒険者の人数上限に達しています",
     level: "warn",
   },
-  nobody_to_change: {
-    label: "転職できる冒険者がいません",
-    level: "warn",
-  },
   nobody_downed: {
     label: "倒れている冒険者がいません",
     level: "warn",
   },
   outside_map: {
     label: "マップ外の座標です",
-    level: "warn",
-  },
-  job_locked: {
-    label: "未開放のジョブです",
     level: "warn",
   },
   missing_point: {
@@ -89,10 +80,6 @@ const REJECT_REASON_META: Readonly<
   },
   unknown_node: {
     label: "存在しない強化項目です",
-    level: "warn",
-  },
-  unknown_job: {
-    label: "存在しないジョブです",
     level: "warn",
   },
   unknown_type: {

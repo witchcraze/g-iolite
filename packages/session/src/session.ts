@@ -135,7 +135,6 @@ function cloneCommandInput(cmd: CommandInput): CommandInput {
     squad: cmd.squad,
     ...(cmd.point !== undefined ? { point: { x: cmd.point.x, y: cmd.point.y } } : {}),
     ...(cmd.node !== undefined && cmd.node !== "" ? { node: cmd.node } : {}),
-    ...(cmd.job !== undefined && cmd.job !== "" ? { job: cmd.job } : {}),
   };
 }
 
@@ -646,7 +645,6 @@ export class Session {
           squad: raw.squad,
           ...(raw.point !== undefined ? { point: { x: raw.point.x, y: raw.point.y } } : {}),
           ...(raw.node !== undefined && raw.node !== "" ? { node: raw.node } : {}),
-          ...(raw.job !== undefined && raw.job !== "" ? { job: raw.job } : {}),
         });
         this.commandSources.push(item.source);
       }
@@ -676,7 +674,6 @@ export class Session {
             squad: raw.squad,
             ...(raw.point !== undefined ? { point: { x: raw.point.x, y: raw.point.y } } : {}),
             ...(raw.node !== undefined && raw.node !== "" ? { node: raw.node } : {}),
-            ...(raw.job !== undefined && raw.job !== "" ? { job: raw.job } : {}),
           });
           this.commandSources.push("adjutant");
         }
@@ -736,7 +733,6 @@ export function replaySession(replay: SessionReplay): {
           squad: cmd.squad,
           ...(cmd.point !== undefined ? { point: cmd.point } : {}),
           ...(cmd.node !== undefined ? { node: cmd.node } : {}),
-          ...(cmd.job !== undefined ? { job: cmd.job } : {}),
         },
         source,
       );

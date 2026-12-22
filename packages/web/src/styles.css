@@ -286,8 +286,7 @@ body,
   gap: 6px;
 }
 
-.upgrade-node-btn,
-.upgrade-job-box {
+.upgrade-node-btn {
   width: 100%;
   text-align: left;
   border: 1px solid var(--panel-border);
@@ -308,8 +307,7 @@ body,
   border-color: var(--accent);
 }
 
-.upgrade-node-btn.unaffordable,
-.job-change-btn.unaffordable {
+.upgrade-node-btn.unaffordable {
   opacity: 0.58;
 }
 
@@ -338,28 +336,6 @@ body,
 .upgrade-node-sub.two-lines {
   line-height: 1.45;
   min-height: 2lh;
-}
-
-.job-buttons-wrap {
-  margin-top: 6px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 4px;
-}
-
-.job-change-btn {
-  appearance: none;
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
-  background: rgba(15, 23, 42, 0.85);
-  color: var(--text-main);
-  padding: 4px 6px;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.job-change-btn:hover:not(:disabled) {
-  border-color: var(--accent);
 }
 
 /* Bottom-left Leveled Log Panel */
@@ -655,8 +631,7 @@ body,
 
 .squad-adjutant-btn:disabled,
 .mode-btn:disabled,
-.upgrade-node-btn:disabled,
-.job-change-btn:disabled {
+.upgrade-node-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -725,6 +700,48 @@ body,
   width: 100%;
   resize: vertical;
   font-family: monospace;
+}
+
+/* Formation screen (#168) */
+.formation-screen {
+  width: min(480px, calc(100% - 24px));
+}
+
+.formation-screen h3 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+
+.formation-screen .hud-button {
+  flex: none;
+  min-height: 40px;
+  padding: 4px 14px;
+}
+
+.formation-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.formation-list > li {
+  min-height: 52px;
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.formation-state {
+  display: block;
+  color: var(--text-muted);
+}
+
+.formation-screen .hud-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Result Breakdown Modal */
@@ -830,6 +847,8 @@ body,
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -918,6 +937,10 @@ body,
     padding: 4px 8px;
   }
 
+  .modal-actions .hud-button {
+    min-height: 40px;
+  }
+
   .hud-details-btn {
     display: inline-block;
   }
@@ -984,7 +1007,7 @@ body,
     order: 2;
   }
 
-  /* Upgrade tree: three purchases in a row, and the job changes below them. */
+  /* Upgrade tree: three purchases in a row. */
   #upgrade-panel {
     order: 3;
   }
@@ -999,8 +1022,7 @@ body,
     gap: 4px;
   }
 
-  .upgrade-node-btn,
-  .upgrade-job-box {
+  .upgrade-node-btn {
     padding: 4px 6px;
     font-size: 11px;
   }
@@ -1012,30 +1034,6 @@ body,
   .upgrade-node-btn .upgrade-node-sub {
     line-height: 1.3;
     min-height: 3lh;
-  }
-
-  .upgrade-job-box {
-    order: 1;
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: 4px 10px;
-  }
-
-  .upgrade-job-box .upgrade-node-head {
-    gap: 8px;
-  }
-
-  .job-buttons-wrap {
-    grid-column: 1 / -1;
-    margin: 0;
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  .job-change-btn {
-    min-height: 30px;
-    padding: 2px;
   }
 
   /* Squads side by side, each with less text; the upgrade tree tells the rest. */

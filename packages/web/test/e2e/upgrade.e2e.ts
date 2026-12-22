@@ -1,13 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("first_state: the panel shows that nobody can become a warrior, and why (#199)", async ({
-  page,
-}) => {
-  await page.goto("/?seed=1&setup=first_state");
+test("default: the panel offers three purchases and no job change (#267)", async ({ page }) => {
+  await page.goto("/?seed=1&setup=default");
   await page.getByRole("button", { name: "強化ツリー (U)" }).click();
   const panel = page.getByLabel("強化ツリー", { exact: true });
-  await expect(panel.getByRole("button", { name: "戦士", exact: true })).toBeDisabled();
-  await expect(panel.getByText("戦士に転職できる冒険者がいません")).toBeVisible();
+  await expect(panel.getByRole("button")).toHaveText([/^増員/, /^強化/, /^その場の復活/]);
+  await expect(panel.getByText("転職")).toHaveCount(0);
 });
 
 test("squads_2: an empty squad cannot be upgraded or revived, and the buttons stay in place (#249)", async ({

@@ -1,6 +1,6 @@
 {
-  "format_version": 4,
-  "rules_version": 8,
+  "format_version": 5,
+  "rules_version": 9,
   "default_setup": {
     "unlocked": {
       "jobs": [
@@ -118,13 +118,6 @@
       "type": "buy",
       "squad": 1,
       "node": "upgrade"
-    },
-    {
-      "tick": 40,
-      "type": "buy",
-      "squad": 1,
-      "node": "job_change",
-      "job": "priest"
     },
     {
       "tick": 50,
@@ -281,7 +274,6 @@
       "depth_stopped": false,
       "apexes": [],
       "recruit_cost": 30,
-      "job_change_cost": 20,
       "revive_cost": 45,
       "commands_used": 0,
       "command_cap": 30,
@@ -744,7 +736,6 @@
         }
       ],
       "recruit_cost": 47,
-      "job_change_cost": 20,
       "revive_cost": 70,
       "commands_used": 0,
       "command_cap": 30,
@@ -1274,7 +1265,6 @@
         }
       ],
       "recruit_cost": 47,
-      "job_change_cost": 20,
       "revive_cost": 70,
       "commands_used": 0,
       "command_cap": 30,
@@ -2107,7 +2097,6 @@
         }
       ],
       "recruit_cost": 59,
-      "job_change_cost": 20,
       "revive_cost": 88,
       "commands_used": 0,
       "command_cap": 30,
@@ -2118,59 +2107,59 @@
   "checkpoints": [
     {
       "tick": 0,
-      "hash": "ffb47fee010c83d0"
+      "hash": "a22c06e5c956bbd0"
     },
     {
       "tick": 600,
-      "hash": "b191fb8f973acb78"
+      "hash": "fb97d9999eac7f38"
     },
     {
       "tick": 1200,
-      "hash": "d5ec17afc9af8111"
+      "hash": "90580e7ab18f5d11"
     },
     {
       "tick": 1800,
-      "hash": "fb8052e1a1a87765"
+      "hash": "bae8f2480dc6edc5"
     },
     {
       "tick": 2400,
-      "hash": "3a7a39727fb1a2b6"
+      "hash": "cb3c494780ff0d96"
     },
     {
       "tick": 3000,
-      "hash": "e3487be9c82def5e"
+      "hash": "664176f7de42835e"
     },
     {
       "tick": 3600,
-      "hash": "fbee6d328349943e"
+      "hash": "7665d813063b711e"
     },
     {
       "tick": 4200,
-      "hash": "f22cf25b7d763ade"
+      "hash": "6e784ccdeb68ca5e"
     },
     {
       "tick": 4800,
-      "hash": "ee7bc476d05069b4"
+      "hash": "143939071961dc34"
     },
     {
       "tick": 5400,
-      "hash": "ca887d61a15725dd"
+      "hash": "b995907a5e730d3d"
     },
     {
       "tick": 6000,
-      "hash": "136abe67dc5912f0"
+      "hash": "e9e06b553d258df0"
     },
     {
       "tick": 6600,
-      "hash": "ec8a89a152cb8799"
+      "hash": "53c5507991aafd39"
     },
     {
       "tick": 6896,
-      "hash": "76fec5067aec9d17"
+      "hash": "cee32197daf28f37"
     }
   ],
   "result": {
-    "format_version": 4,
+    "format_version": 5,
     "seed": 1,
     "won": false,
     "fell_tick": 6896,
@@ -2185,7 +2174,7 @@
     "nests_destroyed": 0,
     "adventurers": 13,
     "loot": 176,
-    "hash": "76fec5067aec9d17",
+    "hash": "cee32197daf28f37",
     "record": {
       "loot_start_centi": 15000,
       "loot_time_centi": 0,
@@ -2200,11 +2189,6 @@
           "node": "upgrade",
           "count": 4,
           "loot_centi": 10000
-        },
-        {
-          "node": "job_change",
-          "count": 0,
-          "loot_centi": 0
         },
         {
           "node": "revive",

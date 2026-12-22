@@ -12,9 +12,10 @@ import {
 import { AccountController, withoutLoginFailure } from "./account.js";
 import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "./controls.js";
+import { FormationScreen } from "./formation.js";
 import { HudController, type HudUiState } from "./hud.js";
 import { SnapshotInterpolator } from "./interpolator.js";
-import { jobLabel, nodeLabel, orderLabel, rejectReasonInfo } from "./labels.js";
+import { nodeLabel, orderLabel, rejectReasonInfo } from "./labels.js";
 import { NoticeLog } from "./log.js";
 import { TopDownRenderer } from "./renderer.js";
 import { ResultModalController } from "./resultModal.js";
@@ -43,17 +44,15 @@ async function bootstrap(): Promise<void> {
 
   const parsedUrl = parseRunUrl(window.location.search);
   const store = new ProfileStore(browserStorage());
-  // Null without a save: the formation screen, which will make the first one,
-  // is not there yet (#168), so the run starts with everything open as before.
-  const saved = isPickedRun(window.location.search) ? null : store.profile();
-  const run: ProfileRun =
-    saved !== null
-      ? runFromProfile(saved)
-      : {
-          setup: resolveSetupPreset(parsedUrl.setupPreset),
-          goddess: adjutantKindForPreset(parsedUrl.setupPreset),
-          adjutants: {},
-        };
+  // A picked run is for tests: it neither uses the save nor shows the formation screen.
+  const picked: ProfileRun | null = isPickedRun(window.location.search)
+    ? {
+        setup: resolveSetupPreset(parsedUrl.setupPreset),
+        goddess: adjutantKindForPreset(parsedUrl.setupPreset),
+        adjutants: {},
+      }
+    : null;
+  const nextRun = (): ProfileRun => picked ?? runFromProfile(store.profile());
 
   const renderer = new TopDownRenderer(stageRoot);
   await renderer.init();
@@ -81,6 +80,7 @@ async function bootstrap(): Promise<void> {
 
   const startNewRun = (): void => {
     const seed = parsedUrl.explicitSeed ?? generateRunSeed();
+    const run = nextRun();
     interpolator.reset();
     resultModal.reset();
     noticeLog.clear();
@@ -169,11 +169,16 @@ async function bootstrap(): Promise<void> {
   const resultModal = new ResultModalController(modalRoot, {
     onRestart: startNewRun,
     onOpenSave: () => saveDialog.show(),
+    ...(picked === null && { onOpenFormation: () => formation.show() }),
   });
   // Without the query: a picked run would not start from the save.
   const saveDialog = new SaveDialog(modalRoot, store, () =>
     window.location.assign(window.location.pathname),
   );
+  const formation = new FormationScreen(modalRoot, store, {
+    onStart: startNewRun,
+    onOpenSave: () => saveDialog.show(),
+  });
 
   const hud = new HudController(
     { hudRoot, forecastRoot, commandRoot, upgradeRoot, logRoot },
@@ -187,7 +192,7 @@ async function bootstrap(): Promise<void> {
           issueMoveCommand({ x: view.guild.x, y: view.guild.y });
         }
       },
-      onBuyNode: (node, job) => {
+      onBuyNode: (node) => {
         const state = client.getState();
         if (state.status !== "running") {
           return;
@@ -206,12 +211,9 @@ async function bootstrap(): Promise<void> {
           type: "buy",
           squad,
           node,
-          ...(job !== undefined ? { job } : {}),
         });
         if (sent) {
-          const detail =
-            job !== undefined ? `${nodeLabel(node)}→${jobLabel(job)}` : nodeLabel(node);
-          noticeLog.push("info", state.tick, `部隊${squad}: ${detail} の購入を指示`);
+          noticeLog.push("info", state.tick, `部隊${squad}: ${nodeLabel(node)} の購入を指示`);
           syncHud();
         }
       },
@@ -256,7 +258,7 @@ async function bootstrap(): Promise<void> {
         syncHud();
       },
       onEnded: (result, replay) => {
-        if (saved !== null) {
+        if (picked === null) {
           const problem = store.update((profile) => applyRunResult(profile, result));
           if (problem !== null) {
             noticeLog.push("warn", result.end_tick, SAVE_PROBLEM_LABELS[problem]);
@@ -270,7 +272,7 @@ async function bootstrap(): Promise<void> {
         syncHud();
       },
     },
-    run.goddess,
+    nextRun().goddess,
   );
 
   worker.addEventListener("error", (event) => {
@@ -401,17 +403,17 @@ async function bootstrap(): Promise<void> {
   });
 
   renderer.setSelectedSquad(uiState.selectedSquad);
-  startNewRun();
+  if (picked === null) {
+    formation.show();
+  } else {
+    startNewRun();
+  }
   // After the start, which clears the log.
   if (parsedUrl.seedWasInvalid) {
     noticeLog.push("warn", 0, "URL の seed 指定が不正なため、新しいランとして開始します。");
   }
   if (parsedUrl.setupWasInvalid) {
     noticeLog.push("warn", 0, "URL の setup 指定が不正なため、標準の準備で開始します。");
-  }
-  const saveProblem = store.problem();
-  if (saveProblem !== null) {
-    noticeLog.push("warn", 0, SAVE_PROBLEM_LABELS[saveProblem]);
   }
   syncHud();
   startLoop();
@@ -424,8 +426,8 @@ async function bootstrap(): Promise<void> {
   const cleanHref = withoutLoginFailure(window.location.href);
   if (cleanHref !== null) {
     window.history.replaceState(null, "", cleanHref);
-    noticeLog.push("warn", 0, "ログインできませんでした。もう一度お試しください。");
-    syncHud();
+    // The way back from a login has no query, so it leads to the formation screen.
+    formation.notice("ログインできませんでした。もう一度お試しください。");
   }
   void account.start();
 }

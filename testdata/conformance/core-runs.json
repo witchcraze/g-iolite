@@ -1,6 +1,6 @@
 {
-  "format_version": 4,
-  "rules_version": 8,
+  "format_version": 5,
+  "rules_version": 9,
   "cases": [
     {
       "name": "empty",
@@ -10,7 +10,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 1,
         "won": false,
         "fell_tick": 3268,
@@ -25,7 +25,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 221,
-        "hash": "01050225eb454a3f",
+        "hash": "efc96cd18f6a967f",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -38,11 +38,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -85,7 +80,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 2,
         "won": false,
         "fell_tick": 3248,
@@ -100,7 +95,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 227,
-        "hash": "89a0402801113029",
+        "hash": "88c49067eca99f29",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -113,11 +108,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -160,7 +150,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 3,
         "won": false,
         "fell_tick": 3253,
@@ -175,7 +165,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 221,
-        "hash": "39ebfc1316fdcd3a",
+        "hash": "13f79a3eb7ac857a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -188,11 +178,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -235,7 +220,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 4,
         "won": false,
         "fell_tick": 3343,
@@ -250,7 +235,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 230,
-        "hash": "cff114acd85f670a",
+        "hash": "cc367b45e06c4d6a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -263,11 +248,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -310,7 +290,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 5,
         "won": false,
         "fell_tick": 3307,
@@ -325,7 +305,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 224,
-        "hash": "70633df36b349bc9",
+        "hash": "8d7cb744ca97d6e9",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -338,11 +318,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -385,7 +360,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 6,
         "won": false,
         "fell_tick": 3318,
@@ -400,7 +375,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 224,
-        "hash": "c646f0cf22d78b51",
+        "hash": "71b4f98c89298671",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -413,11 +388,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -460,7 +430,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 7,
         "won": false,
         "fell_tick": 3401,
@@ -475,7 +445,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 237,
-        "hash": "d5538f2a1dc4a775",
+        "hash": "9245c68d0de4c1d5",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -488,11 +458,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -535,7 +500,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 8,
         "won": false,
         "fell_tick": 3158,
@@ -550,7 +515,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 219,
-        "hash": "20e668d02f953547",
+        "hash": "a92b29fb2c8d2a67",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -563,11 +528,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -610,7 +570,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 9,
         "won": false,
         "fell_tick": 3334,
@@ -625,7 +585,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 230,
-        "hash": "4ab2dfe374b7df1f",
+        "hash": "5c127bfd732b6ddf",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -638,11 +598,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -685,7 +640,7 @@
       },
       "inputs": [],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 10,
         "won": false,
         "fell_tick": 3282,
@@ -700,7 +655,7 @@
         "nests_destroyed": 0,
         "adventurers": 2,
         "loot": 227,
-        "hash": "bed492e965deb3e1",
+        "hash": "fa25df7d9966cf01",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -713,11 +668,6 @@
             },
             {
               "node": "upgrade",
-              "count": 0,
-              "loot_centi": 0
-            },
-            {
-              "node": "job_change",
               "count": 0,
               "loot_centi": 0
             },
@@ -790,13 +740,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -813,13 +756,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -1465,7 +1401,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 1,
         "won": false,
         "fell_tick": 4156,
@@ -1478,9 +1414,9 @@
         "score_apex": 0,
         "kills": 157,
         "nests_destroyed": 0,
-        "adventurers": 8,
-        "loot": 0,
-        "hash": "919b7ec25d62e78f",
+        "adventurers": 7,
+        "loot": 36,
+        "hash": "4b4a082d46630abd",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -1488,18 +1424,13 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 6,
-              "loot_centi": 24100
+              "count": 5,
+              "loot_centi": 18900
             },
             {
               "node": "upgrade",
-              "count": 4,
-              "loot_centi": 4600
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 5,
+              "loot_centi": 8200
             },
             {
               "node": "revive",
@@ -1522,7 +1453,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 17,
+          "commands_accepted": 16,
           "rejected": [
             {
               "tick": 0,
@@ -1536,13 +1467,6 @@
               "type": "buy",
               "node": "dance",
               "reason": "unknown_node"
-            },
-            {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
             },
             {
               "tick": 650,
@@ -1566,13 +1490,6 @@
             },
             {
               "tick": 1800,
-              "index": 3,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 1800,
               "index": 4,
               "type": "buy",
               "node": "recruit",
@@ -1615,6 +1532,13 @@
             },
             {
               "tick": 2400,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2400,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -1629,13 +1553,6 @@
             },
             {
               "tick": 2700,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2700,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
@@ -1650,33 +1567,33 @@
             },
             {
               "tick": 3000,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3000,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3000,
-              "index": 3,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3300,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
+              "tick": 3000,
+              "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3000,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3000,
+              "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
               "tick": 3300,
               "index": 1,
               "type": "buy",
@@ -1693,6 +1610,13 @@
             {
               "tick": 3300,
               "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
@@ -1793,13 +1717,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -1816,13 +1733,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -2468,7 +2378,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 2,
         "won": false,
         "fell_tick": 4151,
@@ -2481,9 +2391,9 @@
         "score_apex": 0,
         "kills": 160,
         "nests_destroyed": 0,
-        "adventurers": 8,
-        "loot": 3,
-        "hash": "5c13cc688f83f912",
+        "adventurers": 7,
+        "loot": 27,
+        "hash": "4bd6714cc36bdd2a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -2491,18 +2401,13 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 6,
-              "loot_centi": 24100
+              "count": 5,
+              "loot_centi": 18900
             },
             {
               "node": "upgrade",
-              "count": 4,
-              "loot_centi": 4600
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 5,
+              "loot_centi": 9400
             },
             {
               "node": "revive",
@@ -2525,7 +2430,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 17,
+          "commands_accepted": 16,
           "rejected": [
             {
               "tick": 0,
@@ -2539,13 +2444,6 @@
               "type": "buy",
               "node": "dance",
               "reason": "unknown_node"
-            },
-            {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
             },
             {
               "tick": 650,
@@ -2590,13 +2488,6 @@
             },
             {
               "tick": 2100,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2100,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -2618,14 +2509,14 @@
             },
             {
               "tick": 2400,
-              "index": 3,
+              "index": 2,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2700,
-              "index": 0,
+              "tick": 2400,
+              "index": 3,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
@@ -2647,6 +2538,13 @@
             {
               "tick": 2700,
               "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3000,
+              "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
@@ -2681,13 +2579,6 @@
             },
             {
               "tick": 3300,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3300,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
@@ -2696,6 +2587,13 @@
             {
               "tick": 3300,
               "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
@@ -2796,13 +2694,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -2819,13 +2710,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -3471,7 +3355,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 3,
         "won": false,
         "fell_tick": 4184,
@@ -3484,9 +3368,9 @@
         "score_apex": 0,
         "kills": 165,
         "nests_destroyed": 0,
-        "adventurers": 8,
+        "adventurers": 7,
         "loot": 8,
-        "hash": "1ccf66b16cd95546",
+        "hash": "4605bf4503e46644",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -3494,18 +3378,13 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 6,
-              "loot_centi": 24100
+              "count": 5,
+              "loot_centi": 18900
             },
             {
               "node": "upgrade",
-              "count": 4,
-              "loot_centi": 4600
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 6,
+              "loot_centi": 11800
             },
             {
               "node": "revive",
@@ -3544,13 +3423,6 @@
               "reason": "unknown_node"
             },
             {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
-            },
-            {
               "tick": 650,
               "index": 0,
               "type": "buy",
@@ -3572,13 +3444,6 @@
             },
             {
               "tick": 1800,
-              "index": 3,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 1800,
               "index": 4,
               "type": "buy",
               "node": "recruit",
@@ -3593,7 +3458,7 @@
             },
             {
               "tick": 2100,
-              "index": 1,
+              "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -3621,6 +3486,13 @@
             },
             {
               "tick": 2400,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2400,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -3642,13 +3514,6 @@
             },
             {
               "tick": 2700,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2700,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -3656,14 +3521,14 @@
             },
             {
               "tick": 3000,
-              "index": 1,
+              "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
               "tick": 3000,
-              "index": 2,
+              "index": 1,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -3799,13 +3664,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -3822,13 +3680,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -4474,51 +4325,46 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 4,
         "won": false,
-        "fell_tick": 4103,
-        "end_tick": 4103,
+        "fell_tick": 4086,
+        "end_tick": 4086,
         "depth": 2,
         "apex_kills": 0,
-        "score": 154,
-        "score_kills": 154,
+        "score": 152,
+        "score_kills": 152,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 154,
+        "kills": 152,
         "nests_destroyed": 0,
-        "adventurers": 7,
-        "loot": 11,
-        "hash": "6edb92027f16d66b",
+        "adventurers": 6,
+        "loot": 25,
+        "hash": "dae9520fa74270d4",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 15400,
+          "loot_kills_centi": 15200,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 4,
+              "loot_centi": 14200
             },
             {
               "node": "upgrade",
               "count": 5,
-              "loot_centi": 8400
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "loot_centi": 7200
             },
             {
               "node": "revive",
-              "count": 0,
-              "loot_centi": 0
+              "count": 1,
+              "loot_centi": 6300
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4103,
-          "end_tick": 4103,
+          "guild_fell_tick": 4086,
+          "end_tick": 4086,
           "depth_ticks": [
             1930
           ],
@@ -4531,7 +4377,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 17,
+          "commands_accepted": 16,
           "rejected": [
             {
               "tick": 0,
@@ -4545,13 +4391,6 @@
               "type": "buy",
               "node": "dance",
               "reason": "unknown_node"
-            },
-            {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
             },
             {
               "tick": 650,
@@ -4568,10 +4407,10 @@
             },
             {
               "tick": 1800,
-              "index": 0,
+              "index": 1,
               "type": "buy",
-              "node": "revive",
-              "reason": "nobody_downed"
+              "node": "recruit",
+              "reason": "not_enough_loot"
             },
             {
               "tick": 1800,
@@ -4694,13 +4533,6 @@
             },
             {
               "tick": 3300,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3300,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -4716,6 +4548,13 @@
             {
               "tick": 3600,
               "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -4756,11 +4595,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 282,
-          "spawn_decided": 288,
+          "spawned": 280,
+          "spawn_decided": 275,
           "spawn_windows_without_nest": 0,
           "arrivals": 65,
-          "downs": 11
+          "downs": 13
         }
       }
     },
@@ -4802,13 +4641,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -4825,13 +4657,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -5477,26 +5302,26 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 5,
         "won": false,
-        "fell_tick": 3275,
-        "end_tick": 3275,
+        "fell_tick": 3877,
+        "end_tick": 3877,
         "depth": 2,
         "apex_kills": 0,
-        "score": 72,
-        "score_kills": 72,
+        "score": 125,
+        "score_kills": 125,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 72,
+        "kills": 125,
         "nests_destroyed": 0,
         "adventurers": 5,
-        "loot": 11,
-        "hash": "79c3190f96038290",
+        "loot": 30,
+        "hash": "474ad123e00c9bd9",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 7200,
+          "loot_kills_centi": 12500,
           "loot_spent": [
             {
               "node": "recruit",
@@ -5505,13 +5330,8 @@
             },
             {
               "node": "upgrade",
-              "count": 3,
-              "loot_centi": 2800
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 5,
+              "loot_centi": 8200
             },
             {
               "node": "revive",
@@ -5520,8 +5340,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3275,
-          "end_tick": 3275,
+          "guild_fell_tick": 3877,
+          "end_tick": 3877,
           "depth_ticks": [
             1940
           ],
@@ -5534,7 +5354,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 13,
+          "commands_accepted": 15,
           "rejected": [
             {
               "tick": 0,
@@ -5548,13 +5368,6 @@
               "type": "buy",
               "node": "dance",
               "reason": "unknown_node"
-            },
-            {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
             },
             {
               "tick": 650,
@@ -5578,13 +5391,6 @@
             },
             {
               "tick": 1800,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 1800,
               "index": 3,
               "type": "buy",
               "node": "upgrade",
@@ -5613,13 +5419,6 @@
             },
             {
               "tick": 2100,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2100,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -5683,6 +5482,13 @@
             },
             {
               "tick": 3000,
+              "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3000,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
@@ -5690,17 +5496,66 @@
             },
             {
               "tick": 3000,
+              "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3300,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3300,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3300,
+              "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
               "index": 3,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 181,
-          "spawn_decided": 183,
+          "spawned": 239,
+          "spawn_decided": 250,
           "spawn_windows_without_nest": 0,
-          "arrivals": 71,
-          "downs": 14
+          "arrivals": 67,
+          "downs": 11
         }
       }
     },
@@ -5742,13 +5597,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -5765,13 +5613,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -6417,64 +6258,59 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 6,
         "won": false,
-        "fell_tick": 4054,
-        "end_tick": 4054,
+        "fell_tick": 3617,
+        "end_tick": 3617,
         "depth": 2,
         "apex_kills": 0,
-        "score": 151,
-        "score_kills": 151,
+        "score": 109,
+        "score_kills": 109,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 151,
+        "kills": 109,
         "nests_destroyed": 0,
-        "adventurers": 7,
-        "loot": 8,
-        "hash": "6b1567a809a182c1",
+        "adventurers": 5,
+        "loot": 14,
+        "hash": "fa790ea7c98c3e93",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 15100,
+          "loot_kills_centi": 10900,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 3,
+              "loot_centi": 10000
             },
             {
               "node": "upgrade",
               "count": 5,
-              "loot_centi": 8400
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "loot_centi": 8200
             },
             {
               "node": "revive",
-              "count": 0,
-              "loot_centi": 0
+              "count": 1,
+              "loot_centi": 6300
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4054,
-          "end_tick": 4054,
+          "guild_fell_tick": 3617,
+          "end_tick": 3617,
           "depth_ticks": [
-            1930
+            1940
           ],
           "apexes": [
             {
               "tier": 2,
               "kind": "fortress",
-              "forecast_tick": 1930,
-              "appear_tick": 2080,
+              "forecast_tick": 1940,
+              "appear_tick": 2090,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 17,
+          "commands_accepted": 15,
           "rejected": [
             {
               "tick": 0,
@@ -6488,13 +6324,6 @@
               "type": "buy",
               "node": "dance",
               "reason": "unknown_node"
-            },
-            {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
             },
             {
               "tick": 650,
@@ -6511,9 +6340,9 @@
             },
             {
               "tick": 1800,
-              "index": 0,
+              "index": 1,
               "type": "buy",
-              "node": "revive",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -6602,9 +6431,9 @@
             },
             {
               "tick": 3000,
-              "index": 1,
+              "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -6665,45 +6494,24 @@
             },
             {
               "tick": 3600,
-              "index": 3,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3900,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3900,
+              "tick": 3600,
               "index": 3,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 273,
-          "spawn_decided": 275,
+          "spawned": 219,
+          "spawn_decided": 225,
           "spawn_windows_without_nest": 0,
-          "arrivals": 66,
-          "downs": 7
+          "arrivals": 67,
+          "downs": 12
         }
       }
     },
@@ -6745,13 +6553,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -6768,13 +6569,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -7420,41 +7214,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 7,
         "won": false,
         "fell_tick": 4113,
         "end_tick": 4113,
         "depth": 3,
         "apex_kills": 0,
-        "score": 199,
-        "score_kills": 179,
+        "score": 200,
+        "score_kills": 180,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 179,
+        "kills": 180,
         "nests_destroyed": 1,
-        "adventurers": 8,
-        "loot": 41,
-        "hash": "3751177d042439be",
+        "adventurers": 9,
+        "loot": 26,
+        "hash": "01f01cd6833f2152",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 27065,
+          "loot_kills_centi": 27230,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 6,
-              "loot_centi": 24100
+              "count": 7,
+              "loot_centi": 30000
             },
             {
               "node": "upgrade",
-              "count": 6,
-              "loot_centi": 11800
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 5,
+              "loot_centi": 9600
             },
             {
               "node": "revive",
@@ -7465,22 +7254,22 @@
           "nests_destroyed": [
             {
               "nest": 1,
-              "tick": 1434,
+              "tick": 1444,
               "escalation": "count"
             }
           ],
           "guild_fell_tick": 4113,
           "end_tick": 4113,
           "depth_ticks": [
-            1435,
+            1445,
             3260
           ],
           "apexes": [
             {
               "tier": 2,
               "kind": "fortress",
-              "forecast_tick": 1435,
-              "appear_tick": 1585,
+              "forecast_tick": 1445,
+              "appear_tick": 1595,
               "kill_tick": -1
             },
             {
@@ -7491,7 +7280,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 19,
+          "commands_accepted": 18,
           "rejected": [
             {
               "tick": 0,
@@ -7505,13 +7294,6 @@
               "type": "buy",
               "node": "dance",
               "reason": "unknown_node"
-            },
-            {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
             },
             {
               "tick": 650,
@@ -7542,13 +7324,6 @@
             },
             {
               "tick": 2100,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2100,
               "index": 1,
               "type": "buy",
               "node": "upgrade",
@@ -7556,26 +7331,33 @@
             },
             {
               "tick": 2100,
-              "index": 3,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2400,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2400,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
+              "tick": 2100,
+              "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2400,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2400,
+              "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
               "tick": 2400,
               "index": 3,
               "type": "buy",
@@ -7591,7 +7373,7 @@
             },
             {
               "tick": 2700,
-              "index": 1,
+              "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -7705,7 +7487,7 @@
           "spawned": 319,
           "spawn_decided": 323,
           "spawn_windows_without_nest": 0,
-          "arrivals": 50,
+          "arrivals": 49,
           "downs": 11
         }
       }
@@ -7748,13 +7530,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -7771,13 +7546,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -8423,41 +8191,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 8,
         "won": false,
-        "fell_tick": 3400,
-        "end_tick": 3400,
+        "fell_tick": 3772,
+        "end_tick": 3772,
         "depth": 2,
         "apex_kills": 0,
-        "score": 87,
-        "score_kills": 87,
+        "score": 119,
+        "score_kills": 119,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 87,
+        "kills": 119,
         "nests_destroyed": 0,
-        "adventurers": 5,
-        "loot": 8,
-        "hash": "2fb3e36ed768e673",
+        "adventurers": 6,
+        "loot": 18,
+        "hash": "2c125332ce938852",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 8700,
+          "loot_kills_centi": 11900,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 3,
-              "loot_centi": 10000
+              "count": 4,
+              "loot_centi": 14200
             },
             {
               "node": "upgrade",
               "count": 4,
               "loot_centi": 4600
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
             },
             {
               "node": "revive",
@@ -8466,8 +8229,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3400,
-          "end_tick": 3400,
+          "guild_fell_tick": 3772,
+          "end_tick": 3772,
           "depth_ticks": [
             1930
           ],
@@ -8480,7 +8243,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 14,
+          "commands_accepted": 15,
           "rejected": [
             {
               "tick": 0,
@@ -8494,13 +8257,6 @@
               "type": "buy",
               "node": "dance",
               "reason": "unknown_node"
-            },
-            {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
             },
             {
               "tick": 650,
@@ -8524,13 +8280,6 @@
             },
             {
               "tick": 1800,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 1800,
               "index": 3,
               "type": "buy",
               "node": "upgrade",
@@ -8601,7 +8350,7 @@
             },
             {
               "tick": 2700,
-              "index": 2,
+              "index": 1,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -8643,14 +8392,14 @@
             },
             {
               "tick": 3300,
-              "index": 0,
+              "index": 1,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
               "tick": 3300,
-              "index": 1,
+              "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -8661,13 +8410,41 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 1,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 201,
-          "spawn_decided": 203,
+          "spawned": 243,
+          "spawn_decided": 238,
           "spawn_windows_without_nest": 0,
-          "arrivals": 68,
-          "downs": 12
+          "arrivals": 67,
+          "downs": 11
         }
       }
     },
@@ -8709,13 +8486,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -8732,13 +8502,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -9384,41 +9147,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 9,
         "won": false,
-        "fell_tick": 3912,
-        "end_tick": 3912,
+        "fell_tick": 4193,
+        "end_tick": 4193,
         "depth": 2,
         "apex_kills": 0,
-        "score": 132,
-        "score_kills": 132,
+        "score": 160,
+        "score_kills": 160,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 132,
+        "kills": 160,
         "nests_destroyed": 0,
-        "adventurers": 6,
-        "loot": 2,
-        "hash": "fa1f0ac02eb89ae5",
+        "adventurers": 7,
+        "loot": 3,
+        "hash": "10bcc31c898baaa1",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 13200,
+          "loot_kills_centi": 16000,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 5,
+              "loot_centi": 18900
             },
             {
               "node": "upgrade",
               "count": 6,
               "loot_centi": 11800
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
             },
             {
               "node": "revive",
@@ -9427,8 +9185,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 3912,
-          "end_tick": 3912,
+          "guild_fell_tick": 4193,
+          "end_tick": 4193,
           "depth_ticks": [
             1920
           ],
@@ -9455,13 +9213,6 @@
               "type": "buy",
               "node": "dance",
               "reason": "unknown_node"
-            },
-            {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
             },
             {
               "tick": 650,
@@ -9499,13 +9250,6 @@
             },
             {
               "tick": 2100,
-              "index": 1,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2100,
               "index": 2,
               "type": "buy",
               "node": "upgrade",
@@ -9527,7 +9271,7 @@
             },
             {
               "tick": 2400,
-              "index": 2,
+              "index": 1,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -9618,14 +9362,14 @@
             },
             {
               "tick": 3600,
-              "index": 0,
+              "index": 1,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
               "tick": 3600,
-              "index": 1,
+              "index": 2,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
@@ -9666,11 +9410,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 254,
-          "spawn_decided": 263,
+          "spawned": 291,
+          "spawn_decided": 288,
           "spawn_windows_without_nest": 0,
-          "arrivals": 64,
-          "downs": 10
+          "arrivals": 65,
+          "downs": 5
         }
       }
     },
@@ -9712,13 +9456,6 @@
           "node": "dance"
         },
         {
-          "tick": 0,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "bard"
-        },
-        {
           "tick": 300,
           "type": "buy",
           "squad": 2,
@@ -9735,13 +9472,6 @@
           "type": "buy",
           "squad": 3,
           "node": "recruit"
-        },
-        {
-          "tick": 600,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "mage"
         },
         {
           "tick": 650,
@@ -10387,7 +10117,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 10,
         "won": false,
         "fell_tick": 4126,
@@ -10401,8 +10131,8 @@
         "kills": 152,
         "nests_destroyed": 0,
         "adventurers": 7,
-        "loot": 11,
-        "hash": "4610050926e60d76",
+        "loot": 31,
+        "hash": "19ee0a973c3c834b",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -10417,11 +10147,6 @@
               "node": "upgrade",
               "count": 5,
               "loot_centi": 8200
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
             },
             {
               "node": "revive",
@@ -10444,7 +10169,7 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 17,
+          "commands_accepted": 16,
           "rejected": [
             {
               "tick": 0,
@@ -10458,13 +10183,6 @@
               "type": "buy",
               "node": "dance",
               "reason": "unknown_node"
-            },
-            {
-              "tick": 0,
-              "index": 4,
-              "type": "buy",
-              "node": "job_change",
-              "reason": "unknown_job"
             },
             {
               "tick": 650,
@@ -10488,13 +10206,6 @@
             },
             {
               "tick": 1800,
-              "index": 3,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 1800,
               "index": 4,
               "type": "buy",
               "node": "recruit",
@@ -10537,6 +10248,13 @@
             },
             {
               "tick": 2400,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2400,
               "index": 3,
               "type": "buy",
               "node": "recruit",
@@ -10551,33 +10269,33 @@
             },
             {
               "tick": 2700,
+              "index": 2,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2700,
+              "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3000,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3000,
               "index": 1,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2700,
-              "index": 2,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2700,
-              "index": 3,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3000,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
               "tick": 3000,
               "index": 2,
               "type": "buy",
@@ -10587,13 +10305,6 @@
             {
               "tick": 3000,
               "index": 3,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3300,
-              "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
@@ -10615,6 +10326,13 @@
             {
               "tick": 3300,
               "index": 3,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3600,
+              "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
@@ -10842,7 +10560,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 1,
         "won": false,
         "fell_tick": 6896,
@@ -10857,7 +10575,7 @@
         "nests_destroyed": 0,
         "adventurers": 13,
         "loot": 176,
-        "hash": "76fec5067aec9d17",
+        "hash": "cee32197daf28f37",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -10872,11 +10590,6 @@
               "node": "upgrade",
               "count": 4,
               "loot_centi": 10000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -11174,7 +10887,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 2,
         "won": false,
         "fell_tick": 5748,
@@ -11189,7 +10902,7 @@
         "nests_destroyed": 0,
         "adventurers": 12,
         "loot": 17,
-        "hash": "d9dabb7e799a5d04",
+        "hash": "0b8027277841a424",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -11204,11 +10917,6 @@
               "node": "upgrade",
               "count": 3,
               "loot_centi": 4000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -11484,7 +11192,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 3,
         "won": false,
         "fell_tick": 6056,
@@ -11499,7 +11207,7 @@
         "nests_destroyed": 0,
         "adventurers": 12,
         "loot": 38,
-        "hash": "bb78cfc1577c0fb1",
+        "hash": "1f9808599252c791",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -11514,11 +11222,6 @@
               "node": "upgrade",
               "count": 4,
               "loot_centi": 10000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -11801,7 +11504,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 4,
         "won": false,
         "fell_tick": 6975,
@@ -11816,7 +11519,7 @@
         "nests_destroyed": 0,
         "adventurers": 14,
         "loot": 145,
-        "hash": "625978eb4e275e4f",
+        "hash": "63377cecf2423eaf",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -11831,11 +11534,6 @@
               "node": "upgrade",
               "count": 4,
               "loot_centi": 10000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -12133,7 +11831,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 5,
         "won": false,
         "fell_tick": 6366,
@@ -12148,7 +11846,7 @@
         "nests_destroyed": 0,
         "adventurers": 13,
         "loot": 37,
-        "hash": "0d1699736172cc75",
+        "hash": "e404d3d998c70a75",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -12163,11 +11861,6 @@
               "node": "upgrade",
               "count": 4,
               "loot_centi": 10000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -12450,7 +12143,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 6,
         "won": false,
         "fell_tick": 6819,
@@ -12465,7 +12158,7 @@
         "nests_destroyed": 0,
         "adventurers": 14,
         "loot": 83,
-        "hash": "b0601bd491cf5bf3",
+        "hash": "821ccc0bbfe99ef3",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -12480,11 +12173,6 @@
               "node": "upgrade",
               "count": 4,
               "loot_centi": 10000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -12764,7 +12452,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 7,
         "won": false,
         "fell_tick": 6131,
@@ -12779,7 +12467,7 @@
         "nests_destroyed": 0,
         "adventurers": 12,
         "loot": 63,
-        "hash": "eb76351b0b49da73",
+        "hash": "f131ad507dc05b33",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -12794,11 +12482,6 @@
               "node": "upgrade",
               "count": 4,
               "loot_centi": 10000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -13075,7 +12758,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 8,
         "won": false,
         "fell_tick": 6097,
@@ -13090,7 +12773,7 @@
         "nests_destroyed": 0,
         "adventurers": 12,
         "loot": 50,
-        "hash": "be7f3e97303f7653",
+        "hash": "f25b159d9468a893",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -13105,11 +12788,6 @@
               "node": "upgrade",
               "count": 4,
               "loot_centi": 10000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -13392,7 +13070,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 9,
         "won": false,
         "fell_tick": 6228,
@@ -13407,7 +13085,7 @@
         "nests_destroyed": 0,
         "adventurers": 12,
         "loot": 72,
-        "hash": "daa034e00d8a9eab",
+        "hash": "fba943754f3d858b",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -13422,11 +13100,6 @@
               "node": "upgrade",
               "count": 4,
               "loot_centi": 10000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -13709,7 +13382,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 10,
         "won": false,
         "fell_tick": 5832,
@@ -13724,7 +13397,7 @@
         "nests_destroyed": 0,
         "adventurers": 12,
         "loot": 45,
-        "hash": "e6394d80d2e04ee5",
+        "hash": "b7c5e19aa2bf4885",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -13739,11 +13412,6 @@
               "node": "upgrade",
               "count": 3,
               "loot_centi": 4000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -14032,7 +13700,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 1,
         "won": false,
         "fell_tick": 5639,
@@ -14047,7 +13715,7 @@
         "nests_destroyed": 1,
         "adventurers": 10,
         "loot": 261,
-        "hash": "ed7774ac89417c7e",
+        "hash": "ecd03aaf2c9e4fbe",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -14062,11 +13730,6 @@
               "node": "upgrade",
               "count": 8,
               "loot_centi": 18400
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -14465,7 +14128,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 2,
         "won": false,
         "fell_tick": 5389,
@@ -14480,7 +14143,7 @@
         "nests_destroyed": 0,
         "adventurers": 8,
         "loot": 47,
-        "hash": "56613b7cfc912535",
+        "hash": "2266e097afd7fe35",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -14495,11 +14158,6 @@
               "node": "upgrade",
               "count": 9,
               "loot_centi": 22500
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -14960,7 +14618,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 3,
         "won": false,
         "fell_tick": 4628,
@@ -14975,7 +14633,7 @@
         "nests_destroyed": 1,
         "adventurers": 8,
         "loot": 57,
-        "hash": "6e7e1146fc03b956",
+        "hash": "012a0e87b88c8116",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -14990,11 +14648,6 @@
               "node": "upgrade",
               "count": 9,
               "loot_centi": 21400
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -15397,7 +15050,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 4,
         "won": false,
         "fell_tick": 5293,
@@ -15412,7 +15065,7 @@
         "nests_destroyed": 0,
         "adventurers": 8,
         "loot": 102,
-        "hash": "6b2d6aaf22f4f48a",
+        "hash": "d2887515f8e5698a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -15427,11 +15080,6 @@
               "node": "upgrade",
               "count": 8,
               "loot_centi": 15500
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -15849,7 +15497,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 5,
         "won": false,
         "fell_tick": 4802,
@@ -15864,7 +15512,7 @@
         "nests_destroyed": 1,
         "adventurers": 8,
         "loot": 44,
-        "hash": "fcb29ad9c85372d0",
+        "hash": "84f72566aa2ee9f0",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -15879,11 +15527,6 @@
               "node": "upgrade",
               "count": 8,
               "loot_centi": 16200
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -16257,7 +15900,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 6,
         "won": false,
         "fell_tick": 5066,
@@ -16272,7 +15915,7 @@
         "nests_destroyed": 0,
         "adventurers": 9,
         "loot": 39,
-        "hash": "94c82342fdadf0b4",
+        "hash": "c333669f7349b834",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -16287,11 +15930,6 @@
               "node": "upgrade",
               "count": 7,
               "loot_centi": 12200
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -16613,7 +16251,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 7,
         "won": false,
         "fell_tick": 5042,
@@ -16628,7 +16266,7 @@
         "nests_destroyed": 0,
         "adventurers": 8,
         "loot": 56,
-        "hash": "9ea0dec7151166c8",
+        "hash": "b167e24b2faa7908",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -16643,11 +16281,6 @@
               "node": "upgrade",
               "count": 8,
               "loot_centi": 15600
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -17017,7 +16650,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 8,
         "won": false,
         "fell_tick": 5198,
@@ -17032,7 +16665,7 @@
         "nests_destroyed": 1,
         "adventurers": 11,
         "loot": 49,
-        "hash": "9196d43d616a0cfc",
+        "hash": "be57cc8225cb717c",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -17047,11 +16680,6 @@
               "node": "upgrade",
               "count": 8,
               "loot_centi": 16400
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -17417,7 +17045,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 9,
         "won": false,
         "fell_tick": 4763,
@@ -17432,7 +17060,7 @@
         "nests_destroyed": 0,
         "adventurers": 8,
         "loot": 42,
-        "hash": "41ef48f907a554b9",
+        "hash": "cdb2e8ffa0425db9",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -17447,11 +17075,6 @@
               "node": "upgrade",
               "count": 7,
               "loot_centi": 11300
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -17835,7 +17458,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 10,
         "won": false,
         "fell_tick": 5492,
@@ -17850,7 +17473,7 @@
         "nests_destroyed": 2,
         "adventurers": 12,
         "loot": 363,
-        "hash": "87896b25d798800a",
+        "hash": "416e270ca62ebd0a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -17865,11 +17488,6 @@
               "node": "upgrade",
               "count": 11,
               "loot_centi": 35700
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -18055,13 +17673,6 @@
           "type": "buy",
           "squad": 2,
           "node": "upgrade"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1360,
@@ -18272,26 +17883,26 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 1,
         "won": false,
-        "fell_tick": 4484,
-        "end_tick": 4484,
+        "fell_tick": 4842,
+        "end_tick": 4842,
         "depth": 3,
         "apex_kills": 0,
-        "score": 252,
-        "score_kills": 232,
+        "score": 297,
+        "score_kills": 277,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 232,
+        "kills": 277,
         "nests_destroyed": 1,
         "adventurers": 9,
-        "loot": 15,
-        "hash": "4111a3c4c33f20c1",
+        "loot": 12,
+        "hash": "40afc3cab906bab2",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 33990,
+          "loot_kills_centi": 37015,
           "loot_spent": [
             {
               "node": "recruit",
@@ -18300,13 +17911,8 @@
             },
             {
               "node": "upgrade",
-              "count": 8,
-              "loot_centi": 15400
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 9,
+              "loot_centi": 20800
             },
             {
               "node": "revive",
@@ -18316,16 +17922,16 @@
           ],
           "nests_destroyed": [
             {
-              "nest": 1,
-              "tick": 2057,
-              "escalation": "interval"
+              "nest": 3,
+              "tick": 3345,
+              "escalation": "strong"
             }
           ],
-          "guild_fell_tick": 4484,
-          "end_tick": 4484,
+          "guild_fell_tick": 4842,
+          "end_tick": 4842,
           "depth_ticks": [
             1910,
-            3060
+            3346
           ],
           "apexes": [
             {
@@ -18338,15 +17944,15 @@
             {
               "tier": 3,
               "kind": "fortress",
-              "forecast_tick": 3060,
-              "appear_tick": 3210,
+              "forecast_tick": 3346,
+              "appear_tick": 3496,
               "kill_tick": -1
             }
           ],
           "commands_accepted": 21,
           "rejected": [
             {
-              "tick": 1583,
+              "tick": 1880,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -18360,10 +17966,10 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2305,
+              "tick": 2481,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -18381,21 +17987,21 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3118,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3386,
+              "tick": 2975,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3730,
+              "tick": 3250,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3579,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
@@ -18416,10 +18022,10 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4305,
+              "tick": 4204,
               "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -18435,13 +18041,27 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4578,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4661,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 371,
-          "spawn_decided": 369,
+          "spawned": 402,
+          "spawn_decided": 404,
           "spawn_windows_without_nest": 0,
-          "arrivals": 47,
-          "downs": 17
+          "arrivals": 44,
+          "downs": 12
         }
       }
     },
@@ -18499,13 +18119,6 @@
           "type": "buy",
           "squad": 2,
           "node": "recruit"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1410,
@@ -18740,41 +18353,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 2,
         "won": false,
-        "fell_tick": 5206,
-        "end_tick": 5206,
+        "fell_tick": 5389,
+        "end_tick": 5389,
         "depth": 3,
         "apex_kills": 0,
-        "score": 333,
-        "score_kills": 333,
+        "score": 363,
+        "score_kills": 363,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 333,
+        "kills": 363,
         "nests_destroyed": 0,
-        "adventurers": 9,
-        "loot": 6,
-        "hash": "ced06c678eef7ec6",
+        "adventurers": 8,
+        "loot": 47,
+        "hash": "2266e097afd7fe35",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 33300,
+          "loot_kills_centi": 36300,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 7,
-              "loot_centi": 30000
+              "count": 6,
+              "loot_centi": 24100
             },
             {
               "node": "upgrade",
-              "count": 8,
-              "loot_centi": 15700
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 9,
+              "loot_centi": 22500
             },
             {
               "node": "revive",
@@ -18783,8 +18391,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5206,
-          "end_tick": 5206,
+          "guild_fell_tick": 5389,
+          "end_tick": 5389,
           "depth_ticks": [
             1910,
             4130
@@ -18805,10 +18413,10 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 21,
+          "commands_accepted": 20,
           "rejected": [
             {
-              "tick": 1410,
+              "tick": 1720,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -18829,13 +18437,6 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2408,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
               "tick": 2536,
               "index": 0,
               "type": "buy",
@@ -18843,10 +18444,17 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2916,
+              "tick": 2703,
               "index": 0,
               "type": "buy",
               "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3052,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -18864,7 +18472,7 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3534,
+              "tick": 3650,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
@@ -18878,14 +18486,14 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3874,
+              "tick": 3998,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3998,
+              "tick": 4156,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -18906,7 +18514,7 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4483,
+              "tick": 4566,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -18934,13 +18542,6 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4933,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
               "tick": 5037,
               "index": 0,
               "type": "buy",
@@ -18953,13 +18554,34 @@
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 5166,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 5292,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 5362,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 462,
-          "spawn_decided": 485,
+          "spawned": 491,
+          "spawn_decided": 505,
           "spawn_windows_without_nest": 0,
-          "arrivals": 46,
-          "downs": 12
+          "arrivals": 54,
+          "downs": 17
         }
       }
     },
@@ -19017,13 +18639,6 @@
           "type": "buy",
           "squad": 2,
           "node": "recruit"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1450,
@@ -19228,41 +18843,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 3,
         "won": false,
-        "fell_tick": 3920,
-        "end_tick": 3920,
+        "fell_tick": 4628,
+        "end_tick": 4628,
         "depth": 3,
         "apex_kills": 0,
-        "score": 194,
-        "score_kills": 154,
-        "score_nests": 40,
+        "score": 265,
+        "score_kills": 245,
+        "score_nests": 20,
         "score_apex": 0,
-        "kills": 154,
-        "nests_destroyed": 2,
-        "adventurers": 6,
-        "loot": 31,
-        "hash": "d5b366740c627061",
+        "kills": 245,
+        "nests_destroyed": 1,
+        "adventurers": 8,
+        "loot": 57,
+        "hash": "012a0e87b88c8116",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 24305,
+          "loot_kills_centi": 36265,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 6,
+              "loot_centi": 24100
             },
             {
               "node": "upgrade",
               "count": 9,
-              "loot_centi": 20000
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "loot_centi": 21400
             },
             {
               "node": "revive",
@@ -19273,20 +18883,15 @@
           "nests_destroyed": [
             {
               "nest": 1,
-              "tick": 2009,
-              "escalation": "interval"
-            },
-            {
-              "nest": 3,
-              "tick": 2873,
+              "tick": 2019,
               "escalation": "interval"
             }
           ],
-          "guild_fell_tick": 3920,
-          "end_tick": 3920,
+          "guild_fell_tick": 4628,
+          "end_tick": 4628,
           "depth_ticks": [
             1910,
-            2874
+            3040
           ],
           "apexes": [
             {
@@ -19299,25 +18904,25 @@
             {
               "tier": 3,
               "kind": "heavy",
-              "forecast_tick": 2874,
-              "appear_tick": 3024,
+              "forecast_tick": 3040,
+              "appear_tick": 3190,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 18,
+          "commands_accepted": 20,
           "rejected": [
             {
-              "tick": 1450,
+              "tick": 1760,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 1760,
+              "tick": 1960,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -19370,18 +18975,60 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3778,
+              "tick": 3944,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4098,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4271,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4375,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4451,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4507,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4621,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
             }
           ],
-          "spawned": 289,
-          "spawn_decided": 293,
+          "spawned": 384,
+          "spawn_decided": 401,
           "spawn_windows_without_nest": 0,
-          "arrivals": 50,
-          "downs": 9
+          "arrivals": 47,
+          "downs": 14
         }
       }
     },
@@ -19439,13 +19086,6 @@
           "type": "buy",
           "squad": 2,
           "node": "recruit"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1450,
@@ -19635,41 +19275,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 4,
         "won": false,
-        "fell_tick": 4668,
-        "end_tick": 4668,
+        "fell_tick": 5293,
+        "end_tick": 5293,
         "depth": 3,
         "apex_kills": 0,
-        "score": 231,
-        "score_kills": 231,
+        "score": 348,
+        "score_kills": 348,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 231,
+        "kills": 348,
         "nests_destroyed": 0,
-        "adventurers": 7,
-        "loot": 30,
-        "hash": "09a100fbdbf14b16",
+        "adventurers": 8,
+        "loot": 102,
+        "hash": "d2887515f8e5698a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 23100,
+          "loot_kills_centi": 34800,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 6,
+              "loot_centi": 24100
             },
             {
               "node": "upgrade",
               "count": 8,
-              "loot_centi": 14200
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "loot_centi": 15500
             },
             {
               "node": "revive",
@@ -19678,11 +19313,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4668,
-          "end_tick": 4668,
+          "guild_fell_tick": 5293,
+          "end_tick": 5293,
           "depth_ticks": [
             1910,
-            4160
+            4130
           ],
           "apexes": [
             {
@@ -19695,25 +19330,25 @@
             {
               "tier": 3,
               "kind": "fortress",
-              "forecast_tick": 4160,
-              "appear_tick": 4310,
+              "forecast_tick": 4130,
+              "appear_tick": 4280,
               "kill_tick": -1
             }
           ],
           "commands_accepted": 18,
           "rejected": [
             {
-              "tick": 1450,
+              "tick": 1740,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 1740,
+              "tick": 1960,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -19759,10 +19394,10 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3430,
+              "tick": 3572,
               "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -19780,7 +19415,7 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3969,
+              "tick": 4048,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -19808,25 +19443,39 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4453,
+              "tick": 4539,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4718,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4539,
+              "tick": 4820,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4935,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 375,
-          "spawn_decided": 368,
+          "spawned": 496,
+          "spawn_decided": 485,
           "spawn_windows_without_nest": 0,
-          "arrivals": 57,
-          "downs": 14
+          "arrivals": 54,
+          "downs": 16
         }
       }
     },
@@ -19884,13 +19533,6 @@
           "type": "buy",
           "squad": 2,
           "node": "recruit"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1455,
@@ -20080,41 +19722,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 5,
         "won": false,
-        "fell_tick": 4496,
-        "end_tick": 4496,
+        "fell_tick": 4802,
+        "end_tick": 4802,
         "depth": 3,
         "apex_kills": 0,
-        "score": 214,
-        "score_kills": 194,
+        "score": 280,
+        "score_kills": 260,
         "score_nests": 20,
         "score_apex": 0,
-        "kills": 194,
+        "kills": 260,
         "nests_destroyed": 1,
-        "adventurers": 7,
-        "loot": 56,
-        "hash": "5ea72dbf20b22207",
+        "adventurers": 8,
+        "loot": 44,
+        "hash": "84f72566aa2ee9f0",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 21740,
+          "loot_kills_centi": 29770,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 6,
+              "loot_centi": 24100
             },
             {
               "node": "upgrade",
-              "count": 7,
-              "loot_centi": 10200
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 8,
+              "loot_centi": 16200
             },
             {
               "node": "revive",
@@ -20125,15 +19762,15 @@
           "nests_destroyed": [
             {
               "nest": 4,
-              "tick": 3850,
+              "tick": 3879,
               "escalation": "strong"
             }
           ],
-          "guild_fell_tick": 4496,
-          "end_tick": 4496,
+          "guild_fell_tick": 4802,
+          "end_tick": 4802,
           "depth_ticks": [
             1910,
-            3851
+            3880
           ],
           "apexes": [
             {
@@ -20146,25 +19783,25 @@
             {
               "tier": 3,
               "kind": "boss",
-              "forecast_tick": 3851,
-              "appear_tick": 4001,
+              "forecast_tick": 3880,
+              "appear_tick": 4030,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 17,
+          "commands_accepted": 18,
           "rejected": [
             {
-              "tick": 1455,
+              "tick": 1760,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 1760,
+              "tick": 1960,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -20224,14 +19861,14 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3678,
+              "tick": 3781,
               "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3781,
+              "tick": 3994,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -20245,32 +19882,39 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4218,
+              "tick": 4435,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4525,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4324,
+              "tick": 4643,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4435,
+              "tick": 4738,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 335,
-          "spawn_decided": 336,
+          "spawned": 389,
+          "spawn_decided": 404,
           "spawn_windows_without_nest": 0,
-          "arrivals": 69,
-          "downs": 10
+          "arrivals": 48,
+          "downs": 7
         }
       }
     },
@@ -20328,13 +19972,6 @@
           "type": "buy",
           "squad": 2,
           "node": "recruit"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1430,
@@ -20488,41 +20125,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 6,
         "won": false,
-        "fell_tick": 4996,
-        "end_tick": 4996,
+        "fell_tick": 5066,
+        "end_tick": 5066,
         "depth": 3,
         "apex_kills": 0,
-        "score": 294,
-        "score_kills": 294,
+        "score": 311,
+        "score_kills": 311,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 294,
+        "kills": 311,
         "nests_destroyed": 0,
-        "adventurers": 8,
-        "loot": 26,
-        "hash": "bf01e2abe70d586f",
+        "adventurers": 9,
+        "loot": 39,
+        "hash": "c333669f7349b834",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 29400,
+          "loot_kills_centi": 31100,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 6,
-              "loot_centi": 24100
+              "count": 7,
+              "loot_centi": 30000
             },
             {
               "node": "upgrade",
-              "count": 8,
-              "loot_centi": 15700
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 7,
+              "loot_centi": 12200
             },
             {
               "node": "revive",
@@ -20531,8 +20163,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4996,
-          "end_tick": 4996,
+          "guild_fell_tick": 5066,
+          "end_tick": 5066,
           "depth_ticks": [
             1910,
             4130
@@ -20553,10 +20185,10 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 17,
+          "commands_accepted": 16,
           "rejected": [
             {
-              "tick": 1430,
+              "tick": 1750,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -20577,13 +20209,6 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2402,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
               "tick": 2532,
               "index": 0,
               "type": "buy",
@@ -20591,10 +20216,17 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2953,
+              "tick": 2788,
               "index": 0,
               "type": "buy",
               "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3076,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -20605,10 +20237,10 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3774,
+              "tick": 3613,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -20647,11 +20279,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 431,
-          "spawn_decided": 424,
+          "spawned": 455,
+          "spawn_decided": 444,
           "spawn_windows_without_nest": 0,
-          "arrivals": 50,
-          "downs": 14
+          "arrivals": 47,
+          "downs": 17
         }
       }
     },
@@ -20709,13 +20341,6 @@
           "type": "buy",
           "squad": 2,
           "node": "recruit"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1443,
@@ -20851,26 +20476,26 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 7,
         "won": false,
-        "fell_tick": 5105,
-        "end_tick": 5105,
+        "fell_tick": 5042,
+        "end_tick": 5042,
         "depth": 3,
         "apex_kills": 0,
-        "score": 312,
-        "score_kills": 312,
+        "score": 303,
+        "score_kills": 303,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 312,
+        "kills": 303,
         "nests_destroyed": 0,
         "adventurers": 8,
-        "loot": 44,
-        "hash": "94d2c12177e45da1",
+        "loot": 56,
+        "hash": "b167e24b2faa7908",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 31200,
+          "loot_kills_centi": 30300,
           "loot_spent": [
             {
               "node": "recruit",
@@ -20880,12 +20505,7 @@
             {
               "node": "upgrade",
               "count": 8,
-              "loot_centi": 15700
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "loot_centi": 15600
             },
             {
               "node": "revive",
@@ -20894,8 +20514,8 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 5105,
-          "end_tick": 5105,
+          "guild_fell_tick": 5042,
+          "end_tick": 5042,
           "depth_ticks": [
             1910,
             4130
@@ -20916,10 +20536,10 @@
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 17,
+          "commands_accepted": 16,
           "rejected": [
             {
-              "tick": 1443,
+              "tick": 1740,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -20930,13 +20550,6 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 2171,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -20954,10 +20567,17 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2995,
+              "tick": 2819,
               "index": 0,
               "type": "buy",
               "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3170,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -20982,14 +20602,14 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4332,
+              "tick": 4444,
               "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4444,
+              "tick": 4638,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -21010,10 +20630,10 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 454,
-          "spawn_decided": 465,
+          "spawned": 441,
+          "spawn_decided": 444,
           "spawn_windows_without_nest": 0,
-          "arrivals": 54,
+          "arrivals": 47,
           "downs": 13
         }
       }
@@ -21066,13 +20686,6 @@
           "type": "buy",
           "squad": 2,
           "node": "upgrade"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1200,
@@ -21256,41 +20869,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 8,
         "won": false,
-        "fell_tick": 5002,
-        "end_tick": 5002,
+        "fell_tick": 5247,
+        "end_tick": 5247,
         "depth": 3,
         "apex_kills": 0,
-        "score": 340,
-        "score_kills": 320,
-        "score_nests": 20,
+        "score": 343,
+        "score_kills": 343,
+        "score_nests": 0,
         "score_apex": 0,
-        "kills": 320,
-        "nests_destroyed": 1,
-        "adventurers": 10,
-        "loot": 61,
-        "hash": "eb3399132cc3438e",
+        "kills": 343,
+        "nests_destroyed": 0,
+        "adventurers": 9,
+        "loot": 67,
+        "hash": "786467c046b688b9",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 45455,
+          "loot_kills_centi": 34300,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 8,
-              "loot_centi": 36600
+              "count": 7,
+              "loot_centi": 30000
             },
             {
               "node": "upgrade",
-              "count": 8,
-              "loot_centi": 15700
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 7,
+              "loot_centi": 12600
             },
             {
               "node": "revive",
@@ -21298,46 +20906,40 @@
               "loot_centi": 0
             }
           ],
-          "nests_destroyed": [
-            {
-              "nest": 2,
-              "tick": 2713,
-              "escalation": "count"
-            }
-          ],
-          "guild_fell_tick": 5002,
-          "end_tick": 5002,
+          "nests_destroyed": [],
+          "guild_fell_tick": 5247,
+          "end_tick": 5247,
           "depth_ticks": [
-            1920,
-            3040
+            1910,
+            4132
           ],
           "apexes": [
             {
               "tier": 2,
               "kind": "boss",
-              "forecast_tick": 1920,
-              "appear_tick": 2070,
+              "forecast_tick": 1910,
+              "appear_tick": 2060,
               "kill_tick": -1
             },
             {
               "tier": 3,
               "kind": "boss",
-              "forecast_tick": 3040,
-              "appear_tick": 3190,
+              "forecast_tick": 4132,
+              "appear_tick": 4282,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 21,
+          "commands_accepted": 18,
           "rejected": [
             {
-              "tick": 1330,
+              "tick": 1580,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 1580,
+              "tick": 1890,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -21351,17 +20953,17 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2327,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
-            {
               "tick": 2485,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2627,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -21372,7 +20974,14 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2926,
+              "tick": 3114,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3330,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -21380,6 +20989,13 @@
             },
             {
               "tick": 3529,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 3818,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -21421,7 +21037,7 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 4674,
+              "tick": 4561,
               "index": 0,
               "type": "buy",
               "node": "recruit",
@@ -21435,11 +21051,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 482,
-          "spawn_decided": 491,
+          "spawned": 491,
+          "spawn_decided": 485,
           "spawn_windows_without_nest": 0,
-          "arrivals": 49,
-          "downs": 14
+          "arrivals": 46,
+          "downs": 16
         }
       }
     },
@@ -21497,13 +21113,6 @@
           "type": "buy",
           "squad": 2,
           "node": "recruit"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1450,
@@ -21663,41 +21272,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 9,
         "won": false,
-        "fell_tick": 4554,
-        "end_tick": 4554,
+        "fell_tick": 4763,
+        "end_tick": 4763,
         "depth": 3,
         "apex_kills": 0,
-        "score": 213,
-        "score_kills": 213,
+        "score": 246,
+        "score_kills": 246,
         "score_nests": 0,
         "score_apex": 0,
-        "kills": 213,
+        "kills": 246,
         "nests_destroyed": 0,
-        "adventurers": 7,
-        "loot": 16,
-        "hash": "958501c0d97e3e1b",
+        "adventurers": 8,
+        "loot": 42,
+        "hash": "cdb2e8ffa0425db9",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 21300,
+          "loot_kills_centi": 24600,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 6,
+              "loot_centi": 24100
             },
             {
               "node": "upgrade",
-              "count": 8,
-              "loot_centi": 13800
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 7,
+              "loot_centi": 11300
             },
             {
               "node": "revive",
@@ -21706,11 +21310,11 @@
             }
           ],
           "nests_destroyed": [],
-          "guild_fell_tick": 4554,
-          "end_tick": 4554,
+          "guild_fell_tick": 4763,
+          "end_tick": 4763,
           "depth_ticks": [
             1920,
-            4160
+            4150
           ],
           "apexes": [
             {
@@ -21723,25 +21327,25 @@
             {
               "tier": 3,
               "kind": "boss",
-              "forecast_tick": 4160,
-              "appear_tick": 4310,
+              "forecast_tick": 4150,
+              "appear_tick": 4300,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 18,
+          "commands_accepted": 17,
           "rejected": [
             {
-              "tick": 1450,
+              "tick": 1750,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 1750,
+              "tick": 1970,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "upgrade",
               "reason": "not_enough_loot"
             },
             {
@@ -21836,11 +21440,11 @@
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 355,
-          "spawn_decided": 352,
+          "spawned": 393,
+          "spawn_decided": 384,
           "spawn_windows_without_nest": 0,
-          "arrivals": 60,
-          "downs": 16
+          "arrivals": 56,
+          "downs": 17
         }
       }
     },
@@ -21898,13 +21502,6 @@
           "type": "buy",
           "squad": 2,
           "node": "recruit"
-        },
-        {
-          "tick": 1200,
-          "type": "buy",
-          "squad": 1,
-          "node": "job_change",
-          "job": "priest"
         },
         {
           "tick": 1450,
@@ -22088,41 +21685,36 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 10,
         "won": false,
-        "fell_tick": 3845,
-        "end_tick": 3845,
-        "depth": 3,
+        "fell_tick": 5492,
+        "end_tick": 5492,
+        "depth": 4,
         "apex_kills": 0,
-        "score": 192,
-        "score_kills": 152,
+        "score": 504,
+        "score_kills": 464,
         "score_nests": 40,
         "score_apex": 0,
-        "kills": 152,
+        "kills": 464,
         "nests_destroyed": 2,
-        "adventurers": 8,
-        "loot": 45,
-        "hash": "782003e8297d2176",
+        "adventurers": 12,
+        "loot": 363,
+        "hash": "416e270ca62ebd0a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
-          "loot_kills_centi": 25860,
+          "loot_kills_centi": 109390,
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 6,
-              "loot_centi": 24100
+              "count": 10,
+              "loot_centi": 52300
             },
             {
               "node": "upgrade",
-              "count": 7,
-              "loot_centi": 10200
-            },
-            {
-              "node": "job_change",
-              "count": 1,
-              "loot_centi": 2000
+              "count": 11,
+              "loot_centi": 35700
             },
             {
               "node": "revive",
@@ -22133,20 +21725,21 @@
           "nests_destroyed": [
             {
               "nest": 1,
-              "tick": 1978,
+              "tick": 1988,
               "escalation": "interval"
             },
             {
               "nest": 2,
-              "tick": 2505,
+              "tick": 2575,
               "escalation": "count"
             }
           ],
-          "guild_fell_tick": 3845,
-          "end_tick": 3845,
+          "guild_fell_tick": 5492,
+          "end_tick": 5492,
           "depth_ticks": [
             1910,
-            2506
+            2576,
+            4590
           ],
           "apexes": [
             {
@@ -22159,20 +21752,20 @@
             {
               "tier": 3,
               "kind": "heavy",
-              "forecast_tick": 2506,
-              "appear_tick": 2656,
+              "forecast_tick": 2576,
+              "appear_tick": 2726,
+              "kill_tick": -1
+            },
+            {
+              "tier": 4,
+              "kind": "heavy",
+              "forecast_tick": 4590,
+              "appear_tick": 4740,
               "kill_tick": -1
             }
           ],
-          "commands_accepted": 18,
+          "commands_accepted": 25,
           "rejected": [
-            {
-              "tick": 1450,
-              "index": 0,
-              "type": "buy",
-              "node": "recruit",
-              "reason": "not_enough_loot"
-            },
             {
               "tick": 1740,
               "index": 0,
@@ -22181,10 +21774,17 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 2405,
+              "tick": 1960,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 2262,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -22195,24 +21795,17 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3032,
-              "index": 0,
-              "type": "buy",
-              "node": "upgrade",
-              "reason": "not_enough_loot"
-            },
-            {
-              "tick": 3167,
+              "tick": 2870,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3451,
+              "tick": 3313,
               "index": 0,
               "type": "buy",
-              "node": "upgrade",
+              "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
@@ -22223,25 +21816,39 @@
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3686,
+              "tick": 3914,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             },
             {
-              "tick": 3844,
+              "tick": 4388,
+              "index": 0,
+              "type": "buy",
+              "node": "upgrade",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4593,
+              "index": 0,
+              "type": "buy",
+              "node": "recruit",
+              "reason": "not_enough_loot"
+            },
+            {
+              "tick": 4925,
               "index": 0,
               "type": "buy",
               "node": "recruit",
               "reason": "not_enough_loot"
             }
           ],
-          "spawned": 286,
-          "spawn_decided": 290,
+          "spawned": 653,
+          "spawn_decided": 653,
           "spawn_windows_without_nest": 0,
-          "arrivals": 50,
-          "downs": 12
+          "arrivals": 30,
+          "downs": 36
         }
       }
     },
@@ -22576,7 +22183,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 1,
         "won": false,
         "fell_tick": 4464,
@@ -22591,7 +22198,7 @@
         "nests_destroyed": 0,
         "adventurers": 6,
         "loot": 28,
-        "hash": "556238f2259a6f64",
+        "hash": "ff145b22a150c8e4",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -22606,11 +22213,6 @@
               "node": "upgrade",
               "count": 11,
               "loot_centi": 18600
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -23098,7 +22700,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 2,
         "won": false,
         "fell_tick": 5029,
@@ -23113,7 +22715,7 @@
         "nests_destroyed": 0,
         "adventurers": 7,
         "loot": 24,
-        "hash": "1d7dbaf7a2cbb92a",
+        "hash": "87ad534cf4664d8a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -23128,11 +22730,6 @@
               "node": "upgrade",
               "count": 12,
               "loot_centi": 22000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -23641,7 +23238,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 3,
         "won": false,
         "fell_tick": 4551,
@@ -23656,7 +23253,7 @@
         "nests_destroyed": 0,
         "adventurers": 6,
         "loot": 13,
-        "hash": "8086004d94ea8ad1",
+        "hash": "0009c31a14eb2d71",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -23671,11 +23268,6 @@
               "node": "upgrade",
               "count": 12,
               "loot_centi": 20700
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -24143,7 +23735,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 4,
         "won": false,
         "fell_tick": 4807,
@@ -24158,7 +23750,7 @@
         "nests_destroyed": 0,
         "adventurers": 7,
         "loot": 54,
-        "hash": "816002e21e9004cc",
+        "hash": "3bb7f90635f78b2c",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -24173,11 +23765,6 @@
               "node": "upgrade",
               "count": 11,
               "loot_centi": 17000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -24633,7 +24220,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 5,
         "won": false,
         "fell_tick": 4746,
@@ -24648,7 +24235,7 @@
         "nests_destroyed": 0,
         "adventurers": 7,
         "loot": 37,
-        "hash": "10cdf0590dba70b6",
+        "hash": "d5052b74a2d5de16",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -24663,11 +24250,6 @@
               "node": "upgrade",
               "count": 11,
               "loot_centi": 17800
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -25136,7 +24718,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 6,
         "won": false,
         "fell_tick": 4544,
@@ -25151,7 +24733,7 @@
         "nests_destroyed": 0,
         "adventurers": 7,
         "loot": 41,
-        "hash": "5242be7ef2c107e7",
+        "hash": "25ba29348080ae47",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -25166,11 +24748,6 @@
               "node": "upgrade",
               "count": 10,
               "loot_centi": 14200
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -25656,7 +25233,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 7,
         "won": false,
         "fell_tick": 4711,
@@ -25671,7 +25248,7 @@
         "nests_destroyed": 0,
         "adventurers": 7,
         "loot": 43,
-        "hash": "fc4c70b1884c24ac",
+        "hash": "bb0420f9743a700c",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -25686,11 +25263,6 @@
               "node": "upgrade",
               "count": 10,
               "loot_centi": 15000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -26198,7 +25770,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 8,
         "won": false,
         "fell_tick": 4791,
@@ -26213,7 +25785,7 @@
         "nests_destroyed": 0,
         "adventurers": 7,
         "loot": 39,
-        "hash": "3e95a50480e29071",
+        "hash": "cb2128c6ab0e8d71",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -26228,11 +25800,6 @@
               "node": "upgrade",
               "count": 11,
               "loot_centi": 17200
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -26752,7 +26319,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 9,
         "won": false,
         "fell_tick": 4554,
@@ -26767,7 +26334,7 @@
         "nests_destroyed": 0,
         "adventurers": 7,
         "loot": 20,
-        "hash": "8874deffe48175bc",
+        "hash": "cfe6e609b74260bc",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -26782,11 +26349,6 @@
               "node": "upgrade",
               "count": 10,
               "loot_centi": 15000
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
@@ -27277,7 +26839,7 @@
         }
       ],
       "expected": {
-        "format_version": 4,
+        "format_version": 5,
         "seed": 10,
         "won": false,
         "fell_tick": 4458,
@@ -27292,7 +26854,7 @@
         "nests_destroyed": 0,
         "adventurers": 6,
         "loot": 32,
-        "hash": "ae14ea57c531bcfa",
+        "hash": "7eb1fd098b5a411a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -27307,11 +26869,6 @@
               "node": "upgrade",
               "count": 11,
               "loot_centi": 18600
-            },
-            {
-              "node": "job_change",
-              "count": 0,
-              "loot_centi": 0
             },
             {
               "node": "revive",
