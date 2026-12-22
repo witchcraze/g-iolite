@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultSetup,
   firstStateSetup,
+  moreSquadsSetup,
   resolveTuning,
   runSim,
   validateSetup,
@@ -272,7 +273,14 @@ describe("profile (#167)", () => {
 describe("run plan from a profile and a formation (#167)", () => {
   // Add a row when a stage gets its named setup (#143-#145, #173, #174).
   it("equals the named setup of each stage that has one", () => {
-    const named = [{ stage: 1, setup: firstStateSetup(), formation: ONE_WARRIOR }];
+    const named = [
+      { stage: 1, setup: firstStateSetup(), formation: ONE_WARRIOR },
+      ...[2, 3, 4].map((n) => ({
+        stage: 2,
+        setup: moreSquadsSetup(n),
+        formation: { ...ONE_WARRIOR, squad_jobs: new Array<string>(n).fill("warrior") },
+      })),
+    ];
     for (const n of named) {
       const plan = value(planRun(upToStage(n.stage), n.formation));
       expect(plan.setup, `stage ${n.stage}`).toEqual(n.setup);

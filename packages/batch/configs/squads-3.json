@@ -1,0 +1,15 @@
+{
+  "bots": ["gather", "reactive", "apprentice_all", "goddess_all", "skilled_mix"],
+  "seed_start": 1,
+  "seed_count": 100,
+  "bot_seed": 1,
+  "setup": {
+    "unlocked": { "jobs": ["warrior"], "abilities": [] },
+    "squad_jobs": ["warrior", "warrior", "warrior"],
+    "squad_limit": 1,
+    "start": [{ "squad": 1, "job": "warrior" }],
+    "abilities": [],
+    "apex_kinds": ["fortress"],
+    "tuning": { "upgrade_step_percent": 35, "spawn_per_window": 4000 }
+  }
+}

@@ -12,11 +12,11 @@ import { BotRng } from "./rand.js";
 import {
   DEFAULT_REACTIVE,
   HOME,
-  MIN_RAIDERS,
   RETARGET_DIST,
   THREAT_RADIUS,
   bestTarget,
   isHome,
+  mayHeadOut,
   sameTarget,
   slowest,
   swarmTooLarge,
@@ -74,6 +74,10 @@ export const APPRENTICE_GODDESS: GoddessParams = {
   reactMinSeconds: 20,
   reactMaxSeconds: 40,
 };
+
+// A squad ordered to within this of the guild holds it. The small nest, the
+// closest raid target, is 12 s of walking (1200) away.
+const HOLD_RADIUS = 300;
 
 interface PendingMove {
   readonly tick: number;
@@ -141,6 +145,7 @@ export function createGoddess(
     let sy = 0;
     let speed = 0;
     let guard = 0;
+    let holding = 0;
     for (let i = 0; i < v.adventurers.length; i++) {
       const a = v.adventurers[i]!;
       if (a.downed) {
@@ -160,6 +165,11 @@ export function createGoddess(
         // one sent out does not (#107), even before it has left, so goddesses
         // on several squads do not all head out at once (#111).
         guard += a.attack;
+        // A squad raiding a nest close to the guild is in the guard, but it
+        // does not hold the guild itself (#143).
+        if (within(v.squads[a.squad - 1]!.point, v.guild, HOLD_RADIUS)) {
+          holding += a.attack;
+        }
       }
     }
 
@@ -184,7 +194,7 @@ export function createGoddess(
       if (pos !== undefined || !safe || alive === 0) {
         return HOME;
       }
-    } else if (alive < MIN_RAIDERS || alive < members || !safe) {
+    } else if (!safe || !mayHeadOut(v, alive, members, holding)) {
       return HOME;
     }
 

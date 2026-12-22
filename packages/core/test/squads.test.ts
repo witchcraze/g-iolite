@@ -7,6 +7,7 @@ import {
   createViewBuffer,
   defaultSetup,
   firstStateSetup,
+  moreSquadsSetup,
   newSim,
   runSim,
   squadCount,
@@ -42,6 +43,21 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
     expect(validateSetup(twoSquads())).toEqual([]);
     const three: Setup = { ...twoSquads(), squad_jobs: ["warrior", "archer", "warrior"] };
     expect(validateSetup(three)).toEqual([]);
+  });
+
+  it("opens only the squads at unlock step 2, one more per setup (§4.4, #143)", () => {
+    for (const n of [2, 3, 4]) {
+      const st = moreSquadsSetup(n);
+      expect(validateSetup(st), String(n)).toEqual([]);
+      expect(squadCount(st)).toBe(n);
+      expect({ ...st, squad_jobs: ["warrior"] }).toEqual(firstStateSetup());
+      expect(st.squad_jobs.every((j) => j === "warrior")).toBe(true);
+      const a = runSim({ seed: 21, setup: st });
+      expect(runSim({ seed: 21, setup: st })).toEqual(a);
+    }
+    for (const bad of [0, 1, 5, 2.5, NaN]) {
+      expect(() => moreSquadsSetup(bad), String(bad)).toThrow(RangeError);
+    }
   });
 
   it("rejects a squad count outside 1..MAX_SQUADS", () => {

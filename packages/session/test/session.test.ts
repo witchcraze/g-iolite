@@ -589,6 +589,29 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(replaySession(rep).result.hash).toBe(session.result().hash);
   });
 
+  it("runs the unlock step 2 presets with the apprentice goddess on every squad (#143)", () => {
+    for (const [preset, squads] of [
+      ["squads_2", 2],
+      ["squads_3", 3],
+      ["squads_4", 4],
+    ] as const) {
+      const setup = resolveSetupPreset(preset);
+      expect(setup.squad_jobs, preset).toEqual(new Array(squads).fill("warrior"));
+      expect(setup.squad_limit, preset).toBe(1);
+      expect(adjutantKindForPreset(preset)).toBe(BotKind.ApprenticeGoddess);
+
+      const session = createSession({ seed: 5, setup });
+      session.setAllSquadAdjutants({ kind: adjutantKindForPreset(preset) });
+      expect(session.getAdjutantSquads()).toEqual(new Array(squads).fill(true));
+      while (!session.over()) {
+        session.stepOnce();
+      }
+      const rep = session.replay();
+      expect(rep.setup.squad_jobs).toHaveLength(squads);
+      expect(replaySession(rep).result.hash).toBe(session.result().hash);
+    }
+  }, 30_000);
+
   it("puts squad_limit in the derived goddess seed only when the setup sets it (#121)", () => {
     const base = defaultSetup();
     expect(deriveAdjutantSeed({ ...base, squad_limit: 3 }, 1)).not.toBe(
