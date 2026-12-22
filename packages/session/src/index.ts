@@ -1,14 +1,19 @@
 export { EV_APEX_FORECAST, EV_DEPTH, Ground, routeToGuild } from "@g-iolite/core";
 export {
+  SETUP_PRESET_NAMES,
+  adjutantKindForPreset,
+  isSetupPresetName,
+  resolveSetupPreset,
+  type SetupPresetName,
+} from "./presets.js";
+export {
   DEFAULT_ADJUTANT_KIND,
   DEFAULT_MAX_CATCH_UP_TICKS,
   MS_PER_TICK,
   Session,
-  adjutantKindForPreset,
   createSession,
   deriveAdjutantSeed,
   replaySession,
-  resolveSetupPreset,
 } from "./session.js";
 export {
   SessionWorkerHost,
@@ -32,5 +37,4 @@ export {
   type SessionRejection,
   type SessionReplay,
   type SessionStepReport,
-  type SetupPresetName,
 } from "./types.js";

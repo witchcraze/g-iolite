@@ -1,5 +1,6 @@
-import type { Result } from "@g-iolite/core";
+import type { Result, Setup } from "@g-iolite/core";
 import {
+  SETUP_PRESET_NAMES,
   Session,
   resolveSetupPreset,
   type SetupPresetName,
@@ -16,6 +17,8 @@ declare global {
   interface Window {
     /** The result of each finished run, in order, as the session Worker posted it. */
     e2eResults: Result[];
+    /** The setup of each run, in order, as the page sent it to the Worker. */
+    e2eSetups: (Setup | undefined)[];
   }
 }
 
@@ -27,6 +30,7 @@ declare global {
  */
 function hookSessionWorker(speed: number): void {
   window.e2eResults = [];
+  window.e2eSetups = [];
   const hooked = new WeakSet<Worker>();
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
@@ -37,6 +41,9 @@ function hookSessionWorker(speed: number): void {
           window.e2eResults.push(event.data.result);
         }
       });
+    }
+    if (message.type === "start") {
+      window.e2eSetups.push(message.config.setup);
     }
     post.call(
       this,
@@ -109,3 +116,28 @@ for (const { setup, squads } of PRESETS) {
     expect(errors).toEqual([]);
   });
 }
+
+// Every name in the table, so a new setup is checked in the browser without a change here (#206).
+for (const setup of SETUP_PRESET_NAMES) {
+  test(`?setup=${setup} starts a run with that setup`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.addInitScript(hookSessionWorker, SPEED);
+    await page.goto(`/?setup=${setup}`);
+    const expected = resolveSetupPreset(setup);
+    await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
+      expected.squad_jobs.length,
+    );
+    expect(await page.evaluate(() => window.e2eSetups)).toEqual([expected]);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("an unknown ?setup= starts a run with the default setup", async ({ page }) => {
+  await page.addInitScript(hookSessionWorker, SPEED);
+  await page.goto("/?setup=unknown");
+  const expected = resolveSetupPreset("default");
+  await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
+    expected.squad_jobs.length,
+  );
+  expect(await page.evaluate(() => window.e2eSetups)).toEqual([expected]);
+});
