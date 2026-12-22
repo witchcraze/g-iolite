@@ -1,7 +1,15 @@
-import type { DiversityReport, GrowthPoint, OptionCount, TopEntry } from "./diversity.js";
+import type {
+  DiversityReport,
+  GrowthPoint,
+  OptionCount,
+  OptionPair,
+  SeedCounts,
+  TopEntry,
+} from "./diversity.js";
 import type {
   Addition,
   Comparison,
+  PairDiff,
   Replacement,
   StatDiff,
   VersionChange,
@@ -89,6 +97,56 @@ export function groupOptions(
   };
 }
 
+const PAIR_HEADER = [
+  "first",
+  "second",
+  ...SET_NAMES.flatMap((s) => [`${s} higher`, "equal", "lower"]),
+];
+
+function pairCells(p: OptionPair | PairDiff, cell: (n: number) => string): string[] {
+  const counts = (s: SeedCounts): string[] => [cell(s.higher), cell(s.equal), cell(s.lower)];
+  return [optionName({ kind: p.kind, name: p.first }), p.second, ...p.sets.flatMap(counts)];
+}
+
+/** Shown only when every loadout that differs in what was used made the top (#222). */
+function pairTable(pairs: readonly OptionPair[]): string {
+  const title = "options compared on the same seeds (every used loadout is in the top)\n";
+  if (pairs.length === 0) {
+    return `${title}no two entries differ in one option only\n`;
+  }
+  const result = (p: OptionPair): string =>
+    p.never_worse.length === 0
+      ? "each is sometimes worse"
+      : `${p.never_worse.join(" and ")} NEVER WORSE: suspected strict upgrade`;
+  return (
+    title +
+    formatColumns([
+      [...PAIR_HEADER, "loadout pairs", "result"],
+      ...pairs.map((p) => [...pairCells(p, String), String(p.loadouts), result(p)]),
+    ])
+  );
+}
+
+function pairDiffTable(pairs: readonly PairDiff[] | null | undefined): string {
+  if (pairs === undefined) {
+    return "options compared on the same seeds: not in this record\n";
+  }
+  if (pairs === null || pairs.length === 0) {
+    return "";
+  }
+  return (
+    "options compared on the same seeds\n" +
+    formatColumns([
+      [...PAIR_HEADER, "never worse: record", "now"],
+      ...pairs.map((p) => [
+        ...pairCells(p, signed),
+        list(p.never_worse.record),
+        list(p.never_worse.now),
+      ]),
+    ])
+  );
+}
+
 export function formatDiversity(r: DiversityReport): string {
   const c = r.config;
   const range = (s: { seed_start: number; seed_count: number }): string =>
@@ -111,6 +169,9 @@ export function formatDiversity(r: DiversityReport): string {
       out += `only in A: ${list(g.only_a)}\n`;
       out += `only in B: ${list(g.only_b)}\n`;
       out += `in every entry: ${list(g.every)}\n`;
+      if (b.pairs) {
+        out += pairTable(b.pairs);
+      }
     }
   }
   out += "\n== growth by stage (medians over the top entries)\n";
@@ -182,6 +243,7 @@ export function formatComparison(c: Comparison): string {
       out += `option counts that changed (A/B): ${list(
         moved.map((o) => `${optionName(o)} ${signed(o.counts[0])}/${signed(o.counts[1])}`),
       )}\n`;
+      out += pairDiffTable(b.pairs);
     }
   }
   const rows = [["bot", "seeds", "stage", "median step", "p10 step"]];
