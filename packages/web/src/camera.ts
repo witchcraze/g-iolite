@@ -1,13 +1,18 @@
 import type { Vec } from "@g-iolite/core";
+import { VIEW_ROOM } from "./mapScale.js";
 
 /** World coordinate bounds matching @g-iolite/core MAP_HALF_SIZE ([-12000, +12000]). */
 export const WORLD_HALF_SIZE = 12000;
-/** Room around the guild for the 闇だまり, which open 4000 away, and their marks. */
-export const NEST_VIEW_RADIUS = 4900;
-/** Room around the guild for the 灯喰い, which stand 7000 away, and their marks. */
-export const APEX_VIEW_RADIUS = 7900;
 /** How far one can zoom in, against the widest view. */
 export const MAX_ZOOM = 8;
+/** How long the home view takes to widen. */
+export const WIDEN_MS = 1200;
+
+/** How far a view reaches from its middle to each side, and up and down. */
+export interface Reach {
+  readonly x: number;
+  readonly y: number;
+}
 
 /** The nearest coordinate on the map. */
 export function clampToWorld(v: number): number {
@@ -25,7 +30,8 @@ export class MapCamera {
   /** The height at the bottom that a panel covers. */
   private coveredBottom = 0;
   private focus: Vec = { x: 0, y: 0 };
-  private homeRadius = NEST_VIEW_RADIUS;
+  private homeReach: Reach = { x: WORLD_HALF_SIZE, y: WORLD_HALF_SIZE };
+  private widestRadius = WORLD_HALF_SIZE;
   private atHome = true;
   private scaleValue = 1;
   /** Where the world's (0, 0) is on the screen. */
@@ -63,15 +69,18 @@ export class MapCamera {
   }
 
   /**
-   * Sets what the home view shows: everything within `radius` of the guild. A
-   * view the player chose stays as it is until they go home.
+   * Sets what the home view shows: everything within `reach` of the guild. Zooming out
+   * ends where everything within `widest` shows. A view the player chose stays as it is
+   * until they go home.
    */
-  setHome(guild: Vec, radius: number): void {
-    if (guild.x === this.focus.x && guild.y === this.focus.y && radius === this.homeRadius) {
+  setHome(guild: Vec, reach: Reach, widest: number): void {
+    this.widestRadius = widest;
+    const { x, y } = this.homeReach;
+    if (guild.x === this.focus.x && guild.y === this.focus.y && reach.x === x && reach.y === y) {
       return;
     }
     this.focus = { x: guild.x, y: guild.y };
-    this.homeRadius = radius;
+    this.homeReach = { x: reach.x, y: reach.y };
     if (this.atHome) {
       this.goHome();
     }
@@ -80,7 +89,7 @@ export class MapCamera {
   /** Shows the home view, as large as the uncovered part of the screen allows. */
   goHome(): void {
     this.atHome = true;
-    this.scaleValue = this.scaleFor(this.homeRadius);
+    this.scaleValue = this.scaleFor(this.homeReach.x, this.homeReach.y);
     this.offsetX = this.width / 2 - this.focus.x * this.scaleValue;
     this.offsetY = (this.height - this.coveredBottom) / 2 - this.focus.y * this.scaleValue;
   }
@@ -97,7 +106,7 @@ export class MapCamera {
 
   /** Zooms by `factor`, keeping the point of the world under (sx, sy) in its place. */
   zoomAt(sx: number, sy: number, factor: number): void {
-    const min = this.scaleFor(APEX_VIEW_RADIUS);
+    const min = this.scaleFor(this.widestRadius, this.widestRadius);
     const scale = Math.max(min, Math.min(min * MAX_ZOOM, this.scaleValue * factor));
     if (scale === this.scaleValue) {
       return;
@@ -121,9 +130,9 @@ export class MapCamera {
     };
   }
 
-  /** The scale at which a circle of `radius` just fits the uncovered part of the screen. */
-  private scaleFor(radius: number): number {
-    return Math.min(this.width, this.height - this.coveredBottom) / (radius * 2);
+  /** The scale at which a view that reaches this far just fits the uncovered part of the screen. */
+  private scaleFor(x: number, y: number): number {
+    return Math.min(this.width / x, (this.height - this.coveredBottom) / y) / 2;
   }
 
   /** Puts a point of the world at (sx, sy), but never the whole world out of sight. */
@@ -134,5 +143,42 @@ export class MapCamera {
     this.scaleValue = scale;
     this.offsetX = this.width / 2 - middleX * scale;
     this.offsetY = this.height / 2 - middleY * scale;
+  }
+}
+
+/**
+ * How far the home view of a run reaches. It starts with the ring of the 闇だまり and
+ * widens, once and smoothly, for each 灯喰い that would be out of sight, and only in the
+ * direction it needs: a wide screen has room at its sides, a phone above and below. It
+ * never narrows during a run, so that the map moves as little as possible.
+ */
+export class HomeView {
+  private from: Reach;
+  private to: Reach;
+  private sinceMs = 0;
+
+  constructor(radius: number) {
+    this.from = this.to = { x: radius, y: radius };
+  }
+
+  reach(guild: Vec, apexes: readonly { readonly pos: Vec }[], nowMs: number): Reach {
+    let { x, y } = this.to;
+    for (const { pos } of apexes) {
+      x = Math.max(x, Math.abs(pos.x - guild.x) + VIEW_ROOM);
+      y = Math.max(y, Math.abs(pos.y - guild.y) + VIEW_ROOM);
+    }
+    if (x > this.to.x || y > this.to.y) {
+      this.from = this.at(nowMs);
+      this.to = { x, y };
+      this.sinceMs = nowMs;
+    }
+    return this.at(nowMs);
+  }
+
+  private at(nowMs: number): Reach {
+    const t = Math.max(0, Math.min(1, (nowMs - this.sinceMs) / WIDEN_MS));
+    const eased = t * t * (3 - 2 * t);
+    const { from, to } = this;
+    return { x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased };
   }
 }

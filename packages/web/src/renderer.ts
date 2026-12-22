@@ -2,27 +2,20 @@ import type { TerrainView, Vec, View } from "@g-iolite/core";
 import { Ground, routeToGuild } from "@g-iolite/session";
 import { Application, Container, Graphics } from "pixi.js";
 import { ATTACK_MS, FALL_MS, NUMBER_MS, type Attack, type Side } from "./combat.js";
-import { Crowd } from "./crowd.js";
+import { Crowd, type Spot } from "./crowd.js";
 import { NumberLayer, ShapeLayer, Shapes } from "./figures.js";
-import {
-  APEX_VIEW_RADIUS,
-  MapCamera,
-  NEST_VIEW_RADIUS,
-  WORLD_HALF_SIZE,
-  clampToWorld,
-} from "./camera.js";
+import { HomeView, MapCamera, WORLD_HALF_SIZE, clampToWorld } from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
+import { mapScale, type MapScale } from "./mapScale.js";
 import { GUILD_SIZE, drawGuild, drawNest, drawSpawnLight } from "./mapArt.js";
 import { groundRects } from "./terrain.js";
 
 /** The ground is drawn this far, so that no edge shows on a wide or tall screen. */
 const GROUND_HALF_SIZE = WORLD_HALF_SIZE * 4;
-/** How long the home view takes to widen when the first 灯喰い is announced. */
-const WIDEN_MS = 1200;
 
 const COLOR_MAP_BG = 0x111827;
 const COLOR_GRID = 0x1e293b;
-const COLOR_BLOCKED = 0x64748b;
+const COLOR_BLOCKED = 0x3f4c60;
 const COLOR_SLOW = 0x3f3a24;
 const COLOR_ROUTE = 0x7f3b45;
 const COLOR_GUILD = 0x38bdf8;
@@ -56,16 +49,22 @@ const COLOR_NUMBER_TAKEN = 0xff8080;
 const NARROW_FIGURES_PX = 600;
 const NARROW_FIGURES = 0.75;
 
-/** Radius of a figure on the map, and the least on the screen, which tells figures apart (#131). */
+/**
+ * Radius of a figure on the map, and the least on the screen, which tells figures apart (#131).
+ * On the map they shrink together until two that touch are as near as the closest fight
+ * (`FIGURES_REACH`), so that nobody stands on an enemy without fighting it.
+ */
 const FIGURE_SIZES: Readonly<Record<string, { readonly world: number; readonly px: number }>> = {
-  adventurer: { world: 200, px: 9 },
-  normal: { world: 145, px: 6.5 },
+  adventurer: { world: 200, px: 10.5 },
+  normal: { world: 145, px: 7.5 },
   strong: { world: 210, px: 9 },
   fortress: { world: 460, px: 13 },
   heavy: { world: 420, px: 14 },
   boss: { world: 680, px: 19 },
   nest: { world: 440, px: 12 },
 };
+/** How near an adventurer and an enemy are when the figures above touch. */
+const FIGURES_REACH = FIGURE_SIZES["adventurer"]!.world + FIGURE_SIZES["normal"]!.world;
 /** The large ones always show their hp. */
 const ENEMY_HP_COLORS: Readonly<Record<string, number>> = {
   fortress: COLOR_MIDBOSS_FORTRESS,
@@ -104,8 +103,9 @@ export class TopDownRenderer {
   private readonly numbersLayer = new NumberLayer();
   private shapes!: Shapes;
   private readonly crowd = new Crowd();
-  /** The spots of the adventurers in this frame, before they spread. */
-  private readonly spots: MutablePoint[] = [];
+  /** The middles of the squads of the adventurers in this frame. */
+  private readonly spots: Spot[] = [];
+  private readonly spotScratch: Spot = { x: 0, y: 0, radius: 0 };
   /** The last blow of each attacker still on show in this frame. */
   private readonly blows: Record<"adventurer" | "enemy", Map<number, Attack>> = {
     adventurer: new Map(),
@@ -113,8 +113,6 @@ export class TopDownRenderer {
   };
   private readonly targetScratch: MutablePoint = { x: 0, y: 0 };
   private readonly camera = new MapCamera();
-  /** When the first 灯喰い of the run was announced, by the clock of the frames. */
-  private widenSinceMs: number | null = null;
   private readonly posScratch: MutablePoint = { x: 0, y: 0 };
   private terrain: TerrainView | null = null;
   /** The View and the open nests the drawn routes belong to. */
@@ -122,6 +120,8 @@ export class TopDownRenderer {
   private routesKey: string | null = null;
   private selectedSquad = 1;
   private guildMax = 0;
+  private scale: MapScale = mapScale();
+  private homeView = new HomeView(this.scale.nestView);
   private readonly debug: boolean;
   private initialized = false;
   private destroyed = false;
@@ -178,13 +178,14 @@ export class TopDownRenderer {
   }
 
   /** Draws a new run's terrain (prototype-spec §3.5) and drops what is left of the last run. */
-  startRun(terrain: TerrainView, guildMax: number): void {
+  startRun(terrain: TerrainView, guildMax: number, scale: MapScale): void {
     if (this.destroyed) {
       return;
     }
     this.terrain = terrain;
     this.guildMax = guildMax;
-    this.widenSinceMs = null;
+    this.scale = scale;
+    this.homeView = new HomeView(scale.nestView);
     this.camera.goHome();
     this.routesView = null;
     this.routesKey = null;
@@ -268,13 +269,14 @@ export class TopDownRenderer {
       return;
     }
 
-    this.camera.setHome(view.guild, this.homeRadius(view, nowMs));
+    const reach = this.homeView.reach(view.guild, view.apexes, nowMs);
+    this.camera.setHome(view.guild, reach, this.scale.apexView);
     this.applyCamera();
 
     const alpha = interpolator.alphaAt(nowMs);
     const pulse = 0.5 + 0.5 * Math.sin(nowMs / 180);
     this.drawRoutes(view);
-    this.drawNestsGuildAndForecasts(view, pulse);
+    this.drawNestsGuildAndForecasts(view, pulse, interpolator.combat.isHit("guild", 0));
     this.drawSquadOrders(view);
     this.drawFigures(view, interpolator, alpha, pulse, nowMs);
     this.app.render();
@@ -289,19 +291,6 @@ export class TopDownRenderer {
       this.app.destroy(true, { children: true });
       this.initialized = false;
     }
-  }
-
-  /** The 闇だまり fill the view until the run announces a 灯喰い, which stands farther out. */
-  private homeRadius(view: View, nowMs: number): number {
-    if (this.widenSinceMs === null) {
-      if (view.apexes.length === 0) {
-        return NEST_VIEW_RADIUS;
-      }
-      this.widenSinceMs = nowMs;
-    }
-    const t = Math.max(0, Math.min(1, (nowMs - this.widenSinceMs) / WIDEN_MS));
-    const eased = t * t * (3 - 2 * t);
-    return NEST_VIEW_RADIUS + (APEX_VIEW_RADIUS - NEST_VIEW_RADIUS) * eased;
   }
 
   private applyCamera(): void {
@@ -353,19 +342,26 @@ export class TopDownRenderer {
     g.stroke({ color: COLOR_ROUTE, ...line, cap: "round", join: "round" });
   }
 
-  private drawNestsGuildAndForecasts(view: View, pulse: number): void {
+  private drawNestsGuildAndForecasts(view: View, pulse: number, guildHit: boolean): void {
     const g = this.nestsLayer;
     g.clear();
 
-    for (const nest of view.nests) {
-      drawNest(g, nest.pos, nest.small ? 300 : 440, nest.open, pulse);
-    }
+    // Under the 闇だまり they shine from, so that these stay in sight.
     for (const marker of view.markers) {
       if (marker.tick >= view.tick) {
         drawSpawnLight(g, marker.pos, marker.swarm, pulse);
       }
     }
+    for (const nest of view.nests) {
+      drawNest(g, nest.pos, nest.small ? 300 : 440, nest.open, pulse);
+    }
     drawGuild(g, view.guild, pulse);
+    if (guildHit) {
+      g.circle(view.guild.x, view.guild.y, GUILD_SIZE * 1.3).fill({
+        color: COLOR_ATTACK_ENEMY,
+        alpha: 0.5,
+      });
+    }
     this.drawHpBar(
       g,
       view.guild.x,
@@ -393,6 +389,14 @@ export class TopDownRenderer {
       const py = squad.point.y;
       const alpha = isSelected ? 0.9 : 0.45;
       const radius = isSelected ? 340 : 250;
+      // Whoever has arrived shows the place, and the mark would only hide the fight there.
+      const arrived = view.adventurers.some(
+        ({ squad: its, downed, pos }) =>
+          its === squadNum && !downed && Math.hypot(pos.x - px, pos.y - py) < radius,
+      );
+      if (arrived) {
+        continue;
+      }
 
       // Guide line from guild to destination for clarity when away from guild
       const dx = px - view.guild.x;
@@ -425,8 +429,10 @@ export class TopDownRenderer {
     this.crowd.update(view);
     this.spots.length = view.adventurers.length;
     for (let i = 0; i < view.adventurers.length; i++) {
-      const spot = (this.spots[i] ??= { x: 0, y: 0 });
-      interpolator.adventurerPosition(view.adventurers[i]!, alpha, spot);
+      const adv = view.adventurers[i]!;
+      const spot = (this.spots[i] ??= { x: 0, y: 0, radius: 0 });
+      interpolator.adventurerPosition(adv, alpha, spot);
+      this.crowd.placeSquad(adv, this.figureRadius("adventurer"), spot);
     }
     for (const side of ["adventurer", "enemy"] as const) {
       this.blows[side].clear();
@@ -453,7 +459,8 @@ export class TopDownRenderer {
 
   private figureRadius(figure: string): number {
     const size = FIGURE_SIZES[figure] ?? FIGURE_SIZES["normal"]!;
-    return Math.max(size.world, size.px * this.pixel());
+    const fit = Math.min(1, this.scale.closeRange / FIGURES_REACH);
+    return Math.max(size.world * fit, size.px * this.pixel());
   }
 
   /** Where a figure is drawn now, or was when it vanished (`last`). */
@@ -470,8 +477,13 @@ export class TopDownRenderer {
     if (side === "adventurer") {
       const adv = interpolator.adventurerById(id);
       if (adv !== undefined) {
-        interpolator.adventurerPosition(adv, alpha, out);
-        this.crowd.placeAdventurer(adv, this.figureRadius("adventurer"), out);
+        const radius = this.figureRadius("adventurer");
+        const spot = this.spotScratch;
+        interpolator.adventurerPosition(adv, alpha, spot);
+        this.crowd.placeSquad(adv, radius, spot);
+        out.x = spot.x;
+        out.y = spot.y;
+        this.crowd.placeMember(adv, radius, out);
       }
     } else if (side === "enemy") {
       const enemy = interpolator.enemyById(id);
@@ -479,7 +491,7 @@ export class TopDownRenderer {
         interpolator.enemyPosition(enemy, alpha, out);
       }
       if (enemy === undefined || !FIXED_ENEMIES.has(enemy.kind)) {
-        this.crowd.placeEnemy(id, this.figureRadius("adventurer"), this.spots, out);
+        this.crowd.placeEnemy(id, this.figureRadius(enemy?.kind ?? "normal"), this.spots, out);
       }
     }
   }
@@ -708,7 +720,7 @@ export class TopDownRenderer {
       const t = progress(number.atMs, NUMBER_MS, nowMs);
       const point = this.posScratch;
       this.figurePoint(number.side, number.id, number.pos, interpolator, alpha, point);
-      const taken = number.side === "adventurer";
+      const taken = number.side === "adventurer" || number.side === "guild";
       const text = layer.show(number.amount, point.x, point.y - r * (1.6 + 1.6 * t), r * 1.45);
       text.tint = taken ? COLOR_NUMBER_TAKEN : COLOR_NUMBER_DEALT;
       text.alpha = Math.min(1, 2 - 2 * t);

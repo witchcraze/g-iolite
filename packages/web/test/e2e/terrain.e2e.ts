@@ -1,6 +1,7 @@
 import { Ground, Session, resolveSetupPreset } from "@g-iolite/session";
 import { expect, test } from "@playwright/test";
-import { NEST_VIEW_RADIUS, WORLD_HALF_SIZE } from "../../src/camera.js";
+import { WORLD_HALF_SIZE } from "../../src/camera.js";
+import { mapScale } from "../../src/mapScale.js";
 
 const SEED = 1;
 
@@ -14,7 +15,8 @@ test("first_state: blocked, slow, and open ground have their own colors on the m
   await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
 
   // The same run's terrain, from Node.js.
-  const session = new Session({ seed: SEED, setup: resolveSetupPreset("first_state") });
+  const setup = resolveSetupPreset("first_state");
+  const session = new Session({ seed: SEED, setup });
   const terrain = session.terrainView();
   const { guild } = session.view();
   const barTop = (await page.locator("#control-panel").boundingBox())!.y;
@@ -56,7 +58,7 @@ test("first_state: blocked, slow, and open ground have their own colors on the m
       grounds: [Ground.Open, Ground.Slow, Ground.Blocked] as number[],
       guild,
       room: barTop,
-      radius: NEST_VIEW_RADIUS,
+      radius: mapScale(setup.tuning).nestView,
       half: WORLD_HALF_SIZE,
     },
   );
