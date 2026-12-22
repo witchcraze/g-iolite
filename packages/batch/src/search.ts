@@ -3,9 +3,10 @@ import {
   MAP_HALF_SIZE,
   NodeName,
   RUN_TICKS,
-  MAX_SQUADS,
   defaultSetup,
+  resolveTuning,
   runSim,
+  squadCount,
   validateSetup,
   type Command,
   type Setup,
@@ -18,12 +19,13 @@ import {
   type ScriptBuy,
   type ScriptMove,
 } from "@g-iolite/bots";
-import { botSeed, play, playFixed } from "./batch.js";
+import { botSeed, checkSetup, play, playFixed } from "./batch.js";
 import { runInWorkerPool } from "./pool.js";
 import { distOf, type Dist } from "./summary.js";
 
 export interface SearchConfig {
-  unlocked: Unlocked;
+  /** The setup to search for; the default one when left out. */
+  setup?: Setup;
   train_seed_start: number;
   train_seed_count: number;
   search_seed: number;
@@ -88,13 +90,6 @@ export class SearchRng {
   }
 }
 
-function effectiveUnlocked(cfg: SearchConfig): Unlocked {
-  if (cfg.unlocked && cfg.unlocked.jobs && cfg.unlocked.jobs.length > 0) {
-    return cfg.unlocked;
-  }
-  return defaultSetup().unlocked;
-}
-
 export function validateSearchConfig(cfg: SearchConfig): void {
   if (!Number.isSafeInteger(cfg.train_seed_count) || cfg.train_seed_count <= 0) {
     throw new Error("batch: search: train_seed_count must be positive");
@@ -108,29 +103,10 @@ export function validateSearchConfig(cfg: SearchConfig): void {
   if (!Number.isSafeInteger(cfg.budget) || cfg.budget <= 0) {
     throw new Error("batch: search: budget must be positive");
   }
-  const u = effectiveUnlocked(cfg);
-  if (u.jobs.length === 0) {
-    throw new Error("batch: search: at least one unlocked job is required");
+  const errors = validateSetup(cfg.setup ?? defaultSetup());
+  if (errors.length > 0) {
+    throw new Error(`batch: search: ${errors.join("; ")}`);
   }
-}
-
-function cloneSetup(s: Setup): Setup {
-  const out: Setup = {
-    unlocked: {
-      jobs: s.unlocked.jobs.slice(),
-      abilities: s.unlocked.abilities.slice(),
-    },
-    squad_jobs: s.squad_jobs.slice(),
-    ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
-    start: s.start.map((m) => ({ squad: m.squad, job: m.job })),
-    abilities: s.abilities.map((a) => ({ job: a.job, ability: a.ability })),
-    ...(s.enemy_kinds !== undefined ? { enemy_kinds: s.enemy_kinds.slice() } : {}),
-    ...(s.apex_kinds !== undefined ? { apex_kinds: s.apex_kinds.slice() } : {}),
-  };
-  if (s.no_boss) {
-    return { ...out, no_boss: true };
-  }
-  return out;
 }
 
 function cloneScript(s: FixedScript): FixedScript {
@@ -150,8 +126,6 @@ function cloneScript(s: FixedScript): FixedScript {
 }
 
 export function setupFromUnlocked(u: Unlocked): Setup {
-  // The search explores the default's four squads; a setup with fewer
-  // squads (#121) is not searched yet.
   const def = defaultSetup();
   const squadJobs = def.squad_jobs.map((job, q) =>
     u.jobs.includes(job) ? job : u.jobs[q % u.jobs.length]!,
@@ -174,12 +148,51 @@ export function setupFromUnlocked(u: Unlocked): Setup {
   };
 }
 
-function initialCandidates(u: Unlocked): FixedCandidate[] {
-  const base = setupFromUnlocked(u);
+/**
+ * searchBase is the setup every candidate shares. The search picks the squads'
+ * jobs and the abilities, starting from the default ones; everything else is
+ * a condition of the runs and stays as it is in the setup searched for.
+ */
+function searchBase(st: Setup): Setup {
+  const loadout = setupFromUnlocked(st.unlocked);
+  return structuredClone({
+    ...st,
+    squad_jobs: loadout.squad_jobs.slice(0, squadCount(st)),
+    abilities: loadout.abilities,
+  });
+}
+
+/**
+ * conditionDiff names the conditions of a run (everything in a setup but the
+ * loadout a search picks) in which two setups differ.
+ */
+export function conditionDiff(a: Setup, b: Setup): string[] {
+  const sorted = (l: readonly string[] | undefined): string | undefined =>
+    l && [...l].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)).join(",");
+  // Spread first, so a field added to Setup later is compared too.
+  const conditions = (st: Setup): Record<string, unknown> => ({
+    ...st,
+    squad_jobs: squadCount(st),
+    abilities: undefined,
+    unlocked: [sorted(st.unlocked.jobs), sorted(st.unlocked.abilities)],
+    start: st.start.map((m) => [m.squad, m.job]),
+    enemy_kinds: sorted(st.enemy_kinds),
+    apex_kinds: sorted(st.apex_kinds),
+    no_boss: st.no_boss === true,
+    tuning: resolveTuning(st.tuning).contentHash,
+  });
+  const ca = conditions(a);
+  const cb = conditions(b);
+  return Object.keys({ ...ca, ...cb })
+    .filter((key) => JSON.stringify(ca[key]) !== JSON.stringify(cb[key]))
+    .map((key) => (key === "squad_jobs" ? "number of squads" : key));
+}
+
+function initialCandidates(base: Setup): FixedCandidate[] {
   const cands: FixedCandidate[] = [
-    { setup: cloneSetup(base), script: defaultFixedScript() },
+    { setup: structuredClone(base), script: defaultFixedScript() },
     {
-      setup: cloneSetup(base),
+      setup: structuredClone(base),
       script: {
         moves: [],
         buys: [
@@ -191,7 +204,7 @@ function initialCandidates(u: Unlocked): FixedCandidate[] {
       },
     },
     {
-      setup: cloneSetup(base),
+      setup: structuredClone(base),
       script: {
         moves: [],
         buys: [
@@ -209,9 +222,9 @@ function initialCandidates(u: Unlocked): FixedCandidate[] {
       },
     },
   ];
-  if (u.jobs.includes("mage")) {
+  if (base.unlocked.jobs.includes("mage")) {
     cands.push({
-      setup: cloneSetup(base),
+      setup: structuredClone(base),
       script: {
         moves: [],
         buys: [
@@ -230,8 +243,9 @@ function initialCandidates(u: Unlocked): FixedCandidate[] {
   return cands;
 }
 
-function randomBuy(rng: SearchRng, u: Unlocked): ScriptBuy {
-  const sq = 1 + rng.intn(MAX_SQUADS);
+function randomBuy(rng: SearchRng, base: Setup): ScriptBuy {
+  const u = base.unlocked;
+  const sq = 1 + rng.intn(squadCount(base));
   const r = rng.intn(10);
   if (r < 4) {
     return { squad: sq, node: NodeName.Recruit };
@@ -242,7 +256,7 @@ function randomBuy(rng: SearchRng, u: Unlocked): ScriptBuy {
   return { squad: sq, node: NodeName.JobChange, job: u.jobs[rng.intn(u.jobs.length)]! };
 }
 
-function randomMove(rng: SearchRng): ScriptMove {
+function randomMove(rng: SearchRng, base: Setup): ScriptMove {
   const type = rng.intn(3) === 0 ? CommandType.Move : CommandType.Run;
   const point =
     rng.intn(3) === 0
@@ -250,7 +264,7 @@ function randomMove(rng: SearchRng): ScriptMove {
       : { x: rng.int32Range(-10000, 10000), y: rng.int32Range(-10000, 10000) };
   return {
     tick: rng.int32Range(300, RUN_TICKS - 300),
-    squad: 1 + rng.intn(MAX_SQUADS),
+    squad: 1 + rng.intn(squadCount(base)),
     type,
     point,
   };
@@ -281,21 +295,24 @@ export function randomLoadout(rng: SearchRng, u: Unlocked): Loadout {
   return { squad_jobs: squadJobs, abilities };
 }
 
-function randomCandidate(rng: SearchRng, u: Unlocked): FixedCandidate {
-  const st = setupFromUnlocked(u);
-  const loadout = randomLoadout(rng, u);
+function randomCandidate(rng: SearchRng, base: Setup): FixedCandidate {
+  const loadout = randomLoadout(rng, base.unlocked);
   const buyLen = 8 + rng.intn(9);
   const buys: ScriptBuy[] = [];
   for (let i = 0; i < buyLen; i++) {
-    buys.push(randomBuy(rng, u));
+    buys.push(randomBuy(rng, base));
   }
   const moveLen = rng.intn(5);
   const moves: ScriptMove[] = [];
   for (let i = 0; i < moveLen; i++) {
-    moves.push(randomMove(rng));
+    moves.push(randomMove(rng, base));
   }
   return {
-    setup: { ...st, ...loadout },
+    setup: {
+      ...structuredClone(base),
+      squad_jobs: loadout.squad_jobs.slice(0, squadCount(base)),
+      abilities: loadout.abilities,
+    },
     script: { moves, buys },
   };
 }
@@ -304,8 +321,9 @@ function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
-function mutateCandidate(rng: SearchRng, u: Unlocked, p: FixedCandidate): FixedCandidate {
-  const setup = cloneSetup(p.setup);
+function mutateCandidate(rng: SearchRng, base: Setup, p: FixedCandidate): FixedCandidate {
+  const u = base.unlocked;
+  const setup = structuredClone(p.setup);
   const squadJobs = setup.squad_jobs.slice();
   const abilities = setup.abilities.map((a) => ({ job: a.job, ability: a.ability }));
   const moves: {
@@ -354,16 +372,16 @@ function mutateCandidate(rng: SearchRng, u: Unlocked, p: FixedCandidate): FixedC
       }
       case 2: {
         if (buys.length === 0) {
-          buys.push(randomBuy(rng, u));
+          buys.push(randomBuy(rng, base));
         } else {
-          buys[rng.intn(buys.length)] = randomBuy(rng, u);
+          buys[rng.intn(buys.length)] = randomBuy(rng, base);
         }
         break;
       }
       case 3: {
         if (buys.length < 20 && (buys.length <= 4 || rng.intn(2) === 0)) {
           const pos = rng.intn(buys.length + 1);
-          buys.splice(pos, 0, randomBuy(rng, u));
+          buys.splice(pos, 0, randomBuy(rng, base));
         } else if (buys.length > 4) {
           const pos = rng.intn(buys.length);
           buys.splice(pos, 1);
@@ -382,7 +400,7 @@ function mutateCandidate(rng: SearchRng, u: Unlocked, p: FixedCandidate): FixedC
       }
       case 5: {
         if (moves.length === 0 || (moves.length < 8 && rng.intn(3) === 0)) {
-          const rm = randomMove(rng);
+          const rm = randomMove(rng, base);
           moves.push({
             tick: rm.tick,
             squad: rm.squad,
@@ -494,7 +512,7 @@ async function evaluateCandidates(
  */
 export async function searchFixed(cfg: SearchConfig, workers = 1): Promise<SearchResult> {
   validateSearchConfig(cfg);
-  const u = effectiveUnlocked(cfg);
+  const base = searchBase(cfg.setup ?? defaultSetup());
   const rng = new SearchRng(cfg.search_seed);
 
   const genSize = 20;
@@ -511,21 +529,21 @@ export async function searchFixed(cfg: SearchConfig, workers = 1): Promise<Searc
     const batchN = Math.min(genSize, cfg.budget - evaluated);
     const cands: FixedCandidate[] = [];
     if (evaluated === 0) {
-      const seeds = initialCandidates(u);
+      const seeds = initialCandidates(base);
       for (let i = 0; i < batchN; i++) {
         if (i < seeds.length) {
           cands.push(seeds[i]!);
         } else {
-          cands.push(randomCandidate(rng, u));
+          cands.push(randomCandidate(rng, base));
         }
       }
     } else {
       for (let i = 0; i < batchN; i++) {
         if (i === batchN - 1 && batchN >= 4) {
-          cands.push(randomCandidate(rng, u));
+          cands.push(randomCandidate(rng, base));
         } else {
           const parent = elites[rng.intn(elites.length)]!.cand;
-          cands.push(mutateCandidate(rng, u, parent));
+          cands.push(mutateCandidate(rng, base, parent));
         }
       }
     }
@@ -570,7 +588,7 @@ export async function searchFixed(cfg: SearchConfig, workers = 1): Promise<Searc
 
   return {
     config: cfg,
-    best_setup: cloneSetup(best.cand.setup),
+    best_setup: structuredClone(best.cand.setup),
     best_script: cloneScript(best.cand.script),
     best_median_score: best.median,
     best_mean_x100: best.mean,
@@ -607,7 +625,7 @@ export async function runMemorization(
     throw new Error("batch: memorization: source_seed_count must be at least 2");
   }
   const setup = cfg.setup ?? defaultSetup();
-  validateSetup(setup);
+  checkSetup(setup, "batch: memorization: setup");
 
   const logs: { seed: number; setup: Setup; inputs: Command[]; score: number }[] = [];
 
@@ -631,7 +649,7 @@ export async function runMemorization(
         (BigInt(cfg.search_seed) ^ ((BigInt(s) * 0x9e3779b97f4a7c15n) & MASK_64)) & MASK_64;
       const sr = await searchFixed(
         {
-          unlocked: setup.unlocked,
+          setup,
           train_seed_start: s,
           train_seed_count: 1,
           search_seed: Number(derivedSeed & 0x1fffffffffffffn),

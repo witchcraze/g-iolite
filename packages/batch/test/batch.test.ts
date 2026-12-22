@@ -1,6 +1,14 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { TICKS_PER_MINUTE, defaultSetup, firstStateSetup, moreSquadsSetup } from "@g-iolite/core";
+import {
+  TICKS_PER_MINUTE,
+  defaultSetup,
+  firstStateSetup,
+  moreSquadsSetup,
+  type Setup,
+} from "@g-iolite/core";
 import { BOT_KINDS, BotKind } from "@g-iolite/bots";
 import {
   buildBreakdown,
@@ -20,7 +28,9 @@ import {
   formatTable,
   runMemorization,
   searchFixed,
+  validateBatchConfig,
   type BatchConfig,
+  type Run,
 } from "../src/index.js";
 
 describe("@g-iolite/batch", () => {
@@ -134,6 +144,92 @@ describe("@g-iolite/batch", () => {
     ).toThrow(/unknown field/);
   });
 
+  describe("config checks before the runs (#197)", () => {
+    const base = { bots: ["gather"], seed_start: 1, seed_count: 1, bot_seed: 1 };
+    const setup = defaultSetup();
+    const parse = (over: object): BatchConfig =>
+      parseConfigJson(JSON.stringify({ ...base, ...over }));
+
+    it("reads every batch config in configs/", () => {
+      const dir = new URL("../configs/", import.meta.url);
+      const names = readdirSync(dir).filter((n) => !n.startsWith("diversity"));
+      expect(names.length).toBeGreaterThan(0);
+      for (const name of names) {
+        expect(() => parseConfigJson(readFileSync(new URL(name, dir), "utf8")), name).not.toThrow();
+      }
+    });
+
+    it("reports every setup error the core finds", () => {
+      expect(() => parse({ setup: { ...setup, squad_limit: 99 } })).toThrow(/squad_limit is 99/);
+      expect(() => parse({ fixed_setup: { ...setup, squad_jobs: ["nobody"] } })).toThrow(
+        /fixed_setup: .*unknown job "nobody"/,
+      );
+      const both = { ...setup, squad_limit: 99, squad_jobs: ["nobody"], squad_limt: 1 };
+      expect(() => parse({ setup: both })).toThrow(
+        /unknown field "squad_limt".*unknown job "nobody".*squad_limit is 99/,
+      );
+    });
+
+    it.each(["setup", "fixed_setup"])("rejects unknown fields anywhere in %s", (field) => {
+      const cases: [object, string][] = [
+        [{ squad_limt: 1 }, 'unknown field "squad_limt"'],
+        [{ unlocked: { ...setup.unlocked, job: [] } }, 'unlocked: unknown field "job"'],
+        [{ start: [{ squad: 1, job: "warrior", n: 2 }] }, 'start 0: unknown field "n"'],
+        [
+          { abilities: [{ job: "warrior", ability: "brace", rank: 1 }] },
+          'abilities 0: unknown field "rank"',
+        ],
+        [{ tuning: { start_lot: 1 } }, 'unknown field "start_lot"'],
+      ];
+      for (const [over, want] of cases) {
+        expect(() => parse({ [field]: { ...setup, ...over } }), want).toThrow(want);
+      }
+    });
+
+    it("rejects values of the wrong type instead of replacing or ignoring them", () => {
+      expect(() => parse({ bot_seed: "5" })).toThrow('bot_seed must be a number, got "5"');
+      expect(() => parse({ seed_start: "5" })).toThrow('seed_start must be a number, got "5"');
+      expect(() => parse({ seed_count: null })).toThrow("seed_count must be a number, got null");
+      expect(() => parse({ bot_seed: 1.5 })).toThrow(
+        /bot_seed must be a non-negative safe integer/,
+      );
+      expect(() => parse({ setup: null })).toThrow(/config: setup: must be an object/);
+      expect(() => parse({ fixed_setup: null })).toThrow(/config: fixed_setup: must be an object/);
+      const cases: [object, string][] = [
+        [{ unlocked: undefined }, "unlocked must be an object"],
+        [{ unlocked: { jobs: "warrior", abilities: [] } }, "unlocked: jobs must be a list"],
+        [{ squad_jobs: "warrior" }, "squad_jobs must be a list"],
+        [{ start: [1] }, "start 0 must be an object"],
+        [{ no_boss: "true" }, "no_boss must be true or false"],
+        [{ squad_limit: "1" }, "squad_limit is 1, want an integer"],
+        [{ start: [{ squad: "1", job: "warrior" }] }, "starting member 0: squad 1"],
+        [{ tuning: { start_loot: "150" } }, "start_loot: must be a safe integer"],
+      ];
+      for (const [over, want] of cases) {
+        expect(() => parse({ setup: { ...setup, ...over } }), want).toThrow(want);
+      }
+    });
+
+    it("checks setups given without a config file too", async () => {
+      const bad = { ...setup, squad_limit: 99 };
+      const want = /squad_limit is 99/;
+      expect(() => validateBatchConfig({ ...base, bots: [BotKind.Gather], setup: bad })).toThrow(
+        want,
+      );
+      const memo = {
+        source_seed_start: 1,
+        source_seed_count: 2,
+        bot_seed: 1,
+        search_seed: 1,
+        per_seed_budget: 0,
+        setup: bad,
+      };
+      await expect(runMemorization(memo)).rejects.toThrow(
+        /memorization: setup: .*squad_limit is 99/,
+      );
+    });
+  });
+
   it("produces identical runs with workers=1 and workers=2 (worker_threads)", async () => {
     const cfg: BatchConfig = {
       bots: [BotKind.Gather, BotKind.Reactive],
@@ -148,7 +244,7 @@ describe("@g-iolite/batch", () => {
 
   it("searchFixed is deterministic across worker counts", async () => {
     const cfg = {
-      unlocked: defaultSetup().unlocked,
+      setup: defaultSetup(),
       train_seed_start: 100001,
       train_seed_count: 2,
       search_seed: 1,
@@ -159,6 +255,96 @@ describe("@g-iolite/batch", () => {
     expect(r2).toEqual(r1);
     expect(r1.evaluated).toBe(6);
   }, 60_000);
+
+  describe("fixed-script search under the setup's own conditions (#198)", () => {
+    const flat = { terrain_blocked_count: 0, terrain_slow_count: 0 };
+    const search = { train_seed_start: 100001, train_seed_count: 1, search_seed: 1, budget: 24 };
+
+    it("keeps the overrides and limits of the setup it searches for", async () => {
+      const setup: Setup = {
+        ...moreSquadsSetup(2),
+        tuning: { ...moreSquadsSetup(2).tuning, ...flat },
+        enemy_kinds: ["normal"],
+        no_boss: true,
+      };
+      const { best_setup, best_script } = await searchFixed({ ...search, setup }, 2);
+      expect({ ...best_setup, squad_jobs: setup.squad_jobs, abilities: setup.abilities }).toEqual(
+        setup,
+      );
+      expect(best_setup.squad_jobs.length).toBe(2);
+      expect(best_script.buys!.length).toBeGreaterThan(0);
+    }, 60_000);
+
+    it("stops on a setup that is not valid", async () => {
+      const setup = { ...defaultSetup(), squad_limit: 99 };
+      await expect(searchFixed({ ...search, setup })).rejects.toThrow(/squad_limit is 99/);
+    });
+
+    it("searches per seed for the memorization check under the same conditions", async () => {
+      // Nothing spawns, nests do not break and no Hikui comes, so no run under
+      // this setup scores.
+      const setup: Setup = {
+        ...defaultSetup(),
+        tuning: {
+          spawn_per_window: 0,
+          nest_base_hp: 100_000_000,
+          small_nest_hp: 100_000_000,
+          depth_per_second: 0,
+        },
+      };
+      const memo = await runMemorization({
+        source_seed_start: 200001,
+        source_seed_count: 2,
+        bot_seed: 1,
+        search_seed: 1,
+        per_seed_budget: 2,
+        setup,
+      });
+      expect(memo.orig_score.p90).toBe(0);
+    }, 60_000);
+
+    it("stage1 plays every bot under one content_hash, and stops on a search made for another setup", async () => {
+      const dir = mkdtempSync(join(tmpdir(), "stage1-"));
+      try {
+        const at = (name: string): string => join(dir, name);
+        const config = { bots: BOT_KINDS, seed_start: 1, seed_count: 1, bot_seed: 1 };
+        const plain = { ...config, setup: defaultSetup() };
+        const over = { ...config, setup: { ...defaultSetup(), tuning: flat } };
+        writeFileSync(at("plain.json"), JSON.stringify(plain));
+        writeFileSync(at("over.json"), JSON.stringify(over));
+        const stage1 = async (...args: string[]): Promise<{ code: number; err: string }> => {
+          let err = "";
+          const small = ["-train-seeds", "1", "-budget", "4", "-memo-seeds", "2", "-workers", "2"];
+          const code = await runCli(["stage1", ...small, ...args], {
+            stdout: () => {},
+            stderr: (s) => {
+              err += s;
+            },
+          });
+          return { code, err };
+        };
+
+        const files = ["-search-out", at("search.json"), "-runs", at("runs.jsonl")];
+        expect(await stage1("-config", at("over.json"), ...files)).toEqual({ code: 0, err: "" });
+        const hashes = readFileSync(at("runs.jsonl"), "utf8")
+          .trim()
+          .split("\n")
+          .slice(1)
+          .map((line) => (JSON.parse(line) as Run).result.content_hash);
+        expect(hashes.length).toBe(BOT_KINDS.length);
+        expect(hashes[0]).toMatch(/^[0-9a-f]{16}$/);
+        expect(new Set(hashes).size).toBe(1);
+
+        const saved = ["-search-in", at("search.json")];
+        expect((await stage1("-config", at("over.json"), ...saved)).code).toBe(0);
+        const other = await stage1("-config", at("plain.json"), ...saved);
+        expect(other.code).toBe(1);
+        expect(other.err).toMatch(/search\.json.*other conditions.*: tuning/);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    }, 120_000);
+  });
 
   it("computes breakdown, two-bot judge, memorization, and stage1 judgment", async () => {
     const cfg: BatchConfig = {

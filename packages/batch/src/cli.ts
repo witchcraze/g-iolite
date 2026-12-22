@@ -15,6 +15,7 @@ import { defaultSetup, runSim, type Command } from "@g-iolite/core";
 import { BOT_KINDS, type BotKindValue } from "@g-iolite/bots";
 import {
   execute,
+  fixedRunSetup,
   formatRunsJsonl,
   marshalRun,
   parseConfigJson,
@@ -40,7 +41,7 @@ import {
 } from "./diversityRecord.js";
 import { formatAddition, formatComparison, formatDiversity } from "./diversityReport.js";
 import { formatJudgment, judge } from "./judge.js";
-import { runMemorization, searchFixed, type SearchResult } from "./search.js";
+import { conditionDiff, runMemorization, searchFixed, type SearchResult } from "./search.js";
 import { formatStage1Judgment, judgeStage1 } from "./stage1.js";
 import { formatSummaryJson, formatTable, summarize } from "./summary.js";
 
@@ -314,7 +315,7 @@ async function runSearchCli(args: readonly string[], io: CliStreams): Promise<nu
 
   try {
     const cfg = {
-      unlocked: defaultSetup().unlocked,
+      setup: defaultSetup(),
       train_seed_start: parseIntFlag(flags, "train-seed-start", 100001),
       train_seed_count: parseIntFlag(flags, "train-seeds", 10),
       search_seed: parseIntFlag(flags, "search-seed", 1),
@@ -382,10 +383,13 @@ async function runStage1Cli(args: readonly string[], io: CliStreams): Promise<nu
     let searchRes: SearchResult | undefined;
     if (searchIn !== "") {
       searchRes = JSON.parse(readFileSync(searchIn, "utf8")) as SearchResult;
+      if (!searchRes.best_setup || !searchRes.best_script) {
+        throw new Error(`batch: stage1: -search-in ${searchIn} is not a search result`);
+      }
     } else if (cfg.fixed_script === undefined) {
       searchRes = await searchFixed(
         {
-          unlocked: runSetup(cfg).unlocked,
+          setup: runSetup(cfg),
           train_seed_start: parseIntFlag(flags, "train-seed-start", 100001),
           train_seed_count: parseIntFlag(flags, "train-seeds", 10),
           search_seed: searchSeed,
@@ -401,6 +405,13 @@ async function runStage1Cli(args: readonly string[], io: CliStreams): Promise<nu
     if (searchRes !== undefined) {
       cfg.fixed_setup = searchRes.best_setup;
       cfg.fixed_script = searchRes.best_script;
+    }
+    const differs = conditionDiff(runSetup(cfg), fixedRunSetup(cfg));
+    if (differs.length > 0) {
+      const from = searchIn !== "" ? `-search-in ${searchIn}` : "fixed_setup";
+      throw new Error(
+        `batch: stage1: ${from} is for other conditions than the config's setup, so the bots cannot be compared: ${differs.join(", ")}`,
+      );
     }
 
     const runs = await execute(cfg, workers);

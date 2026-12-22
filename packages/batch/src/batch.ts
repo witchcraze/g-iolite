@@ -103,6 +103,92 @@ export function fixedRunScript(cfg: BatchConfig): FixedScript {
   return cfg.fixed_script ?? defaultFixedScript();
 }
 
+const SETUP_KEYS: Readonly<Record<keyof Setup, true>> = {
+  unlocked: true,
+  squad_jobs: true,
+  squad_limit: true,
+  start: true,
+  abilities: true,
+  enemy_kinds: true,
+  apex_kinds: true,
+  no_boss: true,
+  tuning: true,
+};
+
+/**
+ * checkSetup throws with every problem of a setup, which may come straight
+ * from JSON. The core's validateSetup expects the shape of Setup and ignores
+ * fields it does not know, so the shape and the field names are checked here
+ * first; the values, and the names inside `tuning`, are left to the core.
+ */
+export function checkSetup(setup: unknown, where: string): void {
+  const errors: string[] = [];
+  let shapeOk = true;
+  // `name` is "" for the setup itself.
+  const wrongType = (name: string, want: string): void => {
+    shapeOk = false;
+    errors.push(`${name} must be ${want}`.trimStart());
+  };
+  const fieldsOf = (
+    v: unknown,
+    name: string,
+    keys: readonly string[],
+  ): Record<string, unknown> | undefined => {
+    if (typeof v !== "object" || v === null || Array.isArray(v)) {
+      wrongType(name, "an object");
+      return undefined;
+    }
+    for (const key of Object.keys(v)) {
+      if (!keys.includes(key)) {
+        errors.push(`${name === "" ? "" : `${name}: `}unknown field "${key}"`);
+      }
+    }
+    return v as Record<string, unknown>;
+  };
+  const listOf = (v: unknown, name: string): readonly unknown[] => {
+    if (!Array.isArray(v)) {
+      wrongType(name, "a list");
+      return [];
+    }
+    return v;
+  };
+
+  const st = fieldsOf(setup, "", Object.keys(SETUP_KEYS));
+  if (st !== undefined) {
+    const unlocked = fieldsOf(st["unlocked"], "unlocked", ["jobs", "abilities"]);
+    if (unlocked !== undefined) {
+      listOf(unlocked["jobs"], "unlocked: jobs");
+      listOf(unlocked["abilities"], "unlocked: abilities");
+    }
+    listOf(st["squad_jobs"], "squad_jobs");
+    listOf(st["start"], "start").forEach((m, i) => fieldsOf(m, `start ${i}`, ["squad", "job"]));
+    listOf(st["abilities"], "abilities").forEach((a, i) =>
+      fieldsOf(a, `abilities ${i}`, ["job", "ability"]),
+    );
+    if (st["no_boss"] !== undefined && typeof st["no_boss"] !== "boolean") {
+      wrongType("no_boss", "true or false");
+    }
+  }
+  if (shapeOk) {
+    errors.push(...validateSetup(setup as Setup));
+  }
+  if (errors.length > 0) {
+    throw new Error(`${where}: ${errors.join("; ")}`);
+  }
+}
+
+/** numberField reads a number, 0 when left out. */
+function numberField(obj: Readonly<Record<string, unknown>>, key: string): number {
+  const v = obj[key];
+  if (v === undefined) {
+    return 0;
+  }
+  if (typeof v !== "number") {
+    throw new Error(`batch: config: ${key} must be a number, got ${JSON.stringify(v)}`);
+  }
+  return v;
+}
+
 export function parseConfigJson(raw: string): BatchConfig {
   let parsed: unknown;
   try {
@@ -123,9 +209,9 @@ export function parseConfigJson(raw: string): BatchConfig {
   }
   const cfg: BatchConfig = {
     bots: Array.isArray(obj["bots"]) ? (obj["bots"] as BotKindValue[]) : [],
-    seed_start: typeof obj["seed_start"] === "number" ? obj["seed_start"] : 0,
-    seed_count: typeof obj["seed_count"] === "number" ? obj["seed_count"] : 0,
-    bot_seed: typeof obj["bot_seed"] === "number" ? obj["bot_seed"] : 0,
+    seed_start: numberField(obj, "seed_start"),
+    seed_count: numberField(obj, "seed_count"),
+    bot_seed: numberField(obj, "bot_seed"),
   };
   if (obj["setup"] !== undefined) {
     cfg.setup = obj["setup"] as Setup;
@@ -145,22 +231,11 @@ export function validateBatchConfig(cfg: BatchConfig): void {
     throw new Error("batch: config: no bots");
   }
   const st = runSetup(cfg);
-  try {
-    validateSetup(st);
-  } catch (err) {
-    throw new Error(`batch: config: ${err instanceof Error ? err.message : String(err)}`, {
-      cause: err,
-    });
+  if (cfg.setup !== undefined) {
+    checkSetup(cfg.setup, "batch: config: setup");
   }
   if (cfg.fixed_setup !== undefined) {
-    try {
-      validateSetup(cfg.fixed_setup);
-    } catch (err) {
-      throw new Error(
-        `batch: config: fixed_setup: ${err instanceof Error ? err.message : String(err)}`,
-        { cause: err },
-      );
-    }
+    checkSetup(cfg.fixed_setup, "batch: config: fixed_setup");
   }
   const seen = new Set<string>();
   for (const k of cfg.bots) {
@@ -185,6 +260,9 @@ export function validateBatchConfig(cfg: BatchConfig): void {
   }
   if (!Number.isSafeInteger(cfg.seed_start + cfg.seed_count - 1)) {
     throw new Error("batch: config: seed range overflows");
+  }
+  if (!Number.isSafeInteger(cfg.bot_seed) || cfg.bot_seed < 0) {
+    throw new Error("batch: config: bot_seed must be a non-negative safe integer");
   }
 }
 
@@ -381,7 +459,7 @@ export function play(
   bSeed: U64 | number | bigint | string,
   observe?: (v: View) => void,
 ): { run: Run; inputs: Command[] } {
-  validateSetup(setup);
+  checkSetup(setup, "batch: setup");
   const seedU64 = seedToU64(bSeed);
   const bot = createRunBot(kind, setup, seedU64);
   return playBotWithInputs(kind, setup, bot, runSeed, u64ToDecimal(seedU64), observe);
@@ -392,7 +470,7 @@ export function playFixed(
   script: FixedScript,
   runSeed: number,
 ): { run: Run; inputs: Command[] } {
-  validateSetup(setup);
+  checkSetup(setup, "batch: setup");
   const bot = createFixed(setup, script);
   return playBotWithInputs(BotKind.Fixed, setup, bot, runSeed, "0");
 }
