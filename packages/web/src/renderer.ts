@@ -10,6 +10,9 @@ export const NEST_RING_GUIDE_RADIUS = 4000;
 export const APEX_RING_GUIDE_RADIUS = 7000;
 const WORLD_SIZE = WORLD_HALF_SIZE * 2;
 const MAP_MARGIN_PX = 24;
+/** On a stage as narrow as a phone's (styles.css), where the map needs the room. */
+const NARROW_STAGE_PX = 600;
+const NARROW_MAP_MARGIN_PX = 4;
 
 const COLOR_MAP_BG = 0x111827;
 const COLOR_MAP_BORDER = 0x334155;
@@ -225,8 +228,9 @@ export class TopDownRenderer {
   private updateViewportTransform(): void {
     const w = Math.max(1, this.app.screen.width);
     const h = Math.max(1, this.app.screen.height);
-    const usableW = Math.max(1, w - MAP_MARGIN_PX * 2);
-    const usableH = Math.max(1, h - MAP_MARGIN_PX * 2);
+    const margin = w <= NARROW_STAGE_PX ? NARROW_MAP_MARGIN_PX : MAP_MARGIN_PX;
+    const usableW = Math.max(1, w - margin * 2);
+    const usableH = Math.max(1, h - margin * 2);
     const scale = Math.min(usableW / WORLD_SIZE, usableH / WORLD_SIZE);
     this.world.scale.set(scale);
     this.world.position.set(w / 2, h / 2);

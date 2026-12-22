@@ -389,9 +389,10 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  window.addEventListener("resize", () => {
+  // The window, or on a phone also a panel that opens, changes the room for the map.
+  new ResizeObserver(() => {
     renderer.resize();
-  });
+  }).observe(stageRoot);
 
   window.addEventListener("beforeunload", () => {
     stopLoop();
