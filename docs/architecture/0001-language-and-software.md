@@ -1,6 +1,6 @@
 # 0001 言語・構成・使うソフトウェア
 
-- 状態：決定（2026-12-18 初版、2026-12-20 改定・本人了承）。LICENSE は暫定を含む（下の「見直し」）。
+- 状態：決定（2026-12-18 初版、2026-12-20 改定・本人了承、2026-12-22 に M3 の方針を追加）。LICENSE は暫定を含む（下の「見直し」）。
 - 経緯：初版は [#2](https://github.com/witchcraze/g-iolite/issues/2) とその[比較コメント](https://github.com/witchcraze/g-iolite/issues/2#issuecomment-7839669917) で M1 を Go として開始。M1 の第1段判定（#22・#51）完了後、[#41](https://github.com/witchcraze/g-iolite/issues/41)（本人合意：2026-12-19）および [#58](https://github.com/witchcraze/g-iolite/issues/58) で TypeScript（npm workspaces）統一構成へ移行し、Go 実装を退役した。
 
 ## 決めたこと
@@ -10,6 +10,7 @@
 3. **Valkey は 9 系**（当初決定時は 9.2、本人の言葉「最終バージョンでいいよ」「9.2でいいよ」、2026-12-18 時点の最新は 9.2.2。のちのイメージタグ方針改定で `valkey/valkey:9` のメジャー固定とし、9 系の最新マイナーに追従する）。
 4. **プロジェクトのライセンスは暫定で MIT**。使うソフトウェアがそろった時点で最終決定する（本人案）。
 5. **すべて Docker で動かす**。ビルド・テスト・ボットの実行・サーバ・MariaDB・Valkey は Docker のコンテナで動かし、設定は docker compose の形式で書く（本人の言葉「すべてdocker で動作させること前提のプロジェクトにしてください。設定例はdocker compose形式で。」）。開発者の手元に要るのは Docker だけにする。ブラウザだけはコンテナの外、手元で動く。
+6. **ログインは、Google と Microsoft の OIDC を `packages/server` の中の薄いクライアントで直接扱う**（本人合意：2026-12-19、[#44](https://github.com/witchcraze/g-iolite/issues/44)）。外部の認証サービス（Auth0・Clerk など）、専用の IdP コンテナ（Keycloak など）、多機能な認証フレームワーク（Better Auth など）は使わない。流れとセッションは [0002 §9.3](0002-implementation-architecture.md#93-ログインm344) にある。
 
 ## 理由（要約）
 
@@ -21,6 +22,7 @@
   - 計算の決定性は、ゲームの値を $2^{53}$ 未満の整数（`Math.imul` やビット演算を含む）で扱い、64bit が必要な乱数（SplitMix64）とハッシュ（FNV-1a）だけを 32bit×2 の補助関数（`packages/core/src/u64.ts`）で再現することで、毎ティック `BigInt` を使わずに満たしている（[規則 02 §2](../../.agents/rules/02-simulation-core.md#2-determinism)）。
 - **保存**：リプレイ（シードと入力の列）と進み具合の大きさは、言語に依存しない JSON 形式にしているため変わらない。
 - **書く人の効率と保守性**：ブラウザ・シミュ中核・ボット・サーバをすべて TypeScript の単一モノレポ（npm workspaces）で共有できるため、型の受け渡しや二重実装の負担がない。
+- **ログインを薄いクライアントにした理由**：Google と Microsoft はどちらも標準の OIDC と PKCE に対応しているので、パスワードの保管・再設定やメールの送信を自分たちで持たずに済む。認証サービスや IdP コンテナを足すと運用するものと依存が増え、多機能なフレームワークは使わない機能のぶんまで攻撃面が増える（#44）。
 - **M1・M2 に DB が要らない理由**：M1 は画面なしのシミュとボットで結果はファイルに出せば足りる。M2 のブラウザ版も、ゲストの進み具合はブラウザに保存する方針のため、DB なしで作れる見込み。
 
 ## 構成
@@ -96,11 +98,29 @@ volumes:
 | 2D 描画 | PixiJS v8 | 8.24.0（`package-lock.json` で固定） | MIT | M2（#64 導入済み） |
 | ブラウザの試験 | Playwright | 採用時の最新 | Apache-2.0 | M2 |
 | サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3 |
+| ログイン（OIDC のクライアント） | `openid-client`（選んだ理由は下の「OIDC のクライアントの候補」） | 導入する PR で固定 | MIT | M3（ログイン） |
 | RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログイン・開放チャート） |
 | RDB の接続 | Node.js 向け MySQL/MariaDB ドライバ（MIT / Apache-2.0 / BSD / ISC / MPL-2.0 準拠、LGPL 不可） | 採用時の最新 | 採用時に記録 | M3（MariaDB と同時） |
 | 共有状態 | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | ルームか複数サーバ |
 | Valkey の接続 | Node.js 向け Valkey/Redis 互換クライアント（MIT / Apache-2.0 / BSD / ISC / MPL-2.0 準拠） | 採用時の最新 | 採用時に記録 | Valkey と同時 |
 | コンテナ | Docker Engine と Compose プラグイン、または Docker Desktop | 手元の最新 | Apache-2.0（Docker Engine） | M1（導入済み） |
+
+### OIDC のクライアントの候補
+
+`openid-client` を使う。導入と版の固定は、ログインを入れる PR（[#209](https://github.com/witchcraze/g-iolite/issues/209)）で行い、そのときに保守の状態とライセンスを確かめ直す。[0002 §2](0002-implementation-architecture.md#2-パッケージと依存の向き決定) でいう「承認済み」になるのは、版を固定したその PR から。
+
+選ぶ条件は、広く使われていること、保守が続いていること、ライセンスが依存先も含めて[規則 01 §6](../../.agents/rules/01-development-workflow.md#6-dependencies-and-licenses) の範囲にあること、Google と Microsoft の両方を1つで扱えること。npm の登録情報と各プロジェクトの公式リポジトリを 2026-12-22 に確かめた。
+
+| 候補 | 最新版（公開日） | ライセンス | 依存 | 判断 |
+|---|---|---|---|---|
+| `openid-client`【採用】 | 6.9.1（2026-11-20） | MIT | `jose`・`oauth4webapi`（どちらも MIT、その先の依存なし） | 2016年から続き、2026年も版が出ている。OpenID Certified（Basic・FAPI の Relying Party）。発行者の設定の読み込みと ID トークンの検査まで持つ |
+| `Arctic` | 3.7.0（2025-05-21） | MIT | `@oslojs/*`（MIT） | 使わない。作者が2026年7月に非推奨とし、もう手を入れないとしている |
+| `oauth4webapi` | 3.8.9（2026-11-20） | MIT | なし | `openid-client` と同じ作者の低い層の部品。`openid-client` が中で使っているので、直接使うと書く量が増えるだけになる |
+| `passport` | 0.7.0（2023-11-27） | MIT | 3つ（提供元ごとの部品が別に要る） | 使わない。提供元ごとに別のパッケージが要り、`passport-google-oauth20` は2019年から版が出ていない |
+| `google-auth-library` と `@azure/msal-node` | 11.4.1（2026-12-14）と 7.2.5（2026-12-18） | Apache-2.0 と MIT | それぞれ複数 | 使わない。各社の公式だが、2つの書き方を並べて持つことになる |
+
+- **広さ**：`openid-client` の週の取得数は2千万回を超える（npm の集計を載せる [Socket](https://socket.dev/npm/package/openid-client/overview/6.8.1) と [npm-compare](https://npm-compare.com/openid-client) の表示。数字は2つで違う）。
+- **弱み**：`openid-client` と依存先2つは、どれも同じ1人の作者が保守している。保守が止まったときに替えられるよう、使う所は `packages/server` のログインの部分だけに閉じ込める。
 
 ### 版の決め方
 
@@ -131,4 +151,5 @@ volumes:
 - MariaDB：[endoflife.date/mariadb](https://endoflife.date/mariadb)、[MariaDB の 2026年第3四半期保守リリース](https://mariadb.org/?p=41784)
 - Valkey：[Releases and versioning schema](https://valkey.io/topics/releases/)、[endoflife.date/valkey](https://www.endoflife.date/valkey)
 - Node.js：[endoflife.date/nodejs](https://endoflife.date/nodejs)
+- OIDC のクライアント（2026-12-22 確認）：[openid-client](https://github.com/panva/openid-client)、[oauth4webapi](https://github.com/panva/oauth4webapi)、[jose](https://github.com/panva/jose)、[Arctic](https://github.com/pilcrowonpaper/arctic) と[非推奨の知らせ](https://pilcrowonpaper.com/blog/18)、[passport](https://www.npmjs.com/package/passport)、[google-auth-library](https://www.npmjs.com/package/google-auth-library)、[@azure/msal-node](https://www.npmjs.com/package/@azure/msal-node)
 - Redis のライセンス：[redis.io/legal/licenses](https://redis.io/legal/licenses/)
