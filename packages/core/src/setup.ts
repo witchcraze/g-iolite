@@ -115,6 +115,19 @@ export function firstStateSetup(): Setup {
   };
 }
 
+/**
+ * moreSquadsSetup is unlock step 2 (prototype-spec §4.4, #143): the first
+ * state with 2 to MAX_SQUADS squads open. Everything else stays as in the
+ * first state, so a run still starts with one adventurer in squad 1, and the
+ * other squads get theirs by recruiting. 【仮】
+ */
+export function moreSquadsSetup(squads: number): Setup {
+  if (!Number.isSafeInteger(squads) || squads < 2 || squads > MAX_SQUADS) {
+    throw new RangeError(`core: moreSquadsSetup takes 2 to ${MAX_SQUADS} squads (got ${squads})`);
+  }
+  return { ...firstStateSetup(), squad_jobs: new Array<string>(squads).fill("warrior") };
+}
+
 /** squadCount is the number of squads a setup has (#121). */
 export function squadCount(st: Setup): number {
   return st.squad_jobs.length;

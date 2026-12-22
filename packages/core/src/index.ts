@@ -81,6 +81,7 @@ export {
   defaultSetup,
   firstPlaySetup,
   firstStateSetup,
+  moreSquadsSetup,
   squadCount,
   validateSetup,
   type JobAbility,

@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { TICKS_PER_MINUTE, defaultSetup, firstStateSetup } from "@g-iolite/core";
+import { TICKS_PER_MINUTE, defaultSetup, firstStateSetup, moreSquadsSetup } from "@g-iolite/core";
 import { BOT_KINDS, BotKind } from "@g-iolite/bots";
 import {
   buildBreakdown,
@@ -21,6 +22,15 @@ import {
 } from "../src/index.js";
 
 describe("@g-iolite/batch", () => {
+  it("keeps the unlock step configs equal to the built-in setups (#143)", () => {
+    const setupOf = (name: string): unknown =>
+      parseConfigJson(readFileSync(new URL(`../configs/${name}`, import.meta.url), "utf8")).setup;
+    expect(setupOf("first-state.json")).toEqual(firstStateSetup());
+    for (const n of [2, 3, 4]) {
+      expect(setupOf(`squads-${n}.json`)).toEqual(moreSquadsSetup(n));
+    }
+  });
+
   it("counts early falls and enemies at each minute, and sums them apart from the bot summary (#122)", () => {
     const { run } = play(BotKind.ApprenticeAll, firstStateSetup(), 3, 1);
     expect(run.downs_first_3min).toBeGreaterThan(0);

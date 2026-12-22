@@ -6,6 +6,7 @@ import {
   TICKS_PER_SECOND,
   defaultSetup,
   firstStateSetup,
+  moreSquadsSetup,
   newSim,
   type Setup,
   type View,
@@ -24,6 +25,7 @@ import {
   withGoddesses,
   type Bot,
 } from "../src/index.js";
+import { mayHeadOut } from "../src/reactive.js";
 
 describe("@g-iolite/bots", () => {
   it("lists the M1 bots and, apart from them, the goddess bots in fixed order", () => {
@@ -323,6 +325,9 @@ describe("@g-iolite/bots", () => {
   describe("setups with fewer squads and a per-squad limit (#121)", () => {
     const fewer: readonly { name: string; setup: Setup }[] = [
       { name: "first_state", setup: firstStateSetup() },
+      { name: "squads_2", setup: moreSquadsSetup(2) },
+      { name: "squads_3", setup: moreSquadsSetup(3) },
+      { name: "squads_4", setup: moreSquadsSetup(4) },
       {
         name: "two squads, 2 each",
         setup: {
@@ -364,6 +369,48 @@ describe("@g-iolite/bots", () => {
         }
       }, 60_000);
     }
+
+    it("sends a full squad of one out only while another squad holds the guild (#143)", () => {
+      const v = (squad_limit?: number): View =>
+        ({ ...(squad_limit !== undefined ? { squad_limit } : {}) }) as View;
+      expect(mayHeadOut(v(1), 1, 1, 90)).toBe(true);
+      expect(mayHeadOut(v(1), 1, 1, 0)).toBe(false);
+      expect(mayHeadOut(v(1), 0, 0, 90)).toBe(false);
+      expect(mayHeadOut(v(1), 0, 1, 90)).toBe(false);
+      // Two or more allowed, or no limit: two members as before, whoever holds the guild.
+      for (const limit of [undefined, 2, 5]) {
+        expect(mayHeadOut(v(limit), 1, 1, 90), String(limit)).toBe(false);
+        expect(mayHeadOut(v(limit), 2, 2, 0), String(limit)).toBe(true);
+        expect(mayHeadOut(v(limit), 2, 3, 90), String(limit)).toBe(false);
+      }
+    });
+
+    it("raids at unlock step 2 and stays home in the first state (#143)", () => {
+      const away = (kind: string, setup: Setup): number => {
+        let n = 0;
+        for (const seed of [1, 2, 3, 4, 5, 6]) {
+          const s = newSim({ seed, setup });
+          const bot = createRunBot(kind, setup, seed);
+          while (!s.over()) {
+            const v = s.view();
+            const cmds = bot.act(v);
+            for (const c of cmds) {
+              if (c.point !== undefined && (c.point.x !== v.guild.x || c.point.y !== v.guild.y)) {
+                n++;
+              }
+            }
+            s.step(cmds);
+          }
+        }
+        return n;
+      };
+      for (const kind of [BotKind.Reactive, BotKind.SkilledMix]) {
+        expect(away(kind, firstStateSetup()), kind).toBe(0);
+        expect(away(kind, moreSquadsSetup(2)), kind).toBeGreaterThan(0);
+      }
+      expect(away(BotKind.ApprenticeAll, firstStateSetup())).toBe(0);
+      expect(away(BotKind.ApprenticeAll, moreSquadsSetup(4))).toBeGreaterThan(0);
+    }, 60_000);
 
     it("does not offer a recruit into a squad at the limit", () => {
       const setup: Setup = {

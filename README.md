@@ -42,7 +42,7 @@ docker compose run --rm node npm run sim -- batch \
 
 女神（今の副官）のオン・オフと上手い人役の比べ（Issue #107・#110）は `packages/batch/configs/goddess-loot150.json`・`goddess-loot600.json`・`goddess-loot2400.json` で回します。最初のともしびだけが違い、点は段に応じて重くし（`kill_score_depth_step_percent: 50`【仮】）、敵の出る数も段に応じて増やしています（`spawn_depth_step_percent: 5`【仮】、#111）。どちらも既定ではオフです。シードは探る用の1〜100です。2,000シードで確かめるときは、ファイルの `seed_count` を `2000` に書き換えた写しで回します（`-config` は `-seeds` と一緒に使えません）。
 
-開放前の最初の状態（部隊1つ・1人まで・戦士だけ・灯喰いは守りの固い巣だけ、試作仕様 §4.4、#120・#121・#160）は `packages/batch/configs/first-state.json` で、常に集結・反応型・見習い女神（`apprentice_all`）・今の女神（`goddess_all`）・上手い人役（`skilled_mix`）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。
+開放前の最初の状態（部隊1つ・1人まで・戦士だけ・灯喰いは守りの固い巣だけ、試作仕様 §4.4、#120・#121・#160）は `packages/batch/configs/first-state.json` で、常に集結・反応型・見習い女神（`apprentice_all`）・今の女神（`goddess_all`）・上手い人役（`skilled_mix`）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。開放の段2（部隊の数、#143）は、同じ形の `squads-2.json`・`squads-3.json`・`squads-4.json` で回します。
 
 第1段の全7条件の判定（固定手順の探索、暗記テスト、全ボットの攻守メトリクスを含む、Issue #22）は `search` と `stage1` で回します。
 
@@ -87,7 +87,7 @@ docker compose run --rm node npm run build:web
 テストや再現確認でシードや準備を固定したいときは、URL クエリで指定できます。
 
 - `?seed=<非負整数>`：指定したシードでランを開始・再実行する（省略時はランごとに新しいシードを生成）
-- `&setup=default|first_play|first_state`：準備プリセットを指定する（省略時は `default`）。`first_state` は開放前の最初の状態（部隊1つ・1人まで・戦士だけ、値は仮、試作仕様 §4.4）
+- `&setup=default|first_play|first_state|squads_2|squads_3|squads_4`：準備プリセットを指定する（省略時は `default`）。`first_state` は開放前の最初の状態（部隊1つ・1人まで・戦士だけ、値は仮、試作仕様 §4.4）。`squads_2`〜`squads_4` は開放の段2で、最初の状態の部隊を2〜4つに増やしたもの（名前と値は仮、#143）
 
 ## ライセンス
 

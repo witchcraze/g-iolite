@@ -15,6 +15,7 @@ import {
   defaultSetup,
   firstPlaySetup,
   firstStateSetup,
+  moreSquadsSetup,
   newSim,
   squadCount,
   type Command,
@@ -48,11 +49,19 @@ export const DEFAULT_ADJUTANT_KIND: BotKindValue = BotKind.Goddess;
 
 /**
  * The goddess a built-in setup preset uses: the apprentice goddess for the
- * first state before any unlock (prototype-spec §4.4, #153), the M2 goddess
- * otherwise.
+ * first state and unlock step 2 (prototype-spec §4.4, #153, #143; stronger
+ * goddesses open at step 7), the M2 goddess otherwise.
  */
 export function adjutantKindForPreset(preset: SetupPresetName): BotKindValue {
-  return preset === "first_state" ? BotKind.ApprenticeGoddess : DEFAULT_ADJUTANT_KIND;
+  switch (preset) {
+    case "first_state":
+    case "squads_2":
+    case "squads_3":
+    case "squads_4":
+      return BotKind.ApprenticeGoddess;
+    default:
+      return DEFAULT_ADJUTANT_KIND;
+  }
 }
 
 /** Resolves a named built-in setup preset using @g-iolite/core definitions. */
@@ -62,6 +71,12 @@ export function resolveSetupPreset(preset: SetupPresetName): Setup {
       return firstPlaySetup();
     case "first_state":
       return firstStateSetup();
+    case "squads_2":
+      return moreSquadsSetup(2);
+    case "squads_3":
+      return moreSquadsSetup(3);
+    case "squads_4":
+      return moreSquadsSetup(4);
     default:
       return defaultSetup();
   }

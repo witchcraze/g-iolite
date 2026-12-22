@@ -12,11 +12,11 @@ import { BotRng } from "./rand.js";
 import {
   DEFAULT_REACTIVE,
   HOME,
-  MIN_RAIDERS,
   RETARGET_DIST,
   THREAT_RADIUS,
   bestTarget,
   isHome,
+  mayHeadOut,
   sameTarget,
   slowest,
   swarmTooLarge,
@@ -184,7 +184,7 @@ export function createGoddess(
       if (pos !== undefined || !safe || alive === 0) {
         return HOME;
       }
-    } else if (alive < MIN_RAIDERS || alive < members || !safe) {
+    } else if (!safe || !mayHeadOut(v, alive, members, guard)) {
       return HOME;
     }
 
