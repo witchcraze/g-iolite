@@ -479,6 +479,72 @@ describe("Growth by multiplying, and what makes runs short (#133)", () => {
     ]);
   });
 
+  it("charges members past the first at upgrade_member_cost_percent (#144)", () => {
+    const costs = (members: readonly number[], percent: number | undefined, limit?: number) =>
+      newSim({
+        seed: 1,
+        setup: {
+          ...firstStateSetup(),
+          squad_jobs: ["warrior", "warrior"],
+          squad_limit: limit ?? 10,
+          start: members.map((squad) => ({ squad, job: "warrior" })),
+          tuning: percent === undefined ? {} : { upgrade_member_cost_percent: percent },
+        },
+      })
+        .view()
+        .squads.map((q) => q.upgrade_cost);
+    // One member at stage 1 costs 2.
+    expect(costs([1, 1, 1, 1, 1, 1], undefined)[0]).toBe(12);
+    expect(costs([1, 1, 1, 1, 1, 1], 100)[0]).toBe(12);
+    expect(costs([1, 1, 1, 1, 1, 1], 50)[0]).toBe(7);
+    expect(costs([1, 1, 1, 1, 1, 1], 0)[0]).toBe(2);
+    // A squad under half of the party pays for half of it (#51), at the same rate.
+    expect(costs([1, 2, 2, 2, 2, 2], 100)).toEqual([6, 10]);
+    expect(costs([1, 2, 2, 2, 2, 2], 50)).toEqual([4, 6]);
+  });
+
+  it("lets a recruit join at recruit_stage_percent of the squad's highest stage (#144)", () => {
+    const stages = (percent: number): number[][] => {
+      const s = newSim({
+        seed: 1,
+        setup: {
+          ...firstStateSetup(),
+          squad_jobs: ["warrior", "warrior"],
+          squad_limit: 2,
+          tuning: {
+            start_loot: 10_000,
+            upgrade_growth_percent: 50,
+            recruit_stage_percent: percent,
+          },
+        },
+      });
+      const recruit = (squad: number): Command => ({
+        tick: 0,
+        type: CommandType.Buy,
+        node: NodeName.Recruit,
+        squad,
+      });
+      // Squad 1 reaches stage 5; nobody is in squad 2 yet.
+      s.step([upgrade(0), upgrade(0), upgrade(0), upgrade(0), recruit(1), recruit(2)]);
+      const before = s.view().adventurers.map((a) => [a.squad, a.stage, a.attack]);
+      s.step([upgrade(1)]);
+      const second = s.view().adventurers[1]!;
+      return [...before, [second.stage, second.attack]];
+    };
+    expect(stages(0)).toEqual([
+      [1, 5, 1366],
+      [1, 1, 90],
+      [2, 1, 90],
+      [2, 202],
+    ]);
+    expect(stages(100)).toEqual([
+      [1, 5, 1366],
+      [1, 5, 1366],
+      [2, 1, 90],
+      [6, 2391],
+    ]);
+  });
+
   it("stops the growth of stats, so they stay safe integers past the cap", () => {
     const s = newSim({
       seed: 1,

@@ -115,6 +115,10 @@ export function firstStateSetup(): Setup {
       upgrade_step_percent: 0,
       upgrade_growth_percent: 50,
       upgrade_cost_growth_percent: 20,
+      // More members make a squad stronger for little more (#144): an upgrade costs 25% more
+      // for each member past the first, and a recruit joins at the squad's stage.
+      upgrade_member_cost_percent: 25,
+      recruit_stage_percent: 100,
       start_loot: 10,
       kill_loot_percent: 1000,
       // What a strong hit has left goes on, so growth shows as more enemies felled.
@@ -128,6 +132,9 @@ export function firstStateSetup(): Setup {
       depth_per_kill: 1,
       // Depth rises often, so a Hikui comes at every third depth only.
       apex_depth_interval: 3,
+      // Standing Hikui wear the guild down fast, so each unlock buys a little more time
+      // instead of every run lasting seven minutes (prototype-spec §7.4, #135).
+      apex_drain_per_second: 4,
       // The adventurer and the guild fall easily, and the adventurer is soon back.
       guild_durability: 4000,
       adventurer_hp_percent: 40,
@@ -151,17 +158,23 @@ export function firstStateSetup(): Setup {
 }
 
 /**
- * The values that change once a second squad opens (unlock step 2,
- * prototype-spec §4.4, #134): enough ともしび to fill the squads early. The
- * points stay as in step 1, so scores of both steps count alike. 【仮】
+ * The values that change with the number of squads (unlock step 2,
+ * prototype-spec §4.4, #134): enough ともしび to fill the squads early, and
+ * from the third squad on prices that rise more slowly. Squads share the ともしび
+ * and each pays for its own upgrades, so without that a third and a fourth squad
+ * made runs neither longer nor better (#135). The points stay as in step 1, so
+ * scores of both steps count alike. 【仮】
  */
-export const MORE_SQUADS_TUNING: TuningOverrides = Object.freeze({
-  start_loot: 300,
-});
+export function moreSquadsTuning(squads: number): TuningOverrides {
+  return {
+    start_loot: 300,
+    upgrade_cost_growth_percent: squads >= 4 ? 17 : squads === 3 ? 19 : 20,
+  };
+}
 
 /**
  * moreSquadsSetup is unlock step 2 (prototype-spec §4.4, #143): the first
- * state with 2 to MAX_SQUADS squads open and MORE_SQUADS_TUNING on top.
+ * state with 2 to MAX_SQUADS squads open and moreSquadsTuning on top.
  * Everything else stays as in the first state, so a run still starts with one
  * adventurer in squad 1, and the other squads get theirs by recruiting. 【仮】
  */
@@ -173,7 +186,7 @@ export function moreSquadsSetup(squads: number): Setup {
   return {
     ...first,
     squad_jobs: new Array<string>(squads).fill("warrior"),
-    tuning: { ...first.tuning, ...MORE_SQUADS_TUNING },
+    tuning: { ...first.tuning, ...moreSquadsTuning(squads) },
   };
 }
 

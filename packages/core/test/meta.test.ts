@@ -290,19 +290,19 @@ describe("profile (#167)", () => {
 });
 
 describe("run plan from a profile and a formation (#167)", () => {
-  // Add a row when a stage gets its named setup (#143-#145, #173, #174).
-  it("equals the named setup of each stage that has one", () => {
+  // Add a row when a step gets its named setup (#143-#145, #173, #174).
+  it("equals the named setup of each step that has one", () => {
     const named = [
-      { stage: 1, setup: firstStateSetup(), formation: ONE_WARRIOR },
+      { opened: [], setup: firstStateSetup(), formation: ONE_WARRIOR },
       ...[2, 3, 4].map((n) => ({
-        stage: 2,
+        opened: ["squads_2", "squads_3", "squads_4"].slice(0, n - 1),
         setup: moreSquadsSetup(n),
         formation: { ...ONE_WARRIOR, squad_jobs: new Array<string>(n).fill("warrior") },
       })),
     ];
     for (const n of named) {
-      const plan = value(planRun(upToStage(n.stage), n.formation));
-      expect(plan.setup, `stage ${n.stage}`).toEqual(n.setup);
+      const plan = value(planRun({ stars: 0, opened: n.opened }, n.formation));
+      expect(plan.setup, n.opened.join()).toEqual(n.setup);
       for (const seed of [1, 2, 3]) {
         expect(runSim({ seed, setup: plan.setup })).toEqual(runSim({ seed, setup: n.setup }));
       }

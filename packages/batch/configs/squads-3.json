@@ -13,7 +13,9 @@
     "tuning": {
       "upgrade_step_percent": 0,
       "upgrade_growth_percent": 50,
-      "upgrade_cost_growth_percent": 20,
+      "upgrade_cost_growth_percent": 19,
+      "upgrade_member_cost_percent": 25,
+      "recruit_stage_percent": 100,
       "start_loot": 300,
       "kill_loot_percent": 1000,
       "carry_max_targets": 8,
@@ -24,6 +26,7 @@
       "depth_need_step_percent": 5,
       "depth_per_kill": 1,
       "apex_depth_interval": 3,
+      "apex_drain_per_second": 4,
       "guild_durability": 4000,
       "adventurer_hp_percent": 40,
       "revive_ticks": 80,

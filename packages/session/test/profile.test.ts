@@ -40,7 +40,9 @@ describe("runFromProfile (#207)", () => {
         formation: { squad_jobs: ["warrior", "warrior"], abilities: [], goddess_squads: [2] },
       }),
     );
-    expect(run.setup).toEqual(moreSquadsSetup(2));
+    // Two of three open squads: what the third one opened stays.
+    const three = moreSquadsSetup(3);
+    expect(run.setup).toEqual({ ...three, squad_jobs: three.squad_jobs.slice(1) });
     const session = new Session({ seed: 1, setup: run.setup, adjutants: run.adjutants });
     session.stepOnce();
     expect(session.replay().adjutant_log).toMatchObject([

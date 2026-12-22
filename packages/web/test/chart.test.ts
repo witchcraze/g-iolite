@@ -32,8 +32,16 @@ describe("the unlock chart on the screen (#168)", () => {
     const before = tuning([]);
     const after = tuning(["squads_2"]);
     expect(rows[0]!.changes).toEqual([`最初のともしび ${before.start_loot}→${after.start_loot}`]);
-    // The third and the fourth squad bring nothing else.
-    expect(rows.slice(1).map((row) => row.changes)).toEqual([[], []]);
+    // The third and the fourth squad slow the rise of upgrade prices (#135).
+    const growth = [
+      ["squads_2"],
+      ["squads_2", "squads_3"],
+      ["squads_2", "squads_3", "squads_4"],
+    ].map((opened) => tuning(opened).upgrade_cost_growth_percent);
+    expect(rows.slice(1).map((row) => row.changes)).toEqual([
+      [`強化の値上がり ${growth[0]}%→${growth[1]}%`],
+      [`強化の値上がり ${growth[1]}%→${growth[2]}%`],
+    ]);
   });
 
   it("has words for every value that a shown item changes", () => {
