@@ -18,7 +18,7 @@ describe("the unlock chart on the screen (#168)", () => {
     }
   });
 
-  it("offers nothing beyond the squad limits of step 3 yet", () => {
+  it("offers steps 2 and 3, and nothing beyond them yet", () => {
     const steps = chartRows(firstProfile()).map(
       (row) => defaultChart().find((it) => it.id === row.id)!.stage,
     );
@@ -44,6 +44,14 @@ describe("the unlock chart on the screen (#168)", () => {
     ]);
   });
 
+  it("tells the starting ともしび and the income of step 3 (#145)", () => {
+    const changes = (id: string) => chartRows(firstProfile()).find((r) => r.id === id)!.changes;
+    expect(changes("start_loot_up_1")).toEqual(["最初のともしび 300→600"]);
+    expect(changes("start_loot_up_2")).toEqual(["最初のともしび 600→1000"]);
+    expect(changes("income_up_1")).toEqual(["毎秒の収入 0→5"]);
+    expect(changes("income_up_2")).toEqual(["毎秒の収入 5→10"]);
+  });
+
   it("has words for every value that a shown item changes", () => {
     for (const row of chartRows(firstProfile())) {
       for (const change of row.changes) {
@@ -55,13 +63,13 @@ describe("the unlock chart on the screen (#168)", () => {
   it("says where each item stands", () => {
     expect(texts({ stars: 2 }).slice(0, 3)).toEqual([
       "星章 3・星章が足りない",
-      "星章 80・先に「部隊の数：2つ」が要る",
-      "星章 250・先に「部隊の数：3つ」が要る",
+      "星章 150・先に「部隊の数：2つ」が要る",
+      "星章 300・先に「部隊の数：3つ」が要る",
     ]);
-    expect(texts({ stars: 80, opened: ["squads_2"] }).slice(0, 3)).toEqual([
+    expect(texts({ stars: 150, opened: ["squads_2"] }).slice(0, 3)).toEqual([
       "開いている",
-      "星章 80 で開けられる",
-      "星章 250・先に「部隊の数：3つ」が要る",
+      "星章 150 で開けられる",
+      "星章 300・先に「部隊の数：3つ」が要る",
     ]);
   });
 });

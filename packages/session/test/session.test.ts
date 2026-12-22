@@ -625,13 +625,15 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(replaySession(rep).result.hash).toBe(session.result().hash);
   });
 
-  it("runs the unlock step 2 and 3 presets with the apprentice goddess on every squad (#143, #144)", () => {
+  it("runs the unlock step 2 and 3 presets with the apprentice goddess on every squad (#143, #144, #145)", () => {
     for (const [preset, squads, limit] of [
       ["squads_2", 2, 1],
       ["squads_3", 3, 1],
       ["squads_4", 4, 1],
       ["members_2", 4, 2],
       ["members_5", 4, 5],
+      ["income_up_1", 4, 3],
+      ["income_up_2", 4, 5],
     ] as const) {
       const setup = resolveSetupPreset(preset);
       expect(setup.squad_jobs, preset).toEqual(new Array(squads).fill("warrior"));
@@ -646,6 +648,7 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
       }
       const rep = session.replay();
       expect(rep.setup.squad_jobs).toHaveLength(squads);
+      expect(rep.setup.tuning, preset).toEqual(setup.tuning);
       expect(replaySession(rep).result.hash).toBe(session.result().hash);
     }
   }, 30_000);

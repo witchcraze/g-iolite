@@ -20,6 +20,7 @@ import {
   openItem,
   openRange,
   planRun,
+  setupUpTo,
   starsForRun,
   type Chart,
   type ChartItem,
@@ -319,6 +320,22 @@ describe("run plan from a profile and a formation (#167)", () => {
     }
   });
 
+  it("names the setup in which every item up to one is open (#145)", () => {
+    expect(setupUpTo("squads_4")).toEqual(moreSquadsSetup(4));
+    expect(setupUpTo("squad_limit_up_1")).toEqual(moreMembersSetup(2));
+    // Each amount shows in the setup of its item, on top of the limits opened before it.
+    const picked = (id: string) => {
+      const { squad_limit, tuning } = setupUpTo(id);
+      return [squad_limit, tuning!.start_loot, tuning!.loot_per_tick];
+    };
+    expect(picked("start_loot_up_1")).toEqual([2, 600, undefined]);
+    expect(picked("income_up_1")).toEqual([3, 600, 50]);
+    expect(picked("start_loot_up_2")).toEqual([4, 1000, 50]);
+    expect(picked("income_up_2")).toEqual([5, 1000, 100]);
+    expect(() => setupUpTo("no_such_item")).toThrow(RangeError);
+    expect(() => setupUpTo("ability_slots_2")).toThrow(RangeError);
+  });
+
   it("gives the same setup for the same profile and picks, in any order", () => {
     const p = upToStage(LAST_OPEN_STAGE);
     const f: Formation = {
@@ -357,8 +374,8 @@ describe("run plan from a profile and a formation (#167)", () => {
     // Step 3 replaces the starting ともしび of step 2 and keeps the rest (#134).
     expect(s3.tuning).toEqual({
       ...moreMembersSetup(5).tuning,
-      start_loot: 3000,
-      loot_per_tick: 10,
+      start_loot: 1000,
+      loot_per_tick: 100,
     });
     expect(s3.unlocked.jobs).toEqual(["warrior"]);
     expect(setupAt(4, four).unlocked.jobs).toEqual(["warrior", "archer", "mage", "priest"]);
