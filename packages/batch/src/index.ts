@@ -32,6 +32,7 @@ export {
 } from "./breakdown.js";
 export { runCli, type CliStreams } from "./cli.js";
 export {
+  comparePairs,
   makeCandidates,
   parseDiversityConfig,
   runDiversity,
@@ -39,6 +40,7 @@ export {
   type DiversityConfig,
   type DiversityReport,
   type OptionCount,
+  type OptionPair,
   type TopEntry,
 } from "./diversity.js";
 export {
