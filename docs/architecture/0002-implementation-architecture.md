@@ -49,9 +49,10 @@ packages/batch   ──► packages/bots ──► packages/core
 | `packages/batch` | `@g-iolite/batch` | シード×ボット×編成をまとめて回し、結果と集計・判定・探索・画面なし CLI（`src/cli.ts`）を提供する。設定は `packages/batch/configs/` | `@g-iolite/core`、`@g-iolite/bots`、Node 標準モジュール（`worker_threads` 等） | あり |
 | `packages/session` | `@g-iolite/session` | 1ランを Web Worker 上で実時間と命令の受け口で包む（§8） | `@g-iolite/core`、`@g-iolite/bots` | あり |
 | `packages/web` | `@g-iolite/web` | ブラウザのクライアント（描画・入力・表示名・文言） | `@g-iolite/session`、および View・命令・結果の型（ルール計算は持たない） | あり（#64 最小クライアント導入済み。操作 UI・副官は #65〜#66） |
-| `packages/server` | `@g-iolite/server` | Node.js（TypeScript）の HTTP サーバ。再実行の検証、保存、ログイン（§9.2） | `@g-iolite/core`（`meta/` 含む）、Node 標準モジュール、承認済み DB/Valkey ドライバ | M3【後で】 |
+| `packages/server` | `@g-iolite/server` | Node.js（TypeScript）の HTTP サーバ。再実行の検証、保存、ログイン（§9.2） | `@g-iolite/core`（`meta/` 含む）、Node 標準モジュール、承認済みの DB/Valkey ドライバと OIDC クライアント（条件は下） | M3【後で】 |
 
 - 矢印は「依存してよい」向き。逆向きは作らない。`packages/core` は `packages/core/src/` の外の何にも依存しない（規則 02 §1 のとおり）。
+- `packages/server` が使ってよい外部パッケージは、DB/Valkey のドライバと、ログインに使う OIDC のクライアントだけ。「承認済み」とは、広く使われて保守が続いていること、ライセンスが依存先も含めて[規則 01 §6](../../.agents/rules/01-development-workflow.md#6-dependencies-and-licenses) の許す範囲にあることを確かめて、[0001](0001-language-and-software.md#使うソフトウェア) の表に載せたものを指す。
 - `packages/server` は再実行の検証に `@g-iolite/core` だけを使う。ルームを作るときに、命令の列を決めて配る部分が要れば、そのとき `packages/session` との関係を決める（§8）。
 - `packages/bots` は副官としてブラウザ（Web Worker）でも動く（試作仕様 §6.2）。そのため、`packages/bots` も Node 組み込み・ブラウザ固有 API・時計・環境・共有の乱数を使わず、ブラウザと Node.js で完全に同じ命令を返す（規則 02 §2）。
 - `packages/batch` は時間のかかる一括実行なので、Node.js の `node:worker_threads` で並列に回してよい（中核の外なので規則 02 の並行の禁止はかからない）。出力はシードとボットの順に並べ、並列の度合いで結果が変わらないようにする。
