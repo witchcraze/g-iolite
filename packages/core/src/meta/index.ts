@@ -14,6 +14,7 @@ export {
   firstFormation,
   openRange,
   planRun,
+  setupUpTo,
   type Formation,
   type OpenRange,
   type RunPlan,

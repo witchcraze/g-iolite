@@ -211,3 +211,20 @@ export function planRun(
     value: { setup, goddess: { rank: open.goddessRank, squads: goddessSquads } },
   };
 }
+
+/**
+ * The setup of a run in which the items up to `id` are open, in the order of the
+ * chart, with every open squad and the first job: how step 3 is played, where the
+ * squad limit, the starting ともしび, and the income take turns (#145).
+ */
+export function setupUpTo(id: string): Setup {
+  const chart = defaultChart();
+  const last = chart.findIndex((it) => it.id === id);
+  const profile: Profile = { stars: 0, opened: chart.slice(0, last + 1).map((it) => it.id) };
+  const range = openRange(profile);
+  const plan = range.ok ? planRun(profile, firstFormation(range.value)) : range;
+  if (last < 0 || !plan.ok) {
+    throw new RangeError(`core: the items up to "${id}" give no run`);
+  }
+  return plan.value.setup;
+}

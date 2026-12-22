@@ -11,6 +11,7 @@ import {
   moreSquadsSetup,
   type Setup,
 } from "@g-iolite/core";
+import { setupUpTo } from "@g-iolite/core/meta";
 import { BOT_KINDS, BotKind } from "@g-iolite/bots";
 import {
   buildBreakdown,
@@ -45,6 +46,9 @@ describe("@g-iolite/batch", () => {
     }
     for (const n of MEMBER_LIMITS) {
       expect(setupOf(`members-${n}.json`)).toEqual(moreMembersSetup(n));
+    }
+    for (const id of ["start_loot_up_1", "income_up_1", "start_loot_up_2", "income_up_2"]) {
+      expect(setupOf(`${id.replaceAll("_", "-")}.json`), id).toEqual(setupUpTo(id));
     }
   });
 

@@ -9,6 +9,7 @@ import {
   validateSetup,
   type Ability,
 } from "@g-iolite/core";
+import { defaultChart, setupUpTo } from "@g-iolite/core/meta";
 import { BotKind } from "@g-iolite/bots";
 import {
   checkAddition,
@@ -133,6 +134,16 @@ describe("diversity candidates (#117)", () => {
       ...[2, 3, 4].map((n) => moreSquadsSetup(n)),
     ]);
     for (const stage of cfg.stages) {
+      expect(stageCandidates(cfg, stage), stage.name).toHaveLength(1);
+    }
+  });
+
+  it("checks unlock step 3 item by item, next to the last setup of step 2 (#135)", () => {
+    const cfg = parseDiversityConfig(readConfig("diversity-step-3.json"));
+    const items = defaultChart().filter((it) => it.stage === 3);
+    expect(cfg.stages.map((s) => s.name)).toEqual(["squads_4", ...items.map((it) => it.id)]);
+    for (const stage of cfg.stages) {
+      expect(stageSetup(stage), stage.name).toEqual(setupUpTo(stage.name));
       expect(stageCandidates(cfg, stage), stage.name).toHaveLength(1);
     }
   });
@@ -454,7 +465,12 @@ describe("options compared on the same seeds (#222)", () => {
 });
 
 it("reads the records in the repository", () => {
-  for (const name of ["diversity.json", "diversity-step-1.json", "diversity-step-2.json"]) {
+  for (const name of [
+    "diversity.json",
+    "diversity-step-1.json",
+    "diversity-step-2.json",
+    "diversity-step-3.json",
+  ]) {
     const raw = readFileSync(new URL(`../records/${name}`, import.meta.url), "utf8");
     expect(parseRecord(raw).config, name).toEqual(parseDiversityConfig(readConfig(name)));
   }

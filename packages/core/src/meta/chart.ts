@@ -81,17 +81,17 @@ const ABILITIES = [
 ];
 
 const jobItems = JOBS.map((job) =>
-  item(4, `job_${job}`, 650, ["squad_limit_up_4"], { kind: "job", job }),
+  item(4, `job_${job}`, 3000, ["squad_limit_up_4"], { kind: "job", job }),
 );
 const abilityItems = ABILITIES.map((ability) =>
-  item(5, `ability_${ability}`, 700, ids(jobItems), { kind: "ability", ability }),
+  item(5, `ability_${ability}`, 3200, ids(jobItems), { kind: "ability", ability }),
 );
 const levelItems = [
   ...["warrior", ...JOBS].map((job) =>
-    item(6, `job_level_${job}_1`, 800, ids(abilityItems), { kind: "job_level", job, level: 1 }),
+    item(6, `job_level_${job}_1`, 3500, ids(abilityItems), { kind: "job_level", job, level: 1 }),
   ),
   ...ABILITIES.map((ability) =>
-    item(6, `ability_level_${ability}_1`, 800, ids(abilityItems), {
+    item(6, `ability_level_${ability}_1`, 3500, ids(abilityItems), {
       kind: "ability_level",
       ability,
       level: 1,
@@ -106,41 +106,46 @@ function ids(items: Chart): string[] {
 /**
  * The unlock chart (prototype-spec §4.4). The order of the stages is the
  * owner's (#120); prices, amounts, and the order inside a stage are 【仮】.
- * Prices follow prototype-spec §4.5: stage 2 is measured, and the later ones
- * are estimates that the check of each stage replaces.
+ * Prices follow prototype-spec §4.5: stages 2 and 3 are measured, and the later
+ * ones are estimates that the check of each stage replaces.
  * An item is listed after the items it requires.
  */
 const DEFAULT_CHART: Chart = [
   // Stage 2: number of squads (#143).
   item(2, "squads_2", 3, [], { kind: "squads", count: 2 }),
-  item(2, "squads_3", 80, ["squads_2"], { kind: "squads", count: 3 }),
-  item(2, "squads_4", 250, ["squads_3"], { kind: "squads", count: 4 }),
+  item(2, "squads_3", 150, ["squads_2"], { kind: "squads", count: 3 }),
+  item(2, "squads_4", 300, ["squads_3"], { kind: "squads", count: 4 }),
 
-  // Stage 3: adventurers per squad (#144), as in MEMBER_LIMITS of setup.ts. 【仮】
-  item(3, "squad_limit_up_1", 300, ["squads_4"], { kind: "squad_limit", limit: 2 }),
-  item(3, "squad_limit_up_2", 380, ["squad_limit_up_1"], { kind: "squad_limit", limit: 3 }),
-  item(3, "squad_limit_up_3", 480, ["squad_limit_up_2"], { kind: "squad_limit", limit: 4 }),
-  item(3, "squad_limit_up_4", 600, ["squad_limit_up_3"], { kind: "squad_limit", limit: 5 }),
-  // Starting ともしび and income, placed in stage 3 for now (§4.4, #145). 【仮】
-  item(3, "start_loot_up_1", 380, ["squads_4"], { kind: "tuning", key: "start_loot", value: 1000 }),
-  item(3, "start_loot_up_2", 480, ["start_loot_up_1"], {
+  // Stage 3: adventurers per squad (#144), as in MEMBER_LIMITS of setup.ts, with
+  // the starting ともしび and the income (#145) between them, since more
+  // adventurers need more ともしび. In the order of the prices. 【仮】
+  item(3, "squad_limit_up_1", 400, ["squads_4"], { kind: "squad_limit", limit: 2 }),
+  item(3, "start_loot_up_1", 500, ["squads_4"], { kind: "tuning", key: "start_loot", value: 600 }),
+  item(3, "squad_limit_up_2", 650, ["squad_limit_up_1"], { kind: "squad_limit", limit: 3 }),
+  item(3, "income_up_1", 800, ["squads_4"], { kind: "tuning", key: "loot_per_tick", value: 50 }),
+  item(3, "squad_limit_up_3", 1000, ["squad_limit_up_2"], { kind: "squad_limit", limit: 4 }),
+  item(3, "start_loot_up_2", 1200, ["start_loot_up_1"], {
     kind: "tuning",
     key: "start_loot",
-    value: 3000,
+    value: 1000,
   }),
-  item(3, "income_up_1", 380, ["squads_4"], { kind: "tuning", key: "loot_per_tick", value: 5 }),
-  item(3, "income_up_2", 480, ["income_up_1"], { kind: "tuning", key: "loot_per_tick", value: 10 }),
+  item(3, "squad_limit_up_4", 1400, ["squad_limit_up_3"], { kind: "squad_limit", limit: 5 }),
+  item(3, "income_up_2", 1600, ["income_up_1"], {
+    kind: "tuning",
+    key: "loot_per_tick",
+    value: 100,
+  }),
 
   // Stage 4: jobs (#146). Stage 5: abilities and slots (#147).
   ...jobItems,
   ...abilityItems,
-  item(5, "ability_slots_2", 750, ids(jobItems), { kind: "ability_slots", slots: 2 }),
+  item(5, "ability_slots_2", 3300, ids(jobItems), { kind: "ability_slots", slots: 2 }),
 
   // Stage 6: levels of jobs and abilities (#148).
   ...levelItems,
 
   // Stage 7: rank of the goddess, above the apprentice (rank 1) (#91).
-  item(7, "goddess_rank_2", 1000, ids(levelItems), { kind: "goddess_rank", rank: 2 }),
+  item(7, "goddess_rank_2", 4000, ids(levelItems), { kind: "goddess_rank", rank: 2 }),
 ];
 
 export function defaultChart(): Chart {
