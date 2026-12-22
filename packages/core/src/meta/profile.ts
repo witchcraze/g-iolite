@@ -134,7 +134,11 @@ export function starsForRun(result: Pick<Result, "depth">): number {
   return result.depth;
 }
 
-/** Adds what a finished run earned. The given profile is not changed. */
+/**
+ * Adds what a finished run earned. The given profile is not changed. Stops at
+ * the largest number that checkProfile takes, or the save could not be read again.
+ */
 export function applyRunResult<P extends Profile>(profile: P, result: Pick<Result, "depth">): P {
-  return { ...profile, stars: profile.stars + starsForRun(result) };
+  const stars = Math.min(profile.stars + starsForRun(result), Number.MAX_SAFE_INTEGER);
+  return { ...profile, stars };
 }

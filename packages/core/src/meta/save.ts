@@ -64,9 +64,15 @@ export function readProfile(
   } catch {
     return refuse(MetaReason.BadProfile, `the save of version ${version} cannot be upgraded`);
   }
-  const errors = checkProfile(data, chart);
-  if (errors.length > 0) {
-    return { ok: false, errors };
+  // The checks may throw too: they put the values into their messages, and
+  // {"toString":1} or a very deep list cannot be turned into text.
+  try {
+    const errors = checkProfile(data, chart);
+    if (errors.length > 0) {
+      return { ok: false, errors };
+    }
+  } catch {
+    return refuse(MetaReason.BadProfile, "the save holds a value of a wrong type");
   }
   const { stars, opened, formation } = data as unknown as Profile & { formation?: unknown };
   const profile: Profile = { stars, opened };
@@ -76,13 +82,30 @@ export function readProfile(
       schema_version: current,
       stars,
       opened,
-      formation: isFormation(formation) && planRun(profile, formation, chart).ok ? formation : null,
+      formation: readFormation(profile, formation, chart),
     },
   };
 }
 
 export function writeProfile(profile: SavedProfile): string {
   return JSON.stringify(profile);
+}
+
+/** The formation with its known fields only, or null when it cannot be picked. */
+function readFormation(profile: Profile, x: unknown, chart: Chart): Formation | null {
+  try {
+    if (!isFormation(x)) {
+      return null;
+    }
+    const formation: Formation = {
+      squad_jobs: x.squad_jobs,
+      abilities: x.abilities.map(({ job, ability }) => ({ job, ability })),
+      goddess_squads: x.goddess_squads,
+    };
+    return planRun(profile, formation, chart).ok ? formation : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The shape only; planRun checks the picks. */

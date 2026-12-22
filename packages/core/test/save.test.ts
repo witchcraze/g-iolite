@@ -76,6 +76,12 @@ describe("saved profile (#207)", () => {
     ["negative stars", JSON.stringify({ ...SAVE, stars: -1 })],
     ["an unknown item", JSON.stringify({ ...SAVE, opened: ["squads_99"] })],
     ["an item without what it requires", JSON.stringify({ ...SAVE, opened: ["squads_3"] })],
+    ["stars that cannot become text", JSON.stringify({ ...SAVE, stars: { toString: 1 } })],
+    ["an item that cannot become text", JSON.stringify({ ...SAVE, opened: [{ toString: 1 }] })],
+    [
+      "a very deep list",
+      `{"schema_version":1,"stars":1,"opened":[${"[".repeat(50_000)}${"]".repeat(50_000)}]}`,
+    ],
   ])("refuses %s as damaged", (_name, text) => {
     expect(refusal(text)).toBe(MetaReason.BadProfile);
   });
@@ -92,11 +98,22 @@ describe("saved profile (#207)", () => {
     ["a broken ability", { ...SAVE.formation, abilities: [null] }],
     ["a job that is not open", { ...SAVE.formation, squad_jobs: ["mage"] }],
     ["more squads than are open", { ...SAVE.formation, squad_jobs: Array(3).fill("warrior") }],
+    ["a job that cannot become text", { ...SAVE.formation, squad_jobs: [{ toString: 1 }] }],
   ])("drops only the formation for %s", (_name, formation) => {
     expect(value(readProfile(JSON.stringify({ ...SAVE, formation })))).toEqual({
       ...SAVE,
       formation: null,
     });
+  });
+
+  it("leaves out what the decided form does not have", () => {
+    const data = { ...SAVE, note: "x", formation: { ...SAVE.formation, note: "x" } };
+    expect(value(readProfile(JSON.stringify(data)))).toEqual(SAVE);
+  });
+
+  it("can still be read after a run on the most stars there can be", () => {
+    const full = { ...SAVE, stars: Number.MAX_SAFE_INTEGER };
+    expect(value(readProfile(writeProfile(applyRunResult(full, { depth: 3 }))))).toEqual(full);
   });
 
   // UPGRADES is empty while version 1 is the only one, so the way in is tested with two made-up ones.
