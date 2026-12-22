@@ -8,6 +8,8 @@ export const STREAM_SPAWN = 2;
 export const STREAM_ESCALATION = 3;
 export const STREAM_MID_BOSS = 4;
 export const STREAM_BOSS = 5;
+/** Terrain of the run (prototype-spec §3.5, #150). */
+export const STREAM_TERRAIN = 6;
 
 const TWO_32 = 4294967296;
 

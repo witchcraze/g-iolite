@@ -233,6 +233,7 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
       tick: 0,
       setup: session.getSetup(),
       view: v0,
+      terrain: session.terrainView(),
       events: [],
       adjutantSquads: [false, false, false, false],
     });
@@ -244,6 +245,7 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
       tick: 0,
       setup: session.getSetup(),
       view: v0,
+      terrain: session.terrainView(),
       events: [],
       adjutantSquads: [false, false, false, false],
     });

@@ -938,6 +938,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       tick: 0,
       setup: session.getSetup(),
       view: session.view(),
+      terrain: session.terrainView(),
       events: [],
       adjutantSquads: [false, false, false, false],
     });

@@ -38,6 +38,7 @@ import {
   STREAM_MID_BOSS,
   STREAM_PLACEMENT,
   STREAM_SPAWN,
+  STREAM_TERRAIN,
   angleDiff,
   compound,
   dist2,
@@ -72,6 +73,15 @@ import {
   tables,
   type EscalationValue,
 } from "./params.js";
+import {
+  Ground,
+  Terrain,
+  cellCenterX,
+  cellCenterY,
+  cellOf,
+  type Field,
+  type TerrainView,
+} from "./terrain.js";
 import { DEFAULT_TUNING, type Tuning } from "./tuning.js";
 import {
   EV_ADV_HIT,
@@ -184,6 +194,8 @@ interface Enemy {
   cooldown: number;
   detour: boolean;
   waypoint: Vec;
+  /** Route to the detour waypoint (null on a map without terrain, §3.5). */
+  wayField: Field | null;
   owner: number;
   home: Vec;
   leash: number;
@@ -219,6 +231,10 @@ interface Nest {
   destroyed: boolean;
   hp: number;
   maxHP: number;
+  /** Detour waypoints to the left and right (index 0 and 1), worked out on first use. */
+  detourWay: (Vec | null)[];
+  /** Their route fields (null on a map without terrain, §3.5). */
+  detourField: (Field | null)[];
 }
 
 interface Spawn {
@@ -260,11 +276,16 @@ export class Sim {
 
   private readonly guild: Vec;
   private guildHP: number;
+  private readonly terrain: Terrain;
+  /** Route to the guild; null on a map without terrain, where every walk is straight (§3.5). */
+  private readonly routeGuild: Field | null;
 
   private readonly nests: Nest[] = [];
   private readonly advs: Adventurer[] = [];
   private enemies: Enemy[] = [];
   private readonly squads: Order[];
+  /** Route to each squad's destination (null on a map without terrain). */
+  private readonly squadRoute: (Field | null)[];
   private readonly orderTick: number[];
   private pending: Spawn[] = [];
 
@@ -415,6 +436,8 @@ export class Sim {
     );
     this.guild = polar({ x: 0, y: 0 }, r, this.rngPlace.intn(360));
     this.event2(EV_START, this.guild.x, this.guild.y);
+    this.terrain = Terrain.generate(new Rng(seedU64, STREAM_TERRAIN), this.guild, this.tuning);
+    this.routeGuild = this.terrain.flat ? null : this.terrain.guildField(this.guild);
 
     this.newNest(true);
     while (this.nests.length < this.tuning.start_open_nests) {
@@ -432,9 +455,11 @@ export class Sim {
 
     // One order per squad in the setup (1..MAX_SQUADS, #121).
     this.squads = [];
+    this.squadRoute = [];
     this.orderTick = [];
     for (let q = 0; q < resolved.squadJob.length; q++) {
       this.squads.push({ kind: OrderKind.Move, point: { x: this.guild.x, y: this.guild.y } });
+      this.squadRoute.push(this.routeGuild);
       this.orderTick.push(-this.tuning.order_start_ticks);
     }
 
@@ -674,6 +699,14 @@ export class Sim {
         ...(this.capped > 0 ? { spawn_capped: this.capped } : {}),
       },
     };
+  }
+
+  /**
+   * The run's terrain (prototype-spec §3.5). It never changes during a run, so it is
+   * not part of View; read it once.
+   */
+  terrainView(): TerrainView {
+    return this.terrain.view(this.guild);
   }
 
   view(): View {
@@ -1295,7 +1328,12 @@ export class Sim {
     const q = c.squad - 1;
     if (c.type === CommandType.Move || c.type === CommandType.Run) {
       const kind = c.type === CommandType.Run ? OrderKind.Run : OrderKind.Move;
-      this.squads[q] = { kind, point: { x: c.point!.x, y: c.point!.y } };
+      // A point in blocked ground moves to the nearest open cell (§3.5).
+      const point = this.terrain.nearestOpen(c.point!);
+      this.squads[q] = { kind, point: { x: point.x, y: point.y } };
+      this.squadRoute[q] = this.terrain.flat
+        ? null
+        : this.terrain.fieldTo(point.x, point.y, this.squadCells(c.squad));
       this.orderTick[q] = this.tickNum;
       for (let i = 0; i < this.advs.length; i++) {
         if (this.advs[i]!.squad === c.squad) {
@@ -1490,12 +1528,14 @@ export class Sim {
       id: this.nextNestID,
       small,
       angle,
-      pos: polar(this.guild, r, angle),
+      pos: this.terrain.onWalk(this.guild, r, angle),
       open: false,
       opensAt: this.tickNum + this.tuning.nest_forecast_ticks,
       destroyed: false,
       hp: 0,
       maxHP: 0,
+      detourWay: [null, null],
+      detourField: [null, null],
     };
     this.nests.push(nn);
     this.event2(EV_NEST_FORECAST, nn.id, angle);
@@ -1575,7 +1615,7 @@ export class Sim {
     const angle = n > 0 ? this.freeAngles[this.rngBoss.intn(n)]! : this.rngBoss.intn(360);
     const kinds = this.setup.apexKinds;
     const kind = kinds[this.rngMid.intn(kinds.length)]!;
-    const pos = polar(this.guild, this.tuning.apex_radius, angle);
+    const pos = this.terrain.onWalk(this.guild, this.tuning.apex_radius, angle);
     const rec: ApexRecord = {
       tier,
       kind: enemyKindName(kind),
@@ -1655,6 +1695,7 @@ export class Sim {
       cooldown: 0,
       detour: false,
       waypoint: { x: 0, y: 0 },
+      wayField: null,
       owner: 0,
       home: { x: pos.x, y: pos.y },
       leash: 0,
@@ -1846,11 +1887,21 @@ export class Sim {
         e.nest = sp.nest;
         if (sp.detour !== 0) {
           e.detour = true;
-          e.waypoint = polar(
-            this.guild,
-            this.tuning.detour_radius,
-            nn.angle + sp.detour * this.tuning.detour_angle,
-          );
+          const side = sp.detour < 0 ? 0 : 1;
+          let way = nn.detourWay[side]!;
+          if (way === null) {
+            way = this.terrain.onWalk(
+              this.guild,
+              this.tuning.detour_radius,
+              nn.angle + sp.detour * this.tuning.detour_angle,
+            );
+            nn.detourWay[side] = way;
+            nn.detourField[side] = this.terrain.flat
+              ? null
+              : this.terrain.fieldTo(way.x, way.y, [cellOf(nn.pos.x, nn.pos.y)]);
+          }
+          e.waypoint = way;
+          e.wayField = nn.detourField[side]!;
         }
         this.event3(EV_SPAWN, e.id, sp.nest, sp.detour);
       }
@@ -2140,6 +2191,97 @@ export class Sim {
     return false;
   }
 
+  /**
+   * One step toward (tx, ty) along a route field (§3.5): straight once the target is in
+   * plain sight, otherwise toward the center of the next cell of the route. Never ends
+   * in blocked ground. Without terrain (field null) it is stepTowardInto.
+   */
+  private routeStepInto(
+    field: Field | null,
+    px: number,
+    py: number,
+    tx: number,
+    ty: number,
+    speed: number,
+    slot: number,
+  ): boolean {
+    if (field === null) {
+      return this.stepTowardInto(px, py, tx, ty, speed, slot);
+    }
+    const c = cellOf(px, py);
+    const sp = this.terrain.speedIn(c, speed);
+    if (c === field.target || field.isDirect(c)) {
+      const reached = this.stepTowardInto(px, py, tx, ty, sp, slot);
+      if (this.stepAllowed(c, slot)) return reached;
+    }
+    const n = field.next[c]!;
+    if (n >= 0) {
+      this.stepTowardInto(px, py, cellCenterX(n), cellCenterY(n), sp, slot);
+      if (!this.stepAllowed(c, slot)) this.slideInto(px, py, slot);
+      return false;
+    }
+    // Outside the field's search (a bounded Field): straight on, sliding along blocked ground.
+    const reached = this.stepTowardInto(px, py, tx, ty, sp, slot);
+    if (this.stepAllowed(c, slot)) return reached;
+    this.slideInto(px, py, slot);
+    return false;
+  }
+
+  /** Cells a squad's route must cover: its members and the guild, where they revive. */
+  private squadCells(squad: number): number[] {
+    const out = [cellOf(this.guild.x, this.guild.y)];
+    for (let i = 0; i < this.advs.length; i++) {
+      const a = this.advs[i]!;
+      if (a.squad === squad) out.push(cellOf(a.pos.x, a.pos.y));
+    }
+    return out;
+  }
+
+  /** A short straight step (fighting, escorts, patrols) that slides along blocked ground. */
+  private localStepInto(
+    px: number,
+    py: number,
+    tx: number,
+    ty: number,
+    speed: number,
+    slot: number,
+  ): boolean {
+    if (this.routeGuild === null) {
+      return this.stepTowardInto(px, py, tx, ty, speed, slot);
+    }
+    const c = cellOf(px, py);
+    const reached = this.stepTowardInto(px, py, tx, ty, this.terrain.speedIn(c, speed), slot);
+    if (this.stepAllowed(c, slot)) return reached;
+    this.slideInto(px, py, slot);
+    return false;
+  }
+
+  /** Whether the step written to slot ends outside blocked ground (or starts inside it, in cell c). */
+  private stepAllowed(c: number, slot: number): boolean {
+    const cells = this.terrain.cells;
+    return (
+      cells[cellOf(this.movesX[slot]!, this.movesY[slot]!)] !== Ground.Blocked ||
+      cells[c] === Ground.Blocked
+    );
+  }
+
+  /** Keeps one axis of a step into blocked ground, or stays where it is. */
+  private slideInto(px: number, py: number, slot: number): void {
+    const nx = this.movesX[slot]!;
+    const ny = this.movesY[slot]!;
+    const t = this.terrain;
+    if (!t.blocked(nx, py)) {
+      this.movesY[slot] = py;
+      return;
+    }
+    if (!t.blocked(px, ny)) {
+      this.movesX[slot] = px;
+      return;
+    }
+    this.movesX[slot] = px;
+    this.movesY[slot] = py;
+  }
+
   private move(): void {
     this.computeStats();
     this.buildAliveCache();
@@ -2171,7 +2313,8 @@ export class Sim {
       if (this.fights(a) && this.enemyInRange(a.pos, this.st[i]!.rng)) {
         continue;
       }
-      this.reached[i] = this.stepTowardInto(
+      this.reached[i] = this.routeStepInto(
+        this.squadRoute[a.squad - 1]!,
         a.pos.x,
         a.pos.y,
         o.point.x,
@@ -2218,7 +2361,19 @@ export class Sim {
     }
   }
 
-  private enemyFightInto(e: Enemy, t: number, range: number, speed: number, slot: number): void {
+  /**
+   * Steps an enemy toward adventurer t, or holds it in range. With `slide` false (an
+   * enemy on its way to the guild), a step into blocked ground returns false and the
+   * caller overwrites the slot with a route step: the enemy walks its route (§3.5).
+   */
+  private enemyFightInto(
+    e: Enemy,
+    t: number,
+    range: number,
+    speed: number,
+    slot: number,
+    slide = true,
+  ): boolean {
     const tp = this.advs[t]!.pos;
     const dx = tp.x - e.pos.x;
     const dy = tp.y - e.pos.y;
@@ -2226,9 +2381,15 @@ export class Sim {
     if (dx * dx + dy * dy < r1 * r1) {
       this.movesX[slot] = e.pos.x;
       this.movesY[slot] = e.pos.y;
-      return;
+      return true;
     }
-    this.stepTowardInto(e.pos.x, e.pos.y, tp.x, tp.y, speed, slot);
+    if (slide || this.routeGuild === null) {
+      this.localStepInto(e.pos.x, e.pos.y, tp.x, tp.y, speed, slot);
+      return true;
+    }
+    const c = cellOf(e.pos.x, e.pos.y);
+    this.stepTowardInto(e.pos.x, e.pos.y, tp.x, tp.y, this.terrain.speedIn(c, speed), slot);
+    return this.stepAllowed(c, slot);
   }
 
   private enemyStepInto(e: Enemy, slot: number): void {
@@ -2249,7 +2410,11 @@ export class Sim {
         return;
       }
       const corner = polar(e.home, d.patrol, 90 * e.leg);
-      if (this.stepTowardInto(e.pos.x, e.pos.y, corner.x, corner.y, speed, slot)) {
+      if (
+        this.localStepInto(e.pos.x, e.pos.y, corner.x, corner.y, speed, slot) ||
+        (this.routeGuild !== null && this.movesX[slot] === e.pos.x && this.movesY[slot] === e.pos.y)
+      ) {
+        // A corner in blocked ground is skipped once the walker can get no closer.
         e.leg = (e.leg + 1) % 4;
       }
       return;
@@ -2267,21 +2432,24 @@ export class Sim {
         this.enemyFightInto(e, t, d.range, speed, slot);
         return;
       }
-      this.stepTowardInto(e.pos.x, e.pos.y, e.home.x, e.home.y, speed, slot);
+      this.localStepInto(e.pos.x, e.pos.y, e.home.x, e.home.y, speed, slot);
       return;
     }
     const t = this.targetFor(e.pos.x, e.pos.y, this.tuning.aggro_range, 0, 0, 0);
-    if (t >= 0) {
-      this.enemyFightInto(e, t, d.range, speed, slot);
+    // An adventurer behind blocked ground does not hold the enemy: it walks its route on.
+    if (t >= 0 && this.enemyFightInto(e, t, d.range, speed, slot, false)) {
       return;
     }
     if (e.detour) {
-      if (this.stepTowardInto(e.pos.x, e.pos.y, e.waypoint.x, e.waypoint.y, speed, slot)) {
+      if (
+        this.routeStepInto(e.wayField, e.pos.x, e.pos.y, e.waypoint.x, e.waypoint.y, speed, slot)
+      ) {
         e.detour = false;
+        e.wayField = null;
       }
       return;
     }
-    this.stepTowardInto(e.pos.x, e.pos.y, this.guild.x, this.guild.y, speed, slot);
+    this.routeStepInto(this.routeGuild, e.pos.x, e.pos.y, this.guild.x, this.guild.y, speed, slot);
   }
 
   private targetFor(
