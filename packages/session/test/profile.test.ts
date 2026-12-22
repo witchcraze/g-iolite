@@ -7,6 +7,7 @@ import {
   readProfile,
   resolveSetupPreset,
   runFromProfile,
+  withGoddess,
   type SavedProfile,
   type SetupPresetName,
 } from "../src/index.js";
@@ -92,5 +93,24 @@ describe("the first profile, and opening items (#168)", () => {
       ...formation,
       squad_jobs: ["warrior", "warrior"],
     });
+  });
+});
+
+describe("withGoddess (#269)", () => {
+  it("switches one squad of the next run, and keeps the rest", () => {
+    const two = saved({ stars: 10, opened: ["squads_2"] });
+    const on = withGoddess(two, 2, true);
+    expect(on).toEqual({
+      ...two,
+      formation: { squad_jobs: ["warrior", "warrior"], abilities: [], goddess_squads: [2] },
+    });
+    expect(Object.keys(runFromProfile(on).adjutants)).toEqual(["2"]);
+    const three = openForNextRun(on, "squads_3");
+    expect(withGoddess(three, 1, true).formation?.goddess_squads).toEqual([1, 2]);
+    expect(withGoddess(three, 2, false).formation?.goddess_squads).toEqual([]);
+  });
+
+  it("does not take a squad that is not there", () => {
+    expect(withGoddess(firstProfile(), 2, true).formation?.goddess_squads).toEqual([]);
   });
 });
