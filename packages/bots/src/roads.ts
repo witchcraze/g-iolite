@@ -41,6 +41,14 @@ function heldPart(t: TerrainView | null, guild: Vec, from: Vec): Vec[] {
   return out;
 }
 
+function comesNear(road: readonly Vec[], p: Vec): number {
+  let near = PASS_RANGE + 1;
+  for (const q of road) {
+    near = Math.min(near, dist(p, q));
+  }
+  return near;
+}
+
 /**
  * The place most of the roads pass, or undefined when no road has a part in
  * the band. Between places with the same number of roads, the one where the
@@ -56,10 +64,7 @@ export function busiestPlace(roads: readonly (readonly Vec[])[]): Vec | undefine
       let count = 0;
       let spread = 0;
       for (const other of roads) {
-        let near = PASS_RANGE + 1;
-        for (const q of other) {
-          near = Math.min(near, dist(p, q));
-        }
+        const near = comesNear(other, p);
         if (near <= PASS_RANGE) {
           count++;
           spread += near;
@@ -76,17 +81,35 @@ export function busiestPlace(roads: readonly (readonly Vec[])[]): Vec | undefine
 }
 
 /**
- * HoldRoads keeps squad 1 at the guild and holds the place most of the open
- * nests' roads pass with every other squad (prototype-spec §6.1, #304). It buys
- * like "always gather and mix", so the two differ only in where the squads
- * stand. It goes home when no open nest's road can be held, and with one squad
- * it is the same bot.
+ * Places for up to `squads` squads, one each: every time the busiest place of
+ * the roads that no place before it holds. Fewer when the roads run out.
+ */
+export function placesToHold(roads: readonly (readonly Vec[])[], squads: number): Vec[] {
+  const places: Vec[] = [];
+  let left = roads;
+  while (places.length < squads) {
+    const place = busiestPlace(left);
+    if (place === undefined) {
+      break;
+    }
+    places.push(place);
+    left = left.filter((road) => comesNear(road, place) > PASS_RANGE);
+  }
+  return places;
+}
+
+/**
+ * HoldRoads keeps squad 1 at the guild and spreads the others over the open
+ * nests' roads, each where most of the roads not held yet pass
+ * (prototype-spec §6.1, #304). It buys like "always gather and mix", so the two
+ * differ only in where the squads stand. A squad without a road to hold is at
+ * the guild, so with one squad it is the same bot.
  */
 export function createHoldRoads(): Bot {
   const buyer = createGatherMix();
   let terrain: TerrainView | null = null;
   let openNests = "";
-  let place: Vec | undefined;
+  let places: Vec[] = [];
   /** Where each squad was last sent; undefined while it stands at the guild. */
   const sent: (Vec | undefined)[] = [];
   return {
@@ -99,13 +122,15 @@ export function createHoldRoads(): Bot {
       const key = open.map((n) => n.id).join();
       if (key !== openNests) {
         openNests = key;
-        place = busiestPlace(open.map((n) => heldPart(terrain, v.guild, n.pos)));
+        const roads = open.map((n) => heldPart(terrain, v.guild, n.pos));
+        places = placesToHold(roads, v.squads.length - 1);
       }
       const cmds: Command[] = [];
       // The purchase comes first, as in "always gather and mix".
       let left = commandsLeft(v) - buys.length;
       for (let q = 2; q <= v.squads.length && left > 0; q++) {
         const at = sent[q];
+        const place = places[q - 2];
         if (at?.x === place?.x && at?.y === place?.y) {
           continue;
         }

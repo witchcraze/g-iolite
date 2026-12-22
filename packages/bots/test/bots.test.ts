@@ -37,7 +37,7 @@ import {
   type BotKindValue,
 } from "../src/index.js";
 import { mayHeadOut } from "../src/reactive.js";
-import { busiestPlace } from "../src/roads.js";
+import { busiestPlace, placesToHold } from "../src/roads.js";
 
 describe("@g-iolite/bots", () => {
   it("lists the M1 bots and, apart from them, the goddess bots in fixed order", () => {
@@ -693,5 +693,15 @@ describe("hold_roads (#304)", () => {
     expect(busiestPlace([a, b, c])).toEqual(p(0, 1000));
     expect(busiestPlace([c, [], []])).toEqual(p(-1900, 0));
     expect(busiestPlace([[], []])).toBeUndefined();
+  });
+
+  it("gives each squad a place on roads that no other squad holds, while there are any", () => {
+    const p = (x: number, y: number) => ({ x, y });
+    const a = [p(0, 1900), p(0, 1500), p(0, 1000)];
+    const b = [p(900, 1500), p(100, 1000)];
+    const c = [p(-1900, 0), p(-1000, 0)];
+    expect(placesToHold([a, b, c], 1)).toEqual([p(0, 1000)]);
+    expect(placesToHold([a, b, c], 3)).toEqual([p(0, 1000), p(-1900, 0)]);
+    expect(placesToHold([[], []], 3)).toEqual([]);
   });
 });
