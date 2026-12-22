@@ -7,13 +7,7 @@
       "squad_limit": 1,
       "start": [{ "squad": 1, "job": "warrior" }],
       "apex_kinds": ["fortress"],
-      "tuning": {
-        "start_loot": 150,
-        "kill_score_depth_step_percent": 50,
-        "spawn_depth_step_percent": 5,
-        "upgrade_step_percent": 35,
-        "spawn_per_window": 4000
-      }
+      "tuning": { "upgrade_step_percent": 35, "spawn_per_window": 4000 }
     },
     {
       "name": "first_play",

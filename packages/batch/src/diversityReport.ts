@@ -137,14 +137,14 @@ export function formatDiversity(r: DiversityReport): string {
 function formatVersions(v: VersionChange): string {
   const row = (name: string, a: string, b: string): string[] => [
     name,
-    a,
-    b,
-    a === b ? "same" : "DIFFERENT",
+    a || "-",
+    b || "-",
+    a === "" || b === "" ? "UNKNOWN" : a === b ? "same" : "DIFFERENT",
   ];
   return (
     formatColumns([
       ["version", "record", "now", ""],
-      row("code", v.record.code || "-", v.now.code || "-"),
+      row("code", v.record.code, v.now.code),
       row("rules", String(v.record.rules), String(v.now.rules)),
       row("tables", v.record.tables, v.now.tables),
     ]) + `stages whose tuning hash changed: ${list(v.content_changed)}\n`
@@ -204,6 +204,11 @@ function verdict(r: Replacement): string {
 
 export function formatAddition(a: Addition): string {
   let out = "elements added since the record (no pass or fail)\n" + formatVersions(a.versions);
+  const v = a.versions;
+  if (v.record.rules !== v.now.rules || v.content_changed.length > 0) {
+    out +=
+      "the recorded numbers come from other rules or tuning and are not comparable with the new ones; make the record again first\n";
+  }
   for (const s of a.stages) {
     out += `\n== stage ${s.name}: added ${list(s.added.map(optionName))}; ${s.candidates} candidates hold them\n`;
     if (s.candidates === 0) {

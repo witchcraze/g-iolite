@@ -1,5 +1,13 @@
 #!/usr/bin/env node
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -433,6 +441,15 @@ async function runStage1Cli(args: readonly string[], io: CliStreams): Promise<nu
   }
 }
 
+/** Throws when the file cannot be written. Leaves an existing file as it is, and no new one behind. */
+function checkWritable(path: string): void {
+  const existed = existsSync(path);
+  closeSync(openSync(path, "a"));
+  if (!existed) {
+    rmSync(path);
+  }
+}
+
 async function runDiversityCli(args: readonly string[], io: CliStreams): Promise<number> {
   const modes = ["config", "compare", "added"];
   const allowed = new Set([...modes, "record", "out", "code-version", "workers"]);
@@ -476,20 +493,27 @@ async function runDiversityCli(args: readonly string[], io: CliStreams): Promise
     }
   };
   try {
+    // The runs take most of an hour, so a bad place to write is found before them.
+    for (const flag of ["record", "out"]) {
+      const path = flags.values.get(flag) ?? "";
+      if (path !== "") {
+        checkWritable(path);
+      }
+    }
     if (flags.values.has("config")) {
       const cfg = parseDiversityConfig(readFileSync(flags.values.get("config")!, "utf8"));
       const report = await runDiversity(cfg, code, workers, onEstimate);
-      write("record", formatRecord(report));
       io.stdout(formatDiversity(report));
+      write("record", formatRecord(report));
     } else if (flags.values.has("compare")) {
       const record = readRecord("compare");
       const diff = compareReports(record, await replayRecord(record, code, workers, onEstimate));
-      write("out", JSON.stringify(diff, null, 2) + "\n");
       io.stdout(formatComparison(diff));
+      write("out", JSON.stringify(diff, null, 2) + "\n");
     } else {
       const added = await checkAddition(readRecord("added"), code, workers, onEstimate);
-      write("out", JSON.stringify(added, null, 2) + "\n");
       io.stdout(formatAddition(added));
+      write("out", JSON.stringify(added, null, 2) + "\n");
     }
     return 0;
   } catch (err) {
