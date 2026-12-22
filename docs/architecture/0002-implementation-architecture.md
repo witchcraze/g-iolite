@@ -44,7 +44,7 @@ packages/batch   ──► packages/bots ──► packages/core
 | 場所 | パッケージ名 | 中身 | 依存してよいもの | 作る時期 |
 |---|---|---|---|---|
 | `packages/core` | `@g-iolite/core` | 1ランのシミュ。ルールのすべて。`src/content/`（ジョブ・アビリティ・強化ツリーの節・敵などの型、既定の表、表の検査）を含む | 外部パッケージなし・Node 組み込みなし（規則 02 §1・§2）。`packages/core/src/` 内のみ | あり |
-| `packages/core/src/meta/` | `@g-iolite/core` 内 | ランの外の成長（開放チャート、名声）。プロフィールから1ランの準備（§3.1）を作る純粋な関数 | `packages/core/src/`、`packages/core/src/content/` | M3【後で】 |
+| `packages/core/src/meta/` | `@g-iolite/core` 内 | ランの外の成長（開放チャート、名声）。プロフィールから1ランの準備（§3.1）を作る純粋な関数。公開の口は `@g-iolite/core/meta`（§4.3） | `packages/core/src/`、`packages/core/src/content/` | あり（表と関数、#167）。保存は M3【後で】 |
 | `packages/bots` | `@g-iolite/bots` | ボット。見えるもの（View）を読み、命令を返す | `@g-iolite/core` の公開 API のみ（Node 組み込み・非決定 API 禁止） | あり |
 | `packages/batch` | `@g-iolite/batch` | シード×ボット×編成をまとめて回し、結果と集計・判定・探索・画面なし CLI（`src/cli.ts`）を提供する。設定は `packages/batch/configs/` | `@g-iolite/core`、`@g-iolite/bots`、Node 標準モジュール（`worker_threads` 等） | あり |
 | `packages/session` | `@g-iolite/session` | 1ランを Web Worker 上で実時間と命令の受け口で包む（§8） | `@g-iolite/core`、`@g-iolite/bots` | あり |
@@ -74,7 +74,7 @@ packages/batch   ──► packages/bots ──► packages/core
 - 【決定】遊ぶ人にもシードは見せない。画面（HUD・結果の画面）にシードを出さず、ランごとに新しいシードを決める。同じシードで何度も遊べると出現を暗記でき、出現の予告と揺らぎで「暗記が効かない」ようにした狙い（試作仕様 §7.2）が崩れるため。隠すのは見せ方とゲーム体験のためで、不正対策ではない（不正対策は今は考えない。試作仕様 §1）。リプレイにはシードが入る（§4.1）ので、記録を調べれば分かってもよい。
 - 中核は時計と乱数を使えない（規則 02 §1・§2）。ランごとのシードは中核の外（ブラウザでは `packages/web`、のちのサーバでは `packages/server`）で作り、`SimConfig.seed` として中核に渡す。
 - シードを指定してランを始められるのは、テストと不具合の再現のための入口だけにする（ブラウザでは URL のデバッグ用の指定、画面なしでは `sim` や `batch` の `-seed` など）。遊ぶ人向けの画面にはその入口を出さない。
-- 中核は「開放チャート」を知らない。開放チャートを解いて準備を作るのは `packages/core/src/meta/` の仕事にし、中核には解いた結果だけを渡す。開放チャートの規則が変わっても、中核のランの規則は変わらない。
+- 中核は「開放チャート」を知らない。開放チャートを解いて準備を作るのは `packages/core/src/meta/` の仕事にし、中核には解いた結果だけを渡す。開放チャートの規則が変わっても、中核のランの規則は変わらない。`packages/core/src/` のうち `meta/` の外が `meta/` を読まないことは ESLint が確かめる（#167）。
 
 ### 3.2 命令【決定】
 
@@ -124,6 +124,12 @@ packages/batch   ──► packages/bots ──► packages/core
 ### 4.3 ランの外の成長【後で】
 
 - 開放チャートと名声（M3）は、プロフィール（保存されるデータ）とランの結果から新しいプロフィールを作る純粋な関数にし、`packages/core/src/meta/` に置く。ブラウザとサーバで同じコードを使う。
+- 今ある口（`@g-iolite/core/meta`、#167）。どれも渡されたプロフィールを書き換えず、断るときは理由（`MetaReason`）を返す：
+  - `defaultChart()`・`checkChart()`：開放チャートの表と、その検査（参照の誤り、前提の循環、値段、段の順、中核が受け付けない値）。検査は §5.2 と同じく毎回の CI で回す。
+  - `openItem()`：前提と星章の残りを確かめ、星章を払って項目を開ける。中身が未決の項目は `not_available` で断る。
+  - `planRun()`：プロフィールと、選んだ編成（部隊ごとの最初の職、職ごとのアビリティ、女神の受け持ち）から準備を作る。女神の受け持ちと階級は中核が読まないので（§4.1）、準備の外に並べて返す。
+  - `applyRunResult()`：ランの結果の星章を足す。式は【仮】（#163）。
+  - `checkProfile()`：壊れたかもしれないプロフィールを調べる。保存の形と版は #48。
 - ゲストのプロフィールはブラウザに保存し、ログインしたらサーバに移す。どちらも同じ形にする。
 
 ## 5. コンテンツをデータとして足す
@@ -283,7 +289,8 @@ packages/batch   ──► packages/bots ──► packages/core
 | パッケージの依存の向き（§2 の表）と Node 組み込み禁止 | ワークスペース依存方向テスト（`test/workspace-imports.test.ts`） | あり | 規則 02 に反映済み（#60） |
 | `packages/bots` も Web Worker と Node.js で同一命令を返し、ランシードに触れない | ESLint・ボット決定性テスト | あり | 規則 02 に反映済み（#60） |
 | 結果を変えたらルールの版を上げる（§3.5） | 適合テストと版チェック（`RULES_VERSION`＋`scripts/update-conformance.ts`） | あり | 不要（規則 02 冒頭の具体化） |
-| 表の検査と上位互換の検査（数値、§5.2） | 単体テスト（`packages/core/test/content.test.ts`） | あり | 不要（規則 02 §3・試作仕様 §6.3） |
+| `packages/core/src/` のシミュが `meta/` を読まない（§2・§3.1） | ESLint（`eslint.config.mjs`）・ESLint 検証テスト（`test/determinism-lint.test.ts`） | あり | 不要（この文書 §2） |
+| 表の検査と上位互換の検査（数値、§5.2） | 単体テスト（`packages/core/test/content.test.ts`、開放チャートは `meta.test.ts`） | あり | 不要（規則 02 §3・試作仕様 §6.3） |
 | JSON の形の変更が見える（§9.1） | `testdata/conformance/samples.json` の差分 | あり | 不要 |
 | 整形・静的検査・型検査 | CI（Prettier, ESLint, `tsc -b`） | あり | Go 規則から TS 規則への切替は別 PR（`docs(rules):`）で提案 |
 
@@ -298,7 +305,7 @@ packages/batch   ──► packages/bots ──► packages/core
 ### 11.2 後でよいこと
 
 - M2：`packages/session`（#62 実装済み）、演出用のイベントと毎分の状態のハッシュ（#63 実装済み）、`packages/web` の最小クライアント（#64 実装済み）・操作 UI・副官オンオフ（#65〜#66）、表示名と文言の表、Playwright でのブラウザ決定性テスト。
-- M3：`packages/core/src/meta/`、`packages/server`、保存の口と MariaDB、ログイン、リプレイの検証。
+- M3：`packages/core/src/meta/`（表と関数は #167 で実装済み）、`packages/server`、保存の口と MariaDB、ログイン、リプレイの検証。
 - その先：エージェントの中継、ルーム（ロックステップ、Valkey）。
 
 ## 12. 本人の決定（2026-12-19）

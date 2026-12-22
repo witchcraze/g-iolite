@@ -130,6 +130,14 @@ const DETERMINISM_BIGINT_SYNTAX = [
 
 const DETERMINISM_RESTRICTED_SYNTAX = [...DETERMINISM_CORE_SYNTAX, ...DETERMINISM_BIGINT_SYNTAX];
 
+// 0002 §2 & §3.1: the simulation does not know the unlock chart. Only
+// packages/core/src/meta/ itself (which imports "./x.js") and other packages read it.
+const META_IMPORT_PATTERN = {
+  regex: "^\\.\\.?/(?:.*/)?meta(?:/|$)",
+  message:
+    "The simulation (packages/core/src outside meta/) must not import packages/core/src/meta (docs/architecture/0002 §2).",
+};
+
 export default tseslint.config(
   {
     ignores: ["**/dist/**", "**/node_modules/**", ".cache/**"],
@@ -155,6 +163,7 @@ export default tseslint.config(
               message:
                 "packages/core non-test code must not import outside packages/core/src (rule 02 §1).",
             },
+            META_IMPORT_PATTERN,
           ],
         },
       ],
@@ -177,6 +186,7 @@ export default tseslint.config(
               message:
                 "Top-level files in packages/core/src must only import relative paths within packages/core/src (rule 02 §1).",
             },
+            META_IMPORT_PATTERN,
           ],
         },
       ],
