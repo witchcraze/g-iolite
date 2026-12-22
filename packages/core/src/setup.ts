@@ -242,6 +242,10 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     if (names === undefined) {
       return undefined;
     }
+    if (!Array.isArray(names)) {
+      add(`${field} must be a list`);
+      return undefined;
+    }
     const on = new Array<boolean>(tables.enemies.length).fill(false);
     if (names.length === 0) {
       add(`${field} is empty`);
@@ -259,7 +263,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     return on;
   };
   const enemyOn = kindList("enemy_kinds", st.enemy_kinds, [ENEMY_NORMAL, ENEMY_STRONG]);
-  if (enemyOn !== undefined && st.enemy_kinds!.length > 0 && !enemyOn[ENEMY_NORMAL]) {
+  if (enemyOn !== undefined && st.enemy_kinds!.length > 0 && enemyOn[ENEMY_NORMAL] !== true) {
     add(`enemy_kinds must include "normal"`);
   }
   const apexOn = kindList("apex_kinds", st.apex_kinds, APEX_KINDS);

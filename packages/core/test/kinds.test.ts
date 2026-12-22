@@ -48,6 +48,7 @@ describe("enemy_kinds and apex_kinds in the setup (#160)", () => {
       [{ apex_kinds: ["normal"] }, /apex_kinds: unknown kind "normal"/],
       [{ apex_kinds: ["boss", "boss"] }, /apex_kinds: kind "boss" listed twice/],
       [{ enemy_kinds: [] }, /enemy_kinds is empty/],
+      [{ apex_kinds: null as unknown as string[] }, /apex_kinds must be a list/],
       [{ enemy_kinds: ["strong"] }, /enemy_kinds must include "normal"/],
       [{ enemy_kinds: ["normal", "fortress"] }, /enemy_kinds: unknown kind "fortress"/],
     ];

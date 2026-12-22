@@ -571,6 +571,7 @@ export class Sim {
     // The enemy and Hikui kinds (#160) likewise, only when the setup lists them.
     if (this.setup.kindsSet) {
       fnvInt(h, this.setup.strongAllowed ? 1 : 0);
+      fnvInt(h, this.setup.apexKinds.length);
       for (let i = 0; i < this.setup.apexKinds.length; i++) {
         fnvInt(h, this.setup.apexKinds[i]!);
       }

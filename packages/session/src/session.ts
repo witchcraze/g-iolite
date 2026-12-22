@@ -97,11 +97,12 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
     const a = setup.abilities[i]!;
     h = fnv1aUpdate(h, `ab:${a.job}:${a.ability}|`);
   }
+  // Sorted, since the order of a list does not change the run (#160).
   if (setup.enemy_kinds !== undefined) {
-    h = fnv1aUpdate(h, `enemy_kinds:${setup.enemy_kinds.join(",")}|`);
+    h = fnv1aUpdate(h, `enemy_kinds:${listKey(setup.enemy_kinds)}|`);
   }
   if (setup.apex_kinds !== undefined) {
-    h = fnv1aUpdate(h, `apex_kinds:${setup.apex_kinds.join(",")}|`);
+    h = fnv1aUpdate(h, `apex_kinds:${listKey(setup.apex_kinds)}|`);
   }
   if (setup.no_boss !== undefined) {
     h = fnv1aUpdate(h, `no_boss:${setup.no_boss ? "1" : "0"}|`);
@@ -126,6 +127,14 @@ interface QueuedCommand {
   readonly source: ExternalCommandSource;
 }
 
+function listKey(l: readonly string[]): string {
+  return Array.isArray(l) ? [...l].sort().join(",") : String(l);
+}
+
+function copyList(l: readonly string[]): readonly string[] {
+  return Array.isArray(l) ? [...l] : l;
+}
+
 function cloneSetup(s: Setup): Setup {
   return {
     unlocked: {
@@ -136,8 +145,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
-    ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
-    ...(s.apex_kinds !== undefined ? { apex_kinds: [...s.apex_kinds] } : {}),
+    // A non-list is kept as it is, so the core's setup check reports it.
+    ...(s.enemy_kinds !== undefined ? { enemy_kinds: copyList(s.enemy_kinds) } : {}),
+    ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
   };
