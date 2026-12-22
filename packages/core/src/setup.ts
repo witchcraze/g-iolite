@@ -72,15 +72,14 @@ export function firstPlaySetup(): Setup {
 }
 
 /**
- * firstStateSetup is the first state before any unlock (#120, #121): one
- * squad, one adventurer per squad, starting with one. Which jobs are open
- * and the first job are 【仮】 until #120 decides them; they follow the first
- * play (§5.2.6) for now.
+ * firstStateSetup is the first state before any unlock (prototype-spec §4.4,
+ * #120, #121): one squad, one adventurer per squad, starting with one
+ * warrior. Only the warrior is open, since jobs open at unlock step 4.
  */
 export function firstStateSetup(): Setup {
   return {
     unlocked: {
-      jobs: ["warrior", "archer"],
+      jobs: ["warrior"],
       abilities: [],
     },
     squad_jobs: ["warrior"],
