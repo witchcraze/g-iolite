@@ -1,0 +1,2460 @@
+{
+  "format": 2,
+  "versions": {
+    "code": "89e923d",
+    "rules": 7,
+    "tables": "9f7549e1c22b1125"
+  },
+  "config": {
+    "bot_seed": 1,
+    "candidates": 200,
+    "candidate_seed": 1,
+    "top": 10,
+    "select": {
+      "seed_start": 100001,
+      "seed_count": 20
+    },
+    "confirm": [
+      {
+        "seed_start": 1,
+        "seed_count": 100
+      },
+      {
+        "seed_start": 101,
+        "seed_count": 100
+      }
+    ],
+    "budget_minutes": 60,
+    "run_ms": 200,
+    "stages": [
+      {
+        "name": "first_state",
+        "unlocked": {
+          "jobs": [
+            "warrior"
+          ],
+          "abilities": []
+        },
+        "squads": 1,
+        "squad_limit": 1,
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "apex_kinds": [
+          "fortress"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 35,
+          "spawn_per_window": 4000,
+          "start_loot": 10,
+          "kill_loot_percent": 500,
+          "nest_score": 50,
+          "depth_need": 3800,
+          "stat_step_percent": 15
+        }
+      },
+      {
+        "name": "squads_2",
+        "unlocked": {
+          "jobs": [
+            "warrior"
+          ],
+          "abilities": []
+        },
+        "squads": 2,
+        "squad_limit": 1,
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "apex_kinds": [
+          "fortress"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 35,
+          "spawn_per_window": 4000,
+          "start_loot": 100,
+          "kill_loot_percent": 500,
+          "nest_score": 100,
+          "depth_need": 3800,
+          "stat_step_percent": 15
+        }
+      },
+      {
+        "name": "squads_3",
+        "unlocked": {
+          "jobs": [
+            "warrior"
+          ],
+          "abilities": []
+        },
+        "squads": 3,
+        "squad_limit": 1,
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "apex_kinds": [
+          "fortress"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 35,
+          "spawn_per_window": 4000,
+          "start_loot": 100,
+          "kill_loot_percent": 500,
+          "nest_score": 100,
+          "depth_need": 3800,
+          "stat_step_percent": 15
+        }
+      },
+      {
+        "name": "squads_4",
+        "unlocked": {
+          "jobs": [
+            "warrior"
+          ],
+          "abilities": []
+        },
+        "squads": 4,
+        "squad_limit": 1,
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "apex_kinds": [
+          "fortress"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 35,
+          "spawn_per_window": 4000,
+          "start_loot": 100,
+          "kill_loot_percent": 500,
+          "nest_score": 100,
+          "depth_need": 3800,
+          "stat_step_percent": 15
+        }
+      }
+    ],
+    "bots": [
+      "reactive",
+      "skilled_mix",
+      "gather_mix_goddess",
+      "goddess_all",
+      "apprentice_all"
+    ]
+  },
+  "stages": [
+    {
+      "name": "first_state",
+      "content_hash": "687d137c611f17ca",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior"
+          ],
+          "abilities": []
+        },
+        "squad_jobs": [
+          "warrior"
+        ],
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "abilities": [],
+        "squad_limit": 1,
+        "apex_kinds": [
+          "fortress"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 35,
+          "spawn_per_window": 4000,
+          "start_loot": 10,
+          "kill_loot_percent": 500,
+          "nest_score": 50,
+          "depth_need": 3800,
+          "stat_step_percent": 15
+        }
+      },
+      "candidates": 1,
+      "bots": [
+        {
+          "bot": "reactive",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 174,
+              "select_p10": 145,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 167,
+                  "score_p10": 149,
+                  "kills_p50": 167,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 546,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 167,
+                  "score_p10": 147,
+                  "kills_p50": 167,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 546,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "skilled_mix",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 173,
+              "select_p10": 145,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 166,
+                  "score_p10": 149,
+                  "kills_p50": 166,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 546,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 167,
+                  "score_p10": 147,
+                  "kills_p50": 167,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 547,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 146,
+              "select_p10": 126,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 146,
+                  "score_p10": 129,
+                  "kills_p50": 146,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 520,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 11
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 145,
+                  "score_p10": 130,
+                  "kills_p50": 145,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 521,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 11
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "goddess_all",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 149,
+              "select_p10": 130,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 146,
+                  "score_p10": 130,
+                  "kills_p50": 146,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 521,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 11
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 144,
+                  "score_p10": 132,
+                  "kills_p50": 144,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 521,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 11
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "apprentice_all",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 73,
+              "select_p10": 61,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 71,
+                  "score_p10": 53,
+                  "kills_p50": 71,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 370,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 5
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 74,
+                  "score_p10": 58,
+                  "kills_p50": 74,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 376,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 6
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "name": "squads_2",
+      "content_hash": "71335526d61eec8a",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior"
+          ],
+          "abilities": []
+        },
+        "squad_jobs": [
+          "warrior",
+          "warrior"
+        ],
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "abilities": [],
+        "squad_limit": 1,
+        "apex_kinds": [
+          "fortress"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 35,
+          "spawn_per_window": 4000,
+          "start_loot": 100,
+          "kill_loot_percent": 500,
+          "nest_score": 100,
+          "depth_need": 3800,
+          "stat_step_percent": 15
+        }
+      },
+      "candidates": 1,
+      "bots": [
+        {
+          "bot": "reactive",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 420,
+              "select_p10": 385,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 417,
+                  "score_p10": 392,
+                  "kills_p50": 317,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 638,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 424,
+                  "score_p10": 394,
+                  "kills_p50": 324,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 639,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "skilled_mix",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 418,
+              "select_p10": 396,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 418,
+                  "score_p10": 390,
+                  "kills_p50": 318,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 638,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 416,
+                  "score_p10": 394,
+                  "kills_p50": 316,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 636,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 316,
+              "select_p10": 294,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 323,
+                  "score_p10": 296,
+                  "kills_p50": 317,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 658,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 12
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 321,
+                  "score_p10": 286,
+                  "kills_p50": 315,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 656,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 12
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "goddess_all",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 342,
+              "select_p10": 293,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 337,
+                  "score_p10": 303,
+                  "kills_p50": 324,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 655,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 25
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 333,
+                  "score_p10": 299,
+                  "kills_p50": 322,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 654,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 25
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "apprentice_all",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 250,
+              "select_p10": 216,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 255,
+                  "score_p10": 218,
+                  "kills_p50": 255,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 624,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 17
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 251,
+                  "score_p10": 211,
+                  "kills_p50": 251,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 619,
+                  "won": 0,
+                  "depth_p50": 3,
+                  "squad_max_p50": [
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 17
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "name": "squads_3",
+      "content_hash": "71335526d61eec8a",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior"
+          ],
+          "abilities": []
+        },
+        "squad_jobs": [
+          "warrior",
+          "warrior",
+          "warrior"
+        ],
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "abilities": [],
+        "squad_limit": 1,
+        "apex_kinds": [
+          "fortress"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 35,
+          "spawn_per_window": 4000,
+          "start_loot": 100,
+          "kill_loot_percent": 500,
+          "nest_score": 100,
+          "depth_need": 3800,
+          "stat_step_percent": 15
+        }
+      },
+      "candidates": 1,
+      "bots": [
+        {
+          "bot": "reactive",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 420,
+              "select_p10": 385,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 417,
+                  "score_p10": 392,
+                  "kills_p50": 317,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 638,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    0
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    0
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    []
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 424,
+                  "score_p10": 394,
+                  "kills_p50": 324,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 639,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    0
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    0
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    []
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "skilled_mix",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 561,
+              "select_p10": 420,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 547,
+                  "score_p10": 466,
+                  "kills_p50": 447,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 688,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 553,
+                  "score_p10": 455,
+                  "kills_p50": 452,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 688,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 537,
+              "select_p10": 450,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 530,
+                  "score_p10": 465,
+                  "kills_p50": 434,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 685,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 3,
+                  "goddess_buys_p50": 15
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 528,
+                  "score_p10": 466,
+                  "kills_p50": 437,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 688,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 3,
+                  "goddess_buys_p50": 15
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "goddess_all",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 549,
+              "select_p10": 460,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 544,
+                  "score_p10": 494,
+                  "kills_p50": 444,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 689,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 6,
+                  "goddess_buys_p50": 46
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 545,
+                  "score_p10": 504,
+                  "kills_p50": 445,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 688,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 6,
+                  "goddess_buys_p50": 46
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "apprentice_all",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 430,
+              "select_p10": 376,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 436,
+                  "score_p10": 392,
+                  "kills_p50": 432,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 705,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 31
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 440,
+                  "score_p10": 391,
+                  "kills_p50": 435,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 708,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 31
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "name": "squads_4",
+      "content_hash": "71335526d61eec8a",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior"
+          ],
+          "abilities": []
+        },
+        "squad_jobs": [
+          "warrior",
+          "warrior",
+          "warrior",
+          "warrior"
+        ],
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "abilities": [],
+        "squad_limit": 1,
+        "apex_kinds": [
+          "fortress"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 35,
+          "spawn_per_window": 4000,
+          "start_loot": 100,
+          "kill_loot_percent": 500,
+          "nest_score": 100,
+          "depth_need": 3800,
+          "stat_step_percent": 15
+        }
+      },
+      "candidates": 1,
+      "bots": [
+        {
+          "bot": "reactive",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 420,
+              "select_p10": 385,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 417,
+                  "score_p10": 392,
+                  "kills_p50": 317,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 638,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    0,
+                    0
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    0,
+                    0
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [],
+                    []
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 424,
+                  "score_p10": 394,
+                  "kills_p50": 324,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 639,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    0,
+                    0
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    0,
+                    0
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [],
+                    []
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "skilled_mix",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 709,
+              "select_p10": 590,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 728,
+                  "score_p10": 613,
+                  "kills_p50": 579,
+                  "nests_p50": 100,
+                  "apex_p50": 67,
+                  "kill_rate_x10": 721,
+                  "won": 0,
+                  "depth_p50": 5,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 723,
+                  "score_p10": 606,
+                  "kills_p50": 583,
+                  "nests_p50": 100,
+                  "apex_p50": 67,
+                  "kill_rate_x10": 720,
+                  "won": 0,
+                  "depth_p50": 5,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 0,
+                  "goddess_buys_p50": 0
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 685,
+              "select_p10": 567,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 688,
+                  "score_p10": 588,
+                  "kills_p50": 588,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 724,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 5,
+                  "goddess_buys_p50": 16
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 680,
+                  "score_p10": 581,
+                  "kills_p50": 580,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 719,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 5,
+                  "goddess_buys_p50": 16
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "goddess_all",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 716,
+              "select_p10": 538,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 703,
+                  "score_p10": 575,
+                  "kills_p50": 599,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 722,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 10,
+                  "goddess_buys_p50": 66
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 700,
+                  "score_p10": 632,
+                  "kills_p50": 594,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 727,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 10,
+                  "goddess_buys_p50": 66
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        },
+        {
+          "bot": "apprentice_all",
+          "top": [
+            {
+              "candidate": 0,
+              "squad_jobs": [
+                "warrior",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [],
+              "select_p50": 588,
+              "select_p10": 518,
+              "sets": [
+                {
+                  "runs": 100,
+                  "score_p50": 604,
+                  "score_p10": 527,
+                  "kills_p50": 530,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 717,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 4,
+                  "goddess_buys_p50": 43
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 615,
+                  "score_p10": 513,
+                  "kills_p50": 531,
+                  "nests_p50": 100,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 720,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_max": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ],
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 4,
+                  "goddess_buys_p50": 43
+                }
+              ],
+              "no_effect": []
+            }
+          ],
+          "options": [
+            {
+              "kind": "job",
+              "name": "warrior",
+              "counts": [
+                1,
+                1
+              ]
+            }
+          ],
+          "pairs": []
+        }
+      ]
+    }
+  ],
+  "growth": [
+    {
+      "bot": "reactive",
+      "sets": [
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 167,
+            "score_p10": 149
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 417,
+            "score_p10": 392,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 417,
+            "score_p10": 392,
+            "p50_grew": false,
+            "p10_grew": false
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 417,
+            "score_p10": 392,
+            "p50_grew": false,
+            "p10_grew": false
+          }
+        ],
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 167,
+            "score_p10": 147
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 424,
+            "score_p10": 394,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 424,
+            "score_p10": 394,
+            "p50_grew": false,
+            "p10_grew": false
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 424,
+            "score_p10": 394,
+            "p50_grew": false,
+            "p10_grew": false
+          }
+        ]
+      ]
+    },
+    {
+      "bot": "skilled_mix",
+      "sets": [
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 166,
+            "score_p10": 149
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 418,
+            "score_p10": 390,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 547,
+            "score_p10": 466,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 728,
+            "score_p10": 613,
+            "p50_grew": true,
+            "p10_grew": true
+          }
+        ],
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 167,
+            "score_p10": 147
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 416,
+            "score_p10": 394,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 553,
+            "score_p10": 455,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 723,
+            "score_p10": 606,
+            "p50_grew": true,
+            "p10_grew": true
+          }
+        ]
+      ]
+    },
+    {
+      "bot": "gather_mix_goddess",
+      "sets": [
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 146,
+            "score_p10": 129
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 323,
+            "score_p10": 296,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 530,
+            "score_p10": 465,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 688,
+            "score_p10": 588,
+            "p50_grew": true,
+            "p10_grew": true
+          }
+        ],
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 145,
+            "score_p10": 130
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 321,
+            "score_p10": 286,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 528,
+            "score_p10": 466,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 680,
+            "score_p10": 581,
+            "p50_grew": true,
+            "p10_grew": true
+          }
+        ]
+      ]
+    },
+    {
+      "bot": "goddess_all",
+      "sets": [
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 146,
+            "score_p10": 130
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 337,
+            "score_p10": 303,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 544,
+            "score_p10": 494,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 703,
+            "score_p10": 575,
+            "p50_grew": true,
+            "p10_grew": true
+          }
+        ],
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 144,
+            "score_p10": 132
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 333,
+            "score_p10": 299,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 545,
+            "score_p10": 504,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 700,
+            "score_p10": 632,
+            "p50_grew": true,
+            "p10_grew": true
+          }
+        ]
+      ]
+    },
+    {
+      "bot": "apprentice_all",
+      "sets": [
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 71,
+            "score_p10": 53
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 255,
+            "score_p10": 218,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 436,
+            "score_p10": 392,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 604,
+            "score_p10": 527,
+            "p50_grew": true,
+            "p10_grew": true
+          }
+        ],
+        [
+          {
+            "stage": "first_state",
+            "score_p50": 74,
+            "score_p10": 58
+          },
+          {
+            "stage": "squads_2",
+            "score_p50": 251,
+            "score_p10": 211,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_3",
+            "score_p50": 440,
+            "score_p10": 391,
+            "p50_grew": true,
+            "p10_grew": true
+          },
+          {
+            "stage": "squads_4",
+            "score_p50": 615,
+            "score_p10": 513,
+            "p50_grew": true,
+            "p10_grew": true
+          }
+        ]
+      ]
+    }
+  ]
+}
