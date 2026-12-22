@@ -90,22 +90,14 @@ export function checkContent(s: ContentSet): string[] {
       case NodeKind.Recruit:
         rangeCheck(add, where, "growth", n.growth, 0, 100);
         rangeCheck(add, where, "limit", n.limit, 1, 1000);
-        zeroCheck(add, where, "stop_ticks", n.stopTicks);
         break;
       case NodeKind.Revive:
         rangeCheck(add, where, "growth", n.growth, 0, 100);
         zeroCheck(add, where, "limit", n.limit);
-        zeroCheck(add, where, "stop_ticks", n.stopTicks);
         break;
       case NodeKind.Upgrade:
         zeroCheck(add, where, "growth", n.growth);
         zeroCheck(add, where, "limit", n.limit);
-        zeroCheck(add, where, "stop_ticks", n.stopTicks);
-        break;
-      case NodeKind.JobChange:
-        zeroCheck(add, where, "growth", n.growth);
-        zeroCheck(add, where, "limit", n.limit);
-        rangeCheck(add, where, "stop_ticks", n.stopTicks, 0, 600);
         break;
     }
   }
@@ -348,7 +340,6 @@ function nodeValues(n: UpgradeNode): MetricValue[] {
     { key: `${k} cost`, v: n.cost, higher: false },
     { key: `${k} growth`, v: n.growth, higher: false },
     { key: `${k} limit`, v: n.limit, higher: true },
-    { key: `${k} stop_ticks`, v: n.stopTicks, higher: false },
   ];
 }
 

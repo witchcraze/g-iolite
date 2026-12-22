@@ -266,7 +266,7 @@ function has(l: Loadout, e: Element): boolean {
 /**
  * replaceElement swaps an element for a new one of the same kind. A new job
  * takes the old one's squads, starting places and ability; the old job stays
- * unlocked so that a bot's job changes are the same on both sides.
+ * unlocked, so the two sides differ in what the loadout uses, not in what is open.
  */
 export function replaceElement(setup: Setup, kind: OptionKind, from: string, to: string): Setup {
   const swap = (name: string): string => (name === from ? to : name);

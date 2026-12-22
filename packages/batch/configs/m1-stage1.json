@@ -1,13 +1,5 @@
 {
-  "bots": [
-    "gather",
-    "gather_mix",
-    "fixed",
-    "reactive",
-    "reactive_full",
-    "reactive_no_nest",
-    "reactive_no_job_change"
-  ],
+  "bots": ["gather", "gather_mix", "fixed", "reactive", "reactive_full", "reactive_no_nest"],
   "seed_start": 1,
   "seed_count": 2000,
   "bot_seed": 1

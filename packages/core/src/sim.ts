@@ -53,7 +53,6 @@ import {
   Escalation,
   MAX_DEPTH,
   MAX_STAGE,
-  NODE_JOB_CHANGE_IDX,
   NODE_REVIVE_IDX,
   NODE_UPGRADE_IDX,
   RUN_TICKS,
@@ -93,7 +92,6 @@ import {
   EV_DOWN,
   EV_ENEMY_HIT,
   EV_FALL,
-  EV_JOB_CHANGE,
   EV_KILL,
   EV_NEST_DESTROY,
   EV_NEST_FORECAST,
@@ -175,7 +173,6 @@ interface Adventurer {
   healCD: number;
   downed: boolean;
   reviveAt: number;
-  stopUntil: number;
   arrived: boolean;
   viewRng: number;
   viewInterval: number;
@@ -513,7 +510,6 @@ export class Sim {
         squad: c.squad,
         ...(c.point !== undefined ? { point: { x: c.point.x, y: c.point.y } } : {}),
         ...(c.node !== undefined && c.node !== "" ? { node: c.node } : {}),
-        ...(c.job !== undefined && c.job !== "" ? { job: c.job } : {}),
       };
       return copy;
     });
@@ -531,7 +527,6 @@ export class Sim {
         squad: raw.squad,
         ...(raw.point !== undefined ? { point: { x: raw.point.x, y: raw.point.y } } : {}),
         ...(raw.node !== undefined && raw.node !== "" ? { node: raw.node } : {}),
-        ...(raw.job !== undefined && raw.job !== "" ? { job: raw.job } : {}),
       };
       this.inputLog.push(c);
       this.command(i, c);
@@ -625,7 +620,6 @@ export class Sim {
       fnvInt(h, a.cooldown);
       fnvInt(h, a.healCD);
       fnvInt(h, a.reviveAt);
-      fnvInt(h, a.stopUntil);
       fnvInt(h, a.arrived ? 1 : 0);
     }
     for (let i = 0; i < this.enemies.length; i++) {
@@ -798,7 +792,6 @@ export class Sim {
         interval,
         downed: a.downed,
         ...(a.downed ? { revive_at: a.reviveAt } : {}),
-        ...(a.stopUntil > this.tickNum ? { stopped_until: a.stopUntil } : {}),
       };
       adventurers.push(av);
     }
@@ -849,7 +842,6 @@ export class Sim {
       depth_stopped: this.overflowing(),
       apexes,
       recruit_cost: recCost,
-      job_change_cost: this.nodeCost(NODE_JOB_CHANGE_IDX, 1),
       revive_cost: this.nodeCost(NODE_REVIVE_IDX, 1),
       commands_used: commandsUsed,
       command_cap: this.tuning.commands_per_min,
@@ -862,7 +854,7 @@ export class Sim {
    * viewInto populates a reusable ViewBuffer in place without per-tick
    * allocations (docs/architecture/0002 §3.3). Callers must not retain
    * references to the returned View or its arrays across ticks. Pooled objects
-   * retain optional properties (`owner`, `revive_at`, `stopped_until`) as
+   * retain optional properties (`owner`, `revive_at`) as
    * `undefined` when absent to avoid hidden-class transitions.
    */
   viewInto(buf: ViewBuffer): View {
@@ -1019,7 +1011,6 @@ export class Sim {
           interval: 0,
           downed: false,
           revive_at: undefined,
-          stopped_until: undefined,
         };
         buf.advPool[i] = av;
       }
@@ -1036,7 +1027,6 @@ export class Sim {
       av.interval = a.viewInterval;
       av.downed = a.downed;
       av.revive_at = a.downed ? a.reviveAt : undefined;
-      av.stopped_until = a.stopUntil > this.tickNum ? a.stopUntil : undefined;
       adventurers[i] = av;
     }
     adventurers.length = na;
@@ -1083,7 +1073,6 @@ export class Sim {
     out.guild_durability = this.guildHP;
     out.recruit_cost =
       na < recruitNode().limit ? recruitCost(na, this.tuning.recruit_base_count) : 0;
-    out.job_change_cost = this.nodeCost(NODE_JOB_CHANGE_IDX, 1);
     out.revive_cost = this.nodeCost(NODE_REVIVE_IDX, 1);
     out.commands_used =
       this.cmdMinute === Math.trunc(this.tickNum / TICKS_PER_MINUTE) ? this.cmdUsed : 0;
@@ -1244,19 +1233,6 @@ export class Sim {
           return RejectReason.EmptySquad;
         }
         break;
-      case NodeKind.JobChange: {
-        const j = jobIndex(tables, c.job ?? "");
-        if (j < 0) {
-          return RejectReason.UnknownJob;
-        }
-        if (!this.setup.jobUnlocked[j]) {
-          return RejectReason.LockedJob;
-        }
-        if (this.changeCandidate(c.squad, j) < 0) {
-          return RejectReason.NoneToChange;
-        }
-        break;
-      }
       case NodeKind.Revive:
         if (this.reviveCandidate(c.squad) < 0) {
           return RejectReason.NoneDowned;
@@ -1342,22 +1318,6 @@ export class Sim {
           }
         }
         break;
-      case NodeKind.JobChange: {
-        const job = jobIndex(tables, c.job ?? "");
-        const a = this.advs[this.changeCandidate(c.squad, job)]!;
-        const oldMax = a.maxHP;
-        a.job = job;
-        const st = adventurerStats(job, a.stage, this.tuning.upgrade_step_percent);
-        a.maxHP = st.hp;
-        a.attack = st.attack;
-        this.refreshAdvViewRange(a);
-        a.hp = Math.max(Math.trunc((a.hp * a.maxHP) / oldMax), 1);
-        a.stopUntil = this.tickNum + tables.nodes[node]!.stopTicks;
-        a.cooldown = 0;
-        a.healCD = 0;
-        this.event2(EV_JOB_CHANGE, a.id, job);
-        break;
-      }
       case NodeKind.Revive: {
         const a = this.advs[this.reviveCandidate(c.squad)]!;
         a.downed = false;
@@ -1402,8 +1362,6 @@ export class Sim {
         }
         return c;
       }
-      case NodeKind.JobChange:
-        return n.cost;
       case NodeKind.Revive:
         return reviveCost(this.advs.length, this.revivals, this.tuning.recruit_base_count);
     }
@@ -1412,16 +1370,6 @@ export class Sim {
 
   private upgradeCost(squad: number): number {
     return this.nodeCost(NODE_UPGRADE_IDX, squad);
-  }
-
-  private changeCandidate(squad: number, job: number): number {
-    for (let i = 0; i < this.advs.length; i++) {
-      const a = this.advs[i]!;
-      if (a.squad === squad && !a.downed && a.job !== job && a.stopUntil <= this.tickNum) {
-        return i;
-      }
-    }
-    return -1;
   }
 
   private reviveCandidate(squad: number): number {
@@ -1459,7 +1407,6 @@ export class Sim {
       healCD: 0,
       downed: false,
       reviveAt: 0,
-      stopUntil: 0,
       arrived: false,
       viewRng: 0,
       viewInterval: 0,
@@ -1929,10 +1876,6 @@ export class Sim {
     }
   }
 
-  private stopped(a: Adventurer): boolean {
-    return a.stopUntil > this.tickNum;
-  }
-
   private forEachEffect(a: Adventurer, fn: (e: Effect) => void): void {
     const j = tables.jobs[a.job]!;
     for (let i = 0; i < j.effects.length; i++) {
@@ -2288,7 +2231,7 @@ export class Sim {
       const a = this.advs[i]!;
       this.movesX[i] = a.pos.x;
       this.movesY[i] = a.pos.y;
-      if (a.downed || this.stopped(a)) continue;
+      if (a.downed) continue;
       const o = this.squads[a.squad - 1]!;
       if (this.fights(a) && this.enemyInRange(a.pos, this.st[i]!.rng)) {
         continue;
@@ -2570,7 +2513,7 @@ export class Sim {
 
     for (let i = 0; i < na; i++) {
       const a = this.advs[i]!;
-      if (a.downed || this.stopped(a) || !this.fights(a)) {
+      if (a.downed || !this.fights(a)) {
         continue;
       }
       const st = this.st[i]!;

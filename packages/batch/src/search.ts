@@ -117,11 +117,7 @@ function cloneScript(s: FixedScript): FixedScript {
       type: m.type,
       point: { x: m.point.x, y: m.point.y },
     })),
-    buys: (s.buys ?? []).map((b) =>
-      b.job !== undefined
-        ? { squad: b.squad, node: b.node, job: b.job }
-        : { squad: b.squad, node: b.node },
-    ),
+    buys: (s.buys ?? []).map((b) => ({ squad: b.squad, node: b.node })),
   };
 }
 
@@ -222,38 +218,16 @@ function initialCandidates(base: Setup): FixedCandidate[] {
       },
     },
   ];
-  if (base.unlocked.jobs.includes("mage")) {
-    cands.push({
-      setup: structuredClone(base),
-      script: {
-        moves: [],
-        buys: [
-          { squad: 1, node: NodeName.Recruit },
-          { squad: 1, node: NodeName.Upgrade },
-          { squad: 1, node: NodeName.Recruit },
-          { squad: 1, node: NodeName.JobChange, job: "mage" },
-          { squad: 3, node: NodeName.Recruit },
-          { squad: 3, node: NodeName.Upgrade },
-          { squad: 4, node: NodeName.Recruit },
-          { squad: 4, node: NodeName.Upgrade },
-        ],
-      },
-    });
-  }
   return cands;
 }
 
 function randomBuy(rng: SearchRng, base: Setup): ScriptBuy {
-  const u = base.unlocked;
   const sq = 1 + rng.intn(squadCount(base));
   const r = rng.intn(10);
   if (r < 4) {
     return { squad: sq, node: NodeName.Recruit };
   }
-  if (r < 9 || u.jobs.length < 2) {
-    return { squad: sq, node: NodeName.Upgrade };
-  }
-  return { squad: sq, node: NodeName.JobChange, job: u.jobs[rng.intn(u.jobs.length)]! };
+  return { squad: sq, node: NodeName.Upgrade };
 }
 
 function randomMove(rng: SearchRng, base: Setup): ScriptMove {
@@ -337,11 +311,7 @@ function mutateCandidate(rng: SearchRng, base: Setup, p: FixedCandidate): FixedC
     type: m.type,
     point: { x: m.point.x, y: m.point.y },
   }));
-  const buys: ScriptBuy[] = (p.script.buys ?? []).map((b) =>
-    b.job !== undefined
-      ? { squad: b.squad, node: b.node, job: b.job }
-      : { squad: b.squad, node: b.node },
-  );
+  const buys: ScriptBuy[] = (p.script.buys ?? []).map((b) => ({ squad: b.squad, node: b.node }));
 
   const ops = 1 + rng.intn(3);
   for (let op = 0; op < ops; op++) {

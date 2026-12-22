@@ -471,7 +471,7 @@ export function playFixed(
   runSeed: number,
 ): { run: Run; inputs: Command[] } {
   checkSetup(setup, "batch: setup");
-  const bot = createFixed(setup, script);
+  const bot = createFixed(script);
   return playBotWithInputs(BotKind.Fixed, setup, bot, runSeed, "0");
 }
 

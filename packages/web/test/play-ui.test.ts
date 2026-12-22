@@ -627,8 +627,8 @@ function openUpgradePanel(tuning = { start_loot: 1_000_000 }) {
       );
     },
     /** Buys for squad 1, or another one, and returns why the core refused, if it did. */
-    buy(node: string, job?: string, squad = 1): string[] {
-      session.enqueue({ type: "buy", squad, node, ...(job ? { job } : {}) }, "player");
+    buy(node: string, squad = 1): string[] {
+      session.enqueue({ type: "buy", squad, node }, "player");
       return session.stepOnce().rejections.map((r) => r.reason);
     },
   };
@@ -837,35 +837,16 @@ describe("ResultModalController and HudController player-facing display (#106)",
     });
   });
 
-  it("shows a job change nobody in the squad can make as unbuyable, with the reason (#199)", () => {
+  it("offers three purchases and no job change (#267)", () => {
     withFakeDom(() => {
-      const { session, show, buy, upgradeRoot } = openUpgradePanel();
-      const jobBox = () => upgradeRoot.querySelector(".upgrade-job-box")!;
-      const jobNote = () => jobBox().querySelector(".upgrade-node-sub")!;
-      const disabledJobs = () =>
-        jobBox()
-          .findAll((el) => el.classList.contains("job-change-btn") && el.disabled)
-          .map((el) => el.dataset.job);
-
-      // Squad 1 holds only warriors; squad 2 has nobody.
+      const { show, buy, upgradeRoot } = openUpgradePanel();
       show(1);
-      expect(disabledJobs()).toEqual(["warrior"]);
-      expect(jobNote().textContent).toBe("戦士に転職できる冒険者がいません");
-      expect(buy("job_change", "warrior")).toEqual(["nobody_to_change"]);
-      show(2);
-      expect(disabledJobs()).toEqual(["warrior", "archer", "mage", "priest"]);
-      expect(jobNote().textContent).toBe("転職できる冒険者がいません");
-
-      // Once the squad has two jobs, every job has someone to change.
-      expect(buy("job_change", "archer")).toEqual([]);
-      for (let i = 0; i < 100; i++) {
-        session.stepOnce();
-      }
-      show(1);
-      expect(disabledJobs()).toEqual([]);
-      // The line stays, so the buttons above it do not move.
-      expect(jobNote().hidden).toBe(false);
-      expect(jobNote().textContent).toBe("部隊の1人を選んだ職に変える");
+      const names = upgradeRoot
+        .findAll((el) => el.classList.contains("upgrade-node-name"))
+        .map((el) => el.textContent);
+      expect(names).toEqual(["増員", "強化", "その場の復活"]);
+      expect(upgradeRoot.textContent).not.toContain("転職");
+      expect(buy("job_change")).toEqual(["unknown_node"]);
     });
   });
 
@@ -907,7 +888,7 @@ describe("ResultModalController and HudController player-facing display (#106)",
       expect(node("強化").disabled).toBe(true);
       expect(note("強化")).toBe("部隊2に強化できる冒険者がいません");
       expect(node("強化").querySelector(".upgrade-node-cost")!.textContent).toBe("—");
-      expect(buy("upgrade", undefined, 2)).toEqual(["empty_squad"]);
+      expect(buy("upgrade", 2)).toEqual(["empty_squad"]);
 
       // Squad 1 has two warriors, both standing.
       show(1);
@@ -1079,9 +1060,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       const upgradeNodeBtns = upgradeRoot.findAll((el) =>
         el.classList.contains("upgrade-node-btn"),
       );
-      const jobBtns = upgradeRoot.findAll((el) => el.classList.contains("job-change-btn"));
       expect(upgradeNodeBtns.every((b) => b.disabled)).toBe(true);
-      expect(jobBtns.every((b) => b.disabled)).toBe(true);
       expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(false);
 
       // Switching selection to human-owned squad 2 re-enables the manual controls,
@@ -1109,7 +1088,6 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       expect(modeBtns.every((b) => !b.disabled)).toBe(true);
       // In order: 増員, 強化, その場の復活.
       expect(upgradeNodeBtns.map((b) => b.disabled)).toEqual([false, true, true]);
-      expect(jobBtns.every((b) => b.disabled)).toBe(true);
       expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(true);
 
       // ResultModal shows separate 人の手数 and 女神の手数 from SessionReplay.command_sources

@@ -146,23 +146,40 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
     expect(a.view().commands_used).toBe(0);
   });
 
-  it("drops a job change in the first state, which opens the warrior only (§4.4)", () => {
-    const setup: Setup = {
-      ...firstStateSetup(),
-      tuning: { ...firstStateSetup().tuning, start_loot: 1000 },
-    };
+  it("drops the removed in-run job change as an unknown node, with no state change (#267)", () => {
+    const setup: Setup = { ...defaultSetup(), tuning: { start_loot: 1000 } };
     const a = newSim({ seed: 6, setup });
     const b = newSim({ seed: 6, setup });
-    a.step([
-      { tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.JobChange, job: "archer" },
-      { tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.JobChange, job: "warrior" },
-    ]);
+    // An old log may still carry the job to change to.
+    const old = { tick: 0, type: CommandType.Buy, squad: 1, node: "job_change", job: "mage" };
+    a.step([old]);
     b.step([]);
     expect(a.view()).toEqual(b.view());
-    expect(a.result().record.rejected.map((r) => r.reason)).toEqual([
-      RejectReason.LockedJob,
-      RejectReason.NoneToChange,
-    ]);
+    expect(a.result().record.rejected.map((r) => r.reason)).toEqual([RejectReason.UnknownNode]);
+  });
+
+  it("gives a recruit the job of the squad it joins (§4.2)", () => {
+    const setup: Setup = {
+      ...defaultSetup(),
+      squad_jobs: ["priest", "mage", "archer", "warrior"],
+      tuning: { start_loot: 1000 },
+    };
+    const s = newSim({ seed: 6, setup });
+    const started = s.view().adventurers.length;
+    s.step(
+      [1, 2, 3, 4].map((squad) => ({
+        tick: 0,
+        type: CommandType.Buy,
+        squad,
+        node: NodeName.Recruit,
+      })),
+    );
+    expect(
+      s
+        .view()
+        .adventurers.slice(started)
+        .map((a) => a.job),
+    ).toEqual(["priest", "mage", "archer", "warrior"]);
   });
 
   it("drops a recruit into a squad at squad_limit, with a reason and no state change", () => {

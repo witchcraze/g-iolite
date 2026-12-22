@@ -52,7 +52,6 @@ export const APEX_KINDS: readonly number[] = [ENEMY_FORTRESS, ENEMY_HEAVY, ENEMY
 
 export const NODE_RECRUIT_IDX = mustIndex(nodeOfKind(tables, NodeKind.Recruit));
 export const NODE_UPGRADE_IDX = mustIndex(nodeOfKind(tables, NodeKind.Upgrade));
-export const NODE_JOB_CHANGE_IDX = mustIndex(nodeOfKind(tables, NodeKind.JobChange));
 export const NODE_REVIVE_IDX = mustIndex(nodeOfKind(tables, NodeKind.Revive));
 
 export function recruitNode(): UpgradeNode {

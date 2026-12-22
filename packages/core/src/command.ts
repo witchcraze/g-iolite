@@ -16,7 +16,6 @@ export type CommandTypeValue = (typeof CommandType)[keyof typeof CommandType] | 
 export const NodeName = {
   Recruit: "recruit",
   Upgrade: "upgrade",
-  JobChange: "job_change",
   Revive: "revive",
 } as const;
 
@@ -26,7 +25,6 @@ export interface Command {
   readonly squad: number;
   readonly point?: Vec;
   readonly node?: string;
-  readonly job?: string;
 }
 
 export const RejectReason = {
@@ -40,9 +38,6 @@ export const RejectReason = {
   /** A recruit into a squad already at the setup's squad_limit (#121). */
   SquadLimit: "squad_limit",
   UnknownNode: "unknown_node",
-  UnknownJob: "unknown_job",
-  LockedJob: "job_locked",
-  NoneToChange: "nobody_to_change",
   NoneDowned: "nobody_downed",
   CommandCap: "command_cap",
 } as const;

@@ -42,7 +42,6 @@ describe("@g-iolite/bots", () => {
       "reactive",
       "reactive_full",
       "reactive_no_nest",
-      "reactive_no_job_change",
     ]);
     expect(GODDESS_KINDS).toEqual([
       "goddess",
@@ -98,7 +97,7 @@ describe("@g-iolite/bots", () => {
 
   it("executes custom fixed script moves and buys in tick order", () => {
     const setup = defaultSetup();
-    const bot = createFixed(setup, {
+    const bot = createFixed({
       moves: [
         { tick: 20, squad: 2, type: CommandType.Run, point: { x: 1000, y: 0 } },
         { tick: 10, squad: 2, type: CommandType.Move, point: { x: 500, y: 500 } },
@@ -123,16 +122,8 @@ describe("@g-iolite/bots", () => {
     expect(defaultFixedScript().buys?.length).toBe(8);
   });
 
-  it("reactive_no_nest never targets nests and reactive_no_job_change never changes jobs", () => {
+  it("reactive_no_nest never targets nests", () => {
     const setup = defaultSetup();
-    const s1 = newSim({ seed: 1, setup });
-    const b1 = createBot(BotKind.ReactiveNoJobChange, setup, 123);
-    while (!s1.over()) {
-      s1.step(b1.act(s1.view()));
-    }
-    const jc = s1.result().record.loot_spent.find((x) => x.node === NodeName.JobChange);
-    expect(jc?.count ?? 0).toBe(0);
-
     const s2 = newSim({ seed: 1, setup });
     const b2 = createBot(BotKind.ReactiveNoNest, setup, 123);
     while (!s2.over()) {

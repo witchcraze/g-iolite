@@ -37,7 +37,6 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
     actual.guild.y !== expected.guild.y ||
     actual.guild_durability !== expected.guild_durability ||
     actual.recruit_cost !== expected.recruit_cost ||
-    actual.job_change_cost !== expected.job_change_cost ||
     actual.revive_cost !== expected.revive_cost ||
     actual.commands_used !== expected.commands_used ||
     actual.command_cap !== expected.command_cap ||
@@ -145,8 +144,7 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
       a.range !== e.range ||
       a.interval !== e.interval ||
       a.downed !== e.downed ||
-      a.revive_at !== e.revive_at ||
-      a.stopped_until !== e.stopped_until
+      a.revive_at !== e.revive_at
     ) {
       expect(a, `${context} adventurers[${i}]`).toEqual(e);
     }

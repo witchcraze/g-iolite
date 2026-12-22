@@ -83,11 +83,10 @@ export interface Ability {
 export const NodeKind = {
   Recruit: 1,
   Upgrade: 2,
-  JobChange: 3,
-  Revive: 4,
+  Revive: 3,
 } as const;
 
-export const NODE_END = 5;
+export const NODE_END = 4;
 
 export type NodeKindValue = (typeof NodeKind)[keyof typeof NodeKind];
 
@@ -97,7 +96,6 @@ export interface UpgradeNode {
   readonly cost: number;
   readonly growth: number;
   readonly limit: number;
-  readonly stopTicks: number;
 }
 
 export const Role = {

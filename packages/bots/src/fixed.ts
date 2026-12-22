@@ -2,11 +2,8 @@ import {
   CommandType,
   MAP_HALF_SIZE,
   NodeName,
-  defaultContent,
-  jobIndex,
   type Command,
   type CommandTypeValue,
-  type Setup,
   type Vec,
   type View,
 } from "@g-iolite/core";
@@ -22,7 +19,6 @@ export interface ScriptMove {
 export interface ScriptBuy {
   readonly squad: number;
   readonly node: string;
-  readonly job?: string;
 }
 
 export interface FixedScript {
@@ -52,15 +48,7 @@ const enum BuyStatus {
   Skip = 2,
 }
 
-export function createFixed(setup: Setup, script: FixedScript): Bot {
-  const tables = defaultContent();
-  const unlockedJobs = new Set<string>();
-  for (const name of setup.unlocked.jobs) {
-    if (jobIndex(tables, name) >= 0) {
-      unlockedJobs.add(name);
-    }
-  }
-
+export function createFixed(script: FixedScript): Bot {
   const rawMoves = script.moves ?? [];
   const indexedMoves = rawMoves.map((m, i) => ({
     idx: i,
@@ -74,11 +62,7 @@ export function createFixed(setup: Setup, script: FixedScript): Bot {
   // Explicit total-order comparator (rule 02 §2).
   indexedMoves.sort((a, b) => a.move.tick - b.move.tick || a.idx - b.idx);
   const moves: ScriptMove[] = indexedMoves.map((item) => item.move);
-  const buys: ScriptBuy[] = (script.buys ?? []).map((b) =>
-    b.job !== undefined
-      ? { squad: b.squad, node: b.node, job: b.job }
-      : { squad: b.squad, node: b.node },
-  );
+  const buys: ScriptBuy[] = (script.buys ?? []).map((b) => ({ squad: b.squad, node: b.node }));
 
   let moveIdx = 0;
   let buyIdx = 0;
@@ -110,41 +94,6 @@ export function createFixed(setup: Setup, script: FixedScript): Bot {
         }
         return {
           cmd: { tick: v.tick, type: CommandType.Buy, squad: step.squad, node: NodeName.Upgrade },
-          status: BuyStatus.Ready,
-        };
-      }
-      case NodeName.JobChange: {
-        const job = step.job ?? "";
-        if (!unlockedJobs.has(job) || v.squads[step.squad - 1]!.members === 0) {
-          return { status: BuyStatus.Skip };
-        }
-        let hasCandidate = false;
-        for (let i = 0; i < v.adventurers.length; i++) {
-          const a = v.adventurers[i]!;
-          if (
-            a.squad === step.squad &&
-            !a.downed &&
-            a.job !== job &&
-            (a.stopped_until ?? 0) <= v.tick
-          ) {
-            hasCandidate = true;
-            break;
-          }
-        }
-        if (!hasCandidate) {
-          return { status: BuyStatus.Skip };
-        }
-        if (v.loot < v.job_change_cost) {
-          return { status: BuyStatus.Wait };
-        }
-        return {
-          cmd: {
-            tick: v.tick,
-            type: CommandType.Buy,
-            squad: step.squad,
-            node: NodeName.JobChange,
-            job,
-          },
           status: BuyStatus.Ready,
         };
       }

@@ -80,7 +80,6 @@ function makeView(overrides: Partial<View> = {}): View {
     depth_stopped: false,
     apexes: [],
     recruit_cost: 10,
-    job_change_cost: 20,
     revive_cost: 15,
     commands_used: 0,
     command_cap: 30,

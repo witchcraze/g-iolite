@@ -14,7 +14,7 @@ import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from 
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "./controls.js";
 import { HudController, type HudUiState } from "./hud.js";
 import { SnapshotInterpolator } from "./interpolator.js";
-import { jobLabel, nodeLabel, orderLabel, rejectReasonInfo } from "./labels.js";
+import { nodeLabel, orderLabel, rejectReasonInfo } from "./labels.js";
 import { NoticeLog } from "./log.js";
 import { TopDownRenderer } from "./renderer.js";
 import { ResultModalController } from "./resultModal.js";
@@ -187,7 +187,7 @@ async function bootstrap(): Promise<void> {
           issueMoveCommand({ x: view.guild.x, y: view.guild.y });
         }
       },
-      onBuyNode: (node, job) => {
+      onBuyNode: (node) => {
         const state = client.getState();
         if (state.status !== "running") {
           return;
@@ -206,12 +206,9 @@ async function bootstrap(): Promise<void> {
           type: "buy",
           squad,
           node,
-          ...(job !== undefined ? { job } : {}),
         });
         if (sent) {
-          const detail =
-            job !== undefined ? `${nodeLabel(node)}→${jobLabel(job)}` : nodeLabel(node);
-          noticeLog.push("info", state.tick, `部隊${squad}: ${detail} の購入を指示`);
+          noticeLog.push("info", state.tick, `部隊${squad}: ${nodeLabel(node)} の購入を指示`);
           syncHud();
         }
       },

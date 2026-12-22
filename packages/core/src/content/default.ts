@@ -101,10 +101,9 @@ const DEFAULT_CONTENT: ContentSet = {
     },
   ],
   nodes: [
-    { name: "recruit", kind: NodeKind.Recruit, cost: 30, growth: 12, limit: 40, stopTicks: 0 },
-    { name: "upgrade", kind: NodeKind.Upgrade, cost: 2, growth: 0, limit: 0, stopTicks: 0 },
-    { name: "job_change", kind: NodeKind.JobChange, cost: 20, growth: 0, limit: 0, stopTicks: 30 },
-    { name: "revive", kind: NodeKind.Revive, cost: 150, growth: 20, limit: 0, stopTicks: 0 },
+    { name: "recruit", kind: NodeKind.Recruit, cost: 30, growth: 12, limit: 40 },
+    { name: "upgrade", kind: NodeKind.Upgrade, cost: 2, growth: 0, limit: 0 },
+    { name: "revive", kind: NodeKind.Revive, cost: 150, growth: 20, limit: 0 },
   ],
   enemies: [
     {

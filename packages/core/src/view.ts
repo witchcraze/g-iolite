@@ -41,7 +41,6 @@ export interface AdventurerView {
   readonly interval: number;
   readonly downed: boolean;
   readonly revive_at?: number;
-  readonly stopped_until?: number;
 }
 
 export interface SquadView {
@@ -89,7 +88,6 @@ export interface View {
   /** Hikui standing or announced, in the order they were announced. */
   readonly apexes: ApexView[];
   readonly recruit_cost: number;
-  readonly job_change_cost: number;
   readonly revive_cost: number;
   readonly commands_used: number;
   readonly command_cap: number;
@@ -143,7 +141,6 @@ export interface MutableAdventurerView {
   interval: number;
   downed: boolean;
   revive_at?: number;
-  stopped_until?: number;
 }
 
 export interface MutableSquadView {
@@ -189,7 +186,6 @@ export interface MutableView {
   depth_stopped: boolean;
   apexes: MutableApexView[];
   recruit_cost: number;
-  job_change_cost: number;
   revive_cost: number;
   commands_used: number;
   command_cap: number;
@@ -240,7 +236,6 @@ export function createViewBuffer(): ViewBuffer {
       depth_stopped: false,
       apexes: [],
       recruit_cost: 0,
-      job_change_cost: 0,
       revive_cost: 0,
       commands_used: 0,
       command_cap: 0,
