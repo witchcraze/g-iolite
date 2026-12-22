@@ -30,12 +30,12 @@ import {
   type DiversityReport,
   type LoadoutStats,
 } from "../src/index.js";
-import { stageSetup, withLoadout } from "../src/diversity.js";
+import { stageCandidates, stageSetup, withLoadout } from "../src/diversity.js";
 import { runBlock, sumUp } from "../src/diversityRun.js";
 
 const CONFIG_PATH = "packages/batch/configs/diversity.json";
-const readConfig = (): string =>
-  readFileSync(new URL("../configs/diversity.json", import.meta.url), "utf8");
+const readConfig = (name = "diversity.json"): string =>
+  readFileSync(new URL(`../configs/${name}`, import.meta.url), "utf8");
 
 function smallConfig(over: Record<string, unknown> = {}): DiversityConfig {
   return parseDiversityConfig(
@@ -106,6 +106,12 @@ describe("diversity candidates (#117)", () => {
   it("starts the first stage as the first state people play (prototype-spec §4.4)", () => {
     const first = parseDiversityConfig(readConfig()).stages[0]!;
     expect(stageSetup(first)).toEqual(firstStateSetup());
+  });
+
+  it("checks unlock step 1 on its own with the setup people play (#133)", () => {
+    const cfg = parseDiversityConfig(readConfig("diversity-step-1.json"));
+    expect(cfg.stages.map(stageSetup)).toEqual([firstStateSetup()]);
+    expect(stageCandidates(cfg, cfg.stages[0]!)).toHaveLength(1);
   });
 
   it("gives a starting member without a job the job of its squad (#121)", () => {
