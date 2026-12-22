@@ -6,7 +6,7 @@
 ## 決めたこと
 
 1. **言語は TypeScript で統一する**。シミュの中核（`packages/core`）・ボット（`packages/bots`）・一括実行（`packages/batch`）・セッション（`packages/session`）・ブラウザクライアント（`packages/web`）・サーバ（`packages/server`）を TypeScript（npm workspaces）で書き、ブラウザでは同じ中核を Web Worker で直接動かす（WebAssembly は使わない）。Node.js は 26 LTS を用いる。
-2. **データベースは M1・M2 に入れない**。MariaDB はログインと開放チャートを作るとき（M3）に、Valkey はルームか複数のサーバプロセスで状態を共有するときに入れる。
+2. **データベースは M1・M2 に入れない**。M3 で、消えると困る永続データのために MariaDB を、消えてもよい短期のデータ（ログインのセッション、OIDC の一時の状態、進行中のランのトークン、回数の制限）のために Valkey を入れる（Valkey は、ルームか複数のサーバプロセスのときに入れるとしていたのを早めた。本人合意：2026-12-19、[#45](https://github.com/witchcraze/g-iolite/issues/45)）。分け方は [0002 §9.4](0002-implementation-architecture.md#94-保存するデータの分け方m345) にある。
 3. **Valkey は 9 系**（当初決定時は 9.2、本人の言葉「最終バージョンでいいよ」「9.2でいいよ」、2026-12-18 時点の最新は 9.2.2。のちのイメージタグ方針改定で `valkey/valkey:9` のメジャー固定とし、9 系の最新マイナーに追従する）。
 4. **プロジェクトのライセンスは暫定で MIT**。使うソフトウェアがそろった時点で最終決定する（本人案）。
 5. **すべて Docker で動かす**。ビルド・テスト・ボットの実行・サーバ・MariaDB・Valkey は Docker のコンテナで動かし、設定は docker compose の形式で書く（本人の言葉「すべてdocker で動作させること前提のプロジェクトにしてください。設定例はdocker compose形式で。」）。開発者の手元に要るのは Docker だけにする。ブラウザだけはコンテナの外、手元で動く。
@@ -45,7 +45,7 @@
 - イメージは公式のものを使い、タグは各ソフトウェアのサポート期間の単位と破壊的変更のリスクに合わせて系列固定する（例：Node.js はメジャー版＋OS バリアント `node:26-bookworm-slim`、Valkey はメジャー版 `valkey/valkey:9`、MariaDB は LTS マイナー系列 `mariadb:12.3`）。`latest` や `lts`、`stable` のように版を持たない動くタグは使わない。固定する系列を上げるときは PR で `compose.yaml` とこの文書の表を一緒に変える。
 - CI（GitHub Actions）も同じ `compose.yaml` を使い、手元と同じコンテナで確かめる。
 - M2 以降：クライアントのビルドも `node` コンテナ（`docker compose run --rm node npm run build:web`）で行い、開発サーバは `web` サービス（`docker compose up web`、`http://localhost:5173`）、ビルド済み静的ファイルの配信確認は `web-preview` サービス（`docker compose up web-preview`、`http://localhost:4173`）で動かし、手元のブラウザで開く。ブラウザで動く試験（Playwright）は Playwright の公式イメージを使う。
-- MariaDB と Valkey は、初めて使うマイルストーンで `compose.yaml` に足す。そのときの設定例：
+- MariaDB と Valkey は、初めて使う PR（M3）で `compose.yaml` に足す。Valkey は短期のデータだけを置くので、ディスクに書かない設定にし、ボリュームも付けない。そのときの設定例：
 
 ```yaml
 services:
@@ -67,8 +67,7 @@ services:
 
   valkey:
     image: valkey/valkey:9
-    volumes:
-      - valkey-data:/data
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
       interval: 10s
@@ -77,7 +76,6 @@ services:
 
 volumes:
   mariadb-data:
-  valkey-data:
 ```
 
   既定のパスワードは手元の開発用で、ポートは手元に公開せず同じ compose の中のサービスからだけつなぐ。本番の値は `.env`（git の対象外）で上書きする。`${VAR:?}` のように値を必須にすると、`.env` のない人は `node` サービスも動かせなくなる（compose はファイル全体の変数を先に展開する）ので使わない。
@@ -100,9 +98,9 @@ volumes:
 | サーバ | Node.js 標準の `node:http`（薄い標準構成、TypeScript） | Node.js に同梱 | MIT | M3 |
 | ログイン（OIDC のクライアント） | 候補は `openid-client`【おすすめ】か `Arctic`（下の「OIDC のクライアントの候補」） | 採用する PR で固定 | どちらも MIT | M3（ログイン） |
 | RDB | MariaDB（公式イメージ `mariadb:12.3`） | 12.3 LTS（2026-12-18 時点 12.3.4）。コミュニティサポート 2029-06-12 まで | GPL-2.0（サーバ） | M3（ログイン・開放チャート） |
-| RDB の接続 | Node.js 向け MySQL/MariaDB ドライバ（MIT / Apache-2.0 / BSD / ISC / MPL-2.0 準拠、LGPL 不可） | 採用時の最新 | 採用時に記録 | M3（MariaDB と同時） |
-| 共有状態 | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | ルームか複数サーバ |
-| Valkey の接続 | Node.js 向け Valkey/Redis 互換クライアント（MIT / Apache-2.0 / BSD / ISC / MPL-2.0 準拠） | 採用時の最新 | 採用時に記録 | Valkey と同時 |
+| RDB の接続 | 候補は `mysql2`（MariaDB 公式の `mariadb` は LGPL-2.1-or-later なので使わない） | 採用する PR で固定 | MIT | M3（MariaDB と同時） |
+| 短期のデータ | Valkey（公式イメージ `valkey/valkey:9`） | 9 系（2026-12-18 時点 9.2.2）。9.2 の保守は 2029-11-19 まで | BSD-3-Clause | M3（短期のデータ。ログインと同時） |
+| Valkey の接続 | 候補は `redis`（node-redis）【おすすめ】か `ioredis`（下の「DB と Valkey のクライアントの候補」） | 採用する PR で固定 | どちらも MIT | Valkey と同時 |
 | コンテナ | Docker Engine と Compose プラグイン、または Docker Desktop | 手元の最新 | Apache-2.0（Docker Engine） | M1（導入済み） |
 
 ### OIDC のクライアントの候補
@@ -115,6 +113,19 @@ npm の登録情報と各パッケージの README を 2026-12-22 に確かめ�
 | `Arctic` | 3.7.0（2025-05-21 公開） | MIT | `@oslojs/crypto`・`@oslojs/encoding`・`@oslojs/jwt`（どれも MIT） | npm で非推奨の印がつき、「Package no longer supported」と表示される |
 
 #44 は2つを候補に挙げたが、`Arctic` は今は非推奨なので `openid-client` をすすめる。`Arctic` は OAuth 2.0 のクライアント集で、`openid-client` は OIDC の Relying Party として認証を受けている。
+
+### DB と Valkey のクライアントの候補
+
+npm の登録情報と各パッケージの README を 2026-12-22 に確かめた。採用と版の固定は、初めて使う PR で行う。
+
+| 用途 | 候補 | 最新版 | ライセンス | 状態 |
+|---|---|---|---|---|
+| Valkey | `redis`（node-redis）【おすすめ】 | 6.4.0 | MIT（依存も MIT） | 保守されている |
+| Valkey | `ioredis` | 6.2.0 | MIT（依存は MIT と Apache-2.0） | 保守はできる範囲で行うとし、新しいプロジェクトには node-redis をすすめると README に書いてある |
+| MariaDB | `mysql2` | 3.27.0 | MIT（依存は MIT と Apache-2.0） | 保守されている |
+
+- 上の設定例のコンテナ（Valkey 9.2.2、MariaDB 12.3.4）に、3つとも Node.js 22 からつなぎ、期限つきの書き込み・取り出して消す操作・JSON の列の読み書きができた。Node.js 26 では採用する PR で確かめる。
+- 2つの Valkey 用クライアントの README が対応をうたうのは Redis の版で、Valkey は挙げていない。採用した PR のテストで、使う命令が Valkey で動くことを確かめ続ける。
 
 ### 版の決め方
 
@@ -146,4 +157,5 @@ npm の登録情報と各パッケージの README を 2026-12-22 に確かめ�
 - Valkey：[Releases and versioning schema](https://valkey.io/topics/releases/)、[endoflife.date/valkey](https://www.endoflife.date/valkey)
 - Node.js：[endoflife.date/nodejs](https://endoflife.date/nodejs)
 - OIDC のクライアント（2026-12-22 確認）：[openid-client](https://www.npmjs.com/package/openid-client)、[Arctic](https://www.npmjs.com/package/arctic)
+- DB と Valkey のクライアント（2026-12-22 確認）：[redis](https://www.npmjs.com/package/redis)、[ioredis](https://www.npmjs.com/package/ioredis)、[mysql2](https://www.npmjs.com/package/mysql2)、[mariadb](https://www.npmjs.com/package/mariadb)
 - Redis のライセンス：[redis.io/legal/licenses](https://redis.io/legal/licenses/)
