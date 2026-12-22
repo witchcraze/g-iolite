@@ -266,18 +266,23 @@ export class ResultModalController {
     cmdGrid.className = "breakdown-grid";
     this.addKeyValue(cmdGrid, "受け付けた命令数", String(res.record.commands_accepted));
     if (this.currentReplay !== null) {
-      const rejectedIndices = new Set<number>();
+      // Rejection.index counts from 0 within its tick, so match by tick and index.
+      const rejected = new Set<string>();
       for (const rej of res.record.rejected) {
-        rejectedIndices.add(rej.index);
+        rejected.add(`${rej.tick}:${rej.index}`);
       }
+      const { commands, command_sources: sources } = this.currentReplay;
       let playerCount = 0;
       let adjutantCount = 0;
       let agentCount = 0;
-      for (let i = 0; i < this.currentReplay.command_sources.length; i++) {
-        if (rejectedIndices.has(i)) {
+      let index = 0;
+      for (let i = 0; i < commands.length; i++) {
+        const tick = commands[i]!.tick;
+        index = i > 0 && commands[i - 1]!.tick === tick ? index + 1 : 0;
+        if (rejected.has(`${tick}:${index}`)) {
           continue;
         }
-        const src = this.currentReplay.command_sources[i];
+        const src = sources[i];
         if (src === "player") {
           playerCount++;
         } else if (src === "adjutant") {

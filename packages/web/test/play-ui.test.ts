@@ -534,6 +534,19 @@ function withFakeDom(fn: () => void): void {
   }
 }
 
+/** The label and value pairs of the result modal's 命令・戦闘記録 section. */
+function commandRecord(modalRoot: FakeElement): [string, string][] {
+  const section = modalRoot
+    .findAll((el) => el.classList.contains("breakdown-section"))
+    .find((sec) => sec.querySelector(".breakdown-heading")?.textContent === "命令・戦闘記録");
+  const grid = section!.querySelector(".breakdown-grid")!;
+  const pairs: [string, string][] = [];
+  for (let i = 0; i < grid.children.length; i += 2) {
+    pairs.push([grid.children[i]!.textContent, grid.children[i + 1]!.textContent]);
+  }
+  return pairs;
+}
+
 describe("ResultModalController and HudController player-facing display (#106)", () => {
   it("shows 最初のともしび matching loot_start_centi and hides 時間獲得, 結果ハッシュ, and 準備 on the result modal", () => {
     withFakeDom(() => {
@@ -900,25 +913,56 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       expect(res.record.rejected.length).toBeGreaterThan(0);
       modal.show(res, rep);
 
-      const cmdSection = modalRoot
-        .findAll((el) => el.classList.contains("breakdown-section"))
-        .find((sec) => sec.querySelector(".breakdown-heading")?.textContent === "命令・戦闘記録");
-      expect(cmdSection).toBeDefined();
-      const cmdGrid = cmdSection!.querySelector(".breakdown-grid")!;
-      const pairs: [string, string][] = [];
-      for (let i = 0; i < cmdGrid.children.length; i += 2) {
-        pairs.push([cmdGrid.children[i]!.textContent, cmdGrid.children[i + 1]!.textContent]);
-      }
-      const rejectedIdx = new Set(res.record.rejected.map((r) => r.index));
-      const expectedPlayer = rep.command_sources.filter(
-        (x, i) => x === "player" && !rejectedIdx.has(i),
-      ).length;
-      const expectedGoddess = rep.command_sources.filter(
-        (x, i) => x === "adjutant" && !rejectedIdx.has(i),
-      ).length;
-      expect(expectedPlayer + expectedGoddess).toBe(res.record.commands_accepted);
+      const pairs = commandRecord(modalRoot);
+      // Of the two player commands, the core took only the recruit.
+      expect(rep.command_sources.filter((x) => x === "player").length).toBe(2);
+      const expectedPlayer = 1;
+      const expectedGoddess = res.record.commands_accepted - expectedPlayer;
+      expect(expectedGoddess).toBeGreaterThan(0);
       expect(pairs).toContainEqual(["人の手数", String(expectedPlayer)]);
       expect(pairs).toContainEqual(["女神の手数", String(expectedGoddess)]);
+    });
+  });
+
+  it("leaves every rejected command out of the counts per source, over many ticks (#196)", () => {
+    withFakeDom(() => {
+      const session = new Session({ seed: 7, setup: resolveSetupPreset("default") });
+      const guild = session.view().guild;
+      const upgradeEmpty = { type: "buy", squad: 3, node: "upgrade" } as const;
+      const move = { type: "move", squad: 1, point: guild } as const;
+      for (let tick = 0; tick < 40; tick++) {
+        if (tick % 10 === 0) {
+          // Rejected and accepted commands of both sources in one tick, a
+          // rejection first and in the middle: 1 player and 2 agent moves pass.
+          session.enqueue(upgradeEmpty, "player");
+          session.enqueue(move, "player");
+          session.enqueue(move, "agent");
+          session.enqueue(upgradeEmpty, "agent");
+          session.enqueue(move, "agent");
+        }
+        session.stepOnce();
+      }
+      const res = session.result();
+      const rep = session.replay();
+      expect(rep.commands.length).toBe(20);
+      expect(res.record.rejected.map((r) => [r.tick, r.index])).toEqual(
+        [0, 10, 20, 30].flatMap((t) => [
+          [t, 0],
+          [t, 3],
+        ]),
+      );
+
+      const modalRoot = new FakeElement("div");
+      const modal = new ResultModalController(modalRoot as unknown as HTMLElement, {
+        onRestart: () => {},
+      });
+      modal.show(res, rep);
+      const pairs = commandRecord(modalRoot);
+      expect(pairs).toContainEqual(["人の手数", "4"]);
+      expect(pairs).toContainEqual(["女神の手数", "0"]);
+      expect(pairs).toContainEqual(["エージェントの手数", "8"]);
+      expect(pairs).toContainEqual(["受け付けた命令数", "12"]);
+      expect(pairs).toContainEqual(["却下された命令数", "8"]);
     });
   });
 
