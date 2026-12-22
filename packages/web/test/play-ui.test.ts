@@ -534,6 +534,73 @@ function withFakeDom(fn: () => void): void {
   }
 }
 
+/**
+ * The upgrade panel over a run whose squad 1 holds two warriors, with loot and
+ * commands to spare. Call it inside withFakeDom.
+ */
+function openUpgradePanel() {
+  const upgradeRoot = new FakeElement("div");
+  const root = () => new FakeElement("div") as unknown as HTMLElement;
+  const hud = new HudController(
+    {
+      hudRoot: root(),
+      forecastRoot: root(),
+      commandRoot: root(),
+      upgradeRoot: upgradeRoot as unknown as HTMLElement,
+      logRoot: root(),
+    },
+    {
+      onRestart: () => {},
+      onSelectSquad: () => {},
+      onSetOrderMode: () => {},
+      onGatherGuild: () => {},
+      onBuyNode: () => {},
+      onOpenResultModal: () => {},
+      onToggleLogLevel: () => {},
+      onToggleSquadAdjutant: () => {},
+      onToggleAllAdjutants: () => {},
+    },
+  );
+  const setup = {
+    ...resolveSetupPreset("default"),
+    start: [
+      { squad: 1, job: "warrior" },
+      { squad: 1, job: "warrior" },
+    ],
+    tuning: { start_loot: 1_000_000, commands_per_min: 1000 },
+  };
+  const session = new Session({ seed: 1, setup });
+  return {
+    session,
+    upgradeRoot,
+    /** Draws the panel for a squad from the run's View now. */
+    show(selectedSquad: 1 | 2): void {
+      const view = session.view();
+      hud.update(
+        {
+          status: "running",
+          seed: 1,
+          setup,
+          view,
+          tick: view.tick,
+          adjutantSquads: [false, false, false, false],
+          result: null,
+          replay: null,
+          error: null,
+        },
+        { selectedSquad, orderMode: "move", upgradeOpen: true },
+        new NoticeLog(),
+        60,
+      );
+    },
+    /** Buys for squad 1 and returns why the core refused, if it did. */
+    buy(node: string, job?: string): string[] {
+      session.enqueue({ type: "buy", squad: 1, node, ...(job ? { job } : {}) }, "player");
+      return session.stepOnce().rejections.map((r) => r.reason);
+    },
+  };
+}
+
 /** The label and value pairs of the result modal's 命令・戦闘記録 section. */
 function commandRecord(modalRoot: FakeElement): [string, string][] {
   const section = modalRoot
@@ -735,6 +802,60 @@ describe("ResultModalController and HudController player-facing display (#106)",
       expect(rejectReasonInfo("squad_limit").label).toBe("部隊の人数が上限です");
     });
   });
+
+  it("shows a job change nobody in the squad can make as unbuyable, with the reason (#199)", () => {
+    withFakeDom(() => {
+      const { session, show, buy, upgradeRoot } = openUpgradePanel();
+      const jobBox = () => upgradeRoot.querySelector(".upgrade-job-box")!;
+      const jobNote = () => jobBox().querySelector(".upgrade-node-sub")!;
+      const disabledJobs = () =>
+        jobBox()
+          .findAll((el) => el.classList.contains("job-change-btn") && el.disabled)
+          .map((el) => el.dataset.job);
+
+      // Squad 1 holds only warriors; squad 2 has nobody.
+      show(1);
+      expect(disabledJobs()).toEqual(["warrior"]);
+      expect(jobNote().hidden).toBe(false);
+      expect(jobNote().textContent).toBe("戦士に転職できる冒険者がいません");
+      expect(buy("job_change", "warrior")).toEqual(["nobody_to_change"]);
+      show(2);
+      expect(disabledJobs()).toEqual(["warrior", "archer", "mage", "priest"]);
+
+      // Once the squad has two jobs, every job has someone to change.
+      expect(buy("job_change", "archer")).toEqual([]);
+      for (let i = 0; i < 100; i++) {
+        session.stepOnce();
+      }
+      show(1);
+      expect(disabledJobs()).toEqual([]);
+      expect(jobNote().hidden).toBe(true);
+    });
+  });
+
+  it("shows recruiting at the limit for all squads as unbuyable, without a cost of 0 (#199)", () => {
+    withFakeDom(() => {
+      const { session, show, buy, upgradeRoot } = openUpgradePanel();
+      const recruit = () =>
+        upgradeRoot.findAll((el) => el.classList.contains("upgrade-node-btn"))[0]!;
+      const cost = () => recruit().querySelector(".upgrade-node-cost")!.textContent;
+
+      show(1);
+      expect(recruit().disabled).toBe(false);
+      expect(cost()).toBe(String(session.view().recruit_cost));
+
+      // The View's recruit cost turns 0 at the limit.
+      while (session.view().recruit_cost > 0) {
+        expect(buy("recruit")).toEqual([]);
+      }
+      expect(session.view().adventurers).toHaveLength(40);
+      show(1);
+      expect(cost()).toBe("—");
+      expect(recruit().disabled).toBe(true);
+      expect(recruit().textContent).toContain("冒険者の人数が上限です（全部隊で40人）");
+      expect(buy("recruit")).toEqual(["adventurer_limit"]);
+    });
+  });
 });
 
 describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#66)", () => {
@@ -870,7 +991,8 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       expect(jobBtns.every((b) => b.disabled)).toBe(true);
       expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(false);
 
-      // Switching selection to human-owned squad 2 re-enables all manual controls
+      // Switching selection to human-owned squad 2 re-enables the manual controls,
+      // except job changes: the squad has nobody to change (#199)
       hud.update(
         {
           status: "running",
@@ -893,7 +1015,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       );
       expect(modeBtns.every((b) => !b.disabled)).toBe(true);
       expect(upgradeNodeBtns.every((b) => !b.disabled)).toBe(true);
-      expect(jobBtns.every((b) => !b.disabled)).toBe(true);
+      expect(jobBtns.every((b) => b.disabled)).toBe(true);
       expect(upgradeRoot.querySelector(".upgrade-adjutant-notice")!.hidden).toBe(true);
 
       // ResultModal shows separate 人の手数 and 女神の手数 from SessionReplay.command_sources
