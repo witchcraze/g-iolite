@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   EffectKind,
@@ -315,6 +315,9 @@ describe("elements added since the record (#118)", () => {
     const older = structuredClone(a);
     older.versions.record.rules--;
     expect(formatAddition(older)).toContain("not comparable");
+    const retuned = structuredClone(a);
+    retuned.versions.content_changed.push("all");
+    expect(formatAddition(retuned)).toContain("not comparable");
     expect(await checkAddition(record, "v2", 1)).toEqual(a);
   }, 120_000);
 
@@ -345,10 +348,19 @@ describe("sim diversity CLI", () => {
     expect((await run(["-compare", "a", "-record", "b"])).code).toBe(2);
     expect((await run(["-config", "a", "-nope", "b"])).code).toBe(2);
     // A place that cannot be written is found before the runs, not after them.
-    const lost = await run(["-config", CONFIG_PATH, "-record", "no/such/dir/r.json"]);
-    expect(lost.code).toBe(1);
-    expect(lost.err).toMatch(/no\/such\/dir/);
-    expect(lost.err).not.toMatch(/ runs/);
+    // The last is a folder. One worker is over the budget, so no runs start here in any case.
+    for (const path of ["no/such/dir/r.json", "README.md/r.json", "packages/batch/records"]) {
+      const lost = await run(["-config", CONFIG_PATH, "-record", path, "-workers", "1"]);
+      expect(lost.code).toBe(1);
+      expect(lost.err).toContain(path);
+      expect(lost.err).not.toMatch(/ runs/);
+    }
+    // A good path passes, and nothing is left there when the runs do not start.
+    const good = "packages/batch/records/not-written.json";
+    expect((await run(["-config", CONFIG_PATH, "-record", good, "-workers", "1"])).err).toMatch(
+      /over the budget/,
+    );
+    expect(existsSync(good)).toBe(false);
     // One worker cannot finish the repository's config in its hour.
     const over = await run(["-config", CONFIG_PATH, "-workers", "1"]);
     expect(over.code).toBe(1);
