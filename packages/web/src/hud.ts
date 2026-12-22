@@ -492,6 +492,9 @@ export class HudController {
       ["#fb923c", "灯喰い(下段)"],
       ["#facc15", "灯喰い"],
       ["#4ade80", "冒険者"],
+      ["#64748b", "通れない所"],
+      ["#3f3a24", "遅くなる所"],
+      ["#7f3b45", "敵の道筋"],
     ];
     for (const [color, label] of legendItems) {
       const item = document.createElement("span");

@@ -219,6 +219,9 @@ async function bootstrap(): Promise<void> {
   const client = new RunClient(
     worker as unknown as ClientMessagePort,
     {
+      onTerrain: (terrain) => {
+        renderer.setTerrain(terrain);
+      },
       onSnapshot: (view, events, ticksAdvanced) => {
         interpolator.pushSnapshot(view, events, performance.now(), ticksAdvanced);
         for (const ev of events) {
