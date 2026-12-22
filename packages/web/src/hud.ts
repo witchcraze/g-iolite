@@ -11,7 +11,7 @@ export interface HudCallbacks {
   readonly onSelectSquad: (squad: 1 | 2 | 3 | 4) => void;
   readonly onSetOrderMode: (mode: OrderKindName) => void;
   readonly onGatherGuild: () => void;
-  readonly onBuyNode: (node: string, job?: string) => void;
+  readonly onBuyNode: (node: string) => void;
   readonly onOpenResultModal: () => void;
   readonly onToggleLogLevel: (level: LogLevel) => void;
   readonly onToggleSquadAdjutant: (squad: 1 | 2 | 3 | 4) => void;
@@ -30,8 +30,6 @@ const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
   info: "INFO",
 };
 
-const JOB_CHANGE_NOTE = "部隊の1人を選んだ職に変える";
-
 /** How long the notice line of a phone shows a message. */
 const NOTICE_MS = 4000;
 
@@ -49,16 +47,6 @@ function setKeyedLabel(btn: HTMLButtonElement, label: string, key: string): HTML
   btn.textContent = "";
   btn.append(name, hint);
   return name;
-}
-
-/**
- * Whether the squad has someone who can change to the job now: standing, not
- * stopped by an earlier change, and in another job, all as the View says (#199).
- */
-function hasJobChangeCandidate(view: View, squad: number, job: string): boolean {
-  return view.adventurers.some(
-    (a) => a.squad === squad && !a.downed && a.stopped_until === undefined && a.job !== job,
-  );
 }
 
 /**
@@ -127,10 +115,6 @@ export class HudController {
   private reviveBtn!: HTMLButtonElement;
   private reviveCostEl!: HTMLSpanElement;
   private reviveSubEl!: HTMLSpanElement;
-  private jobChangeCostEl!: HTMLSpanElement;
-  private jobChangeSubEl!: HTMLSpanElement;
-  private jobButtonsWrapEl!: HTMLDivElement;
-  private renderedJobKey = "";
 
   // Notice log panel
   private readonly logFilterBtns = new Map<LogLevel, HTMLButtonElement>();
@@ -369,64 +353,14 @@ export class HudController {
         sq.downed === 0 ? "倒れている冒険者がいません" : `倒れている冒険者: ${sq.downed}人`;
       this.reviveBtn.disabled = !canControlSelected || sq.downed === 0;
       this.reviveBtn.classList.toggle("unaffordable", view.loot < view.revive_cost);
-
-      this.jobChangeCostEl.textContent = String(view.job_change_cost);
-
-      const unlockedJobs = state.setup?.unlocked.jobs ?? ["warrior", "archer", "mage", "priest"];
-      const key = unlockedJobs.join(",");
-      if (key !== this.renderedJobKey) {
-        this.renderedJobKey = key;
-        this.jobButtonsWrapEl.innerHTML = "";
-        for (const job of unlockedJobs) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "job-change-btn";
-          btn.dataset.job = job;
-          btn.textContent = jobLabel(job);
-          btn.addEventListener("click", () => {
-            this.callbacks.onBuyNode("job_change", job);
-          });
-          this.jobButtonsWrapEl.append(btn);
-        }
-      }
-
-      const unaffordableJob = view.loot < view.job_change_cost;
-      const noCandidate: string[] = [];
-      for (const child of Array.from(this.jobButtonsWrapEl.children)) {
-        if (child instanceof HTMLButtonElement) {
-          const job = child.dataset.job ?? "";
-          const nobody = !hasJobChangeCandidate(view, ui.selectedSquad, job);
-          if (nobody) {
-            noCandidate.push(jobLabel(job));
-          }
-          child.disabled = !canControlSelected || nobody;
-          child.classList.toggle("unaffordable", unaffordableJob);
-        }
-      }
-      // Always one line: the panel grows upward, so a line that comes and goes
-      // would move the buttons above it under the pointer.
-      this.jobChangeSubEl.textContent =
-        noCandidate.length === 0
-          ? JOB_CHANGE_NOTE
-          : noCandidate.length === 1
-            ? `${noCandidate[0]}に転職できる冒険者がいません`
-            : "転職できる冒険者がいません";
     } else {
       this.recruitCostEl.textContent = "—";
       this.upgradeCostEl.textContent = "—";
       this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1Lv強化`;
       this.reviveCostEl.textContent = "—";
-      this.jobChangeCostEl.textContent = "—";
-      this.jobChangeSubEl.textContent = JOB_CHANGE_NOTE;
       this.recruitBtn.disabled = true;
       this.upgradeBtn.disabled = true;
       this.reviveBtn.disabled = true;
-      for (const child of Array.from(this.jobButtonsWrapEl.children)) {
-        if (child instanceof HTMLButtonElement) {
-          child.disabled = true;
-          child.classList.remove("unaffordable");
-        }
-      }
     }
   }
 
@@ -773,26 +707,7 @@ export class HudController {
     this.reviveCostEl = reviveCard.costEl;
     this.reviveSubEl = reviveCard.subEl;
 
-    const jobBox = document.createElement("div");
-    jobBox.className = "upgrade-job-box";
-    const jobHead = document.createElement("div");
-    jobHead.className = "upgrade-node-head";
-    const jobName = document.createElement("span");
-    jobName.className = "upgrade-node-name";
-    jobName.textContent = nodeLabel("job_change");
-    this.jobChangeCostEl = document.createElement("span");
-    this.jobChangeCostEl.className = "upgrade-node-cost";
-    this.jobChangeCostEl.textContent = "—";
-    jobHead.append(jobName, this.jobChangeCostEl);
-    this.jobChangeSubEl = document.createElement("span");
-    this.jobChangeSubEl.className = "upgrade-node-sub";
-    this.jobChangeSubEl.textContent = JOB_CHANGE_NOTE;
-
-    this.jobButtonsWrapEl = document.createElement("div");
-    this.jobButtonsWrapEl.className = "job-buttons-wrap";
-    jobBox.append(jobHead, this.jobChangeSubEl, this.jobButtonsWrapEl);
-
-    list.append(this.recruitBtn, this.upgradeBtn, jobBox, this.reviveBtn);
+    list.append(this.recruitBtn, this.upgradeBtn, this.reviveBtn);
     this.upgradeRoot.append(header, this.upgradeAdjutantNoticeEl, list);
   }
 

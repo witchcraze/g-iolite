@@ -161,7 +161,6 @@ export function squadCount(st: Setup): number {
 }
 
 export interface ResolvedSetup {
-  readonly jobUnlocked: readonly boolean[];
   /** One job index per squad; its length is the number of squads. */
   readonly squadJob: readonly number[];
   /** The most adventurers per squad, or 0 for no limit per squad. */
@@ -320,7 +319,6 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
 
   return {
     resolved: {
-      jobUnlocked,
       squadJob,
       squadLimit,
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),

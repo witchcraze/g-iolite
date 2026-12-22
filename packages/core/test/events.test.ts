@@ -12,7 +12,6 @@ import {
   EV_DOWN,
   EV_ENEMY_HIT,
   EV_FALL,
-  EV_JOB_CHANGE,
   EV_KILL,
   EV_NEST_DESTROY,
   EV_NEST_FORECAST,
@@ -88,7 +87,7 @@ function drive(cfg: Config, inputs: readonly Command[], sink?: Parameters<typeof
 
 describe("presentation event sink and minute checkpoints (#63)", () => {
   it("keeps existing EV_* numbers unchanged and appends presentation-only event kinds without collisions", () => {
-    const ordered: EventKindValue[] = [
+    const ordered: (EventKindValue | undefined)[] = [
       EV_START,
       EV_NEST_FORECAST,
       EV_NEST_OPEN,
@@ -103,7 +102,7 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
       EV_NEST_DESTROY,
       EV_ARRIVE,
       EV_FALL,
-      EV_JOB_CHANGE,
+      undefined, // 15 was the in-run job change (#267); no event may reuse it
       EV_APEX_FORECAST,
       EV_WIN,
       EV_ADV_HIT,
@@ -112,7 +111,7 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
       EV_DEPTH,
     ];
     for (let i = 0; i < ordered.length; i++) {
-      expect(ordered[i]).toBe(i + 1);
+      expect(ordered[i]).toBe(i === 14 ? undefined : i + 1);
     }
   });
 

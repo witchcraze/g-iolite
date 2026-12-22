@@ -23,7 +23,6 @@ export const BotKind = {
   Reactive: "reactive",
   ReactiveFull: "reactive_full",
   ReactiveNoNest: "reactive_no_nest",
-  ReactiveNoJobChange: "reactive_no_job_change",
   Goddess: "goddess",
   GatherMixGoddess: "gather_mix_goddess",
   GoddessAll: "goddess_all",
@@ -43,7 +42,6 @@ export const BOT_KINDS: readonly BotKindValue[] = [
   BotKind.Reactive,
   BotKind.ReactiveFull,
   BotKind.ReactiveNoNest,
-  BotKind.ReactiveNoJobChange,
 ];
 
 /**
@@ -136,12 +134,5 @@ export function upgrade(v: View, squad: number): Purchase {
   return {
     cmd: { tick: v.tick, type: CommandType.Buy, squad, node: NodeName.Upgrade },
     cost: v.squads[squad - 1]?.upgrade_cost ?? 0,
-  };
-}
-
-export function jobChange(v: View, squad: number, job: string): Purchase {
-  return {
-    cmd: { tick: v.tick, type: CommandType.Buy, squad, node: NodeName.JobChange, job },
-    cost: v.job_change_cost,
   };
 }

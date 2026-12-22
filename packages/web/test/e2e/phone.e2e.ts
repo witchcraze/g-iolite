@@ -35,7 +35,7 @@ async function needed(page: Page): Promise<ReadonlyMap<string, Locator>> {
   }
   for (const [panel, count] of [
     ["#command-bar", 12], // 4 squads, their goddesses, and 4 orders
-    ["#upgrade-panel", 4], // 3 purchases and the one job of squads_4
+    ["#upgrade-panel", 3], // the 3 purchases
   ] as const) {
     const buttons = page.locator(panel).getByRole("button");
     await expect(buttons).toHaveCount(count);

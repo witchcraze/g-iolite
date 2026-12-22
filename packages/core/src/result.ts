@@ -3,13 +3,13 @@ import type { EscalationName } from "./params.js";
 import type { Command } from "./command.js";
 import type { Setup } from "./setup.js";
 
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
 
 /**
  * Integer version of the simulation rules and default content.
  * Bump whenever the same inputs produce a different result (docs/architecture/0002 §3.5).
  */
-export const RULES_VERSION = 7;
+export const RULES_VERSION = 8;
 
 export interface Rejection {
   readonly tick: number;
@@ -102,7 +102,7 @@ export const EV_KILL = 11;
 export const EV_NEST_DESTROY = 12;
 export const EV_ARRIVE = 13;
 export const EV_FALL = 14;
-export const EV_JOB_CHANGE = 15;
+// 15 was the in-run job change, removed in #267. Do not reuse it.
 export const EV_APEX_FORECAST = 16; // (tick, kind, x, y, tier)
 export const EV_WIN = 17; // the guild stood until the end of the run
 
@@ -131,7 +131,6 @@ export type EventKindValue =
   | typeof EV_NEST_DESTROY
   | typeof EV_ARRIVE
   | typeof EV_FALL
-  | typeof EV_JOB_CHANGE
   | typeof EV_APEX_FORECAST
   | typeof EV_WIN
   | typeof EV_DEPTH

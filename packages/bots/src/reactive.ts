@@ -8,22 +8,13 @@ import {
   within,
   type Command,
   type NestView,
-  type Setup,
   type TerrainView,
   type U64,
   type Vec,
   type View,
 } from "@g-iolite/core";
 import { BotRng } from "./rand.js";
-import {
-  buyCheapest,
-  commandsLeft,
-  jobChange,
-  recruit,
-  upgrade,
-  type Bot,
-  type Purchase,
-} from "./types.js";
+import { buyCheapest, commandsLeft, recruit, upgrade, type Bot, type Purchase } from "./types.js";
 
 export interface ReactiveParams {
   readonly dangerSeconds: number;
@@ -34,7 +25,6 @@ export interface ReactiveParams {
 export interface ReactiveOpts {
   readonly noDelay?: boolean;
   readonly noNest?: boolean;
-  readonly noJobChange?: boolean;
 }
 
 export const DEFAULT_REACTIVE: ReactiveParams = {
@@ -69,7 +59,6 @@ const GUARD_SQUAD = 1;
 export const THREAT_RADIUS = 1500;
 const SWARM_PER_RAIDER = 3;
 const MIN_RAIDERS = 2;
-const MIN_GUARDS_FOR_MAGE = 4;
 
 /**
  * Whether a squad at home may head out for a raid, apart from how safe the
@@ -226,12 +215,11 @@ export function bestTarget(
   return best;
 }
 
-export function createReactive(setup: Setup, seed: U64 | number | bigint | string): Bot {
-  return createReactiveOpts(setup, seed, {});
+export function createReactive(seed: U64 | number | bigint | string): Bot {
+  return createReactiveOpts(seed, {});
 }
 
 export function createReactiveOpts(
-  setup: Setup,
   seed: U64 | number | bigint | string,
   opts: ReactiveOpts,
   params: ReactiveParams = DEFAULT_REACTIVE,
@@ -239,18 +227,6 @@ export function createReactiveOpts(
   const rng = new BotRng(seed);
   const noDelay = opts.noDelay ?? false;
   const noNest = opts.noNest ?? false;
-  const noJobChange = opts.noJobChange ?? false;
-
-  const tables = defaultContent();
-  let mageUnlocked = false;
-  if (jobIndex(tables, "mage") >= 0) {
-    for (const name of setup.unlocked.jobs) {
-      if (name === "mage") {
-        mageUnlocked = true;
-        break;
-      }
-    }
-  }
 
   let terrain: TerrainView | null = null;
   let out: Target = HOME;
@@ -366,47 +342,6 @@ export function createReactiveOpts(
     return { tick: v.tick, type: CommandType.Run, squad: RAID_SQUAD, point: outPos };
   }
 
-  function shouldChangeToMage(v: View): boolean {
-    if (noJobChange || !mageUnlocked || v.job_change_cost <= 0) {
-      return false;
-    }
-    const members = v.squads[GUARD_SQUAD - 1]!.members;
-    if (members < MIN_GUARDS_FOR_MAGE) {
-      return false;
-    }
-    let mages = 0;
-    let guardAtk = 0;
-    let hasCandidate = false;
-    for (let i = 0; i < v.adventurers.length; i++) {
-      const a = v.adventurers[i]!;
-      if (a.squad !== GUARD_SQUAD) {
-        continue;
-      }
-      if (a.job === "mage") {
-        mages++;
-      }
-      if (!a.downed) {
-        guardAtk += a.attack;
-        if (a.job !== "mage" && (a.stopped_until ?? 0) <= v.tick) {
-          hasCandidate = true;
-        }
-      }
-    }
-    if (!hasCandidate || mages >= Math.trunc(members / 3)) {
-      return false;
-    }
-    let threat = 0;
-    for (let i = 0; i < v.enemies.length; i++) {
-      const e = v.enemies[i]!;
-      // Threat stays a straight radius: counting it on foot left raids out while
-      // enemies behind a wall closed in (seeds 1-100 and 101-200, #151).
-      if (within(e.pos, v.guild, THREAT_RADIUS)) {
-        threat += e.hp;
-      }
-    }
-    return threat <= guardAtk * params.dangerSeconds;
-  }
-
   function buy(v: View, left: number, cands: readonly Purchase[]): Command | undefined {
     const c = buyCheapest(v, left, cands);
     if (c === undefined) {
@@ -446,9 +381,6 @@ export function createReactiveOpts(
       const to = !hasRaid || guard < raid ? GUARD_SQUAD : RAID_SQUAD;
       const left = commandsLeft(v) - cmds.length;
       const cands: Purchase[] = [recruit(v, to), upgrade(v, RAID_SQUAD), upgrade(v, GUARD_SQUAD)];
-      if (shouldChangeToMage(v)) {
-        cands.push(jobChange(v, GUARD_SQUAD, "mage"));
-      }
       const b = buy(v, left, cands);
       if (b !== undefined) {
         cmds.push(b);

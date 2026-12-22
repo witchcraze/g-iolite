@@ -60,9 +60,6 @@ export interface Stage1Judgment {
   memorization: MemorizationResult;
   memo_pass: boolean;
 
-  no_job_change_score: Dist;
-  job_change_pass: boolean;
-
   full_reactive_score: Dist;
   human_agent_pass: boolean;
 
@@ -87,7 +84,6 @@ export function stage1Pass(j: Stage1Judgment): boolean {
     j.defend_mix_no_win &&
     j.nest_value_pass &&
     j.memo_pass &&
-    j.job_change_pass &&
     j.human_agent_pass &&
     j.commands_pass
   );
@@ -107,7 +103,6 @@ const REQUIRED_BOTS: readonly BotKindValue[] = [
   BotKind.Reactive,
   BotKind.ReactiveFull,
   BotKind.ReactiveNoNest,
-  BotKind.ReactiveNoJobChange,
 ];
 
 export function judgeStage1(
@@ -143,7 +138,6 @@ export function judgeStage1(
   const rs: number[] = [];
   const fulls: number[] = [];
   const noNests: number[] = [];
-  const noJobs: number[] = [];
   const cmds: number[] = [];
   let gatherLong = 0;
   let gatherWins = 0;
@@ -158,8 +152,7 @@ export function judgeStage1(
     const r = byBot.get(BotKind.Reactive)!.get(seed);
     const rf = byBot.get(BotKind.ReactiveFull)!.get(seed);
     const rnn = byBot.get(BotKind.ReactiveNoNest)!.get(seed);
-    const rnj = byBot.get(BotKind.ReactiveNoJobChange)!.get(seed);
-    if (!g || !gm || !fx || !r || !rf || !rnn || !rnj) {
+    if (!g || !gm || !fx || !r || !rf || !rnn) {
       throw new Error(`batch: stage1: seed ${seed} is missing one or more bot runs`);
     }
 
@@ -186,7 +179,6 @@ export function judgeStage1(
     rs.push(r.result.score);
     fulls.push(rf.result.score);
     noNests.push(rnn.result.score);
-    noJobs.push(rnj.result.score);
     cmds.push(r.max_commands_per_minute);
   }
 
@@ -197,7 +189,6 @@ export function judgeStage1(
   const reactiveScore = distOf(rs);
   const fullReactiveScore = distOf(fulls);
   const noNestScore = distOf(noNests);
-  const noJobChangeScore = distOf(noJobs);
   const reactiveCommands = distOf(cmds);
 
   const spreadGather = Math.max(
@@ -272,8 +263,6 @@ export function judgeStage1(
       reactiveScore.p50 > 0 && noNestScore.p50 * 100 <= NEST_VALUE_MAX_PCT * reactiveScore.p50,
     memorization: memo,
     memo_pass: memo.pass,
-    no_job_change_score: noJobChangeScore,
-    job_change_pass: noJobChangeScore.p50 < reactiveScore.p50,
     full_reactive_score: fullReactiveScore,
     human_agent_pass:
       reactiveScore.p50 > 0 && diff * 100 <= HUMAN_AGENT_MAX_PCT * reactiveScore.p50,
@@ -370,13 +359,7 @@ export function formatStage1Judgment(j: Stage1Judgment): string {
     j.memo_pass,
   );
 
-  row(
-    "5. job change alive: no-job-change vs reactive",
-    `${j.no_job_change_score.p50} vs ${j.reactive_score.p50}`,
-    "no-job-change < reactive",
-    j.job_change_pass,
-  );
-
+  // There is no condition 5: it compared in-run job changes, which #267 removed.
   const diff = Math.abs(j.full_reactive_score.p50 - j.reactive_score.p50);
   row(
     "6. human vs agent: full vs reactive median",

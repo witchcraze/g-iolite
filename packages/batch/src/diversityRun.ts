@@ -206,7 +206,7 @@ export type OptionKind = "job" | "ability";
 /**
  * fieldedPart drops what no adventurer used: a squad's job counts when the
  * squad had an adventurer of that job, and a job's ability when any squad had
- * an adventurer of that job (starting members and job changes included).
+ * an adventurer of that job (starting members included).
  * A dropped squad job is "".
  */
 export function fieldedPart(
