@@ -1,5 +1,5 @@
 import { MAX_SQUADS, tables } from "../params.js";
-import { firstStateSetup, type JobAbility, type Setup } from "../setup.js";
+import { MORE_SQUADS_TUNING, firstStateSetup, type JobAbility, type Setup } from "../setup.js";
 import type { TuningOverrides } from "../tuning.js";
 import { defaultChart, type Chart } from "./chart.js";
 import {
@@ -65,6 +65,8 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
     switch (e.kind) {
       case "squads":
         squads = e.count;
+        // Step 2 has its own values (#134); a later tuning item replaces them.
+        Object.assign(tuning, MORE_SQUADS_TUNING);
         break;
       case "squad_limit":
         squadLimit = e.limit;
