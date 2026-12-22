@@ -30,6 +30,33 @@ export {
 } from "./breakdown.js";
 export { runCli, type CliStreams } from "./cli.js";
 export {
+  makeCandidates,
+  parseDiversityConfig,
+  runDiversity,
+  selectTop,
+  type DiversityConfig,
+  type DiversityReport,
+  type OptionCount,
+  type TopEntry,
+} from "./diversity.js";
+export {
+  checkAddition,
+  compareReports,
+  formatRecord,
+  parseRecord,
+  replaceElement,
+  replayRecord,
+  type Addition,
+  type Comparison,
+} from "./diversityRecord.js";
+export {
+  formatAddition,
+  formatComparison,
+  formatDiversity,
+  groupOptions,
+} from "./diversityReport.js";
+export { isFielded, type LoadoutStats } from "./diversityRun.js";
+export {
   CMD_PER_MINUTE_MAX,
   DEFEND_FALL_MAX,
   DEFEND_FALL_MIN,

@@ -1,0 +1,139 @@
+import type { Result } from "../result.js";
+import { defaultChart, isAvailable, type Chart } from "./chart.js";
+
+/**
+ * What a player keeps between runs, as far as the chart needs it. The saved
+ * form and its version are decided in #48.
+ */
+export interface Profile {
+  /** 星章 left to spend. */
+  readonly stars: number;
+  /** IDs of the opened chart items. Their order has no meaning. */
+  readonly opened: readonly string[];
+}
+
+/** Why a meta function refused. Seen from outside: never rename. */
+export const MetaReason = {
+  BadProfile: "bad_profile",
+  UnknownItem: "unknown_item",
+  AlreadyOpen: "already_open",
+  NotAvailable: "not_available",
+  MissingRequirement: "missing_requirement",
+  NotEnoughStars: "not_enough_stars",
+  SquadCount: "squad_count",
+  LockedSquad: "locked_squad",
+  LockedJob: "locked_job",
+  LockedAbility: "locked_ability",
+  AbilitySlots: "ability_slots",
+  RepeatedSquad: "repeated_squad",
+} as const;
+
+export type MetaReasonValue = (typeof MetaReason)[keyof typeof MetaReason];
+
+export interface MetaError {
+  readonly reason: MetaReasonValue;
+  /** For logs and tests; screens word the reason themselves. */
+  readonly detail: string;
+}
+
+export type MetaResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly errors: readonly MetaError[] };
+
+export function refuse(reason: MetaReasonValue, detail: string): MetaResult<never> {
+  return { ok: false, errors: [{ reason, detail }] };
+}
+
+export function newProfile(): Profile {
+  return { stars: 0, opened: [] };
+}
+
+/** Lists the problems of a profile. Takes unknown data, since saved profiles may be damaged. */
+export function checkProfile(profile: unknown, chart: Chart = defaultChart()): MetaError[] {
+  const errs: MetaError[] = [];
+  const add = (detail: string): void => {
+    errs.push({ reason: MetaReason.BadProfile, detail });
+  };
+  if (typeof profile !== "object" || profile === null) {
+    add("the profile is not an object");
+    return errs;
+  }
+  const { stars, opened } = profile as { stars?: unknown; opened?: unknown };
+  if (!Number.isSafeInteger(stars) || (stars as number) < 0) {
+    add(`stars is ${String(stars)}, want an integer of 0 or more`);
+  }
+  if (!Array.isArray(opened)) {
+    add("opened is not a list");
+    return errs;
+  }
+  const list = opened as readonly unknown[];
+  for (let i = 0; i < list.length; i++) {
+    const id = list[i];
+    const it = chart.find((c) => c.id === id);
+    if (it === undefined) {
+      add(`unknown item "${String(id)}"`);
+      continue;
+    }
+    if (list.indexOf(id) !== i) {
+      add(`item "${it.id}" is opened twice`);
+      continue;
+    }
+    if (!isAvailable(it)) {
+      add(`item "${it.id}" is not available yet`);
+    }
+    for (const need of it.requires) {
+      if (!list.includes(need)) {
+        add(`item "${it.id}" is open without "${need}"`);
+      }
+    }
+  }
+  return errs;
+}
+
+/** Pays for one item and opens it. The given profile is not changed. */
+export function openItem(
+  profile: Profile,
+  id: string,
+  chart: Chart = defaultChart(),
+): MetaResult<Profile> {
+  const bad = checkProfile(profile, chart);
+  if (bad.length > 0) {
+    return { ok: false, errors: bad };
+  }
+  const it = chart.find((c) => c.id === id);
+  if (it === undefined) {
+    return refuse(MetaReason.UnknownItem, `unknown item "${id}"`);
+  }
+  if (profile.opened.includes(id)) {
+    return refuse(MetaReason.AlreadyOpen, `item "${id}" is already open`);
+  }
+  if (!isAvailable(it)) {
+    return refuse(MetaReason.NotAvailable, `item "${id}" is not available yet`);
+  }
+  const missing = it.requires.filter((need) => !profile.opened.includes(need));
+  if (missing.length > 0) {
+    return refuse(MetaReason.MissingRequirement, `item "${id}" needs ${missing.join(", ")}`);
+  }
+  if (profile.stars < it.price) {
+    return refuse(
+      MetaReason.NotEnoughStars,
+      `item "${id}" costs ${it.price}, the profile has ${profile.stars}`,
+    );
+  }
+  // Chart order, so the same set of items is the same profile.
+  const opened = chart.filter((c) => c.id === id || profile.opened.includes(c.id)).map((c) => c.id);
+  return { ok: true, value: { ...profile, stars: profile.stars - it.price, opened } };
+}
+
+/**
+ * 星章 earned by a finished run. 【仮】 The depth reached, so every run gives at
+ * least 1; the formula is decided in #163.
+ */
+export function starsForRun(result: Pick<Result, "depth">): number {
+  return result.depth;
+}
+
+/** Adds what a finished run earned. The given profile is not changed. */
+export function applyRunResult(profile: Profile, result: Pick<Result, "depth">): Profile {
+  return { ...profile, stars: profile.stars + starsForRun(result) };
+}

@@ -308,6 +308,19 @@ describe("Command ordering, player blocking on goddess squads, and source attrib
     expect(session.result().hash).toBe(direct.hash);
   });
 
+  it("hands the run's terrain to every adjutant it sets (#151)", () => {
+    const session = createSession({ seed: 3, setup: defaultSetup() });
+    const got: number[] = [];
+    const bot: Bot = {
+      act: () => [],
+      useTerrain: (t) => {
+        got.push(t.cells.length);
+      },
+    };
+    session.setCustomSquadAdjutant(2, bot, { kind: BotKind.Goddess, bot_seed: 2 });
+    expect(got).toEqual([session.terrainView().cells.length]);
+  });
+
   it("drops player commands for goddess-owned squads without altering state or command cap, recording the reason (#66, #92)", () => {
     const setup = defaultSetup();
     const ref = createSession({ seed: 5, setup });
@@ -588,6 +601,29 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(rep.command_sources.every((c) => c === "adjutant")).toBe(true);
     expect(replaySession(rep).result.hash).toBe(session.result().hash);
   });
+
+  it("runs the unlock step 2 presets with the apprentice goddess on every squad (#143)", () => {
+    for (const [preset, squads] of [
+      ["squads_2", 2],
+      ["squads_3", 3],
+      ["squads_4", 4],
+    ] as const) {
+      const setup = resolveSetupPreset(preset);
+      expect(setup.squad_jobs, preset).toEqual(new Array(squads).fill("warrior"));
+      expect(setup.squad_limit, preset).toBe(1);
+      expect(adjutantKindForPreset(preset)).toBe(BotKind.ApprenticeGoddess);
+
+      const session = createSession({ seed: 5, setup });
+      session.setAllSquadAdjutants({ kind: adjutantKindForPreset(preset) });
+      expect(session.getAdjutantSquads()).toEqual(new Array(squads).fill(true));
+      while (!session.over()) {
+        session.stepOnce();
+      }
+      const rep = session.replay();
+      expect(rep.setup.squad_jobs).toHaveLength(squads);
+      expect(replaySession(rep).result.hash).toBe(session.result().hash);
+    }
+  }, 30_000);
 
   it("puts squad_limit in the derived goddess seed only when the setup sets it (#121)", () => {
     const base = defaultSetup();

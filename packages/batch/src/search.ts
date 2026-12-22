@@ -58,7 +58,7 @@ const MASK_64 = 0xffffffffffffffffn;
  * SearchRng matches Go's batch/search.go searchRNG (SplitMix64) bit-for-bit.
  * BigInt is permitted in packages/batch (outside core and bots, rule 02 §2).
  */
-class SearchRng {
+export class SearchRng {
   private state: bigint;
 
   constructor(seed: number | bigint) {
@@ -149,7 +149,7 @@ function cloneScript(s: FixedScript): FixedScript {
   };
 }
 
-function setupFromUnlocked(u: Unlocked): Setup {
+export function setupFromUnlocked(u: Unlocked): Setup {
   // The search explores the default's four squads; a setup with fewer
   // squads (#121) is not searched yet.
   const def = defaultSetup();
@@ -256,8 +256,13 @@ function randomMove(rng: SearchRng): ScriptMove {
   };
 }
 
-function randomCandidate(rng: SearchRng, u: Unlocked): FixedCandidate {
-  const st = setupFromUnlocked(u);
+export interface Loadout {
+  readonly squad_jobs: Setup["squad_jobs"];
+  readonly abilities: Setup["abilities"];
+}
+
+/** randomLoadout draws the setup part of a candidate; the diversity check (#117) shares it. */
+export function randomLoadout(rng: SearchRng, u: Unlocked): Loadout {
   const squadJobs: [string, string, string, string] = [
     u.jobs[rng.intn(u.jobs.length)]!,
     u.jobs[rng.intn(u.jobs.length)]!,
@@ -273,6 +278,12 @@ function randomCandidate(rng: SearchRng, u: Unlocked): FixedCandidate {
       }
     }
   }
+  return { squad_jobs: squadJobs, abilities };
+}
+
+function randomCandidate(rng: SearchRng, u: Unlocked): FixedCandidate {
+  const st = setupFromUnlocked(u);
+  const loadout = randomLoadout(rng, u);
   const buyLen = 8 + rng.intn(9);
   const buys: ScriptBuy[] = [];
   for (let i = 0; i < buyLen; i++) {
@@ -284,7 +295,7 @@ function randomCandidate(rng: SearchRng, u: Unlocked): FixedCandidate {
     moves.push(randomMove(rng));
   }
   return {
-    setup: { ...st, squad_jobs: squadJobs, abilities },
+    setup: { ...st, ...loadout },
     script: { moves, buys },
   };
 }

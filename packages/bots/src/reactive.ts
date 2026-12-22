@@ -4,10 +4,12 @@ import {
   defaultContent,
   dist,
   jobIndex,
+  walkToGuild,
   within,
   type Command,
   type NestView,
   type Setup,
+  type TerrainView,
   type U64,
   type Vec,
   type View,
@@ -66,8 +68,25 @@ const GUARD_SQUAD = 1;
 
 export const THREAT_RADIUS = 1500;
 const SWARM_PER_RAIDER = 3;
-export const MIN_RAIDERS = 2;
+const MIN_RAIDERS = 2;
 const MIN_GUARDS_FOR_MAGE = 4;
+
+/**
+ * Whether a squad at home may head out for a raid, apart from how safe the
+ * guild is (#143). A squad needs MIN_RAIDERS members. Where the setup's
+ * per-squad limit is lower than that, a full squad will do, but only while
+ * another squad holds the guild (holding, that squad's attack, is not 0): a
+ * lone adventurer stays home.
+ */
+export function mayHeadOut(v: View, alive: number, members: number, holding: number): boolean {
+  if (alive < members) {
+    return false;
+  }
+  if (v.squad_limit !== undefined && v.squad_limit < MIN_RAIDERS) {
+    return alive >= v.squad_limit && holding > 0;
+  }
+  return alive >= MIN_RAIDERS;
+}
 
 export const REACT_MIN_TICKS = 1 * TICKS_PER_SECOND;
 export const REACT_MAX_TICKS = 2 * TICKS_PER_SECOND;
@@ -134,6 +153,19 @@ export function swarmTooLarge(v: View, nest: number, alive: number): boolean {
   return n > alive * SWARM_PER_RAIDER;
 }
 
+/**
+ * Distance a raid walks from `from` to `pos`. With terrain it is at least the gap
+ * between their walks to the guild (#151): a target behind blocked ground counts as
+ * farther than it looks.
+ */
+export function travel(v: View, terrain: TerrainView | null, from: Vec, pos: Vec): number {
+  const d = dist(from, pos);
+  if (terrain === null) return d;
+  const gap = walkToGuild(terrain, v.guild, pos) - walkToGuild(terrain, v.guild, from);
+  const g = gap < 0 ? -gap : gap;
+  return g > d ? g : d;
+}
+
 export function bestTarget(
   v: View,
   from: Vec,
@@ -142,6 +174,7 @@ export function bestTarget(
   maxRaidSeconds: number,
   nests: boolean,
   speed: number,
+  terrain: TerrainView | null = null,
 ): Target {
   const perTick = speed > 0 ? speed : FALLBACK_SPEED_PER_TICK;
   if (attack <= 0) {
@@ -155,7 +188,8 @@ export function bestTarget(
       return;
     }
     const ticks = Math.trunc(
-      (Math.trunc(dist(from, pos) / perTick) + Math.trunc((hp * TICKS_PER_SECOND) / attack)) /
+      (Math.trunc(travel(v, terrain, from, pos) / perTick) +
+        Math.trunc((hp * TICKS_PER_SECOND) / attack)) /
         worth,
     );
     if (isHome(best) || ticks < bestTicks) {
@@ -218,6 +252,7 @@ export function createReactiveOpts(
     }
   }
 
+  let terrain: TerrainView | null = null;
   let out: Target = HOME;
   let outPos: Vec = { x: 0, y: 0 };
   let pending: PendingMove | undefined;
@@ -267,6 +302,8 @@ export function createReactiveOpts(
     let threat = 0;
     for (let i = 0; i < v.enemies.length; i++) {
       const e = v.enemies[i]!;
+      // Threat stays a straight radius: counting it on foot left raids out while
+      // enemies behind a wall closed in (seeds 1-100 and 101-200, #151).
       if (within(e.pos, v.guild, THREAT_RADIUS)) {
         threat += e.hp;
       }
@@ -289,12 +326,12 @@ export function createReactiveOpts(
       if (!safe || alive === 0) {
         return HOME;
       }
-    } else if (alive < MIN_RAIDERS || alive < members || !safe) {
+    } else if (!safe || !mayHeadOut(v, alive, members, guard)) {
       return HOME;
     }
 
     const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
-    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, !noNest, speed);
+    return bestTarget(v, from, alive, attack, params.maxRaidSeconds, !noNest, speed, terrain);
   }
 
   function move(v: View): Command | undefined {
@@ -361,6 +398,8 @@ export function createReactiveOpts(
     let threat = 0;
     for (let i = 0; i < v.enemies.length; i++) {
       const e = v.enemies[i]!;
+      // Threat stays a straight radius: counting it on foot left raids out while
+      // enemies behind a wall closed in (seeds 1-100 and 101-200, #151).
       if (within(e.pos, v.guild, THREAT_RADIUS)) {
         threat += e.hp;
       }
@@ -390,6 +429,9 @@ export function createReactiveOpts(
   }
 
   return {
+    useTerrain(t: TerrainView): void {
+      terrain = t;
+    },
     act(v: View): Command[] {
       const cmds: Command[] = [];
       // A setup with one squad (#121) has no raid squad: the bot only holds

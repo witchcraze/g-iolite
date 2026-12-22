@@ -163,3 +163,28 @@ describe("ESLint TypeScript determinism rules (rule 02 §2, #32)", () => {
     expect(badMsgs.some((m) => m.severity === 2 && m.ruleId === "no-restricted-syntax")).toBe(true);
   });
 });
+
+describe("ESLint boundary of packages/core/src/meta (0002 §2, #167)", () => {
+  const importRule = async (relPath: string, code: string) =>
+    (await lintSnippet(relPath, code)).filter(
+      (m) => m.severity === 2 && m.ruleId === "no-restricted-imports",
+    );
+
+  it("rejects imports of meta from the simulation, its content, and bots", async () => {
+    const cases: readonly (readonly [string, string])[] = [
+      ["packages/core/src/sim.ts", 'import { planRun } from "./meta/index.js";\nplanRun;\n'],
+      ["packages/core/src/index.ts", 'export * from "./meta/index.js";\n'],
+      ["packages/core/src/setup.ts", 'import type { Profile } from "./meta/profile.js";\n'],
+      ["packages/core/src/content/check.ts", 'export * from "../meta/chart.js";\n'],
+      ["packages/bots/src/goddess.ts", 'export * from "@g-iolite/core/meta";\n'],
+    ];
+    for (const [file, code] of cases) {
+      expect((await importRule(file, code)).length, `${file}: ${code}`).toBeGreaterThan(0);
+    }
+  });
+
+  it("lets meta import the core and its own files", async () => {
+    const code = 'export * from "../setup.js";\nexport * from "./chart.js";\n';
+    expect(await importRule("packages/core/src/meta/plan.ts", code)).toEqual([]);
+  });
+});

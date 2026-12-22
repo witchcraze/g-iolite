@@ -1,0 +1,64 @@
+{
+  "stages": [
+    {
+      "name": "first_state",
+      "unlocked": { "jobs": ["warrior"], "abilities": [] },
+      "squads": 1,
+      "squad_limit": 1,
+      "start": [{ "squad": 1, "job": "warrior" }],
+      "apex_kinds": ["fortress"],
+      "tuning": {
+        "start_loot": 150,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 5,
+        "upgrade_step_percent": 35,
+        "spawn_per_window": 4000
+      }
+    },
+    {
+      "name": "first_play",
+      "unlocked": { "jobs": ["warrior", "archer"], "abilities": [] },
+      "tuning": {
+        "start_loot": 150,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 5
+      }
+    },
+    {
+      "name": "all_loot150",
+      "tuning": {
+        "start_loot": 150,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 5
+      }
+    },
+    {
+      "name": "all_loot600",
+      "tuning": {
+        "start_loot": 600,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 5
+      }
+    },
+    {
+      "name": "all_loot2400",
+      "tuning": {
+        "start_loot": 2400,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 5
+      }
+    }
+  ],
+  "bots": ["reactive", "gather_mix_goddess"],
+  "bot_seed": 1,
+  "candidates": 200,
+  "candidate_seed": 1,
+  "top": 10,
+  "select": { "seed_start": 100001, "seed_count": 20 },
+  "confirm": [
+    { "seed_start": 1, "seed_count": 100 },
+    { "seed_start": 101, "seed_count": 100 }
+  ],
+  "budget_minutes": 60,
+  "run_ms": 270
+}
