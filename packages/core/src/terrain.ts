@@ -106,8 +106,35 @@ function clearLine(cells: Uint8Array, a: number, b: number): boolean {
   const dy = cellCenterY(b) - ay;
   const len = isqrt(dx * dx + dy * dy);
   const steps = Math.trunc(len / SIGHT_STEP);
+  if (steps < 2) return true;
+  // Sample k is (ax + trunc(dx*k/steps), ay + trunc(dy*k/steps)). The quotients grow
+  // by a whole part and a remainder each step, so no division runs per sample (#200).
+  const sx = dx < 0 ? -1 : 1;
+  const sy = dy < 0 ? -1 : 1;
+  const ux = dx * sx;
+  const uy = dy * sy;
+  const wx = Math.trunc(ux / steps);
+  const wy = Math.trunc(uy / steps);
+  const rxs = ux - wx * steps;
+  const rys = uy - wy * steps;
+  let qx = 0;
+  let qy = 0;
+  let rx = 0;
+  let ry = 0;
   for (let k = 1; k < steps; k++) {
-    const s = cellOf(ax + Math.trunc((dx * k) / steps), ay + Math.trunc((dy * k) / steps));
+    qx += wx;
+    rx += rxs;
+    if (rx >= steps) {
+      rx -= steps;
+      qx++;
+    }
+    qy += wy;
+    ry += rys;
+    if (ry >= steps) {
+      ry -= steps;
+      qy++;
+    }
+    const s = cellOf(ax + sx * qx, ay + sy * qy);
     const g = cells[s]!;
     if (g === Ground.Blocked) return false;
     if (g === Ground.Slow && s !== a && s !== b) return false;

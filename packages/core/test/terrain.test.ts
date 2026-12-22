@@ -294,3 +294,30 @@ describe("walkToGuild (#151)", () => {
     }
   });
 });
+
+describe("line of sight (#200)", () => {
+  it("samples the same points as dividing at every step", () => {
+    const g = { x: -400, y: 900 };
+    const t = Terrain.generate(new Rng({ hi: 0, lo: 11 }, STREAM_TERRAIN), g, DEFAULT_TUNING);
+    const naive = (a: number, b: number): boolean => {
+      const ax = cellCenterX(a);
+      const ay = cellCenterY(a);
+      const dx = cellCenterX(b) - ax;
+      const dy = cellCenterY(b) - ay;
+      const steps = Math.trunc(isqrt(dx * dx + dy * dy) / 100);
+      for (let k = 1; k < steps; k++) {
+        const s = cellOf(ax + Math.trunc((dx * k) / steps), ay + Math.trunc((dy * k) / steps));
+        const gr = t.cells[s]!;
+        if (gr === Ground.Blocked) return false;
+        if (gr === Ground.Slow && s !== a && s !== b) return false;
+      }
+      return true;
+    };
+    for (const target of [cellOf(g.x, g.y), 120 * 30 + 90, 120 * 100 + 5]) {
+      const f = new Field(t, target);
+      for (let c = 0; c < t.cells.length; c += 7) {
+        expect(f.isDirect(c), `target ${target} cell ${c}`).toBe(naive(c, target));
+      }
+    }
+  });
+});

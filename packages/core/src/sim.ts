@@ -2209,15 +2209,22 @@ export class Sim {
       return this.stepTowardInto(px, py, tx, ty, speed, slot);
     }
     const c = cellOf(px, py);
-    const sp = this.terrain.speedIn(c, speed);
+    let sp = speed;
+    // Terrain.speedIn, written out: this runs for every walker every tick (#200).
+    if (this.terrain.cells[c] === Ground.Slow && speed > 0) {
+      sp = Math.max(1, Math.trunc((speed * this.terrain.slowPercent) / 100));
+    }
     if (c === field.target || field.isDirect(c)) {
       const reached = this.stepTowardInto(px, py, tx, ty, sp, slot);
       if (this.stepAllowed(c, slot)) return reached;
     }
     const n = field.next[c]!;
     if (n >= 0) {
+      // No check for blocked ground (#200): from anywhere in cell c, a step toward the
+      // center of a neighbor n stays in the cells between them, which the field only
+      // links when they are open (no corner cutting), and the step rounds toward c.
+      // This holds while speeds are never negative and the terrain never changes in a run.
       this.stepTowardInto(px, py, cellCenterX(n), cellCenterY(n), sp, slot);
-      if (!this.stepAllowed(c, slot)) this.slideInto(px, py, slot);
       return false;
     }
     // Outside the field's search (a bounded Field): straight on, sliding along blocked ground.
