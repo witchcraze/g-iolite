@@ -1,5 +1,6 @@
 import type { Result } from "@g-iolite/core";
 import type { SessionReplay } from "@g-iolite/session";
+import { button } from "./dom.js";
 import {
   apexKindLabel,
   escalationLabel,
@@ -11,6 +12,7 @@ import {
 
 export interface ResultModalCallbacks {
   readonly onRestart: () => void;
+  readonly onOpenSave: () => void;
 }
 
 /**
@@ -142,7 +144,10 @@ export class ResultModalController {
       this.hide();
       this.callbacks.onRestart();
     });
-    actionRow.append(restartBtn);
+    actionRow.append(
+      button("セーブデータ", () => this.callbacks.onOpenSave()),
+      restartBtn,
+    );
 
     footer.append(actionRow);
     dialog.append(header, body, footer);

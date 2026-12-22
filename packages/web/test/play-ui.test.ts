@@ -653,6 +653,7 @@ describe("ResultModalController and HudController player-facing display (#106)",
       const root = new FakeElement("div");
       const modal = new ResultModalController(root as unknown as HTMLElement, {
         onRestart: () => {},
+        onOpenSave: () => {},
       });
 
       const res = runSim({ seed: 42 }, [{ tick: 0, type: "buy", squad: 1, node: "recruit" }]);
@@ -1115,6 +1116,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       const modalRoot = new FakeElement("div");
       const modal = new ResultModalController(modalRoot as unknown as HTMLElement, {
         onRestart: () => {},
+        onOpenSave: () => {},
       });
       // Enqueue one accepted player command and one core-rejected player command (empty squad 3 upgrade)
       session.enqueue({ type: "buy", squad: 2, node: "recruit" }, "player");
@@ -1195,6 +1197,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       const modalRoot = new FakeElement("div");
       const modal = new ResultModalController(modalRoot as unknown as HTMLElement, {
         onRestart: () => {},
+        onOpenSave: () => {},
       });
       modal.show(res, rep);
       const pairs = commandRecord(modalRoot);

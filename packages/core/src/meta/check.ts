@@ -9,7 +9,7 @@ import {
   type ChartEffect,
   type ChartItem,
 } from "./chart.js";
-import { openRange, planRun } from "./plan.js";
+import { firstFormation, openRange, planRun } from "./plan.js";
 
 /** The thing an effect sets. Items with the same target form one line of steps. */
 function target(e: ChartEffect): string {
@@ -164,15 +164,7 @@ export function checkChart(chart: Chart): string[] {
       errs.push(...range.errors.map((x) => `item "${it.id}": ${x.detail}`));
       continue;
     }
-    const plan = planRun(
-      profile,
-      {
-        squad_jobs: new Array<string>(range.value.squads).fill(range.value.jobs[0]!),
-        abilities: [],
-        goddess_squads: [],
-      },
-      chart,
-    );
+    const plan = planRun(profile, firstFormation(range.value), chart);
     const problems = plan.ok ? validateSetup(plan.value.setup) : plan.errors.map((x) => x.detail);
     errs.push(...problems.map((p) => `item "${it.id}": ${p}`));
   }

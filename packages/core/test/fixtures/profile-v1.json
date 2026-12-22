@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "requires": {
+    "squads_2": [],
+    "squads_3": ["squads_2"],
+    "squads_4": ["squads_3"],
+    "squad_limit_up_1": ["squads_4"],
+    "squad_limit_up_2": ["squad_limit_up_1"],
+    "squad_limit_up_3": ["squad_limit_up_2"],
+    "squad_limit_up_4": ["squad_limit_up_3"],
+    "start_loot_up_1": ["squads_4"],
+    "start_loot_up_2": ["start_loot_up_1"],
+    "income_up_1": ["squads_4"],
+    "income_up_2": ["income_up_1"],
+    "job_archer": ["squad_limit_up_4"],
+    "job_mage": ["squad_limit_up_4"],
+    "job_priest": ["squad_limit_up_4"],
+    "ability_taunt": ["job_archer", "job_mage", "job_priest"],
+    "ability_brace": ["job_archer", "job_mage", "job_priest"],
+    "ability_charge": ["job_archer", "job_mage", "job_priest"],
+    "ability_snipe": ["job_archer", "job_mage", "job_priest"],
+    "ability_pin": ["job_archer", "job_mage", "job_priest"],
+    "ability_high_ground": ["job_archer", "job_mage", "job_priest"],
+    "ability_fireball": ["job_archer", "job_mage", "job_priest"],
+    "ability_burst": ["job_archer", "job_mage", "job_priest"],
+    "ability_quick_cast": ["job_archer", "job_mage", "job_priest"],
+    "ability_heal": ["job_archer", "job_mage", "job_priest"],
+    "ability_blessing": ["job_archer", "job_mage", "job_priest"],
+    "ability_retreat": ["job_archer", "job_mage", "job_priest"]
+  }
+}
