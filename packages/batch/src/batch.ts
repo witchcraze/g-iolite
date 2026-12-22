@@ -1,4 +1,5 @@
 import {
+  CommandType,
   FNV_OFFSET_HI,
   FNV_OFFSET_LO,
   RUN_TICKS,
@@ -57,6 +58,18 @@ export interface Run {
    * not counted; beyond max_enemies one enemy stands for several (#116).
    */
   enemies_per_minute: number[];
+  /** attackPerSecond of the whole party at the start of each minute from 0:00 (#133). */
+  attack_per_minute: number[];
+  /** When each accepted purchase was made (#133). */
+  purchase_ticks: number[];
+  /**
+   * The longest stretch without a reward (prototype-spec §7.4, #133): no
+   * purchase, nest destroyed, depth gained, or Hikui killed. The run's start
+   * and end bound it.
+   */
+  longest_quiet: number;
+  /** longest_quiet without counting purchases. */
+  longest_milestone_gap: number;
   result: Result;
 }
 
@@ -242,6 +255,45 @@ export function commandsPerMinute(
   return { perMinute: per, capRejections: capped };
 }
 
+/** The ticks of the accepted purchases, in order. */
+export function purchaseTicks(inputs: readonly Command[], res: Result): number[] {
+  const rejected = new Set<string>();
+  for (const r of res.record.rejected) {
+    rejected.add(`${r.tick}:${r.index}`);
+  }
+  const out: number[] = [];
+  let index = 0;
+  for (let i = 0; i < inputs.length; i++) {
+    const c = inputs[i]!;
+    index = i > 0 && inputs[i - 1]!.tick === c.tick ? index + 1 : 0;
+    if (c.type === CommandType.Buy && !rejected.has(`${c.tick}:${index}`)) {
+      out.push(c.tick);
+    }
+  }
+  return out;
+}
+
+/** The ticks of nests destroyed, depths gained, and Hikui killed, in no order. */
+function milestoneTicks(res: Result): number[] {
+  const rec = res.record;
+  return [
+    ...rec.nests_destroyed.map((n) => n.tick),
+    ...rec.depth_ticks,
+    ...rec.apexes.filter((a) => a.kill_tick >= 0).map((a) => a.kill_tick),
+  ];
+}
+
+/** The longest stretch from the start to `end` with none of `ticks` in it. */
+export function longestGap(ticks: readonly number[], end: number): number {
+  let gap = 0;
+  let last = 0;
+  for (const t of [...ticks, end].sort((a, b) => a - b)) {
+    gap = Math.max(gap, t - last);
+    last = t;
+  }
+  return gap;
+}
+
 function playBotWithInputs(
   kind: BotKindValue,
   setup: Setup,
@@ -258,10 +310,14 @@ function playBotWithInputs(
   const wasDowned: boolean[] = [];
   let earlyDowns = 0;
   const enemies: number[] = [];
+  const attack: number[] = [];
   while (!s.over()) {
     const v = s.viewInto(viewBuf);
     if (v.tick === MEASURE_TICK) {
       perSecond = attackPerSecond(v);
+    }
+    if (v.tick % TICKS_PER_MINUTE === 0) {
+      attack.push(attackPerSecond(v));
     }
     observe?.(v);
     // The View at 3:00 shows the falls of the last tick before it.
@@ -288,6 +344,8 @@ function playBotWithInputs(
   const res = s.result();
   const inputs = s.inputs();
   const { perMinute, capRejections } = commandsPerMinute(inputs, res);
+  const purchases = purchaseTicks(inputs, res);
+  const milestones = milestoneTicks(res);
   let maxPer = 0;
   for (let i = 0; i < perMinute.length; i++) {
     if (perMinute[i]! > maxPer) {
@@ -305,6 +363,10 @@ function playBotWithInputs(
       attack_per_second_at_12: perSecond,
       downs_first_3min: earlyDowns,
       enemies_per_minute: enemies,
+      attack_per_minute: attack,
+      purchase_ticks: purchases,
+      longest_quiet: longestGap([...purchases, ...milestones], res.end_tick),
+      longest_milestone_gap: longestGap(milestones, res.end_tick),
       result: res,
     },
     inputs,

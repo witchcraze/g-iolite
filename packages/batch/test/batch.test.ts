@@ -11,8 +11,10 @@ import {
   formatStage1Judgment,
   judge,
   judgeStage1,
+  longestGap,
   parseConfigJson,
   play,
+  purchaseTicks,
   runCli,
   summarize,
   formatTable,
@@ -65,6 +67,49 @@ describe("@g-iolite/batch", () => {
     const { run } = play(BotKind.ApprenticeAll, setup, 3, 1);
     expect(run.result.record.downs).toBeGreaterThan(0);
     expect(run.downs_first_3min).toBe(0);
+  });
+
+  it("finds the longest stretch without a reward (#133)", () => {
+    expect(longestGap([], 50)).toBe(50);
+    expect(longestGap([30, 10], 35)).toBe(20);
+    expect(longestGap([10], 50)).toBe(40);
+
+    const { run, inputs } = play(BotKind.RaidOnce, firstStateSetup(), 1, 1);
+    const rec = run.result.record;
+    expect(run.purchase_ticks.length).toBe(rec.loot_spent.reduce((n, s) => n + s.count, 0));
+    expect(run.attack_per_minute.length).toBe(
+      Math.trunc((run.result.end_tick - 1) / TICKS_PER_MINUTE) + 1,
+    );
+    expect(run.longest_quiet).toBeLessThanOrEqual(run.longest_milestone_gap);
+    const marks = [rec.nests_destroyed[0]!.tick, ...rec.depth_ticks];
+    expect(run.longest_milestone_gap).toBe(longestGap(marks, run.result.end_tick));
+
+    // A refused purchase is not a reward.
+    const refused = {
+      ...run.result,
+      record: {
+        ...rec,
+        rejected: [
+          { tick: inputs[0]!.tick, index: 0, type: inputs[0]!.type, reason: "x" as never },
+        ],
+      },
+    };
+    expect(purchaseTicks(inputs, refused).length).toBe(run.purchase_ticks.length - 1);
+
+    const cfg: BatchConfig = {
+      bots: [BotKind.RaidOnce],
+      seed_start: 1,
+      seed_count: 1,
+      bot_seed: 1,
+    };
+    const sum = summarize({ config: cfg, code_version: "" }, [run]);
+    expect(Object.keys(sum.bots[0]!)).not.toContain("longest_quiet");
+    expect(sum.growth[0]!.longest_quiet.p50).toBe(run.longest_quiet);
+    expect(sum.growth[0]!.attack_per_minute.p50).toEqual(run.attack_per_minute);
+    expect(sum.growth[0]!.purchase_interval.n).toBe(
+      Math.max(0, run.purchase_ticks.filter((t) => t >= TICKS_PER_MINUTE).length - 1),
+    );
+    expect(formatTable(sum)).toMatch(/longest quiet/);
   });
 
   it("rejects unknown fields in config JSON", () => {

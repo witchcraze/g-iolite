@@ -30,6 +30,8 @@ export const BotKind = {
   SkilledMix: "skilled_mix",
   ApprenticeGoddess: "apprentice_goddess",
   ApprenticeAll: "apprentice_all",
+  RaidOnce: "raid_once",
+  RaidAlways: "raid_always",
 } as const;
 
 export type BotKindValue = (typeof BotKind)[keyof typeof BotKind];
@@ -58,6 +60,14 @@ export const GODDESS_KINDS: readonly BotKindValue[] = [
   BotKind.ApprenticeGoddess,
   BotKind.ApprenticeAll,
 ];
+
+/**
+ * RAID_KINDS head out with squad 1 without judging whether it is safe
+ * (prototype-spec §7.4, #133): raid_once breaks the first nest and then holds
+ * the guild, raid_always never stops. They compare raiding with guarding while
+ * one squad is open. Not in BOT_KINDS; name them to run them.
+ */
+export const RAID_KINDS: readonly BotKindValue[] = [BotKind.RaidOnce, BotKind.RaidAlways];
 
 /**
  * PAIR_KINDS run two bots in one run for the judge. They are not one bot, so

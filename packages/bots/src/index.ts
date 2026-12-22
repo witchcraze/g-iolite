@@ -16,6 +16,7 @@ import {
   type GoddessParams,
   type GoddessSeat,
 } from "./goddess.js";
+import { createRaid } from "./raid.js";
 import {
   DEFAULT_REACTIVE,
   createReactive,
@@ -30,6 +31,7 @@ import {
   ERR_UNKNOWN_KIND,
   GODDESS_KINDS,
   PAIR_KINDS,
+  RAID_KINDS,
   type Bot,
   type BotKindValue,
 } from "./types.js";
@@ -63,6 +65,10 @@ export function createBot(
       return createGoddess(seed);
     case BotKind.ApprenticeGoddess:
       return createGoddess(seed, APPRENTICE_GODDESS);
+    case BotKind.RaidOnce:
+      return createRaid(1);
+    case BotKind.RaidAlways:
+      return createRaid(Infinity);
     case BotKind.GatherMixGoddess:
     case BotKind.GoddessAll:
     case BotKind.SkilledMix:
@@ -135,10 +141,12 @@ export {
   ERR_UNKNOWN_KIND,
   GODDESS_KINDS,
   PAIR_KINDS,
+  RAID_KINDS,
   createFixed,
   createGather,
   createGatherMix,
   createGoddess,
+  createRaid,
   createReactive,
   createReactiveOpts,
   defaultFixedScript,

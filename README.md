@@ -32,7 +32,7 @@ docker compose run --rm e2e
 
 画面なしの実行ツールは `docker compose run --rm node npm run typecheck`（または `npm test`）でビルドしたあと、`docker compose run --rm node npm run sim -- -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。`-bot reactive -bot-seed <数>` ならボットが遊び、`-breakdown` を付けると点数・届いた段と灯喰い・破壊した巣・戦利品の獲得と使い道・毎分の命令数の内訳を表で出します。
 
-ボットを多くのシードでまとめて回すときは `batch` を使います。ボットごとの中央値とぶれの表を出し、`-runs` にランごとの結果（JSON Lines）、`-summary` に集計（JSON）を書きます。表には最初の3分に倒れた冒険者の数（`downs <3:00`）も出し、表の下に1:00から1分ごとの、マップにいる敵の数の中央値と p90 を出します（#122）。設定は `packages/batch/configs/` のファイルか、`-bots`・`-seed-start`・`-seeds`・`-bot-seed` で渡します。
+ボットを多くのシードでまとめて回すときは `batch` を使います。ボットごとの中央値とぶれの表を出し、`-runs` にランごとの結果（JSON Lines）、`-summary` に集計（JSON）を書きます。表には最初の3分に倒れた冒険者の数（`downs <3:00`）も出し、表の下に1:00から1分ごとの、マップにいる敵の数の中央値と p90 を出します（#122）。買い物の数と間隔、報酬のない時間、1分ごとの毎秒の攻撃も出し、目安は[試作仕様 §7.4](docs/design/prototype-spec.md) にあります（#133）。設定は `packages/batch/configs/` のファイルか、`-bots`・`-seed-start`・`-seeds`・`-bot-seed` で渡します。
 
 ```sh
 docker compose run --rm node npm run sim -- batch \
