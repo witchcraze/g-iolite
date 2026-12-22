@@ -655,7 +655,7 @@ export class Sim {
 
   result(): Result {
     const scoreKills = Math.trunc(this.scoreKillsCenti / 100);
-    const scoreNests = this.destroyed * 20;
+    const scoreNests = this.destroyed * this.tuning.nest_score;
     const scoreApex = this.scoreApex;
     return {
       format_version: FORMAT_VERSION,
@@ -2853,7 +2853,7 @@ export class Sim {
       this.rec.apexes[e.apexRec]!.kill_tick = this.tickNum;
       this.gain(shareOfNeed(this.depthTab, this.depth, this.tuning.depth_apex_permille));
     } else if (d.role === Role.Normal) {
-      gain = killLoot(e.kind, e.stage, this.destroyed, this.tuning.nest_loot_bonus);
+      gain = killLoot(e.kind, e.stage, this.destroyed, this.tuning);
       if (w !== 1000) {
         gain = Math.trunc((gain * w) / 1000);
       }
@@ -3132,9 +3132,10 @@ function bossOf(a: ApexView): BossView {
   };
 }
 
-function killLoot(kind: number, stage: number, destroyed: number, nestLootBonus: number): number {
+/** An ordinary enemy's ともしび in 1/100 units (prototype-spec §5.1.9). */
+function killLoot(kind: number, stage: number, destroyed: number, t: Tuning): number {
   const base = (1 + Math.trunc(stage / 3)) * tables.enemies[kind]!.loot;
-  return base * (100 + nestLootBonus * destroyed);
+  return Math.trunc((base * (100 + t.nest_loot_bonus * destroyed) * t.kill_loot_percent) / 100);
 }
 
 export function newSim(cfg: Config, eventSink?: EventSink): Sim {

@@ -428,14 +428,24 @@ describe("options compared on the same seeds (#222)", () => {
     expect(diff.stages[1]!.bots[0]!.pairs).toBeNull();
     expect(formatComparison(diff)).toMatch(/job warrior +archer +0 +0 +0 +\+1 +0 +-1 +archer/);
 
-    // The records in the repository were made before the pairs.
+    // Records made before the pairs hold none.
     const old = parseRecord(
-      readFileSync(new URL("../records/diversity-step-1.json", import.meta.url), "utf8"),
+      JSON.stringify({ ...structuredClone(now), format: 1 }, (key, v: unknown) =>
+        key === "pairs" ? undefined : v,
+      ),
     );
+    expect(old.stages[0]!.bots[0]).not.toHaveProperty("pairs");
     const same = compareReports(old, old);
     expect(same.stages[0]!.bots[0]).not.toHaveProperty("pairs");
     expect(formatComparison(same)).toContain("not in this record");
   }, 120_000);
+});
+
+it("reads the records in the repository", () => {
+  for (const name of ["diversity.json", "diversity-step-1.json"]) {
+    const raw = readFileSync(new URL(`../records/${name}`, import.meta.url), "utf8");
+    expect(parseRecord(raw).config, name).toEqual(parseDiversityConfig(readConfig(name)));
+  }
 });
 
 describe("abilities without effect (#223)", () => {

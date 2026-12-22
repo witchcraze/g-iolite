@@ -61,6 +61,10 @@ export interface Tuning {
   readonly start_loot: number;
   readonly loot_per_tick: number;
   readonly nest_loot_bonus: number;
+  /** Percent of an ordinary enemy's ともしび (prototype-spec §5.1.9, #133). 100 keeps the table. */
+  readonly kill_loot_percent: number;
+  /** Score for each nest destroyed (#133). */
+  readonly nest_score: number;
   readonly recruit_base_count: number;
   readonly upgrade_step_percent: number;
   readonly stat_step_percent: number;
@@ -167,6 +171,8 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   // formation screen add it later (M3). 10 means 1 per second.
   { key: "loot_per_tick", defaultValue: 0, min: 0, max: 1_000_000 },
   { key: "nest_loot_bonus", defaultValue: 65, min: 0, max: 1000 },
+  { key: "kill_loot_percent", defaultValue: 100, min: 0, max: 1_000 },
+  { key: "nest_score", defaultValue: 20, min: 0, max: 1_000_000 },
   { key: "recruit_base_count", defaultValue: 2, min: 0, max: 40 },
   { key: "upgrade_step_percent", defaultValue: 50, min: 0, max: 1000 },
   { key: "stat_step_percent", defaultValue: 30, min: 0, max: 100 },
