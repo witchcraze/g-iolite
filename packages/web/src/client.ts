@@ -1,4 +1,4 @@
-import type { Result, Setup, View } from "@g-iolite/core";
+import type { Result, Setup, TerrainView, View } from "@g-iolite/core";
 import {
   DEFAULT_ADJUTANT_KIND,
   type AdjutantConfig,
@@ -66,6 +66,8 @@ export interface RunClientState {
 }
 
 export interface RunClientCallbacks {
+  /** The run's terrain, once per run before its first snapshot; it never changes during the run. */
+  readonly onTerrain?: (terrain: TerrainView) => void;
   readonly onSnapshot?: (
     view: View,
     events: readonly SessionEvent[],
@@ -304,6 +306,7 @@ export class RunClient {
           replay: null,
           error: null,
         });
+        this.callbacks.onTerrain?.(raw.terrain);
         this.callbacks.onSnapshot?.(raw.view, raw.events, 0);
         break;
       }

@@ -111,7 +111,17 @@ export function firstStateSetup(): Setup {
     apex_kinds: ["fortress"],
     // Weaker than the full unlock, so the adventurer falls more and enemies
     // pile up sooner (prototype-spec §4.4, #122). 【仮】
-    tuning: { upgrade_step_percent: 35, spawn_per_window: 4000 },
+    tuning: {
+      upgrade_step_percent: 35,
+      spawn_per_window: 4000,
+      // So purchases and milestones keep coming until the guild falls, and
+      // breaking a nest beats only guarding (prototype-spec §4.4, §7.4, #133). 【仮】
+      start_loot: 10,
+      kill_loot_percent: 500,
+      nest_score: 50,
+      depth_need: 3800,
+      stat_step_percent: 15,
+    },
   };
 }
 

@@ -196,6 +196,11 @@ export function sumUp(runs: readonly RunStats[]): LoadoutStats {
   };
 }
 
+/** Whether two lists of runs on the same seeds ended with the same numbers on every seed. */
+export function sameRuns(a: readonly RunStats[], b: readonly RunStats[]): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 export type OptionKind = "job" | "ability";
 
 /**

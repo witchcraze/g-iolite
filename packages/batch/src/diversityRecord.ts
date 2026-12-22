@@ -2,14 +2,17 @@ import { resolveTuning, type Setup } from "@g-iolite/core";
 import { BotKind, type BotKindValue } from "@g-iolite/bots";
 import {
   checkBudget,
+  checkEffects,
   comparePairs,
   confirmGroups,
   confirmSeeds,
   countOptions,
   currentVersions,
+  effectRuns,
   growthOf,
   measure,
   selectTop,
+  selectionRuns,
   stageCandidates,
   stageSetup,
   stageUnlocked,
@@ -17,13 +20,14 @@ import {
   withLoadout,
   type DiversityReport,
   type OnEstimate,
+  type OptionCount,
   type OptionPair,
   type SeedCounts,
   type StageReport,
   type TopEntry,
   type Versions,
 } from "./diversity.js";
-import { isFielded, type LoadoutStats, type OptionKind } from "./diversityRun.js";
+import { isFielded, sameRuns, sumUp, type LoadoutStats, type OptionKind } from "./diversityRun.js";
 import type { Loadout } from "./search.js";
 
 export function formatRecord(r: DiversityReport): string {
@@ -32,7 +36,12 @@ export function formatRecord(r: DiversityReport): string {
 
 export function parseRecord(raw: string): DiversityReport {
   const r = JSON.parse(raw) as DiversityReport;
-  if (r === null || typeof r !== "object" || r.format !== 1 || !Array.isArray(r.stages)) {
+  if (
+    r === null ||
+    typeof r !== "object" ||
+    (r.format !== 1 && r.format !== 2) ||
+    !Array.isArray(r.stages)
+  ) {
     throw new Error("diversity: not a record of this format");
   }
   validateDiversityConfig(r.config);
@@ -58,7 +67,9 @@ function versionChange(record: DiversityReport, code: string): VersionChange {
 
 /**
  * replayRecord plays the recorded top loadouts again on the same seeds with
- * the present code. Nothing is selected again.
+ * the present code. Nothing is selected again. A record of format 1 is counted
+ * as it was made, abilities without effect included, so that the differences
+ * come from the code and not from the counting (#223).
  */
 export async function replayRecord(
   record: DiversityReport,
@@ -70,15 +81,31 @@ export async function replayRecord(
   const groups = record.stages.flatMap((s) =>
     s.bots.map((b) => ({ bot: b.bot, setup: s.setup, entries: b.top })),
   );
-  const loadouts = groups.reduce((n, g) => n + g.entries.length, 0);
-  onEstimate?.(checkBudget(cfg, loadouts * confirmSeeds(cfg), workers));
-  const tops = await confirmGroups(cfg, groups, workers);
-  let at = 0;
+  const withEffects = record.format !== 1;
+  let runs = 0;
+  for (const e of groups.flatMap((g) => g.entries)) {
+    runs += confirmSeeds(cfg);
+    if (withEffects && e.abilities.length > 0) {
+      // The entry as it is has to be played on the selection seeds, too.
+      runs += effectRuns(cfg, e.abilities.length + 1);
+    }
+  }
+  onEstimate?.(checkBudget(cfg, runs, workers));
+  const confirmed = await confirmGroups(cfg, groups, workers);
+  const tops = withEffects
+    ? await checkEffects(
+        cfg,
+        groups.map((g, i) => ({ ...g, entries: confirmed[i]!.top })),
+        workers,
+      )
+    : confirmed.map((c) => c.top);
+  let next = 0;
   const stages = record.stages.map((s): StageReport => ({
     ...s,
     content_hash: resolveTuning(s.setup.tuning).contentHash,
     bots: s.bots.map((b) => {
-      const { top, scores } = tops[at++]!;
+      const at = next++;
+      const top = tops[at]!;
       const u = s.setup.unlocked;
       return {
         bot: b.bot,
@@ -87,12 +114,12 @@ export async function replayRecord(
         // Which candidates stayed out of the top is known only from the record.
         ...(b.pairs === undefined
           ? {}
-          : { pairs: b.pairs === null ? null : comparePairs(u, top, scores) }),
+          : { pairs: b.pairs === null ? null : comparePairs(u, top, confirmed[at]!.scores) }),
       };
     }),
   }));
   return {
-    format: 1,
+    format: record.format,
     versions: currentVersions(codeVersion),
     config: cfg,
     stages,
@@ -127,12 +154,14 @@ export interface PairDiff extends Pick<OptionPair, "kind" | "first" | "second" |
 
 export interface Comparison {
   versions: VersionChange;
+  /** False for a record of format 1, whose counts include abilities without effect. */
+  effects_checked: boolean;
   stages: {
     name: string;
     bots: {
       bot: BotKindValue;
       top: { loadout: Loadout; sets: [StatDiff, StatDiff] }[];
-      options: { kind: OptionKind; name: string; counts: [number, number] }[];
+      options: OptionCount[];
       /** As BotReport.pairs: null without a pair table, absent when the record is older. */
       pairs?: PairDiff[] | null;
     }[];
@@ -180,6 +209,7 @@ export function compareReports(record: DiversityReport, now: DiversityReport): C
   };
   return {
     versions: versionChange(record, now.versions.code),
+    effects_checked: record.format !== 1,
     stages: record.stages.map((s, si) => ({
       name: s.name,
       bots: s.bots.map((b, bi) => {
@@ -200,6 +230,14 @@ export function compareReports(record: DiversityReport, now: DiversityReport): C
               n.options[oi]!.counts[0] - o.counts[0],
               n.options[oi]!.counts[1] - o.counts[1],
             ] as [number, number],
+            ...(o.no_effect === undefined
+              ? {}
+              : {
+                  no_effect: [
+                    n.options[oi]!.no_effect![0] - o.no_effect[0],
+                    n.options[oi]!.no_effect![1] - o.no_effect[1],
+                  ] as [number, number],
+                }),
           })),
           ...(b.pairs === undefined
             ? {}
@@ -264,6 +302,8 @@ export interface Replacement {
   /** Loadouts compared, and those left out because one side was not fielded. */
   pairs: number;
   unused: number;
+  /** Loadouts left out because the ability had no effect on one side (#223). */
+  no_effect: number;
   /** Pairs in which the new element's median score was higher / equal / lower. */
   better: number;
   equal: number;
@@ -329,11 +369,23 @@ export async function checkAddition(
       (p, i, all) =>
         all.findIndex((o) => o.si === p.si && o.entry.candidate === p.entry.candidate) === i,
     );
-  const swaps: { r: Replacement; before: number; after: number; pool: number }[] = [];
+  const swaps: {
+    r: Replacement;
+    before: number;
+    after: number;
+    /** For an ability: the recorded loadout with neither of the two. */
+    without: number | undefined;
+    pool: number;
+  }[] = [];
   const plays: { bot: BotKindValue; setup: Setup; seeds: typeof cfg.select }[] = [];
-  const playOf = new Map<number, number>();
+  const playOf = new Map<string, number>();
   const push = (setup: Setup): number =>
     plays.push({ bot: REPLACE_BOT, setup, seeds: cfg.select }) - 1;
+  const pushOnce = (key: string, setup: Setup): number => {
+    const at = playOf.get(key) ?? push(setup);
+    playOf.set(key, at);
+    return at;
+  };
   const replacements: Replacement[] = [];
   const addedAll = new Map(
     stages.flatMap((s) => s.added.map((e) => [`${e.kind}:${e.name}`, e] as const)),
@@ -348,6 +400,7 @@ export async function checkAddition(
         existing,
         pairs: 0,
         unused: 0,
+        no_effect: 0,
         better: 0,
         equal: 0,
         worse: 0,
@@ -364,29 +417,25 @@ export async function checkAddition(
         .slice(0, REPLACE_LOADOUTS)
         .forEach(({ p, i }) => {
           const setup = withLoadout(p.s.old.setup, p.entry);
-          let before = playOf.get(i);
-          if (before === undefined) {
-            before = push(setup);
-            playOf.set(i, before);
-          }
+          const before = pushOnce(String(i), setup);
+          const without =
+            e.kind === "ability"
+              ? pushOnce(`${i}:${existing}`, {
+                  ...setup,
+                  abilities: setup.abilities.filter((a) => a.ability !== existing),
+                })
+              : undefined;
           const after = push(replaceElement(setup, e.kind, existing, e.name));
-          swaps.push({ r, before, after, pool: i });
+          swaps.push({ r, before, after, without, pool: i });
         });
     }
   }
 
-  const selectRuns = stages.reduce(
-    (n, s) =>
-      n +
-      cfg.bots.length *
-        (s.cands.length * cfg.select.seed_count +
-          Math.min(cfg.top, s.cands.length) * confirmSeeds(cfg)),
-    0,
-  );
+  const selectRuns = stages.reduce((n, s) => n + cfg.bots.length * selectionRuns(cfg, s.cands), 0);
   onEstimate?.(checkBudget(cfg, selectRuns + plays.length * cfg.select.seed_count, workers));
 
   const groups = stages.flatMap((s) => cfg.bots.map((bot) => ({ ...s, bot })));
-  const stats = await measure(
+  const runs = await measure(
     cfg,
     [
       ...plays,
@@ -401,7 +450,9 @@ export async function checkAddition(
     workers,
   );
 
-  for (const { r, before, after, pool: pi } of swaps) {
+  const stats = runs.map(sumUp);
+
+  for (const { r, before, after, without, pool: pi } of swaps) {
     const a = stats[before]!;
     const b = stats[after]!;
     const swapped = plays[after]!.setup;
@@ -410,6 +461,13 @@ export async function checkAddition(
       !isFielded(swapped, b, r.kind, r.added)
     ) {
       r.unused++;
+      continue;
+    }
+    if (
+      without !== undefined &&
+      [before, after].some((at) => sameRuns(runs[at]!, runs[without]!))
+    ) {
+      r.no_effect++;
       continue;
     }
     r.pairs++;
@@ -427,11 +485,21 @@ export async function checkAddition(
 
   let at = plays.length;
   const selected = groups.map((g) => {
-    const part = stats.slice(at, at + g.cands.length);
+    const start = at;
     at += g.cands.length;
-    return { bot: g.bot, setup: g.setup, entries: selectTop(g.cands, part, cfg.top) };
+    const entries = selectTop(g.cands, stats.slice(start, at), cfg.top);
+    // Only some of the stage's candidates are here, so the place is looked up.
+    const base = entries.map(
+      (e) => runs[start + g.cands.findIndex((c) => c.candidate === e.candidate)]!,
+    );
+    return { bot: g.bot, setup: g.setup, entries, base };
   });
-  const tops = await confirmGroups(cfg, selected, workers);
+  const confirmed = await confirmGroups(cfg, selected, workers);
+  const tops = await checkEffects(
+    cfg,
+    selected.map((g, i) => ({ ...g, entries: confirmed[i]!.top })),
+    workers,
+  );
   return {
     versions: versionChange(record, codeVersion),
     stages: stages.map((s, si) => ({
@@ -440,7 +508,7 @@ export async function checkAddition(
       candidates: s.cands.length,
       bots: cfg.bots.map((bot, bi) => ({
         bot,
-        top: tops[si * cfg.bots.length + bi]!.top,
+        top: tops[si * cfg.bots.length + bi]!,
         recorded: s.old.bots[bi]!.top,
       })),
     })),
