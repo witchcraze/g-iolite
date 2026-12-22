@@ -1,4 +1,4 @@
-import type { AdventurerView, View } from "@g-iolite/core";
+import type { AdventurerView, Vec, View } from "@g-iolite/core";
 import type { MutablePoint } from "./interpolator.js";
 
 /**
@@ -25,6 +25,12 @@ export class Crowd {
   private readonly slots = new Map<number, number>();
   private readonly sizes: number[] = [];
   private filledSquads = 0;
+  /** The guild's house as drawn. */
+  private house: Readonly<Spot> | null = null;
+
+  setHouse(guild: Vec, radius: number): void {
+    this.house = { x: guild.x, y: guild.y, radius };
+  }
 
   /** Gives each member its place in its squad. */
   update(view: View): void {
@@ -42,15 +48,24 @@ export class Crowd {
     this.filledSquads = this.sizes.filter((size) => size > 0).length;
   }
 
-  /** Moves the spot of an adventurer to the middle of the squad as drawn. */
+  /**
+   * Moves the spot of an adventurer to the middle of the squad as drawn: off the other squads,
+   * and beside the house if it stands there, so that the house stays in sight (#301). Each
+   * squad always moves its own way, so that nothing jumps when it walks past the guild.
+   */
   placeSquad(adv: AdventurerView, radius: number, spot: Spot): void {
-    if (this.filledSquads > 1) {
-      const angle = Math.PI * (0.75 + adv.squad / 2);
-      spot.x += Math.cos(angle) * SQUAD_SHIFT * radius;
-      spot.y += Math.sin(angle) * SQUAD_SHIFT * radius;
-    }
     const size = this.sizes[adv.squad] ?? 1;
     spot.radius = (1 + this.spread(size, size)) * radius;
+    let shift = this.filledSquads > 1 ? SQUAD_SHIFT * radius : 0;
+    const { house } = this;
+    if (house !== null) {
+      const touch = house.radius + spot.radius;
+      const share = Math.min(1, Math.hypot(spot.x - house.x, spot.y - house.y) / (2 * touch));
+      shift = Math.max(shift, touch * (1 - share) ** 2);
+    }
+    const angle = Math.PI * (0.75 + adv.squad / 2);
+    spot.x += Math.cos(angle) * shift;
+    spot.y += Math.sin(angle) * shift;
   }
 
   /** Moves the middle of a squad to the place of one of its members. */

@@ -250,6 +250,35 @@ describe("Crowd (#131)", () => {
     }
   });
 
+  it("puts the squads that guard the guild around its house, and never makes them jump (#301)", () => {
+    const HOUSE = 2.2 * RADIUS;
+    const crowd = new Crowd();
+    crowd.setHouse({ x: 0, y: 0 }, HOUSE);
+    const lone = [adventurer(1)];
+    const squads = [1, 2, 3, 4].flatMap((squad) =>
+      [0, 1, 2, 3, 4].map((i) => adventurer(squad * 10 + i, "warrior", squad)),
+    );
+    for (const guards of [lone, squads]) {
+      crowd.update(viewOf(guards.length, guards, []));
+      for (const adv of guards) {
+        const { x, y } = placed(crowd, adv);
+        expect(Math.hypot(x, y)).toBeGreaterThanOrEqual(HOUSE + RADIUS - 1e-6);
+      }
+    }
+    const walk = (x: number) => {
+      const spot = { x, y: 0, radius: 0 };
+      crowd.placeSquad(squads[0]!, RADIUS, spot);
+      return spot;
+    };
+    for (let x = -2000; x < 2000; x += 10) {
+      const [a, b] = [walk(x), walk(x + 10)];
+      expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeLessThan(20);
+    }
+    // Far from the house only the usual step off the other squads is left.
+    const far = walk(2000);
+    expect(Math.hypot(far.x - 2000, far.y)).toBeCloseTo(1.5 * RADIUS);
+  });
+
   it("lets an enemy come no closer than touching, and never makes it jump", () => {
     const crowd = new Crowd();
     const spots = [{ x: 0, y: 0, radius: 3 * RADIUS }];
