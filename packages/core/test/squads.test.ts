@@ -178,6 +178,32 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
     ]);
   });
 
+  it("never charges an upgrade for more members than squad_limit lets a squad hold (#194)", () => {
+    const party = (squad_limit?: number): Setup => ({
+      unlocked: { jobs: ["warrior"], abilities: [] },
+      squad_jobs: ["warrior", "warrior", "warrior", "warrior"],
+      ...(squad_limit !== undefined ? { squad_limit } : {}),
+      start: [1, 2, 3, 4].map((squad) => ({ squad, job: "warrior" })),
+      abilities: [],
+      tuning: { start_loot: 1000 },
+    });
+    const costs = (st: Setup): number[] =>
+      newSim({ seed: 1, setup: st })
+        .view()
+        .squads.map((q) => q.upgrade_cost);
+    // Four squads of one: half the party is two, so without a limit each pays for two (#51).
+    expect(costs(party())).toEqual([4, 4, 4, 4]);
+    expect(costs(party(2))).toEqual([4, 4, 4, 4]);
+    expect(costs(party(1))).toEqual([2, 2, 2, 2]);
+
+    // The price taken is the price shown.
+    const s = newSim({ seed: 1, setup: party(1) });
+    const before = s.view().loot;
+    s.step([{ tick: 0, type: CommandType.Buy, squad: 3, node: NodeName.Upgrade }]);
+    expect(before - s.view().loot).toBe(2);
+    expect(s.view().squads.map((q) => q.upgrade_cost)).toEqual([2, 2, 6, 2]);
+  });
+
   it("records the squad count and limit in the replay and the hash", () => {
     const setup = firstStateSetup();
     const s = newSim({ seed: 11, setup });

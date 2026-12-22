@@ -1380,7 +1380,13 @@ export class Sim {
           }
         }
         if (count > 0) {
-          const minCount = Math.trunc((this.advs.length + 1) / 2);
+          // Splitting the party into small squads must not make upgrades cheap
+          // (#51), but a squad is never charged for more members than the
+          // setup's per-squad limit lets it hold (#194).
+          let minCount = Math.trunc((this.advs.length + 1) / 2);
+          if (this.setup.squadLimit > 0) {
+            minCount = Math.min(minCount, this.setup.squadLimit);
+          }
           if (count < minCount) {
             c = Math.trunc((c * minCount + count - 1) / count);
           }
