@@ -12,5 +12,5 @@ export function describeError(error: unknown): string {
   const codes = [code, oauthError, causeCode].filter(
     (c): c is string => typeof c === "string" && /^[A-Za-z_]{1,64}\d?$/.test(c),
   );
-  return [error.name, ...codes].join(" ");
+  return [error.name, ...new Set(codes)].join(" ");
 }

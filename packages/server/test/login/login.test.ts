@@ -346,6 +346,9 @@ describe("the log", () => {
     expect(describeError(Object.assign(error, { code: secret, error: "invalid_client" }))).toBe(
       "Error invalid_client ENOTFOUND",
     );
+    expect(describeError(Object.assign(error, { code: "ENOTFOUND", error: "" }))).toBe(
+      "Error ENOTFOUND",
+    );
     expect(describeError(secret)).toBe("unknown error");
   });
 });
