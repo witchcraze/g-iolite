@@ -1,7 +1,8 @@
 import { BotKind, type BotKindValue } from "@g-iolite/bots";
-import type { Setup } from "@g-iolite/core";
+import { TUNING_KEYS, resolveTuning, type Setup, type TuningKey } from "@g-iolite/core";
 import {
   PROFILE_SCHEMA_VERSION,
+  defaultChart,
   firstFormation,
   newProfile,
   openItem,
@@ -56,6 +57,33 @@ export function withGoddess(profile: SavedProfile, squad: number, on: boolean): 
     .map((_, i) => i + 1)
     .filter((s) => (s === squad ? on : formation.goddess_squads.includes(s)));
   return { ...profile, formation: { ...formation, goddess_squads } };
+}
+
+/** A value of the run that changes with a chart item. */
+export interface TuningChange {
+  readonly key: TuningKey;
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * What a chart item changes in a run besides what it is named after: the values
+ * of the run with everything it needs open, and with the item open too.
+ */
+export function tuningChanges(id: string): TuningChange[] {
+  const chart = defaultChart();
+  const needs = (itemId: string): string[] =>
+    chart.find((it) => it.id === itemId)!.requires.flatMap((need) => [...needs(need), need]);
+  const opened = [...new Set(needs(id))];
+  const tuningWith = (items: readonly string[]) =>
+    resolveTuning(runFromProfile({ ...firstProfile(), opened: items }).setup.tuning).tuning;
+  const before = tuningWith(opened);
+  const after = tuningWith([...opened, id]);
+  return TUNING_KEYS.filter((key) => before[key] !== after[key]).map((key) => ({
+    key,
+    from: before[key],
+    to: after[key],
+  }));
 }
 
 /** Expects a profile that readProfile accepted. */

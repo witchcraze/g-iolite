@@ -115,7 +115,14 @@ export class FormationScreen {
     const stateEl = document.createElement("span");
     stateEl.className = "formation-state";
     stateEl.textContent = chartStateText(row);
-    textEl.append(row.name, stateEl);
+    textEl.append(row.name);
+    for (const change of row.changes) {
+      const changeEl = document.createElement("span");
+      changeEl.className = "formation-change";
+      changeEl.textContent = change;
+      textEl.append(changeEl);
+    }
+    textEl.append(stateEl);
     itemEl.append(textEl);
     if (row.refusal !== MetaReason.AlreadyOpen) {
       const openBtn = button("開ける", () => {

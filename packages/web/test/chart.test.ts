@@ -1,4 +1,4 @@
-import { defaultChart, firstProfile, type SavedProfile } from "@g-iolite/session";
+import { defaultChart, firstProfile, runFromProfile, type SavedProfile } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
 import { CHART_NAMES, chartRows, chartStateText } from "../src/chartRows.js";
 
@@ -23,6 +23,28 @@ describe("the unlock chart on the screen (#168)", () => {
       (row) => defaultChart().find((it) => it.id === row.id)!.stage,
     );
     expect(new Set(steps)).toEqual(new Set([2]));
+  });
+
+  it("tells what else an item changes, with the values of the runs it gives", () => {
+    const rows = chartRows(firstProfile());
+    const tuning = (opened: string[]) =>
+      runFromProfile({ ...firstProfile(), opened }).setup.tuning!;
+    const before = tuning([]);
+    const after = tuning(["squads_2"]);
+    expect(rows[0]!.changes).toEqual([
+      `最初のともしび ${before.start_loot}→${after.start_loot}`,
+      `闇だまりを1つ壊すごとに、撃破のともしび +65%→+${after.nest_loot_bonus}%`,
+    ]);
+    // The third and the fourth squad bring nothing else.
+    expect(rows.slice(1).map((row) => row.changes)).toEqual([[], []]);
+  });
+
+  it("has words for every value that a shown item changes", () => {
+    for (const row of chartRows(firstProfile())) {
+      for (const change of row.changes) {
+        expect(change, row.id).not.toMatch(/[a-z]_[a-z]/);
+      }
+    }
   });
 
   it("says where each item stands", () => {
