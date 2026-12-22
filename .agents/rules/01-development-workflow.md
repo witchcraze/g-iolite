@@ -50,7 +50,7 @@ description: Rules for branches, Issues, PRs, labels, scope, verification, Defin
   - Static checks: `docker compose run --rm node npm run lint` passes (includes rule 02 §1–§2 import boundary and determinism checks for `packages/core` and `packages/bots`).
   - Typecheck: `docker compose run --rm node npm run typecheck` passes (builds all workspace packages and typechecks their test suites).
   - Tests: `docker compose run --rm node npm test` passes (runs `tsc -b && vitest run`, including conformance tests against `testdata/conformance/*.json`). For focused iteration, run `docker compose run --rm node npx vitest run <test-file>`.
-  - Browser tests: `docker compose run --rm e2e` (builds the web client, then runs Playwright on it through the `e2e` service). After that, `docker compose run --rm e2e npm run test:e2e -w @g-iolite/server` runs one of them on `packages/server`.
+  - Browser tests: `docker compose run --rm e2e` (builds the web client, then runs Playwright on it through the `e2e` service). After that, `docker compose run --rm e2e npm run test:e2e -w @g-iolite/server` runs one of the setups and the login tests on `packages/server`.
   - Database tests: `docker compose run --rm db-test` (runs `packages/server/test/**/*.db.ts` on a throwaway MariaDB and Valkey; `npm test` does not include them).
   - Other linters or browser checks (such as Playwright) are added here when the repository adopts them; do not require tools the repository does not pin.
 - If you cannot run containers in your environment, say so in the PR and list what you ran instead; CI runs the same commands in the same containers.
