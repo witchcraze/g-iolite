@@ -96,6 +96,9 @@ docker compose up web
 # 静的ファイルのビルドとプレビュー配信（http://localhost:4173）
 docker compose up web-preview
 
+# ゲームの配信と API を1つにまとめたサーバ（http://localhost:8080。動いているかは /api/health）
+docker compose up server
+
 # 静的ファイルだけをビルド（出力先：packages/web/dist/app）
 docker compose run --rm node npm run build:web
 ```

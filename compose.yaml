@@ -14,12 +14,13 @@
 #   docker compose run --rm node npm run build:web
 #   docker compose up web          # Vite dev server on http://localhost:5173
 #   docker compose up web-preview  # Built static preview on http://localhost:4173
+#   docker compose up server       # Game and API from one server on http://localhost:8080
 #   docker compose run --rm e2e    # Browser tests (Playwright) on the built client
 #   docker compose run --rm node npm run bench
 #   docker compose run --rm node npm run sim -- -seed 1
 #
-# Services for later milestones (MariaDB, Valkey, the server) are added when
-# they are first needed; see docs/architecture/0001-language-and-software.md.
+# Services for later milestones (MariaDB, Valkey) are added when they are first
+# needed; see docs/architecture/0001-language-and-software.md.
 
 services:
   # Node.js 26 LTS toolchain for the TypeScript workspace packages (packages/*).
@@ -72,9 +73,41 @@ services:
       - -c
       - npm run build:web && npm run preview -w @g-iolite/web -- --host 0.0.0.0 --port 4173
 
+  # The server (packages/server): the built client and the API from one origin.
+  server:
+    image: node:26-bookworm-slim
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      NPM_CONFIG_CACHE: /workspace/.cache/npm
+      HOME: /tmp
+      HOST: 0.0.0.0
+      PORT: "8080"
+    ports:
+      - "${SERVER_HOST:-127.0.0.1}:${SERVER_PORT:-8080}:8080"
+    init: true
+    command:
+      - sh
+      - -c
+      - npm run build:web && exec node packages/server/dist/main.js
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - 'fetch("http://127.0.0.1:8080/api/health").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
+      # The client is built first.
+      start_period: 120s
+      start_interval: 2s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
   # Browser tests of the built client (packages/web/test/e2e) in Chromium.
   # Playwright finds its browsers only when the image and @playwright/test in
-  # packages/web/package.json are the same release, so change both together.
+  # packages/web and packages/server are the same release, so change them together.
   e2e:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
     working_dir: /workspace

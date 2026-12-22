@@ -1,0 +1,16 @@
+{
+  "name": "@g-iolite/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node dist/main.js",
+    "test:e2e": "playwright test -c test/playwright.config.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
