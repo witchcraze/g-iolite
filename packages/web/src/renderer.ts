@@ -1,6 +1,8 @@
-import type { Vec, View } from "@g-iolite/core";
+import type { TerrainView, Vec, View } from "@g-iolite/core";
+import { Ground, routeToGuild } from "@g-iolite/session";
 import { Application, Container, Graphics } from "pixi.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
+import { groundRects } from "./terrain.js";
 
 /** World coordinate bounds matching @g-iolite/core MAP_HALF_SIZE ([-12000, +12000]). */
 export const WORLD_HALF_SIZE = 12000;
@@ -13,6 +15,9 @@ const COLOR_MAP_BG = 0x111827;
 const COLOR_MAP_BORDER = 0x334155;
 const COLOR_GRID = 0x1e293b;
 const COLOR_RING_GUIDE = 0x263449;
+const COLOR_BLOCKED = 0x64748b;
+const COLOR_SLOW = 0x3f3a24;
+const COLOR_ROUTE = 0x7f3b45;
 const COLOR_GUILD = 0x38bdf8;
 const COLOR_GUILD_RING = 0x0ea5e9;
 const COLOR_NEST_CLOSED = 0x4c1d95;
@@ -59,12 +64,18 @@ export class TopDownRenderer {
   private readonly app = new Application();
   private readonly world = new Container();
   private readonly staticBg = new Graphics();
+  private readonly terrainLayer = new Graphics();
+  private readonly routesLayer = new Graphics();
   private readonly nestsLayer = new Graphics();
   private readonly ordersLayer = new Graphics();
   private readonly effectsLayer = new Graphics();
   private readonly entitiesLayer = new Graphics();
   private readonly hpBarsLayer = new Graphics();
   private readonly posScratch: MutablePoint = { x: 0, y: 0 };
+  private terrain: TerrainView | null = null;
+  /** The View and the open nests the drawn routes belong to. */
+  private routesView: View | null = null;
+  private routesKey: string | null = null;
   private selectedSquad = 1;
   private initialized = false;
   private destroyed = false;
@@ -93,6 +104,8 @@ export class TopDownRenderer {
     this.host.appendChild(this.app.canvas);
     this.world.addChild(
       this.staticBg,
+      this.terrainLayer,
+      this.routesLayer,
       this.nestsLayer,
       this.ordersLayer,
       this.effectsLayer,
@@ -109,6 +122,32 @@ export class TopDownRenderer {
 
   getCanvas(): HTMLCanvasElement | null {
     return this.initialized ? this.app.canvas : null;
+  }
+
+  /** Draws a new run's terrain (prototype-spec §3.5) and drops the last run's routes. */
+  setTerrain(terrain: TerrainView): void {
+    if (this.destroyed) {
+      return;
+    }
+    this.terrain = terrain;
+    this.routesView = null;
+    this.routesKey = null;
+    this.routesLayer.clear();
+    const g = this.terrainLayer;
+    g.clear();
+    for (const [ground, color] of [
+      [Ground.Slow, COLOR_SLOW],
+      [Ground.Blocked, COLOR_BLOCKED],
+    ] as const) {
+      const rects = groundRects(terrain, ground);
+      if (rects.length === 0) {
+        continue;
+      }
+      for (const r of rects) {
+        g.rect(r.x, r.y, r.width, r.height);
+      }
+      g.fill({ color });
+    }
   }
 
   setSelectedSquad(squad: number): void {
@@ -164,6 +203,7 @@ export class TopDownRenderer {
 
     const alpha = interpolator.alphaAt(nowMs);
     const pulse = 0.5 + 0.5 * Math.sin(nowMs / 180);
+    this.drawRoutes(view);
     this.drawNestsGuildAndForecasts(view, pulse);
     this.drawSquadOrders(view);
     this.drawEffects(interpolator, nowMs);
@@ -207,6 +247,36 @@ export class TopDownRenderer {
       g.moveTo(-WORLD_HALF_SIZE, pos).lineTo(WORLD_HALF_SIZE, pos);
     }
     g.stroke({ color: COLOR_GRID, width: 24, alpha: 0.7 });
+  }
+
+  /**
+   * The route enemies walk to the guild from each open nest (§3.5). Announced nests
+   * show only their place, and detours stay hidden (§5.1.7).
+   */
+  private drawRoutes(view: View): void {
+    if (this.terrain === null || view === this.routesView) {
+      return;
+    }
+    this.routesView = view;
+    const open = view.nests.filter((nest) => nest.open);
+    const key = open.map((nest) => nest.id).join(",");
+    if (key === this.routesKey) {
+      return;
+    }
+    this.routesKey = key;
+    const g = this.routesLayer;
+    g.clear();
+    if (open.length === 0) {
+      return;
+    }
+    for (const nest of open) {
+      const route = routeToGuild(this.terrain, view.guild, nest.pos);
+      g.moveTo(route[0]!.x, route[0]!.y);
+      for (let i = 1; i < route.length; i++) {
+        g.lineTo(route[i]!.x, route[i]!.y);
+      }
+    }
+    g.stroke({ color: COLOR_ROUTE, width: 60, cap: "round", join: "round" });
   }
 
   private drawNestsGuildAndForecasts(view: View, pulse: number): void {

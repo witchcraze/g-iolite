@@ -1,7 +1,7 @@
 import type { OrderKindName, View } from "@g-iolite/core";
 import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
 import { extractForecasts } from "./forecasts.js";
-import { formatGameTime, jobLabel, nodeLabel, orderLabel } from "./labels.js";
+import { formatGameTime, jobLabel, nodeLabel, orderLabel, squadPower } from "./labels.js";
 import { LOG_LEVELS, type LogLevel, type NoticeLog } from "./log.js";
 
 export { formatGameTime } from "./labels.js";
@@ -29,6 +29,18 @@ const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
   warn: "WARN",
   info: "INFO",
 };
+
+const JOB_CHANGE_NOTE = "部隊の1人を選んだ職に変える";
+
+/**
+ * Whether the squad has someone who can change to the job now: standing, not
+ * stopped by an earlier change, and in another job, all as the View says (#199).
+ */
+function hasJobChangeCandidate(view: View, squad: number, job: string): boolean {
+  return view.adventurers.some(
+    (a) => a.squad === squad && !a.downed && a.stopped_until === undefined && a.job !== job,
+  );
+}
 
 /**
  * Overlay HUD controller managing:
@@ -89,6 +101,7 @@ export class HudController {
   private reviveCostEl!: HTMLSpanElement;
   private reviveSubEl!: HTMLSpanElement;
   private jobChangeCostEl!: HTMLSpanElement;
+  private jobChangeSubEl!: HTMLSpanElement;
   private jobButtonsWrapEl!: HTMLDivElement;
   private renderedJobKey = "";
 
@@ -245,6 +258,13 @@ export class HudController {
       const sq = view?.squads[i];
       const titleEl = btn.querySelector(".squad-btn-title");
       const metaEl = btn.querySelector(".squad-btn-meta");
+      const levelEl = btn.querySelector(".squad-btn-level");
+      const statsEl = btn.querySelector(".squad-btn-stats");
+      const power = view !== null ? squadPower(view, squadNum) : undefined;
+      if (levelEl && statsEl) {
+        levelEl.textContent = power?.level ?? "—";
+        statsEl.textContent = power?.stats ?? "—";
+      }
       if (titleEl && metaEl) {
         if (sq) {
           titleEl.textContent = `[${squadNum}] 部隊${squadNum}・${jobLabel(sq.job)}`;
@@ -292,17 +312,24 @@ export class HudController {
     this.upgradeAdjutantNoticeEl.hidden = !selectedAdjutantOn;
 
     if (view !== null && sq !== null) {
-      // A squad at the setup's per-squad limit cannot recruit (#121).
+      // A squad at the setup's per-squad limit cannot recruit (#121), and nobody
+      // can at the limit for all squads, where the View's cost is 0 (#199).
       const squadFull = view.squad_limit !== undefined && sq.members >= view.squad_limit;
-      this.recruitCostEl.textContent = squadFull ? "—" : String(view.recruit_cost);
-      this.recruitSubEl.textContent = squadFull
-        ? `部隊の人数が上限です（${sq.members}/${view.squad_limit}人）`
-        : `${jobLabel(sq.job)}を1人追加（現在 ${sq.members}人）`;
-      this.recruitBtn.disabled = !canControlSelected || squadFull;
+      const allFull = view.recruit_cost === 0;
+      this.recruitCostEl.textContent = squadFull || allFull ? "—" : String(view.recruit_cost);
+      this.recruitSubEl.textContent = allFull
+        ? `冒険者の人数が上限です（全部隊で${view.adventurers.length}人）`
+        : squadFull
+          ? `部隊の人数が上限です（${sq.members}/${view.squad_limit}人）`
+          : `${jobLabel(sq.job)}を1人追加（現在 ${sq.members}人）`;
+      this.recruitBtn.disabled = !canControlSelected || squadFull || allFull;
       this.recruitBtn.classList.toggle("unaffordable", view.loot < view.recruit_cost);
 
       this.upgradeCostEl.textContent = String(sq.upgrade_cost);
-      this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1段強化`;
+      const power = squadPower(view, ui.selectedSquad);
+      this.upgradeSubEl.textContent =
+        `部隊${ui.selectedSquad}の全員を1Lv強化` +
+        (power !== undefined ? `（今 ${power.level}・${power.stats}）` : "");
       this.upgradeBtn.disabled = !canControlSelected;
       this.upgradeBtn.classList.toggle(
         "unaffordable",
@@ -337,18 +364,34 @@ export class HudController {
         }
       }
 
-      const unaffordableJob = view.loot < view.job_change_cost || sq.members === 0;
+      const unaffordableJob = view.loot < view.job_change_cost;
+      const noCandidate: string[] = [];
       for (const child of Array.from(this.jobButtonsWrapEl.children)) {
         if (child instanceof HTMLButtonElement) {
-          child.disabled = !canControlSelected;
+          const job = child.dataset.job ?? "";
+          const nobody = !hasJobChangeCandidate(view, ui.selectedSquad, job);
+          if (nobody) {
+            noCandidate.push(jobLabel(job));
+          }
+          child.disabled = !canControlSelected || nobody;
           child.classList.toggle("unaffordable", unaffordableJob);
         }
       }
+      // Always one line: the panel grows upward, so a line that comes and goes
+      // would move the buttons above it under the pointer.
+      this.jobChangeSubEl.textContent =
+        noCandidate.length === 0
+          ? JOB_CHANGE_NOTE
+          : noCandidate.length === 1
+            ? `${noCandidate[0]}に転職できる冒険者がいません`
+            : "転職できる冒険者がいません";
     } else {
       this.recruitCostEl.textContent = "—";
       this.upgradeCostEl.textContent = "—";
+      this.upgradeSubEl.textContent = `部隊${ui.selectedSquad}の全員を1Lv強化`;
       this.reviveCostEl.textContent = "—";
       this.jobChangeCostEl.textContent = "—";
+      this.jobChangeSubEl.textContent = JOB_CHANGE_NOTE;
       this.recruitBtn.disabled = true;
       this.upgradeBtn.disabled = true;
       this.reviveBtn.disabled = true;
@@ -481,6 +524,9 @@ export class HudController {
       ["#fb923c", "灯喰い(下段)"],
       ["#facc15", "灯喰い"],
       ["#4ade80", "冒険者"],
+      ["#64748b", "通れない所"],
+      ["#3f3a24", "遅くなる所"],
+      ["#7f3b45", "敵の道筋"],
     ];
     for (const [color, label] of legendItems) {
       const item = document.createElement("span");
@@ -541,7 +587,13 @@ export class HudController {
       const meta = document.createElement("span");
       meta.className = "squad-btn-meta";
       meta.textContent = "—";
-      btn.append(head, meta);
+      const level = document.createElement("span");
+      level.className = "squad-btn-level";
+      level.textContent = "—";
+      const stats = document.createElement("span");
+      stats.className = "squad-btn-stats";
+      stats.textContent = "—";
+      btn.append(head, meta, level, stats);
       btn.addEventListener("click", () => {
         this.callbacks.onSelectSquad(squadNum);
       });
@@ -667,10 +719,13 @@ export class HudController {
     this.jobChangeCostEl.className = "upgrade-node-cost";
     this.jobChangeCostEl.textContent = "—";
     jobHead.append(jobName, this.jobChangeCostEl);
+    this.jobChangeSubEl = document.createElement("span");
+    this.jobChangeSubEl.className = "upgrade-node-sub";
+    this.jobChangeSubEl.textContent = JOB_CHANGE_NOTE;
 
     this.jobButtonsWrapEl = document.createElement("div");
     this.jobButtonsWrapEl.className = "job-buttons-wrap";
-    jobBox.append(jobHead, this.jobButtonsWrapEl);
+    jobBox.append(jobHead, this.jobChangeSubEl, this.jobButtonsWrapEl);
 
     list.append(this.recruitBtn, this.upgradeBtn, jobBox, this.reviveBtn);
     this.upgradeRoot.append(header, this.upgradeAdjutantNoticeEl, list);
