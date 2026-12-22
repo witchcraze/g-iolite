@@ -34,6 +34,30 @@ export function isRead(req: IncomingMessage): boolean {
   return req.method === "GET" || req.method === "HEAD";
 }
 
+/** Answers 405 when the method is not allowed. Returns whether it is. */
+export function allowMethod(res: ServerResponse, allowed: boolean, methods: string): boolean {
+  if (!allowed) {
+    sendJson(res, 405, { error: "method_not_allowed" }, { Allow: methods });
+  }
+  return allowed;
+}
+
+/** The body as text, or null when it is longer than `maxBytes`. */
+export async function readBody(req: IncomingMessage, maxBytes: number): Promise<string | null> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  // Without destroyOnReturn: false, stopping early would cut the connection
+  // before the answer is sent.
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += (chunk as Buffer).length;
+    if (size > maxBytes) {
+      return null;
+    }
+    chunks.push(chunk as Buffer);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 /** Sends the browser on. The page it reaches is not told where it came from. */
 export function redirect(res: ServerResponse, location: string, headers: Headers = {}): void {
   send(res, 303, "", {
