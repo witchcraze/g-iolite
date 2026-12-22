@@ -1,10 +1,13 @@
-import { createServer, type Server } from "node:http";
+import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { format } from "node:util";
+import { defaultChart, isAvailable } from "@g-iolite/core/meta";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRequestListener } from "../../src/app.js";
 import { LOGIN_SECONDS, LoginApi, SESSION_SECONDS } from "../../src/login/loginApi.js";
 import { describeError } from "../../src/log.js";
+import type { ProviderConfig } from "../../src/login/provider.js";
+import { ProfileApi } from "../../src/profileApi.js";
 import { MemoryShortTermStore } from "../../src/shortTerm/memoryShortTermStore.js";
 import type { StaticFiles } from "../../src/staticFiles.js";
 import { MemoryStore } from "../../src/store/memoryStore.js";
@@ -84,6 +87,11 @@ class Browser {
   }
 }
 
+function listenerWith(providers: readonly ProviderConfig[]): RequestListener {
+  const login = new LoginApi({ publicOrigin: origin, providers, store, shortTerm });
+  return createRequestListener(FILES, { login, profile: new ProfileApi(login, store) });
+}
+
 beforeAll(async () => {
   provider = await startFakeProvider();
 });
@@ -103,15 +111,7 @@ beforeEach(async () => {
   server = createServer((req, res) => listener(req, res));
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const listener = createRequestListener(
-    FILES,
-    new LoginApi({
-      publicOrigin: origin,
-      providers: [provider.config("google"), provider.config("microsoft")],
-      store,
-      shortTerm,
-    }),
-  );
+  const listener = listenerWith([provider.config("google"), provider.config("microsoft")]);
 });
 
 afterEach(async () => {
@@ -335,6 +335,94 @@ describe("requests that change something", () => {
   });
 });
 
+describe("the saved profile", () => {
+  // The first items of the chart that a player can open one after the other.
+  const opened: string[] = [];
+  for (const item of defaultChart()) {
+    if (opened.length < 2 && isAvailable(item) && item.requires.every((r) => opened.includes(r))) {
+      opened.push(item.id);
+    }
+  }
+  const PROFILE = { stars: 7, opened };
+
+  const read = async (browser: Browser): Promise<unknown> => {
+    const res = await browser.send(`${origin}/api/profile`);
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { profile: unknown }).profile;
+  };
+  const save = (browser: Browser, body: string, headers = {}): Promise<Response> =>
+    browser.send(`${origin}/api/profile`, {
+      method: "PUT",
+      body,
+      headers: { Origin: origin, "Content-Type": "application/json", ...headers },
+    });
+
+  it("is the same in another browser of the same user, and nobody else's", async () => {
+    const browser = new Browser();
+    await browser.signUp();
+    expect(await read(browser)).toBeNull();
+    expect((await save(browser, JSON.stringify(PROFILE))).status).toBe(200);
+
+    const elsewhere = new Browser();
+    await elsewhere.login();
+    expect(PROFILE.opened).toHaveLength(2);
+    expect(await read(elsewhere)).toEqual(PROFILE);
+
+    provider.subject = "subject-2";
+    const stranger = new Browser();
+    await stranger.signUp();
+    expect(await read(stranger)).toBeNull();
+  });
+
+  it("is only for users, and is still there after logging in again", async () => {
+    const browser = new Browser();
+    const guest = async (): Promise<void> => {
+      expect((await browser.send(`${origin}/api/profile`)).status).toBe(401);
+      expect((await save(browser, JSON.stringify(PROFILE))).status).toBe(401);
+    };
+    await guest();
+    await browser.login();
+    // The question about the age is still open.
+    await guest();
+    await browser.post("/api/login/confirm-age");
+    await save(browser, JSON.stringify(PROFILE));
+    await browser.post("/api/logout");
+    await guest();
+    await browser.login();
+    expect(await read(browser)).toEqual(PROFILE);
+  });
+
+  it("keeps the last good profile when something else is sent", async () => {
+    const browser = new Browser();
+    await browser.signUp();
+    await save(browser, JSON.stringify(PROFILE));
+    for (const bad of [
+      "",
+      "{",
+      "null",
+      "[]",
+      JSON.stringify({ ...PROFILE, stars: -1 }),
+      JSON.stringify({ ...PROFILE, opened: ["no_such_item"] }),
+    ]) {
+      expect((await save(browser, bad)).status, bad).toBe(400);
+    }
+    const huge = JSON.stringify({ ...PROFILE, note: "x".repeat(1024 * 1024) });
+    expect((await save(browser, huge)).status).toBe(413);
+    for (const wrong of [{ Origin: "https://evil.example" }, { Origin: "" }]) {
+      expect((await save(browser, JSON.stringify(PROFILE), wrong)).status).toBe(403);
+    }
+    expect((await browser.post("/api/profile")).status).toBe(405);
+    expect(await read(browser)).toEqual(PROFILE);
+  });
+
+  it("says so when the store is down, instead of looking empty", async () => {
+    const browser = new Browser();
+    await browser.signUp();
+    vi.spyOn(store, "loadProfile").mockRejectedValue(new Error("connection lost"));
+    expect((await browser.send(`${origin}/api/profile`)).status).toBe(503);
+  });
+});
+
 describe("the log", () => {
   it("names the kind of an error, not what it says", () => {
     const secret = "eyJhbGciOiJSUzI1NiJ9.e30.c2ln";
@@ -371,9 +459,8 @@ describe("when something is down", () => {
     const gone = await startFakeProvider();
     const config = gone.config("google");
     await gone.close();
-    const api = new LoginApi({ publicOrigin: origin, providers: [config], store, shortTerm });
     server.removeAllListeners("request");
-    server.on("request", createRequestListener(FILES, api));
+    server.on("request", listenerWith([config]));
     for (let i = 0; i < 2; i++) {
       const res = await new Browser().send(`${origin}/api/login/google`);
       expect(res.headers.get("location")).toBe("/?login=failed");
