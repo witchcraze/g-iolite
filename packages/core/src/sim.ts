@@ -2223,6 +2223,7 @@ export class Sim {
       // No check for blocked ground (#200): from anywhere in cell c, a step toward the
       // center of a neighbor n stays in the cells between them, which the field only
       // links when they are open (no corner cutting), and the step rounds toward c.
+      // This holds while speeds are never negative and the terrain never changes in a run.
       this.stepTowardInto(px, py, cellCenterX(n), cellCenterY(n), sp, slot);
       return false;
     }
