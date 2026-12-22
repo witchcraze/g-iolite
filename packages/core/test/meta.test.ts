@@ -127,6 +127,11 @@ describe("unlock chart checks (#167)", () => {
       /item "squads_2": requires itself \(cycle\)/,
     ],
     ["a price of 0", withItem("squads_2", { price: 0 }), /item "squads_2": price 0/],
+    [
+      "a price not above the item before it",
+      withItem("squads_3", { price: 20 }),
+      /item "squads_3": price 20 is not above 20/,
+    ],
     ["a negative price", withItem("squads_2", { price: -5 }), /item "squads_2": price -5/],
     ["a fractional price", withItem("squads_2", { price: 1.5 }), /item "squads_2": price 1.5/],
     ["a repeated id", [...defaultChart(), defaultChart()[0]!], /item "squads_2": repeated id/],
@@ -190,11 +195,11 @@ describe("unlock chart checks (#167)", () => {
 
 describe("profile (#167)", () => {
   it("opens an item for its price without changing the given profile", () => {
-    const p: Profile = { stars: 25, opened: [] };
     const price = defaultChart()[0]!.price;
+    const p: Profile = { stars: price + 15, opened: [] };
     const next = value(openItem(p, "squads_2"));
-    expect(next).toEqual({ stars: 25 - price, opened: ["squads_2"] });
-    expect(p).toEqual({ stars: 25, opened: [] });
+    expect(next).toEqual({ stars: 15, opened: ["squads_2"] });
+    expect(p).toEqual({ stars: price + 15, opened: [] });
   });
 
   it("refuses with a reason and gives no profile", () => {
@@ -261,12 +266,26 @@ describe("profile (#167)", () => {
 
   it("adds the 星章 of a run without changing the given profile", () => {
     const result = runSim({ seed: 1, setup: firstStateSetup() });
-    const earned = starsForRun(result);
-    expect(Number.isSafeInteger(earned)).toBe(true);
-    expect(earned).toBeGreaterThanOrEqual(1);
+    const earned = starsForRun(result).total;
     const p: Profile = { stars: 3, opened: ["squads_2"] };
     expect(applyRunResult(p, result)).toEqual({ stars: 3 + earned, opened: ["squads_2"] });
     expect(p.stars).toBe(3);
+  });
+
+  it("gives one 星章 for every 10 points, split by where the points came from", () => {
+    expect(starsForRun({ score: 0, score_nests: 0, score_apex: 0 })).toEqual({
+      total: 0,
+      kills: 0,
+      nests: 0,
+      apexes: 0,
+    });
+    // 199 + 105 + 157 points: the parts still add up to the total.
+    expect(starsForRun({ score: 461, score_nests: 105, score_apex: 157 })).toEqual({
+      total: 46,
+      kills: 21,
+      nests: 10,
+      apexes: 15,
+    });
   });
 });
 

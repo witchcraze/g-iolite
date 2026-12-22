@@ -634,12 +634,15 @@ function openUpgradePanel(tuning = { start_loot: 1_000_000 }) {
   };
 }
 
-/** The label and value pairs of the result modal's 命令・戦闘記録 section. */
-function commandRecord(modalRoot: FakeElement): [string, string][] {
+/** The label and value pairs of a section of the result modal; none while it is hidden. */
+function resultPairs(modalRoot: FakeElement, heading: string): [string, string][] {
   const section = modalRoot
     .findAll((el) => el.classList.contains("breakdown-section"))
-    .find((sec) => sec.querySelector(".breakdown-heading")?.textContent === "命令・戦闘記録");
-  const grid = section!.querySelector(".breakdown-grid")!;
+    .find((sec) => sec.querySelector(".breakdown-heading")?.textContent === heading)!;
+  if (section.hidden) {
+    return [];
+  }
+  const grid = section.querySelector(".breakdown-grid")!;
   const pairs: [string, string][] = [];
   for (let i = 0; i < grid.children.length; i += 2) {
     pairs.push([grid.children[i]!.textContent, grid.children[i + 1]!.textContent]);
@@ -690,6 +693,26 @@ describe("ResultModalController and HudController player-facing display (#106)",
       expect(fullText).not.toContain("準備:");
       expect(fullText).not.toContain("標準（全開放）");
       expect(fullText).not.toContain("初回状態");
+    });
+  });
+
+  it("shows where the 星章 of a run came from, and no 星章 for a run that gives none", () => {
+    withFakeDom(() => {
+      const root = new FakeElement("div");
+      const modal = new ResultModalController(root as unknown as HTMLElement, {
+        onRestart: () => {},
+        onOpenSave: () => {},
+      });
+      const res = runSim({ seed: 42 });
+      modal.show(res, null, { total: 24, kills: 14, nests: 5, apexes: 5 });
+      expect(resultPairs(root, "星章")).toEqual([
+        ["もらった星章", "+24"],
+        ["敵の撃破", "+14"],
+        ["闇だまりの破壊", "+5"],
+        ["灯喰いの撃破", "+5"],
+      ]);
+      modal.show(res);
+      expect(resultPairs(root, "星章")).toEqual([]);
     });
   });
 
@@ -1108,7 +1131,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       expect(res.record.rejected.length).toBeGreaterThan(0);
       modal.show(res, rep);
 
-      const pairs = commandRecord(modalRoot);
+      const pairs = resultPairs(modalRoot, "命令・戦闘記録");
       // Of the two player commands, the core took only the recruit.
       expect(rep.command_sources.filter((x) => x === "player").length).toBe(2);
       const expectedPlayer = 1;
@@ -1178,7 +1201,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
         onOpenSave: () => {},
       });
       modal.show(res, rep);
-      const pairs = commandRecord(modalRoot);
+      const pairs = resultPairs(modalRoot, "命令・戦闘記録");
       expect(pairs).toContainEqual(["人の手数", "4"]);
       expect(pairs).toContainEqual(["女神の手数", "0"]);
       expect(pairs).toContainEqual(["エージェントの手数", "8"]);

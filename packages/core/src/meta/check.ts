@@ -110,6 +110,9 @@ export function checkChart(chart: Chart): string[] {
         add(`requires "${id}", which does not exist`);
       } else if (at > i) {
         add(`is listed before "${id}", which it requires`);
+      } else if (it.price <= chart[at]!.price) {
+        // Later items cost more (prototype-spec §4.5).
+        add(`price ${it.price} is not above ${chart[at]!.price}, the price of "${id}"`);
       }
     }
     const { all, cycle } = requirementsOf(chart, it);

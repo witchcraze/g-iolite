@@ -126,19 +126,34 @@ export function openItem<P extends Profile>(
   return { ok: true, value: { ...profile, stars: profile.stars - it.price, opened } };
 }
 
-/**
- * 星章 earned by a finished run. 【仮】 The depth reached, so every run gives at
- * least 1; the formula is decided in #163.
- */
-export function starsForRun(result: Pick<Result, "depth">): number {
-  return result.depth;
+/** 【仮】 Points of a run's score for one 星章 (prototype-spec §4.5). */
+export const SCORE_PER_STAR = 10;
+
+/** The fields of a result that 星章 come from. */
+export type ScoredResult = Pick<Result, "score" | "score_nests" | "score_apex">;
+
+/** 星章 of one run and where they came from; the three parts add up to the total. */
+export interface RunStars {
+  readonly total: number;
+  readonly kills: number;
+  readonly nests: number;
+  readonly apexes: number;
+}
+
+/** 星章 earned by a finished run: one for every SCORE_PER_STAR points of its score. */
+export function starsForRun(result: ScoredResult): RunStars {
+  const total = Math.trunc(result.score / SCORE_PER_STAR);
+  const nests = Math.trunc(result.score_nests / SCORE_PER_STAR);
+  const apexes = Math.trunc(result.score_apex / SCORE_PER_STAR);
+  // The rest, so what the three roundings drop is not lost.
+  return { total, kills: total - nests - apexes, nests, apexes };
 }
 
 /**
  * Adds what a finished run earned. The given profile is not changed. Stops at
  * the largest number that checkProfile takes, or the save could not be read again.
  */
-export function applyRunResult<P extends Profile>(profile: P, result: Pick<Result, "depth">): P {
-  const stars = Math.min(profile.stars + starsForRun(result), Number.MAX_SAFE_INTEGER);
+export function applyRunResult<P extends Profile>(profile: P, result: ScoredResult): P {
+  const stars = Math.min(profile.stars + starsForRun(result).total, Number.MAX_SAFE_INTEGER);
   return { ...profile, stars };
 }

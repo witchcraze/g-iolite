@@ -5,7 +5,8 @@ import { ProfileStore, SAVE_KEY, type SaveStorage } from "../src/save.js";
 const SAVE: SavedProfile = { schema_version: 1, stars: 4, opened: ["squads_2"], formation: null };
 const TEXT = writeProfile(SAVE);
 const NEWER = '{"schema_version":99,"stars":500}';
-const earn = (profile: SavedProfile): SavedProfile => applyRunResult(profile, { depth: 3 });
+const earn = (profile: SavedProfile): SavedProfile =>
+  applyRunResult(profile, { score: 30, score_nests: 0, score_apex: 0 });
 
 class FakeStorage implements SaveStorage {
   readonly items = new Map<string, string>();

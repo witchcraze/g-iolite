@@ -28,6 +28,7 @@ const SAVE: SavedProfile = {
   opened: ["squads_2"],
   formation: { squad_jobs: ["warrior", "warrior"], abilities: [], goddess_squads: [2] },
 };
+const RUN = { score: 400, score_nests: 50, score_apex: 0 };
 
 function value<T>(r: MetaResult<T>): T {
   if (!r.ok) {
@@ -58,7 +59,7 @@ describe("saved profile (#207)", () => {
     let profile = EMPTY;
     for (const item of defaultChart().filter(isAvailable)) {
       while (profile.stars < item.price) {
-        profile = value(readProfile(writeProfile(applyRunResult(profile, { depth: 3 }))));
+        profile = value(readProfile(writeProfile(applyRunResult(profile, RUN))));
       }
       profile = value(readProfile(writeProfile(value(openItem(profile, item.id)))));
     }
@@ -113,7 +114,7 @@ describe("saved profile (#207)", () => {
 
   it("can still be read after a run on the most stars there can be", () => {
     const full = { ...SAVE, stars: Number.MAX_SAFE_INTEGER };
-    expect(value(readProfile(writeProfile(applyRunResult(full, { depth: 3 }))))).toEqual(full);
+    expect(value(readProfile(writeProfile(applyRunResult(full, RUN))))).toEqual(full);
   });
 
   // UPGRADES is empty while version 1 is the only one, so the way in is tested with two made-up ones.
