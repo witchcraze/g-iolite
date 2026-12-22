@@ -3,7 +3,7 @@ import {
   MAP_HALF_SIZE,
   NodeName,
   RUN_TICKS,
-  SQUAD_COUNT,
+  MAX_SQUADS,
   defaultSetup,
   runSim,
   validateSetup,
@@ -120,7 +120,8 @@ function cloneSetup(s: Setup): Setup {
       jobs: s.unlocked.jobs.slice(),
       abilities: s.unlocked.abilities.slice(),
     },
-    squad_jobs: [s.squad_jobs[0], s.squad_jobs[1], s.squad_jobs[2], s.squad_jobs[3]],
+    squad_jobs: s.squad_jobs.slice(),
+    ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
     start: s.start.map((m) => ({ squad: m.squad, job: m.job })),
     abilities: s.abilities.map((a) => ({ job: a.job, ability: a.ability })),
   };
@@ -147,13 +148,12 @@ function cloneScript(s: FixedScript): FixedScript {
 }
 
 function setupFromUnlocked(u: Unlocked): Setup {
+  // The search explores the default's four squads; a setup with fewer
+  // squads (#121) is not searched yet.
   const def = defaultSetup();
-  const squadJobs: [string, string, string, string] = [
-    u.jobs.includes(def.squad_jobs[0]) ? def.squad_jobs[0] : u.jobs[0 % u.jobs.length]!,
-    u.jobs.includes(def.squad_jobs[1]) ? def.squad_jobs[1] : u.jobs[1 % u.jobs.length]!,
-    u.jobs.includes(def.squad_jobs[2]) ? def.squad_jobs[2] : u.jobs[2 % u.jobs.length]!,
-    u.jobs.includes(def.squad_jobs[3]) ? def.squad_jobs[3] : u.jobs[3 % u.jobs.length]!,
-  ];
+  const squadJobs = def.squad_jobs.map((job, q) =>
+    u.jobs.includes(job) ? job : u.jobs[q % u.jobs.length]!,
+  );
   const start = def.start.map((m) => ({
     squad: m.squad,
     job: u.jobs.includes(m.job) ? m.job : u.jobs[0]!,
@@ -229,7 +229,7 @@ function initialCandidates(u: Unlocked): FixedCandidate[] {
 }
 
 function randomBuy(rng: SearchRng, u: Unlocked): ScriptBuy {
-  const sq = 1 + rng.intn(SQUAD_COUNT);
+  const sq = 1 + rng.intn(MAX_SQUADS);
   const r = rng.intn(10);
   if (r < 4) {
     return { squad: sq, node: NodeName.Recruit };
@@ -248,7 +248,7 @@ function randomMove(rng: SearchRng): ScriptMove {
       : { x: rng.int32Range(-10000, 10000), y: rng.int32Range(-10000, 10000) };
   return {
     tick: rng.int32Range(300, RUN_TICKS - 300),
-    squad: 1 + rng.intn(SQUAD_COUNT),
+    squad: 1 + rng.intn(MAX_SQUADS),
     type,
     point,
   };
@@ -293,12 +293,7 @@ function clamp(v: number, lo: number, hi: number): number {
 
 function mutateCandidate(rng: SearchRng, u: Unlocked, p: FixedCandidate): FixedCandidate {
   const setup = cloneSetup(p.setup);
-  const squadJobs: [string, string, string, string] = [
-    setup.squad_jobs[0],
-    setup.squad_jobs[1],
-    setup.squad_jobs[2],
-    setup.squad_jobs[3],
-  ];
+  const squadJobs = setup.squad_jobs.slice();
   const abilities = setup.abilities.map((a) => ({ job: a.job, ability: a.ability }));
   const moves: {
     tick: number;
@@ -321,7 +316,7 @@ function mutateCandidate(rng: SearchRng, u: Unlocked, p: FixedCandidate): FixedC
   for (let op = 0; op < ops; op++) {
     switch (rng.intn(6)) {
       case 0: {
-        const q = rng.intn(SQUAD_COUNT);
+        const q = rng.intn(squadJobs.length);
         squadJobs[q] = u.jobs[rng.intn(u.jobs.length)]!;
         break;
       }

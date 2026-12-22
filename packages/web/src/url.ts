@@ -8,7 +8,11 @@ export interface ParsedRunUrl {
   readonly setupWasInvalid: boolean;
 }
 
-const VALID_PRESETS: ReadonlySet<string> = new Set<SetupPresetName>(["default", "first_play"]);
+const VALID_PRESETS: ReadonlySet<string> = new Set<SetupPresetName>([
+  "default",
+  "first_play",
+  "first_state",
+]);
 
 /**
  * Generates a fresh non-negative 31-bit integer seed for a new player run.
@@ -26,7 +30,7 @@ export function generateRunSeed(): number {
 }
 
 /**
- * Parses URL query parameters (?seed=<int>&setup=default|first_play) for testing/reproduction.
+ * Parses URL query parameters (?seed=<int>&setup=default|first_play|first_state) for testing/reproduction.
  * Normal play omits ?seed= so each run starts with a freshly generated seed.
  */
 export function parseRunUrl(search: string): ParsedRunUrl {

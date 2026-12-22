@@ -1,4 +1,4 @@
-import { SQUAD_COUNT, type Setup, type U64 } from "@g-iolite/core";
+import { squadCount, type Setup, type U64 } from "@g-iolite/core";
 import {
   createFixed,
   defaultFixedScript,
@@ -94,9 +94,12 @@ export function createRunBot(
     ]);
   }
   if (kind === BotKind.GoddessAll) {
-    const seeds = goddessSeeds(seed, SQUAD_COUNT);
+    // One goddess per squad in the setup (#121). goddessSeeds draws in
+    // order, so the first squads' seeds do not depend on the count.
+    const n = squadCount(setup);
+    const seeds = goddessSeeds(seed, n);
     const seats: GoddessSeat[] = [];
-    for (let q = 1; q <= SQUAD_COUNT; q++) {
+    for (let q = 1; q <= n; q++) {
       seats.push({ bot: createGoddess(seeds[q - 1]!, { ...DEFAULT_GODDESS, squad: q }), squad: q });
     }
     return withGoddesses(null, seats);

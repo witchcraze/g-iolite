@@ -35,7 +35,7 @@ export {
   MAP_HALF_SIZE,
   MAX_DEPTH,
   RUN_TICKS,
-  SQUAD_COUNT,
+  MAX_SQUADS,
   TICKS_PER_MINUTE,
   TICKS_PER_SECOND,
   escalationName,
@@ -80,6 +80,8 @@ export {
 export {
   defaultSetup,
   firstPlaySetup,
+  firstStateSetup,
+  squadCount,
   validateSetup,
   type JobAbility,
   type Member,

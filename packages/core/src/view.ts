@@ -78,7 +78,10 @@ export interface View {
   readonly markers: MarkerView[];
   readonly enemies: EnemyView[];
   readonly adventurers: AdventurerView[];
-  readonly squads: [SquadView, SquadView, SquadView, SquadView];
+  /** One per squad in the setup, squad 1 first (1..MAX_SQUADS, #121). */
+  readonly squads: SquadView[];
+  /** The most adventurers one squad may hold (#121); absent when the setup sets no limit per squad. */
+  readonly squad_limit?: number;
   /** Depth (夜の深さ) from 1; `stage` is depth - 1, the stage of enemies spawned now. */
   readonly depth: number;
   /** Depth gauge and the amount that raises the depth, in whole points. */
@@ -186,7 +189,8 @@ export interface MutableView {
   markers: MutableMarkerView[];
   enemies: MutableEnemyView[];
   adventurers: MutableAdventurerView[];
-  squads: [MutableSquadView, MutableSquadView, MutableSquadView, MutableSquadView];
+  squads: MutableSquadView[];
+  squad_limit?: number;
   depth: number;
   depth_gauge: number;
   depth_need: number;

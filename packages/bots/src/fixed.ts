@@ -2,7 +2,6 @@ import {
   CommandType,
   MAP_HALF_SIZE,
   NodeName,
-  SQUAD_COUNT,
   defaultContent,
   jobIndex,
   type Command,
@@ -11,7 +10,7 @@ import {
   type Vec,
   type View,
 } from "@g-iolite/core";
-import { commandsLeft, type Bot } from "./types.js";
+import { canRecruit, commandsLeft, type Bot } from "./types.js";
 
 export interface ScriptMove {
   readonly tick: number;
@@ -85,12 +84,13 @@ export function createFixed(setup: Setup, script: FixedScript): Bot {
   let buyIdx = 0;
 
   function tryBuy(v: View, step: ScriptBuy): { cmd?: Command; status: BuyStatus } {
-    if (step.squad < 1 || step.squad > SQUAD_COUNT) {
+    // Steps for a squad the setup does not have are skipped (#121).
+    if (step.squad < 1 || step.squad > v.squads.length) {
       return { status: BuyStatus.Skip };
     }
     switch (step.node) {
       case NodeName.Recruit:
-        if (v.recruit_cost <= 0) {
+        if (v.recruit_cost <= 0 || !canRecruit(v, step.squad)) {
           return { status: BuyStatus.Skip };
         }
         if (v.loot < v.recruit_cost) {
@@ -167,7 +167,7 @@ export function createFixed(setup: Setup, script: FixedScript): Bot {
         if (left <= 0) {
           continue;
         }
-        if (m.squad < 1 || m.squad > SQUAD_COUNT) {
+        if (m.squad < 1 || m.squad > v.squads.length) {
           continue;
         }
         if (m.type !== CommandType.Move && m.type !== CommandType.Run) {

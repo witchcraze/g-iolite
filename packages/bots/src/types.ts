@@ -93,17 +93,29 @@ export function buyCheapest(
   return cands[best]!.cmd;
 }
 
+/**
+ * canRecruit reports whether the setup has the squad and it is below the
+ * setup's per-squad limit (#121). The whole-party limit shows as
+ * recruit_cost 0.
+ */
+export function canRecruit(v: View, squad: number): boolean {
+  const sq = v.squads[squad - 1];
+  return sq !== undefined && (v.squad_limit === undefined || sq.members < v.squad_limit);
+}
+
+/** recruit costs 0 (not for sale) for a squad canRecruit rules out. */
 export function recruit(v: View, squad: number): Purchase {
   return {
     cmd: { tick: v.tick, type: CommandType.Buy, squad, node: NodeName.Recruit },
-    cost: v.recruit_cost,
+    cost: canRecruit(v, squad) ? v.recruit_cost : 0,
   };
 }
 
+/** upgrade costs 0 (not for sale) for a squad the setup does not have (#121). */
 export function upgrade(v: View, squad: number): Purchase {
   return {
     cmd: { tick: v.tick, type: CommandType.Buy, squad, node: NodeName.Upgrade },
-    cost: v.squads[squad - 1]!.upgrade_cost,
+    cost: v.squads[squad - 1]?.upgrade_cost ?? 0,
   };
 }
 

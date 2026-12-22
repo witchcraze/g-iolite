@@ -58,7 +58,7 @@ import {
   NODE_UPGRADE_IDX,
   RUN_TICKS,
   SPAWN_MULT,
-  SQUAD_COUNT,
+  MAX_SQUADS,
   STAT_MULT,
   TICKS_PER_MINUTE,
   TICKS_PER_SECOND,
@@ -266,8 +266,8 @@ export class Sim {
   private readonly nests: Nest[] = [];
   private readonly advs: Adventurer[] = [];
   private enemies: Enemy[] = [];
-  private readonly squads: [Order, Order, Order, Order];
-  private readonly orderTick: [number, number, number, number];
+  private readonly squads: Order[];
+  private readonly orderTick: number[];
   private pending: Spawn[] = [];
 
   private nextAdvID = 0;
@@ -432,18 +432,13 @@ export class Sim {
       this.appearApexes();
     }
 
-    this.squads = [
-      { kind: OrderKind.Move, point: { x: this.guild.x, y: this.guild.y } },
-      { kind: OrderKind.Move, point: { x: this.guild.x, y: this.guild.y } },
-      { kind: OrderKind.Move, point: { x: this.guild.x, y: this.guild.y } },
-      { kind: OrderKind.Move, point: { x: this.guild.x, y: this.guild.y } },
-    ];
-    this.orderTick = [
-      -this.tuning.order_start_ticks,
-      -this.tuning.order_start_ticks,
-      -this.tuning.order_start_ticks,
-      -this.tuning.order_start_ticks,
-    ];
+    // One order per squad in the setup (1..MAX_SQUADS, #121).
+    this.squads = [];
+    this.orderTick = [];
+    for (let q = 0; q < resolved.squadJob.length; q++) {
+      this.squads.push({ kind: OrderKind.Move, point: { x: this.guild.x, y: this.guild.y } });
+      this.orderTick.push(-this.tuning.order_start_ticks);
+    }
 
     for (const m of resolved.start) {
       this.addAdventurer(m.squad, jobIndex(tables, m.job));
@@ -561,11 +556,19 @@ export class Sim {
     fnvInt(h, this.nextWindow);
     fnvInt(h, this.fellTick);
 
-    for (let q = 0; q < SQUAD_COUNT; q++) {
+    for (let q = 0; q < this.squads.length; q++) {
       const o = this.squads[q]!;
       fnvInt(h, o.kind);
       fnvInt(h, o.point.x);
       fnvInt(h, o.point.y);
+    }
+    // The squad count and the per-squad limit (#121) are hashed only when
+    // they differ from the setups before them, so those hashes stay the same.
+    if (this.squads.length !== MAX_SQUADS) {
+      fnvInt(h, this.squads.length);
+    }
+    if (this.setup.squadLimit > 0) {
+      fnvInt(h, this.setup.squadLimit);
     }
     fnvInt(h, this.revivals);
     fnvInt(h, this.depth);
@@ -773,7 +776,7 @@ export class Sim {
     }
 
     const squadsArr: SquadView[] = [];
-    for (let q = 0; q < SQUAD_COUNT; q++) {
+    for (let q = 0; q < this.squads.length; q++) {
       const o = this.squads[q]!;
       let members = 0;
       let downed = 0;
@@ -810,7 +813,8 @@ export class Sim {
       markers,
       enemies,
       adventurers,
-      squads: [squadsArr[0]!, squadsArr[1]!, squadsArr[2]!, squadsArr[3]!],
+      squads: squadsArr,
+      ...(this.setup.squadLimit > 0 ? { squad_limit: this.setup.squadLimit } : {}),
       depth: this.depth,
       depth_gauge: Math.trunc(this.gauge / 100),
       depth_need: Math.trunc(this.need() / 100),
@@ -989,14 +993,8 @@ export class Sim {
     const na = this.advs.length;
     const sqMembers0 = this.sqMembersScratch;
     const sqDowned0 = this.sqDownedScratch;
-    sqMembers0[0] = 0;
-    sqMembers0[1] = 0;
-    sqMembers0[2] = 0;
-    sqMembers0[3] = 0;
-    sqDowned0[0] = 0;
-    sqDowned0[1] = 0;
-    sqDowned0[2] = 0;
-    sqDowned0[3] = 0;
+    sqMembers0.fill(0);
+    sqDowned0.fill(0);
     for (let i = 0; i < na; i++) {
       const a = this.advs[i]!;
       sqMembers0[a.squad - 1]!++;
@@ -1038,7 +1036,20 @@ export class Sim {
     }
     adventurers.length = na;
 
-    for (let q = 0; q < SQUAD_COUNT; q++) {
+    const nq = this.squads.length;
+    for (let q = out.squads.length; q < nq; q++) {
+      out.squads.push({
+        order: "move",
+        point: { x: 0, y: 0 },
+        job: "",
+        members: 0,
+        downed: 0,
+        upgrade_cost: 0,
+      });
+    }
+    out.squads.length = nq;
+    out.squad_limit = this.setup.squadLimit > 0 ? this.setup.squadLimit : undefined;
+    for (let q = 0; q < nq; q++) {
       const o = this.squads[q]!;
       const sv = out.squads[q]!;
       sv.order = orderKindName(o.kind);
@@ -1187,7 +1198,8 @@ export class Sim {
     if (c.type !== CommandType.Move && c.type !== CommandType.Run && c.type !== CommandType.Buy) {
       return RejectReason.UnknownType;
     }
-    if (c.squad < 1 || c.squad > SQUAD_COUNT) {
+    // A squad the setup does not have is unknown too (#121).
+    if (!Number.isSafeInteger(c.squad) || c.squad < 1 || c.squad > this.squads.length) {
       return RejectReason.UnknownSquad;
     }
     if (c.type !== CommandType.Buy) {
@@ -1207,6 +1219,9 @@ export class Sim {
       case NodeKind.Recruit:
         if (this.advs.length >= recruitNode().limit) {
           return RejectReason.MaxAdventure;
+        }
+        if (this.setup.squadLimit > 0 && this.squadSize(c.squad) >= this.setup.squadLimit) {
+          return RejectReason.SquadLimit;
         }
         break;
       case NodeKind.Upgrade:
@@ -2885,6 +2900,7 @@ function cloneSetup(s: Setup): Setup {
       abilities: [...s.unlocked.abilities],
     },
     squad_jobs: [...s.squad_jobs],
+    ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),

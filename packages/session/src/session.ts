@@ -8,13 +8,14 @@ import {
 } from "@g-iolite/bots";
 import {
   EV_REJECT,
-  SQUAD_COUNT,
   TICKS_PER_SECOND,
   configSetup,
   createViewBuffer,
   defaultSetup,
   firstPlaySetup,
+  firstStateSetup,
   newSim,
+  squadCount,
   type Command,
   type EventKindValue,
   type Result,
@@ -45,7 +46,14 @@ export const DEFAULT_ADJUTANT_KIND: BotKindValue = BotKind.Goddess;
 
 /** Resolves a named built-in setup preset using @g-iolite/core definitions. */
 export function resolveSetupPreset(preset: SetupPresetName): Setup {
-  return preset === "first_play" ? firstPlaySetup() : defaultSetup();
+  switch (preset) {
+    case "first_play":
+      return firstPlaySetup();
+    case "first_state":
+      return firstStateSetup();
+    default:
+      return defaultSetup();
+  }
 }
 
 function fnv1aUpdate(hash: number, str: string): number {
@@ -58,16 +66,19 @@ function fnv1aUpdate(hash: number, str: string): number {
 }
 
 /**
- * Deterministically derives a per-squad adjutant bot seed solely from Setup and squad number (1..SQUAD_COUNT).
+ * Deterministically derives a per-squad adjutant bot seed solely from Setup and squad number (1..the setup's squad count).
  * Never takes or reads the run seed (rule 02 §1), so the adjutant can be rebuilt from replay metadata alone.
  */
 export function deriveAdjutantSeed(setup: Setup, squad: number): number {
-  assertValidSquad(squad);
+  assertValidSquad(squad, squadCount(setup));
   let h = 0x811c9dc5;
   h = fnv1aUpdate(h, `squad:${squad}|`);
   h = fnv1aUpdate(h, `jobs:${setup.unlocked.jobs.join(",")}|`);
   h = fnv1aUpdate(h, `abilities:${setup.unlocked.abilities.join(",")}|`);
   h = fnv1aUpdate(h, `squad_jobs:${setup.squad_jobs.join(",")}|`);
+  if (setup.squad_limit !== undefined) {
+    h = fnv1aUpdate(h, `squad_limit:${setup.squad_limit}|`);
+  }
   for (let i = 0; i < setup.start.length; i++) {
     const m = setup.start[i]!;
     h = fnv1aUpdate(h, `start:${m.squad}:${m.job}|`);
@@ -105,7 +116,8 @@ function cloneSetup(s: Setup): Setup {
       jobs: [...s.unlocked.jobs],
       abilities: [...s.unlocked.abilities],
     },
-    squad_jobs: [s.squad_jobs[0], s.squad_jobs[1], s.squad_jobs[2], s.squad_jobs[3]],
+    squad_jobs: [...s.squad_jobs],
+    ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
@@ -143,9 +155,9 @@ function assertValidBotSeed(botSeed: number): void {
   }
 }
 
-function assertValidSquad(squad: number): void {
-  if (!Number.isSafeInteger(squad) || squad < 1 || squad > SQUAD_COUNT) {
-    throw new RangeError(`session: squad must be an integer in 1..${SQUAD_COUNT} (got ${squad})`);
+function assertValidSquad(squad: number, count: number): void {
+  if (!Number.isSafeInteger(squad) || squad < 1 || squad > count) {
+    throw new RangeError(`session: squad must be an integer in 1..${count} (got ${squad})`);
   }
 }
 
@@ -177,11 +189,9 @@ export class Session {
   private lastNowMs: number | undefined;
 
   private pendingExternal: QueuedCommand[] = [];
-  private readonly adjutants: Array<Bot | null> = Array.from({ length: SQUAD_COUNT }, () => null);
-  private readonly adjutantKinds: Array<BotKindValue | null> = Array.from(
-    { length: SQUAD_COUNT },
-    () => null,
-  );
+  /** One slot per squad in the setup (#121), index 0 => squad 1. */
+  private readonly adjutants: Array<Bot | null>;
+  private readonly adjutantKinds: Array<BotKindValue | null>;
   private readonly commandSources: CommandSource[] = [];
   private readonly adjutantLog: AdjutantToggle[] = [];
   private bufferedEvents: SessionEvent[] = [];
@@ -197,6 +207,9 @@ export class Session {
     this.speed = speed;
     this.maxCatchUpTicks = maxCatchUpTicks;
     this.setup = cloneSetup(configSetup({ seed: cfg.seed, setup: cfg.setup }));
+    const n = squadCount(this.setup);
+    this.adjutants = Array.from({ length: n }, () => null);
+    this.adjutantKinds = Array.from({ length: n }, () => null);
 
     const sink = (tick: number, kind: EventKindValue, v1: number, v2: number, v3: number): void => {
       this.bufferedEvents.push({ tick, kind, v1, v2, v3 });
@@ -248,14 +261,14 @@ export class Session {
     return this.maxCatchUpTicks;
   }
 
-  /** Returns per-squad adjutant enabled flags (index 0..SQUAD_COUNT-1 => squad 1..SQUAD_COUNT). */
+  /** Returns per-squad adjutant enabled flags, one per squad in the setup (index 0 => squad 1). */
   getAdjutantSquads(): readonly boolean[] {
     return this.adjutants.map((a) => a !== null);
   }
 
-  /** Returns whether the given squad (1..SQUAD_COUNT) currently has an adjutant enabled. */
+  /** Returns whether the given squad (1..the setup's squad count) currently has an adjutant enabled. */
   isSquadAdjutantEnabled(squad: number): boolean {
-    if (!Number.isSafeInteger(squad) || squad < 1 || squad > SQUAD_COUNT) {
+    if (!Number.isSafeInteger(squad) || squad < 1 || squad > this.adjutants.length) {
       return false;
     }
     return this.adjutants[squad - 1] !== null;
@@ -332,12 +345,12 @@ export class Session {
   }
 
   /**
-   * Enables, switches, or disables the adjutant (goddess) for a single squad (1..SQUAD_COUNT).
+   * Enables, switches, or disables the adjutant (goddess) for a single squad (1..the setup's squad count).
    * The adjutant receives only its kind, setup, squad, its own bot_seed, and per-tick Views—never
    * the run seed (rule 02 §1).
    */
   setSquadAdjutant(squad: number, config: AdjutantConfig | null): void {
-    assertValidSquad(squad);
+    assertValidSquad(squad, this.adjutants.length);
     if (this.sim.over()) {
       return;
     }
@@ -376,7 +389,7 @@ export class Session {
     if (config !== null && config.bot_seed !== undefined) {
       assertValidBotSeed(config.bot_seed);
     }
-    for (let q = 1; q <= SQUAD_COUNT; q++) {
+    for (let q = 1; q <= this.adjutants.length; q++) {
       const idx = q - 1;
       if (config === null) {
         if (this.adjutants[idx] !== null) {
@@ -397,7 +410,7 @@ export class Session {
     bot: Bot | null,
     meta?: { kind?: BotKindValue; bot_seed?: number },
   ): void {
-    assertValidSquad(squad);
+    assertValidSquad(squad, this.adjutants.length);
     if (this.sim.over()) {
       return;
     }
@@ -625,7 +638,7 @@ export class Session {
       }
     }
 
-    // 2. Per-squad adjutant commands decided from the start-of-tick View, in squad order 1..SQUAD_COUNT (0002 §7.3 & §8).
+    // 2. Per-squad adjutant commands decided from the start-of-tick View, in squad order 1..the setup's squad count (0002 §7.3 & §8).
     let hasAdjutant = false;
     for (let i = 0; i < this.adjutants.length; i++) {
       if (this.adjutants[i] !== null) {

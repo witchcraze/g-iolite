@@ -1,7 +1,7 @@
 import "./styles.css";
 import type { OrderKindName } from "@g-iolite/core";
 import { EV_APEX_FORECAST, EV_DEPTH, resolveSetupPreset } from "@g-iolite/session";
-import { RunClient, type ClientMessagePort } from "./client.js";
+import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "./controls.js";
 import { HudController, type HudUiState } from "./hud.js";
 import { SnapshotInterpolator } from "./interpolator.js";
@@ -74,6 +74,10 @@ async function bootstrap(): Promise<void> {
   };
 
   const selectSquad = (squad: 1 | 2 | 3 | 4): void => {
+    // The setup may have fewer squads than the keys 1-4 (#121).
+    if (squad > squadCountOf(client.getState())) {
+      return;
+    }
     uiState = { ...uiState, selectedSquad: squad };
     renderer.setSelectedSquad(squad);
     syncHud();
@@ -114,7 +118,7 @@ async function bootstrap(): Promise<void> {
     if (state.status !== "running") {
       return;
     }
-    const nextEnabled = !state.adjutantSquads.every(Boolean);
+    const nextEnabled = !allAdjutantsOn(state);
     if (client.setAllAdjutants(nextEnabled)) {
       noticeLog.push(
         "info",

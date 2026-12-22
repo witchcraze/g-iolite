@@ -13,7 +13,8 @@ import type {
 /**
  * Named built-in setup presets that clients can select by name without importing core runtime code.
  */
-export type SetupPresetName = "default" | "first_play";
+/** Built-in setups; first_state is the state before any unlock (#121, values 【仮】). */
+export type SetupPresetName = "default" | "first_play" | "first_state";
 
 /**
  * Who issued a recorded command (docs/architecture/0002 §8).
@@ -122,7 +123,7 @@ export interface SessionConfig {
    * Must be a positive safe integer. Defaults to 600 (1 minute of game time).
    */
   readonly maxCatchUpTicks?: number;
-  /** Optional per-squad adjutants enabled from tick 0 (keyed by squad number 1..SQUAD_COUNT). */
+  /** Optional per-squad adjutants enabled from tick 0 (keyed by squad number 1..the setup's squad count). */
   readonly adjutants?: Readonly<Partial<Record<number, AdjutantConfig>>>;
 }
 

@@ -1,6 +1,6 @@
 import {
   CommandType,
-  SQUAD_COUNT,
+  MAX_SQUADS,
   TICKS_PER_SECOND,
   within,
   type Command,
@@ -30,7 +30,7 @@ import { commandsLeft, recruit, upgrade, type Bot, type Purchase } from "./types
  * DEFAULT_GODDESS; more come with #91.
  */
 export interface GoddessParams {
-  /** The one squad (1..SQUAD_COUNT) she commands. She never touches another. */
+  /** The one squad (1..MAX_SQUADS) she commands. She never touches another. */
   readonly squad: number;
   /** She buys at most once in this many seconds. */
   readonly buyIntervalSeconds: number;
@@ -64,8 +64,8 @@ interface PendingMove {
 }
 
 function checkParams(p: GoddessParams): void {
-  if (!Number.isSafeInteger(p.squad) || p.squad < 1 || p.squad > SQUAD_COUNT) {
-    throw new RangeError(`bots: goddess squad must be 1..${SQUAD_COUNT} (got ${p.squad})`);
+  if (!Number.isSafeInteger(p.squad) || p.squad < 1 || p.squad > MAX_SQUADS) {
+    throw new RangeError(`bots: goddess squad must be 1..${MAX_SQUADS} (got ${p.squad})`);
   }
   for (const [name, val] of [
     ["buyIntervalSeconds", p.buyIntervalSeconds],
@@ -243,6 +243,10 @@ export function createGoddess(
   return {
     act(v: View): Command[] {
       const cmds: Command[] = [];
+      if (squad > v.squads.length) {
+        // The setup does not have her squad (#121): nothing to command.
+        return cmds;
+      }
       // The squads are split by owner (#92): she runs hers and the person
       // runs the rest, so she holds back no commands for the person.
       const left = commandsLeft(v);

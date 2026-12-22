@@ -1,5 +1,5 @@
 import type { OrderKindName, View } from "@g-iolite/core";
-import type { RunClientState } from "./client.js";
+import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
 import { extractForecasts } from "./forecasts.js";
 import { formatGameTime, jobLabel, nodeLabel, orderLabel } from "./labels.js";
 import { LOG_LEVELS, type LogLevel, type NoticeLog } from "./log.js";
@@ -65,6 +65,7 @@ export class HudController {
   private forecastListEl!: HTMLDivElement;
 
   // Command bar
+  private readonly squadSlots: HTMLElement[] = [];
   private readonly squadButtons: HTMLButtonElement[] = [];
   private readonly squadAdjutantBadges: HTMLSpanElement[] = [];
   private readonly squadAdjutantButtons: HTMLButtonElement[] = [];
@@ -222,8 +223,11 @@ export class HudController {
     const selectedAdjutantOn = Boolean(adjutantSquads[ui.selectedSquad - 1]);
     const canControlSelected = isRunning && !selectedAdjutantOn;
 
+    // Only the squads the run's setup has are shown (#121).
+    const squads = squadCountOf(state);
     for (let i = 0; i < this.squadButtons.length; i++) {
       const btn = this.squadButtons[i]!;
+      this.squadSlots[i]!.hidden = i >= squads;
       const badge = this.squadAdjutantBadges[i]!;
       const toggleBtn = this.squadAdjutantButtons[i]!;
       const squadNum = i + 1;
@@ -253,7 +257,7 @@ export class HudController {
       }
     }
 
-    const allOn = adjutantSquads.every(Boolean);
+    const allOn = allAdjutantsOn(state);
     this.allAdjutantBtn.disabled = !isRunning;
     this.allAdjutantBtn.classList.toggle("active", allOn);
     this.allAdjutantBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
@@ -548,6 +552,7 @@ export class HudController {
         this.callbacks.onToggleSquadAdjutant(squadNum);
       });
 
+      this.squadSlots.push(slot);
       this.squadButtons.push(btn);
       this.squadAdjutantBadges.push(adjBadge);
       this.squadAdjutantButtons.push(adjBtn);

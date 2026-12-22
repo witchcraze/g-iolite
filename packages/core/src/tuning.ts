@@ -16,13 +16,14 @@ export const MAX_STAGE = 14;
 /** Highest depth (夜の深さ) with its own multiplier; deeper tiers reuse this one (#99). */
 export const MAX_DEPTH = 200;
 export const MAP_HALF_SIZE = 12000;
-export const SQUAD_COUNT = 4;
+/** The most squads a setup may have (prototype-spec §4.3). A setup has 1 to MAX_SQUADS (#121). */
+export const MAX_SQUADS = 4;
 export const MAX_REVIVE_PRICES = 60;
 
 /**
  * Tuning values from docs/design/prototype-spec.md §5.1 (all 【仮】).
  * Structural constants (TICKS_PER_SECOND, TICKS_PER_MINUTE, RUN_TICKS,
- * MAX_STAGE, MAX_DEPTH, MAP_HALF_SIZE, SQUAD_COUNT, MAX_REVIVE_PRICES) remain fixed outside Tuning.
+ * MAX_STAGE, MAX_DEPTH, MAP_HALF_SIZE, MAX_SQUADS, MAX_REVIVE_PRICES) remain fixed outside Tuning.
  */
 export interface Tuning {
   readonly guild_max_radius: number;

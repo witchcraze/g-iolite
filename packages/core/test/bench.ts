@@ -122,7 +122,7 @@ function runPolicy(cfg: Config, reuseView: boolean): Result {
     if (v.commands_used < v.command_cap) {
       if (v.recruit_cost > 0 && v.loot >= v.recruit_cost) {
         cmds.push({ tick: v.tick, type: CommandType.Buy, squad: 1, node: NodeName.Recruit });
-      } else if (v.squads[0].upgrade_cost > 0 && v.loot >= v.squads[0].upgrade_cost) {
+      } else if (v.squads[0]!.upgrade_cost > 0 && v.loot >= v.squads[0]!.upgrade_cost) {
         cmds.push({ tick: v.tick, type: CommandType.Buy, squad: 1, node: NodeName.Upgrade });
       } else if (v.tick - lastOrderTick >= 30) {
         const target =
