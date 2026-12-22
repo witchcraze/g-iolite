@@ -1,4 +1,4 @@
-import { SQUAD_COUNT, type Result, type Setup, type View } from "@g-iolite/core";
+import { MAX_SQUADS, type Result, type Setup, type View } from "@g-iolite/core";
 import { MS_PER_TICK, Session } from "./session.js";
 import type {
   AdjutantConfig,
@@ -137,7 +137,7 @@ function isWorkerRequest(data: unknown): data is WorkerRequest {
         typeof data.squad === "number" &&
         Number.isSafeInteger(data.squad) &&
         data.squad >= 1 &&
-        data.squad <= SQUAD_COUNT &&
+        data.squad <= MAX_SQUADS &&
         (data.adjutant === null ||
           (isRecord(data.adjutant) && typeof data.adjutant.kind === "string"))
       );

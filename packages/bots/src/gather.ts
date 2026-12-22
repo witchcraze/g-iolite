@@ -1,5 +1,13 @@
-import { SQUAD_COUNT, type Command, type View } from "@g-iolite/core";
-import { buyCheapest, commandsLeft, recruit, upgrade, type Bot, type Purchase } from "./types.js";
+import type { Command, View } from "@g-iolite/core";
+import {
+  buyCheapest,
+  canRecruit,
+  commandsLeft,
+  recruit,
+  upgrade,
+  type Bot,
+  type Purchase,
+} from "./types.js";
 
 /**
  * Gather is the "always gather" bot (常に集結, prototype-spec §6.1).
@@ -22,14 +30,19 @@ export function createGather(): Bot {
 export function createGatherMix(): Bot {
   return {
     act(v: View): Command[] {
-      let bestSquad = 1;
-      for (let q = 2; q <= SQUAD_COUNT; q++) {
-        if (v.squads[q - 1]!.members < v.squads[bestSquad - 1]!.members) {
+      // The setup has 1..MAX_SQUADS squads (#121); a squad at the per-squad
+      // limit is skipped so a free one gets the recruit.
+      let bestSquad = 0;
+      for (let q = 1; q <= v.squads.length; q++) {
+        if (
+          canRecruit(v, q) &&
+          (bestSquad === 0 || v.squads[q - 1]!.members < v.squads[bestSquad - 1]!.members)
+        ) {
           bestSquad = q;
         }
       }
-      const cands: Purchase[] = [recruit(v, bestSquad)];
-      for (let q = 1; q <= SQUAD_COUNT; q++) {
+      const cands: Purchase[] = bestSquad > 0 ? [recruit(v, bestSquad)] : [];
+      for (let q = 1; q <= v.squads.length; q++) {
         if (v.squads[q - 1]!.members > 0) {
           cands.push(upgrade(v, q));
         }

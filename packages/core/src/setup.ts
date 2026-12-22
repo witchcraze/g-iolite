@@ -1,5 +1,5 @@
 import { abilityIndex, jobIndex } from "./content/index.js";
-import { SQUAD_COUNT, recruitNode, tables } from "./params.js";
+import { MAX_SQUADS, recruitNode, tables } from "./params.js";
 import { resolveTuning, type Tuning, type TuningOverrides } from "./tuning.js";
 
 export interface Unlocked {
@@ -19,7 +19,17 @@ export interface JobAbility {
 
 export interface Setup {
   readonly unlocked: Unlocked;
-  readonly squad_jobs: readonly [string, string, string, string];
+  /**
+   * The first job of each squad, squad 1 first. Its length is the number of
+   * squads, 1 to MAX_SQUADS (prototype-spec §4.3, #121).
+   */
+  readonly squad_jobs: readonly string[];
+  /**
+   * The most adventurers one squad may hold, starting members included
+   * (#121). Omitted means no limit per squad; the whole party is still
+   * limited by the recruit node's limit.
+   */
+  readonly squad_limit?: number;
   readonly start: readonly Member[];
   readonly abilities: readonly JobAbility[];
   readonly no_boss?: boolean;
@@ -61,9 +71,36 @@ export function firstPlaySetup(): Setup {
   };
 }
 
+/**
+ * firstStateSetup is the first state before any unlock (#120, #121): one
+ * squad, one adventurer per squad, starting with one. Which jobs are open
+ * and the first job are 【仮】 until #120 decides them; they follow the first
+ * play (§5.2.6) for now.
+ */
+export function firstStateSetup(): Setup {
+  return {
+    unlocked: {
+      jobs: ["warrior", "archer"],
+      abilities: [],
+    },
+    squad_jobs: ["warrior"],
+    squad_limit: 1,
+    start: [{ squad: 1, job: "warrior" }],
+    abilities: [],
+  };
+}
+
+/** squadCount is the number of squads a setup has (#121). */
+export function squadCount(st: Setup): number {
+  return st.squad_jobs.length;
+}
+
 export interface ResolvedSetup {
   readonly jobUnlocked: readonly boolean[];
-  readonly squadJob: readonly [number, number, number, number];
+  /** One job index per squad; its length is the number of squads. */
+  readonly squadJob: readonly number[];
+  /** The most adventurers per squad, or 0 for no limit per squad. */
+  readonly squadLimit: number;
   readonly start: readonly Member[];
   readonly abilityOf: readonly number[];
   readonly noBoss: boolean;
@@ -116,11 +153,12 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     return { id: j, ok: true };
   };
 
-  const squadJob: [number, number, number, number] = [0, 0, 0, 0];
-  if (st.squad_jobs.length !== SQUAD_COUNT) {
-    add(`squad_jobs has ${st.squad_jobs.length} entries, want ${SQUAD_COUNT}`);
+  const count = st.squad_jobs.length;
+  if (count < 1 || count > MAX_SQUADS) {
+    add(`squad_jobs has ${count} entries, want 1 to ${MAX_SQUADS}`);
   }
-  for (let q = 0; q < Math.min(st.squad_jobs.length, SQUAD_COUNT); q++) {
+  const squadJob = new Array<number>(Math.min(Math.max(count, 0), MAX_SQUADS)).fill(0);
+  for (let q = 0; q < squadJob.length; q++) {
     const { id, ok } = jobOf(`squad ${q + 1}`, st.squad_jobs[q]!);
     if (ok) {
       squadJob[q] = id;
@@ -128,15 +166,31 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   }
 
   const limit = recruitNode().limit;
+  let squadLimit = 0;
+  if (st.squad_limit !== undefined) {
+    if (!Number.isSafeInteger(st.squad_limit) || st.squad_limit < 1 || st.squad_limit > limit) {
+      add(`squad_limit is ${st.squad_limit}, want an integer from 1 to ${limit}`);
+    } else {
+      squadLimit = st.squad_limit;
+    }
+  }
   if (st.start.length === 0 || st.start.length > limit) {
     add(`the starting party has ${st.start.length} adventurers, want 1 to ${limit}`);
   }
+  const perSquad = new Array<number>(squadJob.length).fill(0);
   for (let i = 0; i < st.start.length; i++) {
     const m = st.start[i]!;
-    if (m.squad < 1 || m.squad > SQUAD_COUNT) {
+    if (!Number.isSafeInteger(m.squad) || m.squad < 1 || m.squad > squadJob.length) {
       add(`starting member ${i}: squad ${m.squad}`);
+    } else {
+      perSquad[m.squad - 1]!++;
     }
     jobOf(`starting member ${i}`, m.job);
+  }
+  for (let q = 0; q < perSquad.length; q++) {
+    if (squadLimit > 0 && perSquad[q]! > squadLimit) {
+      add(`squad ${q + 1} starts with ${perSquad[q]} adventurers, over squad_limit ${squadLimit}`);
+    }
   }
 
   for (const ja of st.abilities) {
@@ -162,6 +216,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     resolved: {
       jobUnlocked,
       squadJob,
+      squadLimit,
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),
       abilityOf,
       noBoss: st.no_boss === true,

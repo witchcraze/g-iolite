@@ -541,4 +541,36 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(r3.rejections.map((r) => r.reason)).toEqual(["empty_squad", "nobody_downed"]);
     expect(session.stepOnce().rejections).toEqual([]);
   });
+
+  it("runs the first_state preset with one squad and one goddess slot (#121)", () => {
+    const setup = resolveSetupPreset("first_state");
+    expect(setup.squad_jobs).toEqual(["warrior"]);
+    expect(setup.squad_limit).toBe(1);
+
+    const session = createSession({ seed: 3, setup });
+    expect(session.view().squads).toHaveLength(1);
+    expect(session.getAdjutantSquads()).toEqual([false]);
+    expect(() => session.setSquadAdjutant(2, { kind: BotKind.Goddess })).toThrow(RangeError);
+    expect(() => deriveAdjutantSeed(setup, 2)).toThrow(RangeError);
+    expect(session.isSquadAdjutantEnabled(2)).toBe(false);
+
+    session.setAllSquadAdjutants({ kind: BotKind.Goddess });
+    expect(session.getAdjutantSquads()).toEqual([true]);
+    session.enqueue({ type: CommandType.Buy, squad: 2, node: NodeName.Recruit }, "agent");
+    const r = session.stepOnce();
+    expect(r.rejections.map((x) => x.reason)).toEqual(["unknown_squad"]);
+    while (!session.over()) {
+      session.stepOnce();
+    }
+    const rep = session.replay();
+    expect(rep.setup.squad_limit).toBe(1);
+    expect(replaySession(rep).result.hash).toBe(session.result().hash);
+  });
+
+  it("puts squad_limit in the derived goddess seed only when the setup sets it (#121)", () => {
+    const base = defaultSetup();
+    expect(deriveAdjutantSeed({ ...base, squad_limit: 3 }, 1)).not.toBe(
+      deriveAdjutantSeed(base, 1),
+    );
+  });
 });

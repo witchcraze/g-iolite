@@ -24,6 +24,28 @@ export type RunStatus = "idle" | "running" | "ended" | "error";
 
 export type AdjutantSquadFlags = readonly [boolean, boolean, boolean, boolean];
 
+/** The squad slots the screen has, one per AdjutantSquadFlags entry (the core's MAX_SQUADS). */
+export const SQUAD_SLOTS = 4;
+
+/**
+ * squadCountOf is the number of squads in the current run (#121): the View's
+ * squads once the run has one, else the setup's, else the most there can be.
+ */
+export function squadCountOf(state: RunClientState): number {
+  return state.view?.squads.length ?? state.setup?.squad_jobs.length ?? SQUAD_SLOTS;
+}
+
+/** Whether every squad in the run has its goddess on (#66, #121). */
+export function allAdjutantsOn(state: RunClientState): boolean {
+  const n = squadCountOf(state);
+  for (let i = 0; i < n; i++) {
+    if (!state.adjutantSquads[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 const EMPTY_ADJUTANT_SQUADS: AdjutantSquadFlags = [false, false, false, false];
 
 function toAdjutantFlags(flags: readonly boolean[]): AdjutantSquadFlags {

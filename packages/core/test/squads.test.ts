@@ -1,0 +1,190 @@
+import { describe, expect, it } from "vitest";
+import {
+  CommandType,
+  MAX_SQUADS,
+  NodeName,
+  RejectReason,
+  createViewBuffer,
+  defaultSetup,
+  firstStateSetup,
+  newSim,
+  runSim,
+  squadCount,
+  validateSetup,
+  type Command,
+  type Setup,
+} from "../src/index.js";
+
+// Squad count and per-squad limit in the run setup (#121).
+
+function twoSquads(): Setup {
+  return {
+    unlocked: { jobs: ["warrior", "archer"], abilities: [] },
+    squad_jobs: ["warrior", "archer"],
+    squad_limit: 2,
+    start: [
+      { squad: 1, job: "warrior" },
+      { squad: 2, job: "archer" },
+    ],
+    abilities: [],
+  };
+}
+
+describe("squad count and per-squad limit in the setup (#121)", () => {
+  it("accepts 1 to MAX_SQUADS squads and the first state", () => {
+    expect(MAX_SQUADS).toBe(4);
+    expect(validateSetup(firstStateSetup())).toEqual([]);
+    expect(squadCount(firstStateSetup())).toBe(1);
+    expect(squadCount(defaultSetup())).toBe(4);
+    expect(validateSetup(twoSquads())).toEqual([]);
+    const three: Setup = { ...twoSquads(), squad_jobs: ["warrior", "archer", "warrior"] };
+    expect(validateSetup(three)).toEqual([]);
+  });
+
+  it("rejects a squad count outside 1..MAX_SQUADS", () => {
+    const none: Setup = { ...firstStateSetup(), squad_jobs: [] };
+    expect(validateSetup(none).join("\n")).toMatch(/squad_jobs has 0 entries, want 1 to 4/);
+    const five: Setup = {
+      ...defaultSetup(),
+      squad_jobs: ["warrior", "archer", "mage", "priest", "warrior"],
+    };
+    expect(validateSetup(five).join("\n")).toMatch(/squad_jobs has 5 entries, want 1 to 4/);
+  });
+
+  it("rejects a squad_limit that is not an integer from 1 to the party limit", () => {
+    for (const bad of [0, -1, 1.5, 41, Number.NaN]) {
+      const st: Setup = { ...defaultSetup(), squad_limit: bad };
+      expect(validateSetup(st).join("\n"), String(bad)).toMatch(/squad_limit is .*want an integer/);
+    }
+    expect(validateSetup({ ...defaultSetup(), squad_limit: 40 })).toEqual([]);
+  });
+
+  it("rejects starting members in a squad the setup lacks or over the limit", () => {
+    const outside: Setup = { ...firstStateSetup(), start: [{ squad: 2, job: "warrior" }] };
+    expect(validateSetup(outside).join("\n")).toMatch(/starting member 0: squad 2/);
+    const crowded: Setup = {
+      ...firstStateSetup(),
+      start: [
+        { squad: 1, job: "warrior" },
+        { squad: 1, job: "archer" },
+      ],
+    };
+    expect(validateSetup(crowded).join("\n")).toMatch(
+      /squad 1 starts with 2 adventurers, over squad_limit 1/,
+    );
+  });
+
+  it("shows only the setup's squads and its squad_limit in the View", () => {
+    const s = newSim({ seed: 1, setup: firstStateSetup() });
+    const v = s.view();
+    expect(v.squads.length).toBe(1);
+    expect(v.squads[0]!.job).toBe("warrior");
+    expect(v.squads[0]!.members).toBe(1);
+    expect(v.squad_limit).toBe(1);
+    expect(v.adventurers.length).toBe(1);
+
+    const d = newSim({ seed: 1 }).view();
+    expect(d.squads.length).toBe(4);
+    expect("squad_limit" in d).toBe(false);
+  });
+
+  it("viewInto resizes a buffer reused across setups with other squad counts", () => {
+    const buf = createViewBuffer();
+    const four = newSim({ seed: 3 });
+    expect(four.viewInto(buf)).toEqual(four.view());
+    const one = newSim({ seed: 3, setup: firstStateSetup() });
+    const got = one.viewInto(buf);
+    expect(got.squads.length).toBe(1);
+    expect(got).toEqual(one.view());
+    const back = newSim({ seed: 3, setup: twoSquads() });
+    expect(back.viewInto(buf)).toEqual(back.view());
+    expect(four.viewInto(buf)).toEqual(four.view());
+  });
+
+  it("drops commands to a squad the setup lacks, with a reason and no state change", () => {
+    const setup = firstStateSetup();
+    const a = newSim({ seed: 5, setup });
+    const b = newSim({ seed: 5, setup });
+    const cmds: Command[] = [
+      { tick: 0, type: CommandType.Move, squad: 2, point: { x: 100, y: 100 } },
+      { tick: 0, type: CommandType.Buy, squad: 2, node: NodeName.Upgrade },
+      { tick: 0, type: CommandType.Buy, squad: 4, node: NodeName.Recruit },
+    ];
+    a.step(cmds);
+    b.step([]);
+    expect(a.view()).toEqual(b.view());
+    const rej = a.result().record.rejected;
+    expect(rej.map((r) => r.reason)).toEqual([
+      RejectReason.UnknownSquad,
+      RejectReason.UnknownSquad,
+      RejectReason.UnknownSquad,
+    ]);
+    expect(a.view().commands_used).toBe(0);
+  });
+
+  it("drops a recruit into a squad at squad_limit, with a reason and no state change", () => {
+    const setup: Setup = { ...firstStateSetup(), tuning: { start_loot: 1000 } };
+    const a = newSim({ seed: 9, setup });
+    const b = newSim({ seed: 9, setup });
+    a.step([{ tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.Recruit }]);
+    b.step([]);
+    expect(a.view()).toEqual(b.view());
+    expect(a.view().adventurers.length).toBe(1);
+    expect(a.result().record.rejected.map((r) => r.reason)).toEqual([RejectReason.SquadLimit]);
+    expect(RejectReason.SquadLimit).toBe("squad_limit");
+  });
+
+  it("recruits up to squad_limit in each squad and no further", () => {
+    const setup: Setup = { ...twoSquads(), tuning: { start_loot: 5000 } };
+    const s = newSim({ seed: 2, setup });
+    const buy = (squad: number): Command => ({
+      tick: s.tick(),
+      type: CommandType.Buy,
+      squad,
+      node: NodeName.Recruit,
+    });
+    s.step([buy(1), buy(2)]);
+    expect(s.view().squads.map((q) => q.members)).toEqual([2, 2]);
+    s.step([buy(1), buy(2)]);
+    expect(s.view().squads.map((q) => q.members)).toEqual([2, 2]);
+    expect(s.result().record.rejected.map((r) => r.reason)).toEqual([
+      RejectReason.SquadLimit,
+      RejectReason.SquadLimit,
+    ]);
+  });
+
+  it("records the squad count and limit in the replay and the hash", () => {
+    const setup = firstStateSetup();
+    const s = newSim({ seed: 11, setup });
+    while (!s.over()) {
+      s.step([]);
+    }
+    const rep = s.replay();
+    expect(rep.setup.squad_jobs).toEqual(["warrior"]);
+    expect(rep.setup.squad_limit).toBe(1);
+    const again = runSim({ seed: rep.seed, setup: rep.setup }, rep.commands);
+    expect(again.hash).toBe(rep.hash);
+    expect(again).toEqual(s.result());
+
+    // The same run without the limit (never reached: no commands) hashes differently.
+    const noLimit: Setup = { ...setup };
+    delete (noLimit as { squad_limit?: number }).squad_limit;
+    expect(runSim({ seed: 11, setup: noLimit }).hash).not.toBe(again.hash);
+
+    // So does a two-squad setup whose second squad stays empty, against one squad.
+    const one: Setup = {
+      unlocked: { jobs: ["warrior"], abilities: [] },
+      squad_jobs: ["warrior"],
+      start: [{ squad: 1, job: "warrior" }],
+      abilities: [],
+    };
+    const two: Setup = { ...one, squad_jobs: ["warrior", "warrior"] };
+    expect(runSim({ seed: 11, setup: one }).hash).not.toBe(runSim({ seed: 11, setup: two }).hash);
+  });
+
+  it("is deterministic for the first state", () => {
+    const a = runSim({ seed: 21, setup: firstStateSetup() });
+    const b = runSim({ seed: 21, setup: firstStateSetup() });
+    expect(a).toEqual(b);
+  });
+});

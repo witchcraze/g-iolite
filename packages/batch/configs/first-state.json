@@ -1,0 +1,13 @@
+{
+  "bots": ["gather", "reactive", "goddess_all"],
+  "seed_start": 1,
+  "seed_count": 100,
+  "bot_seed": 1,
+  "setup": {
+    "unlocked": { "jobs": ["warrior", "archer"], "abilities": [] },
+    "squad_jobs": ["warrior"],
+    "squad_limit": 1,
+    "start": [{ "squad": 1, "job": "warrior" }],
+    "abilities": []
+  }
+}

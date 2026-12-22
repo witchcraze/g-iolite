@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runSim } from "@g-iolite/core";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
@@ -19,6 +22,8 @@ import { HudController } from "../src/hud.js";
 import { NoticeLog } from "../src/log.js";
 import { ResultModalController } from "../src/resultModal.js";
 import { generateRunSeed, parseRunUrl } from "../src/url.js";
+
+const HERE_UI = dirname(fileURLToPath(import.meta.url));
 
 function createStructuredClonePortPair(): {
   clientPort: ClientMessagePort;
@@ -117,6 +122,13 @@ describe("URL parsing and run seed generation", () => {
     expect(parseRunUrl("?seed=42&setup=first_play")).toEqual({
       explicitSeed: 42,
       setupPreset: "first_play",
+      seedWasInvalid: false,
+      setupWasInvalid: false,
+    });
+
+    expect(parseRunUrl("?setup=first_state")).toEqual({
+      explicitSeed: null,
+      setupPreset: "first_state",
       seedWasInvalid: false,
       setupWasInvalid: false,
     });
@@ -615,6 +627,89 @@ describe("ResultModalController and HudController player-facing display (#106)",
       expect(hudLabels).not.toContain("準備");
       expect(hudRoot.textContent).not.toContain("標準（全開放）");
       expect(hudRoot.textContent).not.toContain("初回状態");
+    });
+  });
+
+  it("shows only the squads the first_state setup has, and its goddess as all of them (#121)", () => {
+    withFakeDom(() => {
+      const hudRoot = new FakeElement("div");
+      const forecastRoot = new FakeElement("div");
+      const commandRoot = new FakeElement("div");
+      const upgradeRoot = new FakeElement("div");
+      const logRoot = new FakeElement("div");
+
+      const hud = new HudController(
+        {
+          hudRoot: hudRoot as unknown as HTMLElement,
+          forecastRoot: forecastRoot as unknown as HTMLElement,
+          commandRoot: commandRoot as unknown as HTMLElement,
+          upgradeRoot: upgradeRoot as unknown as HTMLElement,
+          logRoot: logRoot as unknown as HTMLElement,
+        },
+        {
+          onRestart: () => {},
+          onSelectSquad: () => {},
+          onSetOrderMode: () => {},
+          onGatherGuild: () => {},
+          onBuyNode: () => {},
+          onOpenResultModal: () => {},
+          onToggleLogLevel: () => {},
+          onToggleSquadAdjutant: () => {},
+          onToggleAllAdjutants: () => {},
+        },
+      );
+
+      const session = new Session({ seed: 42, setup: resolveSetupPreset("first_state") });
+      const view = session.view();
+      hud.update(
+        {
+          status: "running",
+          seed: 42,
+          setup: resolveSetupPreset("first_state"),
+          view,
+          tick: view.tick,
+          adjutantSquads: [true, false, false, false],
+          result: null,
+          replay: null,
+          error: null,
+        },
+        {
+          selectedSquad: 1,
+          orderMode: "move",
+          upgradeOpen: false,
+        },
+        new NoticeLog(),
+        60,
+      );
+
+      const slots = commandRoot.findAll((el) => el.classList.contains("squad-slot"));
+      expect(slots).toHaveLength(4);
+      expect(slots.map((el) => Boolean(el.hidden))).toEqual([false, true, true, true]);
+      expect(commandRoot.textContent).toContain("全女神 OFF");
+
+      // The stylesheet must let [hidden] win over .squad-slot's display: flex.
+      const css = readFileSync(resolve(HERE_UI, "../src/styles.css"), "utf-8");
+      expect(css).toMatch(/\.squad-slot\[hidden\]\s*\{\s*display:\s*none;/);
+
+      // Squad 1 already holds its one adventurer, so recruiting is shown as full.
+      hud.update(
+        {
+          status: "running",
+          seed: 42,
+          setup: resolveSetupPreset("first_state"),
+          view,
+          tick: view.tick,
+          adjutantSquads: [false, false, false, false],
+          result: null,
+          replay: null,
+          error: null,
+        },
+        { selectedSquad: 1, orderMode: "move", upgradeOpen: true },
+        new NoticeLog(),
+        60,
+      );
+      expect(upgradeRoot.textContent).toContain("部隊の人数が上限です（1/1人）");
+      expect(rejectReasonInfo("squad_limit").label).toBe("部隊の人数が上限です");
     });
   });
 });

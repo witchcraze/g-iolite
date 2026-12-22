@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { CommandType, NodeName, TICKS_PER_SECOND, defaultSetup, newSim } from "@g-iolite/core";
+import {
+  CommandType,
+  NodeName,
+  RejectReason,
+  TICKS_PER_SECOND,
+  defaultSetup,
+  firstStateSetup,
+  newSim,
+  type Setup,
+  type View,
+} from "@g-iolite/core";
 import {
   BOT_KINDS,
   BotKind,
@@ -264,6 +274,66 @@ describe("@g-iolite/bots", () => {
           { bot: goddess, squad: 2 },
         ]),
       ).toThrow(RangeError);
+    });
+  });
+
+  describe("setups with fewer squads and a per-squad limit (#121)", () => {
+    const fewer: readonly { name: string; setup: Setup }[] = [
+      { name: "first_state", setup: firstStateSetup() },
+      {
+        name: "two squads, 2 each",
+        setup: { ...firstStateSetup(), squad_jobs: ["warrior", "archer"], squad_limit: 2 },
+      },
+      {
+        name: "three squads, no limit",
+        setup: {
+          unlocked: { jobs: ["warrior", "archer"], abilities: [] },
+          squad_jobs: ["warrior", "archer", "warrior"],
+          start: [
+            { squad: 1, job: "warrior" },
+            { squad: 1, job: "archer" },
+          ],
+          abilities: [],
+        },
+      },
+    ];
+    for (const { name, setup } of fewer) {
+      it(`every bot plays a ${name} run to the end without commands the setup cannot take`, () => {
+        for (const kind of [...BOT_KINDS, ...GODDESS_KINDS]) {
+          for (const seed of [1, 2]) {
+            const s = newSim({ seed, setup });
+            const b = createRunBot(kind, setup, seed);
+            while (!s.over()) {
+              s.step(b.act(s.view()));
+            }
+            const res = s.result();
+            expect(res.end_tick, `${kind} seed ${seed}`).toBeGreaterThan(0);
+            const bad = res.record.rejected.filter(
+              (r) => r.reason === RejectReason.UnknownSquad || r.reason === RejectReason.SquadLimit,
+            );
+            expect(bad, `${kind} seed ${seed}`).toEqual([]);
+          }
+        }
+      }, 60_000);
+    }
+
+    it("does not offer a recruit into a squad at the limit", () => {
+      const setup: Setup = {
+        ...firstStateSetup(),
+        squad_jobs: ["warrior", "archer"],
+        squad_limit: 1,
+        start: [{ squad: 1, job: "warrior" }],
+        tuning: { start_loot: 5000 },
+      };
+      const s = newSim({ seed: 4, setup });
+      const v: View = s.view();
+      // Squad 1 is full, so neither bot recruits into it; gather_mix may still
+      // recruit into squad 2 or upgrade, whichever is cheaper.
+      const gm = createRunBot(BotKind.GatherMix, setup, 1).act(v);
+      expect(gm.length).toBe(1);
+      expect(gm[0]!.node === NodeName.Recruit && gm[0]!.squad === 1).toBe(false);
+      const g = createRunBot(BotKind.Gather, setup, 1).act(v);
+      expect(g).toEqual([{ tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.Upgrade }]);
     });
   });
 });
