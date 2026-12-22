@@ -11,6 +11,7 @@ import {
   type BatchConfig,
   type Run,
 } from "./batch.js";
+import { runBlock, type RunBlock } from "./diversityRun.js";
 
 export type WorkerTask =
   | {
@@ -30,6 +31,10 @@ export type WorkerTask =
   | {
       kind: "memoReplay";
       pairs: { setup: Setup; inputs: Command[]; dstSeed: number }[];
+    }
+  | {
+      kind: "diversity";
+      block: RunBlock;
     };
 
 function handleTask(task: WorkerTask): unknown {
@@ -74,6 +79,8 @@ function handleTask(task: WorkerTask): unknown {
       }
       return scores;
     }
+    case "diversity":
+      return runBlock(task.block);
   }
 }
 
