@@ -21,8 +21,10 @@ export {
   defaultChart,
   openItem,
   readProfile,
+  starsForRun,
   writeProfile,
   type MetaReasonValue,
+  type RunStars,
   type SavedProfile,
 } from "@g-iolite/core/meta";
 

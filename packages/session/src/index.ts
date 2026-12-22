@@ -16,11 +16,13 @@ export {
   openItem,
   readProfile,
   runFromProfile,
+  starsForRun,
   tuningChanges,
   withGoddess,
   writeProfile,
   type MetaReasonValue,
   type ProfileRun,
+  type RunStars,
   type SavedProfile,
   type TuningChange,
 } from "./profile.js";

@@ -1,5 +1,5 @@
 import type { Result } from "@g-iolite/core";
-import type { SessionReplay } from "@g-iolite/session";
+import type { RunStars, SessionReplay } from "@g-iolite/session";
 import { button } from "./dom.js";
 import {
   apexKindLabel,
@@ -30,10 +30,12 @@ export class ResultModalController {
   private restartBtnEl!: HTMLButtonElement;
   private currentResult: Result | null = null;
   private currentReplay: SessionReplay | null = null;
+  private currentStars: RunStars | null = null;
 
   private backdropEl!: HTMLDivElement;
   private titleEl!: HTMLHeadingElement;
   private summaryGridEl!: HTMLDivElement;
+  private starsSectionEl!: HTMLDivElement;
   private scoreGridEl!: HTMLDivElement;
   private lootSectionEl!: HTMLDivElement;
   private nestsSectionEl!: HTMLDivElement;
@@ -46,12 +48,14 @@ export class ResultModalController {
     this.mount();
   }
 
-  show(result: Result, replay: SessionReplay | null = null): void {
+  /** Pass stars only when the run adds them to the profile; the section is left out otherwise. */
+  show(result: Result, replay: SessionReplay | null = null, stars: RunStars | null = null): void {
     if (!this.open && document.activeElement instanceof HTMLElement) {
       this.previouslyFocused = document.activeElement;
     }
     this.currentResult = result;
     this.currentReplay = replay;
+    this.currentStars = stars;
     this.open = true;
     this.render();
     this.backdropEl.hidden = false;
@@ -75,6 +79,7 @@ export class ResultModalController {
   reset(): void {
     this.currentResult = null;
     this.currentReplay = null;
+    this.currentStars = null;
     this.hide();
   }
 
@@ -113,6 +118,8 @@ export class ResultModalController {
     this.summaryGridEl.className = "breakdown-grid";
     summaryCard.append(this.summaryGridEl);
 
+    this.starsSectionEl = this.createSection("星章");
+
     const scoreCard = this.createSection("スコア内訳");
     this.scoreGridEl = document.createElement("div");
     this.scoreGridEl.className = "breakdown-grid";
@@ -125,6 +132,7 @@ export class ResultModalController {
 
     body.append(
       summaryCard,
+      this.starsSectionEl,
       scoreCard,
       this.lootSectionEl,
       this.nestsSectionEl,
@@ -213,6 +221,20 @@ export class ResultModalController {
     this.addKeyValue(this.summaryGridEl, "倒した灯喰い", String(res.apex_kills));
     this.addKeyValue(this.summaryGridEl, "最終冒険者数", String(res.adventurers));
     this.addKeyValue(this.summaryGridEl, "残りともしび", String(res.loot));
+
+    // Stars earned, by source
+    this.resetSectionContent(this.starsSectionEl);
+    this.starsSectionEl.hidden = this.currentStars === null;
+    if (this.currentStars !== null) {
+      const { total, kills, nests, apexes } = this.currentStars;
+      const starsGrid = document.createElement("div");
+      starsGrid.className = "breakdown-grid";
+      this.addKeyValue(starsGrid, "もらった星章", `+${total}`);
+      this.addKeyValue(starsGrid, "敵の撃破", `+${kills}`);
+      this.addKeyValue(starsGrid, "闇だまりの破壊", `+${nests}`);
+      this.addKeyValue(starsGrid, "灯喰いの撃破", `+${apexes}`);
+      this.starsSectionEl.append(starsGrid);
+    }
 
     // Score breakdown
     this.scoreGridEl.innerHTML = "";

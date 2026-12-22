@@ -48,15 +48,15 @@ describe("the unlock chart on the screen (#168)", () => {
   });
 
   it("says where each item stands", () => {
-    expect(texts({ stars: 9 })).toEqual([
-      "星章 10・星章が足りない",
-      "星章 10・先に「部隊の数：2つ」が要る",
-      "星章 10・先に「部隊の数：3つ」が要る",
+    expect(texts({ stars: 19 })).toEqual([
+      "星章 20・星章が足りない",
+      "星章 80・先に「部隊の数：2つ」が要る",
+      "星章 170・先に「部隊の数：3つ」が要る",
     ]);
-    expect(texts({ stars: 10, opened: ["squads_2"] })).toEqual([
+    expect(texts({ stars: 80, opened: ["squads_2"] })).toEqual([
       "開いている",
-      "星章 10 で開けられる",
-      "星章 10・先に「部隊の数：3つ」が要る",
+      "星章 80 で開けられる",
+      "星章 170・先に「部隊の数：3つ」が要る",
     ]);
   });
 });

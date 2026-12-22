@@ -1,5 +1,5 @@
 import "./styles.css";
-import type { OrderKindName } from "@g-iolite/core";
+import type { OrderKindName, Result } from "@g-iolite/core";
 import {
   EV_APEX_FORECAST,
   EV_DEPTH,
@@ -7,7 +7,9 @@ import {
   applyRunResult,
   resolveSetupPreset,
   runFromProfile,
+  starsForRun,
   type ProfileRun,
+  type SessionReplay,
 } from "@g-iolite/session";
 import { AccountController, withoutLoginFailure } from "./account.js";
 import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
@@ -171,6 +173,9 @@ async function bootstrap(): Promise<void> {
     onOpenSave: () => saveDialog.show(),
     ...(picked === null && { onOpenFormation: () => formation.show() }),
   });
+  // A picked run adds nothing to the save, so it shows no stars.
+  const showResult = (result: Result, replay: SessionReplay | null): void =>
+    resultModal.show(result, replay, picked === null ? starsForRun(result) : null);
   // Without the query: a picked run would not start from the save.
   const saveDialog = new SaveDialog(modalRoot, store, () =>
     window.location.assign(window.location.pathname),
@@ -220,7 +225,7 @@ async function bootstrap(): Promise<void> {
       onOpenResultModal: () => {
         const state = client.getState();
         if (state.result !== null) {
-          resultModal.show(state.result, state.replay);
+          showResult(state.result, state.replay);
         }
       },
       onToggleLogLevel: (level) => {
@@ -265,7 +270,7 @@ async function bootstrap(): Promise<void> {
           }
         }
         syncHud();
-        resultModal.show(result, replay);
+        showResult(result, replay);
       },
       onError: (message) => {
         noticeLog.push("error", client.getState().tick, message);

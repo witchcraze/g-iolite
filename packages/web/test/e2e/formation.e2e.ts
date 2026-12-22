@@ -1,6 +1,8 @@
 import type { WorkerRequest } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 
+const SQUADS_2_PRICE = 20;
+
 /** From the first visit to the second squad, with the stars of real runs (#168). */
 const screen = (page: Page) => page.getByRole("dialog", { name: "編成画面" });
 const squads = (page: Page) => page.getByRole("button", { name: /部隊\d・/ });
@@ -39,26 +41,29 @@ test("a new player earns stars from the first state until the second squad opens
   await page.keyboard.press("Escape");
   await expect(screen(page)).toBeVisible();
 
+  // With the goddess of squad 1 on, since a run without any command gives next to nothing.
+  await goddess(page, 1).click();
   let before = 0;
-  while (before < 10) {
+  while (before < SQUADS_2_PRICE) {
     await expect(openSquads2(page)).toBeDisabled();
     await screen(page).getByRole("button", { name: "ランを始める" }).click();
     await expect(squads(page)).toHaveCount(1);
     const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
     await expect(result).toBeVisible({ timeout: 30_000 });
+    const earned = await result.getByText("もらった星章").locator("+ *").textContent();
     await result.getByRole("button", { name: "編成画面へ" }).click();
     const after = await stars(page);
     expect(after).toBeGreaterThan(before);
+    expect(`+${after - before}`).toBe(earned);
     before = after;
   }
 
   // The goddess picked for squad 1 stays on when squad 2 comes, across a reload.
-  await goddess(page, 1).click();
   await openSquads2(page).click();
   await expect(screen(page).getByRole("listitem").first()).toContainText("開いている");
-  expect(await stars(page)).toBe(before - 10);
+  expect(await stars(page)).toBe(before - SQUADS_2_PRICE);
   await page.reload();
-  expect(await stars(page)).toBe(before - 10);
+  expect(await stars(page)).toBe(before - SQUADS_2_PRICE);
   await expect(goddess(page, 1)).toHaveAttribute("aria-pressed", "true");
   await expect(goddess(page, 2)).toHaveAttribute("aria-pressed", "false");
   await screen(page).getByRole("button", { name: "ランを始める" }).click();
