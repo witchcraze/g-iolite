@@ -328,6 +328,12 @@ body,
   font-size: 11px;
 }
 
+/* The panel grows upward: a text that gets shorter must not move the buttons above it. */
+.upgrade-node-sub.two-lines {
+  line-height: 1.45;
+  min-height: 2lh;
+}
+
 .job-buttons-wrap {
   margin-top: 6px;
   display: grid;
