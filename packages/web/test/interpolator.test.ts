@@ -1,8 +1,5 @@
 import {
   DEFAULT_TUNING,
-  EV_ADV_HIT,
-  EV_ADV_HIT_NEST,
-  EV_ENEMY_HIT,
   EV_REVIVE,
   MAP_HALF_SIZE,
   type AdventurerView,
@@ -11,9 +8,6 @@ import {
 } from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
 import {
-  EV_ADV_HIT_KIND,
-  EV_ADV_HIT_NEST_KIND,
-  EV_ENEMY_HIT_KIND,
   EV_REVIVE_KIND,
   SnapshotInterpolator,
   TELEPORT_CUT_DISTANCE,
@@ -184,28 +178,6 @@ describe("SnapshotInterpolator", () => {
     interp.setSpeed(1);
     expect(interp.alphaAt(1110)).toBeCloseTo(0.1);
   });
-
-  it("records and expires hit pulses from presentation events", () => {
-    const interp = new SnapshotInterpolator(100);
-    const v1 = makeView({
-      tick: 1,
-      adventurers: [makeAdv({ id: 1, pos: { x: 10, y: 20 } })],
-      enemies: [makeEnemy({ id: 10, pos: { x: 100, y: 200 } })],
-    });
-    interp.pushSnapshot(v1, [{ tick: 1, kind: 18, v1: 1, v2: 10, v3: 25 }], 1000, 1);
-
-    const active = interp.activeHitPulses(1050);
-    expect(active).toHaveLength(1);
-    expect(active[0]).toMatchObject({
-      kind: "adv_enemy",
-      fromX: 10,
-      fromY: 20,
-      toX: 100,
-      toY: 200,
-    });
-
-    expect(interp.activeHitPulses(1200)).toHaveLength(0);
-  });
 });
 
 describe("formatGameTime", () => {
@@ -220,9 +192,6 @@ describe("formatGameTime", () => {
 describe("web constants parity with @g-iolite/core", () => {
   it("matches core event kinds, map bounds, and views that hold what stands on their rings", () => {
     expect(EV_REVIVE_KIND).toBe(EV_REVIVE);
-    expect(EV_ADV_HIT_KIND).toBe(EV_ADV_HIT);
-    expect(EV_ADV_HIT_NEST_KIND).toBe(EV_ADV_HIT_NEST);
-    expect(EV_ENEMY_HIT_KIND).toBe(EV_ENEMY_HIT);
     expect(WORLD_HALF_SIZE).toBe(MAP_HALF_SIZE);
     expect(NEST_VIEW_RADIUS).toBeGreaterThan(DEFAULT_TUNING.nest_ring_radius);
     expect(APEX_VIEW_RADIUS).toBeGreaterThan(DEFAULT_TUNING.apex_radius);

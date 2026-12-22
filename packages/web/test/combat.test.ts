@@ -1,0 +1,255 @@
+import {
+  EV_ADV_HIT,
+  EV_ADV_HIT_NEST,
+  EV_DOWN,
+  EV_ENEMY_HIT,
+  EV_KILL,
+  EV_NEST_DESTROY,
+  type AdventurerView,
+  type EnemyView,
+  type View,
+} from "@g-iolite/core";
+import { Session, resolveSetupPreset, type SessionEvent } from "@g-iolite/session";
+import { describe, expect, it } from "vitest";
+import {
+  ATTACK_MS,
+  EV_ADV_HIT_KIND,
+  EV_ADV_HIT_NEST_KIND,
+  EV_DOWN_KIND,
+  EV_ENEMY_HIT_KIND,
+  EV_KILL_KIND,
+  EV_NEST_DESTROY_KIND,
+  FALL_MS,
+  FLASH_MS,
+  MAX_ATTACKS,
+  MAX_FALLS,
+  MAX_NUMBERS,
+  NUMBER_MS,
+  attackStyle,
+} from "../src/combat.js";
+import { Crowd } from "../src/crowd.js";
+import { SnapshotInterpolator } from "../src/interpolator.js";
+
+const base = new Session({ seed: 1, setup: resolveSetupPreset("default") }).view();
+
+function adventurer(id: number, job = "warrior", squad = 1): AdventurerView {
+  return { ...base.adventurers[0]!, id, job, squad, pos: { x: 10 * id, y: 0 } };
+}
+
+function enemy(id: number, hp: number, kind = "normal"): EnemyView {
+  return { id, kind, stage: 1, pos: { x: 1000 + id, y: 0 }, hp, max_hp: 200 };
+}
+
+function viewOf(tick: number, adventurers: AdventurerView[], enemies: EnemyView[]): View {
+  return { ...base, tick, adventurers, enemies };
+}
+
+const event = (kind: SessionEvent["kind"], v1: number, v2 = 0, v3 = 0): SessionEvent => ({
+  tick: 1,
+  kind,
+  v1,
+  v2,
+  v3,
+});
+
+/** An interpolator that has seen `before` and then, at 1000 ms, `after` with the events. */
+function afterTick(before: View, after: View, events: SessionEvent[]) {
+  const interp = new SnapshotInterpolator();
+  interp.pushSnapshot(before, [], 900, 0);
+  interp.pushSnapshot(after, events, 1000, 1);
+  return interp.combat;
+}
+
+describe("CombatEffects (#131)", () => {
+  it("shows who strikes whom and in what way, and both damages", () => {
+    const advs = [adventurer(1), adventurer(2, "archer"), adventurer(3, "mage")];
+    const nest = base.nests[0]!;
+    const combat = afterTick(viewOf(0, advs, [enemy(10, 200)]), viewOf(1, advs, [enemy(10, 50)]), [
+      event(EV_ADV_HIT, 1, 10, 70),
+      event(EV_ADV_HIT, 3, 10, 80),
+      event(EV_ADV_HIT_NEST, 2, nest.id, 30),
+      event(EV_ENEMY_HIT, 10, 1, 25),
+    ]);
+    expect(
+      combat.attacks.map((a) => [a.side, a.attacker, a.style, a.targetSide, a.target]),
+    ).toEqual([
+      ["adventurer", 1, "melee", "enemy", 10],
+      ["adventurer", 3, "area", "enemy", 10],
+      ["adventurer", 2, "ranged", "nest", nest.id],
+      ["enemy", 10, "melee", "adventurer", 1],
+    ]);
+    expect(combat.numbers.map((n) => [n.side, n.id, n.amount])).toEqual([
+      ["adventurer", 1, 25],
+      ["enemy", 10, 150],
+      ["nest", nest.id, 30],
+    ]);
+    expect(combat.isHit("enemy", 10)).toBe(true);
+    expect(combat.isHit("adventurer", 1)).toBe(true);
+    expect(combat.isHit("adventurer", 2)).toBe(false);
+  });
+
+  it("shows the others in an area attack as hit, from the hp they lost", () => {
+    const advs = [adventurer(3, "mage")];
+    const combat = afterTick(
+      viewOf(0, advs, [enemy(10, 200), enemy(11, 200), enemy(12, 20), enemy(13, 200)]),
+      viewOf(1, advs, [enemy(10, 120), enemy(11, 168), enemy(13, 200)]),
+      [event(EV_ADV_HIT, 3, 10, 80), event(EV_KILL, 12, 5)],
+    );
+    expect(combat.numbers.map((n) => [n.id, n.amount]).sort()).toEqual([
+      [10, 80],
+      [11, 32],
+      [12, 20],
+    ]);
+    expect(combat.isHit("enemy", 13)).toBe(false);
+  });
+
+  it("keeps the fallen at the place they fell, though the View no longer has them", () => {
+    const nest = base.nests[0]!;
+    const down = { ...adventurer(1), hp: 0, downed: true };
+    const combat = afterTick(
+      viewOf(0, [adventurer(1), adventurer(2)], [enemy(10, 50, "strong")]),
+      { ...viewOf(1, [down, adventurer(2)], []), nests: base.nests.slice(1) },
+      [
+        event(EV_ADV_HIT, 2, 10, 90),
+        event(EV_DOWN, 1),
+        event(EV_KILL, 10, 5),
+        event(EV_NEST_DESTROY, nest.id),
+      ],
+    );
+    expect(combat.falls.map((f) => [f.side, f.id, f.figure, f.pos])).toEqual([
+      ["adventurer", 1, "warrior", { x: 10, y: 0 }],
+      ["enemy", 10, "strong", { x: 1010, y: 0 }],
+      ["nest", nest.id, "", nest.pos],
+    ]);
+    // The blow that killed it shows too.
+    expect(combat.attacks).toHaveLength(1);
+    expect(combat.numbers.map((n) => [n.id, n.amount])).toEqual([[10, 90]]);
+  });
+
+  it("ends each effect after its time", () => {
+    const advs = [adventurer(1)];
+    const combat = afterTick(viewOf(0, advs, [enemy(10, 50)]), viewOf(1, advs, []), [
+      event(EV_ADV_HIT, 1, 10, 90),
+      event(EV_KILL, 10, 5),
+    ]);
+    const counts = () => [combat.attacks.length, combat.falls.length, combat.numbers.length];
+    combat.prune(1000 + FLASH_MS - 1);
+    expect(combat.isHit("enemy", 10)).toBe(true);
+    combat.prune(1000 + FLASH_MS);
+    expect(combat.isHit("enemy", 10)).toBe(false);
+    expect(counts()).toEqual([1, 1, 1]);
+    combat.prune(1000 + ATTACK_MS);
+    expect(counts()).toEqual([0, 1, 1]);
+    combat.prune(1000 + FALL_MS);
+    expect(counts()).toEqual([0, 0, 1]);
+    combat.prune(1000 + NUMBER_MS);
+    expect(counts()).toEqual([0, 0, 0]);
+  });
+
+  it("shows no more at once than the limits, and nothing from a catch-up", () => {
+    const advs = Array.from({ length: 300 }, (_, i) => adventurer(i + 1));
+    const before = viewOf(
+      0,
+      advs,
+      advs.map((a) => enemy(1000 + a.id, 50)),
+    );
+    const events = advs.flatMap((a) => [
+      event(EV_ADV_HIT, a.id, 1000 + a.id, 90),
+      event(EV_KILL, 1000 + a.id, 5),
+    ]);
+    const combat = afterTick(before, viewOf(1, advs, []), events);
+    expect(combat.attacks).toHaveLength(MAX_ATTACKS);
+    expect(combat.falls).toHaveLength(MAX_FALLS);
+    expect(combat.numbers).toHaveLength(MAX_NUMBERS);
+
+    const interp = new SnapshotInterpolator();
+    interp.pushSnapshot(before, [], 900, 0);
+    interp.pushSnapshot(viewOf(5, advs, []), events, 1000, 5);
+    expect(interp.combat.attacks).toHaveLength(0);
+  });
+
+  it("finds everyone in the events of a real run, and leaves its Views as they are", () => {
+    const session = new Session({ seed: 1, setup: resolveSetupPreset("default") });
+    session.setAllSquadAdjutants({ kind: "goddess" });
+    const interp = new SnapshotInterpolator();
+    interp.pushSnapshot(session.view(), [], 0, 0);
+    let blows = 0;
+    let fallen = 0;
+    for (let tick = 1; tick <= 3000 && !session.over(); tick++) {
+      const { view, events } = session.stepOnce();
+      const copy = structuredClone(view);
+      interp.combat.clear();
+      interp.pushSnapshot(copy, events, tick * 100, 1);
+      const of = (...kinds: number[]) => events.filter((e) => kinds.includes(e.kind)).length;
+      expect(interp.combat.attacks).toHaveLength(of(EV_ADV_HIT, EV_ADV_HIT_NEST, EV_ENEMY_HIT));
+      expect(interp.combat.falls).toHaveLength(of(EV_DOWN, EV_KILL, EV_NEST_DESTROY));
+      expect(copy).toEqual(view);
+      blows += interp.combat.attacks.length;
+      fallen += interp.combat.falls.length;
+    }
+    expect(blows).toBeGreaterThan(100);
+    expect(fallen).toBeGreaterThan(20);
+  });
+
+  it("knows the attack of each job, and the event kinds of the core", () => {
+    expect(["warrior", "priest", "archer", "mage"].map(attackStyle)).toEqual([
+      "melee",
+      "melee",
+      "ranged",
+      "area",
+    ]);
+    expect([EV_DOWN_KIND, EV_KILL_KIND, EV_NEST_DESTROY_KIND]).toEqual([
+      EV_DOWN,
+      EV_KILL,
+      EV_NEST_DESTROY,
+    ]);
+    expect([EV_ADV_HIT_KIND, EV_ADV_HIT_NEST_KIND, EV_ENEMY_HIT_KIND]).toEqual([
+      EV_ADV_HIT,
+      EV_ADV_HIT_NEST,
+      EV_ENEMY_HIT,
+    ]);
+  });
+});
+
+describe("Crowd (#131)", () => {
+  const RADIUS = 100;
+  const placed = (crowd: Crowd, adv: AdventurerView) => {
+    const point = { x: 0, y: 0 };
+    crowd.placeAdventurer(adv, RADIUS, point);
+    return point;
+  };
+
+  it("leaves a lone adventurer on the spot, and spreads a squad without going far", () => {
+    const crowd = new Crowd();
+    const one = adventurer(1);
+    crowd.update(viewOf(0, [one], []));
+    expect(placed(crowd, one)).toEqual({ x: 0, y: 0 });
+
+    const squad = Array.from({ length: 6 }, (_, i) => adventurer(i + 1));
+    crowd.update(viewOf(1, squad, []));
+    const points = squad.map((adv) => placed(crowd, adv));
+    for (const [i, a] of points.entries()) {
+      expect(Math.hypot(a.x, a.y)).toBeLessThanOrEqual(3 * RADIUS + 1);
+      for (const b of points.slice(i + 1)) {
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(RADIUS);
+      }
+    }
+  });
+
+  it("moves an enemy back from the adventurers it fights, and never makes it jump", () => {
+    const crowd = new Crowd();
+    const spots = [{ x: 0, y: 0 }];
+    const at = (x: number) => {
+      const point = { x, y: 0 };
+      // An id whose place in the crowd is the spot itself.
+      crowd.placeEnemy(7, RADIUS, spots, point);
+      return Math.hypot(point.x, point.y);
+    };
+    expect(at(0)).toBeGreaterThan(3 * RADIUS);
+    expect(at(2000)).toBe(2000);
+    for (let x = 0; x < 1000; x += 10) {
+      expect(at(x + 10)).toBeGreaterThan(at(x));
+      expect(at(x + 10) - at(x)).toBeLessThan(11);
+    }
+  });
+});
