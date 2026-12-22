@@ -51,10 +51,10 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
       expect(validateSetup(st), String(n)).toEqual([]);
       expect(squadCount(st)).toBe(n);
       const first = firstStateSetup();
-      // Two values of its own (#134); the rest is the first state's.
+      // One value of its own (#134); the rest is the first state's.
       expect({ ...st, squad_jobs: ["warrior"] }).toEqual({
         ...first,
-        tuning: { ...first.tuning, start_loot: 100, nest_loot_bonus: 330 },
+        tuning: { ...first.tuning, start_loot: 300 },
       });
       expect(st.squad_jobs.every((j) => j === "warrior")).toBe(true);
       const a = runSim({ seed: 21, setup: st });

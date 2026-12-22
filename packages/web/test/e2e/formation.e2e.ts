@@ -1,7 +1,7 @@
 import type { WorkerRequest } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 
-const SQUADS_2_PRICE = 20;
+const SQUADS_2_PRICE = 3;
 
 declare global {
   interface Window {

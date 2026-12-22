@@ -106,12 +106,12 @@ export function isqrt(x: number): number {
 export const COMPOUND_CAP = 1_000_000_000_000;
 
 // compound returns per-mille multipliers 1000, floor(1000*(100+p)/100), ...
-// for 0..n steps, capped at COMPOUND_CAP.
-export function compound(p: number, n: number): number[] {
+// for 0..n steps, capped at cap.
+export function compound(p: number, n: number, cap = COMPOUND_CAP): number[] {
   const m = new Array<number>(n + 1);
   m[0] = 1000;
   for (let i = 1; i <= n; i++) {
-    m[i] = Math.min(Math.trunc((m[i - 1]! * (100 + p)) / 100), COMPOUND_CAP);
+    m[i] = Math.min(Math.trunc((m[i - 1]! * (100 + p)) / 100), cap);
   }
   return m;
 }
