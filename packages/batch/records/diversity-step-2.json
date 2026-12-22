@@ -1,7 +1,7 @@
 {
   "format": 2,
   "versions": {
-    "code": "b2af872",
+    "code": "e78a89c",
     "rules": 11,
     "tables": "8c43d17098e600ce"
   },
@@ -343,7 +343,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 1587,
+                  "length_p10": 1521
                 },
                 {
                   "runs": 100,
@@ -367,7 +369,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 1594,
+                  "length_p10": 1534
                 }
               ],
               "no_effect": []
@@ -419,7 +423,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 1587,
+                  "length_p10": 1525
                 },
                 {
                   "runs": 100,
@@ -443,7 +449,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 1595,
+                  "length_p10": 1534
                 }
               ],
               "no_effect": []
@@ -495,7 +503,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 594,
+                  "length_p10": 541
                 },
                 {
                   "runs": 100,
@@ -519,7 +529,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 588,
+                  "length_p10": 536
                 }
               ],
               "no_effect": []
@@ -571,7 +583,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 586,
+                  "length_p10": 528
                 },
                 {
                   "runs": 100,
@@ -595,7 +609,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 583,
+                  "length_p10": 532
                 }
               ],
               "no_effect": []
@@ -647,7 +663,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 2,
-                  "goddess_buys_p50": 10
+                  "goddess_buys_p50": 10,
+                  "length_p50": 1228,
+                  "length_p10": 889
                 },
                 {
                   "runs": 100,
@@ -671,7 +689,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 3,
-                  "goddess_buys_p50": 10
+                  "goddess_buys_p50": 10,
+                  "length_p50": 1441,
+                  "length_p10": 901
                 }
               ],
               "no_effect": []
@@ -792,7 +812,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 2840,
+                  "length_p10": 2399
                 },
                 {
                   "runs": 100,
@@ -821,7 +843,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 2830,
+                  "length_p10": 2161
                 }
               ],
               "no_effect": []
@@ -879,7 +903,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3090,
+                  "length_p10": 2720
                 },
                 {
                   "runs": 100,
@@ -908,7 +934,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3120,
+                  "length_p10": 2730
                 }
               ],
               "no_effect": []
@@ -966,7 +994,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 595,
+                  "length_p10": 541
                 },
                 {
                   "runs": 100,
@@ -995,7 +1025,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 588,
+                  "length_p10": 539
                 }
               ],
               "no_effect": []
@@ -1053,7 +1085,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 6
+                  "goddess_buys_p50": 6,
+                  "length_p50": 672,
+                  "length_p10": 595
                 },
                 {
                   "runs": 100,
@@ -1082,7 +1116,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 5
+                  "goddess_buys_p50": 5,
+                  "length_p50": 654,
+                  "length_p10": 595
                 }
               ],
               "no_effect": []
@@ -1140,7 +1176,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 4,
-                  "goddess_buys_p50": 33
+                  "goddess_buys_p50": 33,
+                  "length_p50": 2930,
+                  "length_p10": 1955
                 },
                 {
                   "runs": 100,
@@ -1169,7 +1207,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 2,
-                  "goddess_buys_p50": 31
+                  "goddess_buys_p50": 31,
+                  "length_p50": 2920,
+                  "length_p10": 1944
                 }
               ],
               "no_effect": []
@@ -1295,7 +1335,9 @@
                     []
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3090,
+                  "length_p10": 2720
                 },
                 {
                   "runs": 100,
@@ -1327,7 +1369,9 @@
                     []
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3174,
+                  "length_p10": 2730
                 }
               ],
               "no_effect": []
@@ -1391,7 +1435,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3380,
+                  "length_p10": 2930
                 },
                 {
                   "runs": 100,
@@ -1425,7 +1471,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3390,
+                  "length_p10": 2930
                 }
               ],
               "no_effect": []
@@ -1489,7 +1537,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 595,
+                  "length_p10": 541
                 },
                 {
                   "runs": 100,
@@ -1523,7 +1573,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 588,
+                  "length_p10": 539
                 }
               ],
               "no_effect": []
@@ -1587,7 +1639,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 9
+                  "goddess_buys_p50": 9,
+                  "length_p50": 752,
+                  "length_p10": 670
                 },
                 {
                   "runs": 100,
@@ -1621,7 +1675,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 9
+                  "goddess_buys_p50": 9,
+                  "length_p50": 763,
+                  "length_p10": 646
                 }
               ],
               "no_effect": []
@@ -1685,7 +1741,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 10,
-                  "goddess_buys_p50": 48
+                  "goddess_buys_p50": 48,
+                  "length_p50": 2930,
+                  "length_p10": 2679
                 },
                 {
                   "runs": 100,
@@ -1719,7 +1777,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 10,
-                  "goddess_buys_p50": 48
+                  "goddess_buys_p50": 48,
+                  "length_p50": 2940,
+                  "length_p10": 2920
                 }
               ],
               "no_effect": []
@@ -1850,7 +1910,9 @@
                     []
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3291,
+                  "length_p10": 2263
                 },
                 {
                   "runs": 100,
@@ -1885,7 +1947,9 @@
                     []
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3260,
+                  "length_p10": 2232
                 }
               ],
               "no_effect": []
@@ -1955,7 +2019,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3770,
+                  "length_p10": 3170
                 },
                 {
                   "runs": 100,
@@ -1994,7 +2060,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 0
+                  "goddess_buys_p50": 0,
+                  "length_p50": 3690,
+                  "length_p10": 3300
                 }
               ],
               "no_effect": []
@@ -2064,7 +2132,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 595,
+                  "length_p10": 541
                 },
                 {
                   "runs": 100,
@@ -2103,7 +2173,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 2
+                  "goddess_buys_p50": 2,
+                  "length_p50": 588,
+                  "length_p10": 539
                 }
               ],
               "no_effect": []
@@ -2173,7 +2245,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 14
+                  "goddess_buys_p50": 14,
+                  "length_p50": 910,
+                  "length_p10": 742
                 },
                 {
                   "runs": 100,
@@ -2212,7 +2286,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 15
+                  "goddess_buys_p50": 15,
+                  "length_p50": 923,
+                  "length_p10": 781
                 }
               ],
               "no_effect": []
@@ -2282,7 +2358,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 21,
-                  "goddess_buys_p50": 73
+                  "goddess_buys_p50": 73,
+                  "length_p50": 3440,
+                  "length_p10": 2820
                 },
                 {
                   "runs": 100,
@@ -2321,7 +2399,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 21,
-                  "goddess_buys_p50": 72
+                  "goddess_buys_p50": 72,
+                  "length_p50": 3470,
+                  "length_p10": 2930
                 }
               ],
               "no_effect": []
@@ -2350,12 +2430,14 @@
           {
             "stage": "first_state",
             "score_p50": 207,
-            "score_p10": 197
+            "score_p10": 197,
+            "length_p50": 1587
           },
           {
             "stage": "squads_2",
             "score_p50": 970,
             "score_p10": 844,
+            "length_p50": 2840,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2363,6 +2445,7 @@
             "stage": "squads_3",
             "score_p50": 1495,
             "score_p10": 872,
+            "length_p50": 3090,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2370,6 +2453,7 @@
             "stage": "squads_4",
             "score_p50": 2274,
             "score_p10": 1038,
+            "length_p50": 3291,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2378,12 +2462,14 @@
           {
             "stage": "first_state",
             "score_p50": 208,
-            "score_p10": 198
+            "score_p10": 198,
+            "length_p50": 1594
           },
           {
             "stage": "squads_2",
             "score_p50": 1072,
             "score_p10": 718,
+            "length_p50": 2830,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2391,6 +2477,7 @@
             "stage": "squads_3",
             "score_p50": 1503,
             "score_p10": 914,
+            "length_p50": 3174,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2398,6 +2485,7 @@
             "stage": "squads_4",
             "score_p50": 2161,
             "score_p10": 1014,
+            "length_p50": 3260,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2411,12 +2499,14 @@
           {
             "stage": "first_state",
             "score_p50": 207,
-            "score_p10": 198
+            "score_p10": 198,
+            "length_p50": 1587
           },
           {
             "stage": "squads_2",
             "score_p50": 1551,
             "score_p10": 895,
+            "length_p50": 3090,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2424,6 +2514,7 @@
             "stage": "squads_3",
             "score_p50": 2105,
             "score_p10": 1092,
+            "length_p50": 3380,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2431,6 +2522,7 @@
             "stage": "squads_4",
             "score_p50": 2425,
             "score_p10": 1407,
+            "length_p50": 3770,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2439,12 +2531,14 @@
           {
             "stage": "first_state",
             "score_p50": 208,
-            "score_p10": 198
+            "score_p10": 198,
+            "length_p50": 1595
           },
           {
             "stage": "squads_2",
             "score_p50": 1525,
             "score_p10": 923,
+            "length_p50": 3120,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2452,6 +2546,7 @@
             "stage": "squads_3",
             "score_p50": 1859,
             "score_p10": 944,
+            "length_p50": 3390,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2459,6 +2554,7 @@
             "stage": "squads_4",
             "score_p50": 2416,
             "score_p10": 1413,
+            "length_p50": 3690,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2472,12 +2568,14 @@
           {
             "stage": "first_state",
             "score_p50": 12,
-            "score_p10": 8
+            "score_p10": 8,
+            "length_p50": 594
           },
           {
             "stage": "squads_2",
             "score_p50": 12,
             "score_p10": 8,
+            "length_p50": 595,
             "p50_grew": false,
             "p10_grew": false
           },
@@ -2485,6 +2583,7 @@
             "stage": "squads_3",
             "score_p50": 12,
             "score_p10": 8,
+            "length_p50": 595,
             "p50_grew": false,
             "p10_grew": false
           },
@@ -2492,6 +2591,7 @@
             "stage": "squads_4",
             "score_p50": 12,
             "score_p10": 8,
+            "length_p50": 595,
             "p50_grew": false,
             "p10_grew": false
           }
@@ -2500,12 +2600,14 @@
           {
             "stage": "first_state",
             "score_p50": 11,
-            "score_p10": 8
+            "score_p10": 8,
+            "length_p50": 588
           },
           {
             "stage": "squads_2",
             "score_p50": 11,
             "score_p10": 8,
+            "length_p50": 588,
             "p50_grew": false,
             "p10_grew": false
           },
@@ -2513,6 +2615,7 @@
             "stage": "squads_3",
             "score_p50": 11,
             "score_p10": 8,
+            "length_p50": 588,
             "p50_grew": false,
             "p10_grew": false
           },
@@ -2520,6 +2623,7 @@
             "stage": "squads_4",
             "score_p50": 11,
             "score_p10": 8,
+            "length_p50": 588,
             "p50_grew": false,
             "p10_grew": false
           }
@@ -2533,12 +2637,14 @@
           {
             "stage": "first_state",
             "score_p50": 10,
-            "score_p10": 7
+            "score_p10": 7,
+            "length_p50": 586
           },
           {
             "stage": "squads_2",
             "score_p50": 21,
             "score_p10": 16,
+            "length_p50": 672,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2546,6 +2652,7 @@
             "stage": "squads_3",
             "score_p50": 35,
             "score_p10": 25,
+            "length_p50": 752,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2553,6 +2660,7 @@
             "stage": "squads_4",
             "score_p50": 62,
             "score_p10": 40,
+            "length_p50": 910,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2561,12 +2669,14 @@
           {
             "stage": "first_state",
             "score_p50": 10,
-            "score_p10": 7
+            "score_p10": 7,
+            "length_p50": 583
           },
           {
             "stage": "squads_2",
             "score_p50": 20,
             "score_p10": 15,
+            "length_p50": 654,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2574,6 +2684,7 @@
             "stage": "squads_3",
             "score_p50": 36,
             "score_p10": 24,
+            "length_p50": 763,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2581,6 +2692,7 @@
             "stage": "squads_4",
             "score_p50": 62,
             "score_p10": 46,
+            "length_p50": 923,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2594,12 +2706,14 @@
           {
             "stage": "first_state",
             "score_p50": 148,
-            "score_p10": 66
+            "score_p10": 66,
+            "length_p50": 1228
           },
           {
             "stage": "squads_2",
             "score_p50": 824,
             "score_p10": 367,
+            "length_p50": 2930,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2607,6 +2721,7 @@
             "stage": "squads_3",
             "score_p50": 880,
             "score_p10": 810,
+            "length_p50": 2930,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2614,6 +2729,7 @@
             "stage": "squads_4",
             "score_p50": 1431,
             "score_p10": 849,
+            "length_p50": 3440,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2622,12 +2738,14 @@
           {
             "stage": "first_state",
             "score_p50": 191,
-            "score_p10": 66
+            "score_p10": 66,
+            "length_p50": 1441
           },
           {
             "stage": "squads_2",
             "score_p50": 810,
             "score_p10": 329,
+            "length_p50": 2920,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2635,6 +2753,7 @@
             "stage": "squads_3",
             "score_p50": 974,
             "score_p10": 835,
+            "length_p50": 2940,
             "p50_grew": true,
             "p10_grew": true
           },
@@ -2642,6 +2761,7 @@
             "stage": "squads_4",
             "score_p50": 1433,
             "score_p10": 855,
+            "length_p50": 3470,
             "p50_grew": true,
             "p10_grew": true
           }
