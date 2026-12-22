@@ -80,6 +80,8 @@ export {
   defaultSetup,
   firstPlaySetup,
   firstStateSetup,
+  MEMBER_LIMITS,
+  moreMembersSetup,
   moreSquadsSetup,
   squadCount,
   validateSetup,

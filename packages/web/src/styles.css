@@ -564,6 +564,18 @@ body,
 /* Formation screen (#168) */
 .formation-screen {
   width: min(480px, calc(100% - 24px));
+  /* An item reached by key stops above the actions. */
+  scroll-padding-bottom: 72px;
+}
+
+/* The list is longer than the screen, and the way into a run stays in sight (#144). */
+.formation-screen .account-actions {
+  position: sticky;
+  bottom: -16px;
+  margin: 14px -16px -16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--panel-border);
+  background: #0f172a;
 }
 
 .formation-screen h3 {

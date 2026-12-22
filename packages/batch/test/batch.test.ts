@@ -6,6 +6,8 @@ import {
   TICKS_PER_MINUTE,
   defaultSetup,
   firstStateSetup,
+  MEMBER_LIMITS,
+  moreMembersSetup,
   moreSquadsSetup,
   type Setup,
 } from "@g-iolite/core";
@@ -40,6 +42,9 @@ describe("@g-iolite/batch", () => {
     expect(setupOf("first-state.json")).toEqual(firstStateSetup());
     for (const n of [2, 3, 4]) {
       expect(setupOf(`squads-${n}.json`)).toEqual(moreSquadsSetup(n));
+    }
+    for (const n of MEMBER_LIMITS) {
+      expect(setupOf(`members-${n}.json`)).toEqual(moreMembersSetup(n));
     }
   });
 

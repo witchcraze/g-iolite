@@ -1,7 +1,9 @@
 import type { WorkerRequest } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
+import { CHART_NAMES } from "../../src/chartRows.js";
 
 const SQUADS_2_PRICE = 3;
+const ITEMS = Object.keys(CHART_NAMES).length;
 
 declare global {
   interface Window {
@@ -40,7 +42,9 @@ test("a new player earns stars from the first state until the second squad opens
     };
   });
   await page.goto("/");
-  await expect(screen(page).getByRole("listitem")).toHaveCount(4);
+  // The items, and one squad.
+  await expect(screen(page).getByRole("listitem")).toHaveCount(ITEMS + 1);
+  await expect(screen(page).getByRole("listitem").first()).toBeInViewport({ ratio: 1 });
   expect(await stars(page)).toBe(0);
 
   // Escape does not leave the player without a run and without the screen.
@@ -81,7 +85,7 @@ test("a new player earns stars from the first state until the second squad opens
 for (const width of [360, 412]) {
   test(`the screen fits a phone ${width}px wide, with buttons for a finger`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
-    // Both kinds of buttons: three squads, and an item that is still to open.
+    // Both kinds of buttons: three squads, and items that are still to open.
     await page.addInitScript(() => {
       const formation = {
         squad_jobs: ["warrior", "warrior", "warrior"],
@@ -96,8 +100,12 @@ for (const width of [360, 412]) {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(await screen(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    // However long the list is, the way into a run is in sight.
+    const start = screen(page).getByRole("button", { name: "ランを始める" });
+    await expect(start).toBeInViewport({ ratio: 1 });
     const buttons = await screen(page).getByRole("button").all();
-    expect(buttons).toHaveLength(6);
+    // Two items are open; the squads have three buttons, and the actions two.
+    expect(buttons).toHaveLength(ITEMS - 2 + 3 + 2);
     for (const button of buttons) {
       await button.scrollIntoViewIfNeeded();
       const b = (await button.boundingBox())!;
@@ -110,6 +118,8 @@ for (const width of [360, 412]) {
 test("the second of two quick presses does nothing on what the first brought up (#289)", async ({
   page,
 }) => {
+  // Tall, so that the map and not the panel at the bottom lies behind the button of the long list.
+  await page.setViewportSize({ width: 1280, height: 1500 });
   await page.addInitScript(() => {
     const formation = { squad_jobs: ["warrior"], abilities: [], goddess_squads: [] };
     const save = { schema_version: 1, stars: 1000, opened: [], formation };

@@ -10,6 +10,7 @@ import {
   defaultSetup,
   dist,
   firstStateSetup,
+  moreMembersSetup,
   moreSquadsSetup,
   newSim,
   type Setup,
@@ -354,6 +355,10 @@ describe("@g-iolite/bots", () => {
       { name: "squads_2", setup: moreSquadsSetup(2) },
       { name: "squads_3", setup: moreSquadsSetup(3) },
       { name: "squads_4", setup: moreSquadsSetup(4) },
+      { name: "members_2", setup: moreMembersSetup(2) },
+      { name: "members_3", setup: moreMembersSetup(3) },
+      { name: "members_4", setup: moreMembersSetup(4) },
+      { name: "members_5", setup: moreMembersSetup(5) },
       {
         name: "two squads, 2 each",
         setup: {
@@ -412,36 +417,43 @@ describe("@g-iolite/bots", () => {
       }
     });
 
-    it("does not count a squad raiding a nest close to the guild as holding it (#143)", () => {
-      const setup = moreSquadsSetup(4);
-      let headOuts = 0;
-      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-        const s = newSim({ seed, setup });
-        const bot = createRunBot(BotKind.ApprenticeAll, setup, seed);
-        while (!s.over()) {
-          const v = s.view();
-          const holds = (p: { x: number; y: number }): boolean =>
-            Math.max(Math.abs(p.x - v.guild.x), Math.abs(p.y - v.guild.y)) <= 300;
-          const cmds = bot.act(v);
-          for (const c of cmds) {
-            if (c.point === undefined || holds(c.point) || !holds(v.squads[c.squad - 1]!.point)) {
-              continue;
+    it.each([
+      ["one adventurer each", moreSquadsSetup(4), [1, 2, 3, 4, 5, 6, 7, 8]],
+      ["two each (#144)", moreMembersSetup(2), [1, 2, 3, 4]],
+      ["five each (#144)", moreMembersSetup(5), [1, 2, 3, 4]],
+    ])(
+      "keeps a squad at the guild, not only near it, with %s (#143)",
+      (_, setup, seeds) => {
+        let headOuts = 0;
+        for (const seed of seeds) {
+          const s = newSim({ seed, setup });
+          const bot = createRunBot(BotKind.ApprenticeAll, setup, seed);
+          while (!s.over()) {
+            const v = s.view();
+            const holds = (p: { x: number; y: number }): boolean =>
+              Math.max(Math.abs(p.x - v.guild.x), Math.abs(p.y - v.guild.y)) <= 300;
+            const cmds = bot.act(v);
+            for (const c of cmds) {
+              if (c.point === undefined || holds(c.point) || !holds(v.squads[c.squad - 1]!.point)) {
+                continue;
+              }
+              // While no other squad has anyone, she is on her own.
+              if (v.adventurers.every((a) => a.squad === c.squad)) {
+                continue;
+              }
+              headOuts++;
+              const guarded = v.adventurers.some(
+                (a) => !a.downed && a.squad !== c.squad && holds(v.squads[a.squad - 1]!.point),
+              );
+              expect(guarded, `seed ${seed} tick ${v.tick} squad ${c.squad}`).toBe(true);
             }
-            // While no other squad has anyone, she is on her own.
-            if (v.adventurers.every((a) => a.squad === c.squad)) {
-              continue;
-            }
-            headOuts++;
-            const guarded = v.adventurers.some(
-              (a) => !a.downed && a.squad !== c.squad && holds(v.squads[a.squad - 1]!.point),
-            );
-            expect(guarded, `seed ${seed} tick ${v.tick} squad ${c.squad}`).toBe(true);
+            s.step(cmds);
           }
-          s.step(cmds);
         }
-      }
-      expect(headOuts).toBeGreaterThan(0);
-    }, 60_000);
+        expect(headOuts).toBeGreaterThan(0);
+      },
+      60_000,
+    );
 
     it("raids at unlock step 2, and alone only as the apprentice, close to the guild (#143, #133)", () => {
       const away = (kind: string, setup: Setup): number => {
