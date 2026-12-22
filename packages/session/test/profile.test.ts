@@ -59,7 +59,7 @@ describe("the first profile, and opening items (#168)", () => {
   });
 
   it("plays the runs that ?setup= gives for the same items", () => {
-    let profile: SavedProfile = { ...firstProfile(), stars: 3 + 80 + 250 };
+    let profile: SavedProfile = { ...firstProfile(), stars: 3 + 150 + 300 };
     const steps: [string | null, SetupPresetName][] = [
       [null, "first_state"],
       ["squads_2", "squads_2"],
@@ -85,7 +85,7 @@ describe("the first profile, and opening items (#168)", () => {
   it("leaves a profile that cannot open the item as it is", () => {
     const poor = saved({ stars: 2 });
     expect(openForNextRun(poor, "squads_2")).toBe(poor);
-    const early = saved({ stars: 99 });
+    const early = saved({ stars: 199 });
     expect(openForNextRun(early, "squads_3")).toBe(early);
   });
 
@@ -100,7 +100,7 @@ describe("the first profile, and opening items (#168)", () => {
 
 describe("withGoddess (#269)", () => {
   it("switches one squad of the next run, and keeps the rest", () => {
-    const two = saved({ stars: 80, opened: ["squads_2"] });
+    const two = saved({ stars: 150, opened: ["squads_2"] });
     const on = withGoddess(two, 2, true);
     expect(on).toEqual({
       ...two,

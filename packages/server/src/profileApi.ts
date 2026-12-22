@@ -3,6 +3,8 @@ import { checkProfile } from "@g-iolite/core/meta";
 import { allowMethod, isRead, readBody, sendJson } from "./http.js";
 import { describeError } from "./log.js";
 import type { LoginApi } from "./login/loginApi.js";
+import { PROFILE_LIMIT, withinLimit } from "./rateLimit.js";
+import type { ShortTermStore } from "./shortTerm/shortTermStore.js";
 import type { Store } from "./store/store.js";
 
 /** Far more than a profile needs; the whole chart opened is a few KiB. */
@@ -17,6 +19,7 @@ export class ProfileApi {
   constructor(
     private readonly login: LoginApi,
     private readonly store: Store,
+    private readonly shortTerm: ShortTermStore,
   ) {}
 
   async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -45,6 +48,11 @@ export class ProfileApi {
   }
 
   private async save(req: IncomingMessage, res: ServerResponse, userId: number): Promise<void> {
+    if (!(await withinLimit(this.shortTerm, PROFILE_LIMIT, String(userId)))) {
+      const headers = { "Retry-After": String(PROFILE_LIMIT.seconds) };
+      sendJson(res, 429, { error: "too_many" }, headers);
+      return;
+    }
     const body = await readBody(req, MAX_PROFILE_BYTES);
     if (body === null) {
       // The rest of the body is still coming; do not wait for it.

@@ -7,6 +7,7 @@ import {
   moreSquadsSetup,
   type Setup,
 } from "@g-iolite/core";
+import { setupUpTo } from "@g-iolite/core/meta";
 import { DEFAULT_ADJUTANT_KIND } from "./session.js";
 
 interface SetupPreset {
@@ -38,6 +39,18 @@ const SETUP_PRESETS = {
   members_3: { setup: () => moreMembersSetup(3), goddess: BotKind.ApprenticeGoddess },
   members_4: { setup: () => moreMembersSetup(4), goddess: BotKind.ApprenticeGoddess },
   members_5: { setup: () => moreMembersSetup(5), goddess: BotKind.ApprenticeGoddess },
+  // Step 3 with the starting ともしび and the income between the squad limits: all
+  // chart items up to the one of the name (#145).
+  start_loot_up_1: {
+    setup: () => setupUpTo("start_loot_up_1"),
+    goddess: BotKind.ApprenticeGoddess,
+  },
+  income_up_1: { setup: () => setupUpTo("income_up_1"), goddess: BotKind.ApprenticeGoddess },
+  start_loot_up_2: {
+    setup: () => setupUpTo("start_loot_up_2"),
+    goddess: BotKind.ApprenticeGoddess,
+  },
+  income_up_2: { setup: () => setupUpTo("income_up_2"), goddess: BotKind.ApprenticeGoddess },
 } as const satisfies Readonly<Record<string, SetupPreset>>;
 
 /** Name of a built-in setup, which clients can select without importing core runtime code. */

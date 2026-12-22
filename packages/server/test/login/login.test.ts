@@ -8,6 +8,7 @@ import { LOGIN_SECONDS, LoginApi, SESSION_SECONDS } from "../../src/login/loginA
 import { describeError } from "../../src/log.js";
 import type { ProviderConfig } from "../../src/login/provider.js";
 import { ProfileApi } from "../../src/profileApi.js";
+import { LOGIN_LIMIT, PROFILE_LIMIT } from "../../src/rateLimit.js";
 import { MemoryShortTermStore } from "../../src/shortTerm/memoryShortTermStore.js";
 import type { StaticFiles } from "../../src/staticFiles.js";
 import { MemoryStore } from "../../src/store/memoryStore.js";
@@ -87,9 +88,10 @@ class Browser {
   }
 }
 
-function listenerWith(providers: readonly ProviderConfig[]): RequestListener {
-  const login = new LoginApi({ publicOrigin: origin, providers, store, shortTerm });
-  return createRequestListener(FILES, { login, profile: new ProfileApi(login, store) });
+function listenerWith(providers: readonly ProviderConfig[], trustedProxies = 0): RequestListener {
+  const options = { publicOrigin: origin, providers, store, shortTerm, trustedProxies };
+  const login = new LoginApi(options);
+  return createRequestListener(FILES, { login, profile: new ProfileApi(login, store, shortTerm) });
 }
 
 beforeAll(async () => {
@@ -423,6 +425,85 @@ describe("the saved profile", () => {
   });
 });
 
+describe("too many tries (#261)", () => {
+  const start = (headers: Record<string, string> = {}): Promise<Response> =>
+    new Browser().send(`${origin}/api/login/google`, { headers });
+  const started = (res: Response): boolean => res.headers.get("location") !== "/?login=failed";
+
+  it("starts no more logins from one address until the time is over", async () => {
+    const early = new Browser();
+    const callback = await early.go("/api/login/google");
+    for (let i = 1; i < LOGIN_LIMIT.max; i++) {
+      expect(started(await start()), String(i)).toBe(true);
+    }
+    const put = vi.spyOn(shortTerm, "put");
+    // The browser that is under way is refused as well, and keeps what it has.
+    const refused = await early.send(`${origin}/api/login/google`);
+    expect(refused.status).toBe(303);
+    expect(started(refused)).toBe(false);
+    expect(put).not.toHaveBeenCalled();
+
+    // The game, guests, and a login already under way go on.
+    expect(started(await start())).toBe(false);
+    expect((await early.send(`${origin}/`)).status).toBe(200);
+    expect(await new Browser().status()).toBe("guest");
+    expect((await early.send(callback)).headers.get("location")).toBe("/");
+    expect(await early.status()).toBe("confirm_age");
+
+    now += LOGIN_LIMIT.seconds * 1000;
+    expect(started(await start())).toBe(true);
+    expect(logged).toEqual([]);
+  });
+
+  it("counts by the address that our own proxy saw, not by what the player wrote", async () => {
+    server.removeAllListeners("request");
+    server.on("request", listenerWith([provider.config("google")], 1));
+    const count = vi.spyOn(shortTerm, "count");
+    const from = (address: string, made = "192.0.2.9") =>
+      start({ "X-Forwarded-For": `${made}, ${address}` });
+    for (let i = 0; i < LOGIN_LIMIT.max; i++) {
+      expect(started(await from("198.51.100.7", `192.0.2.${i}`))).toBe(true);
+    }
+    expect(started(await from("198.51.100.7"))).toBe(false);
+    expect(started(await from("198.51.100.8"))).toBe(true);
+
+    const keys = count.mock.calls.map(([key]) => key);
+    expect(new Set(keys).size).toBe(2);
+    expect(keys.join("\n")).not.toMatch(/198\.51|192\.0/);
+    expect(logged).toEqual([]);
+  });
+
+  it("saves no more profiles of one user until the time is over, and keeps the last", async () => {
+    const save = (browser: Browser, stars: number): Promise<Response> =>
+      browser.send(`${origin}/api/profile`, {
+        method: "PUT",
+        body: JSON.stringify({ stars, opened: [] }),
+        headers: { Origin: origin },
+      });
+    const browser = new Browser();
+    await browser.signUp();
+    for (let i = 1; i <= PROFILE_LIMIT.max; i++) {
+      expect((await save(browser, i)).status).toBe(200);
+    }
+    const write = vi.spyOn(store, "saveProfile");
+    const refused = await save(browser, 999);
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("retry-after")).toBe(String(PROFILE_LIMIT.seconds));
+    expect(write).not.toHaveBeenCalled();
+    const kept = await browser.send(`${origin}/api/profile`);
+    expect(await kept.json()).toEqual({ profile: { stars: PROFILE_LIMIT.max, opened: [] } });
+
+    provider.subject = "subject-2";
+    const other = new Browser();
+    await other.signUp();
+    expect((await save(other, 1)).status).toBe(200);
+
+    now += PROFILE_LIMIT.seconds * 1000;
+    expect((await save(browser, 999)).status).toBe(200);
+    expect(logged).toEqual([]);
+  });
+});
+
 describe("the log", () => {
   it("names the kind of an error, not what it says", () => {
     const secret = "eyJhbGciOiJSUzI1NiJ9.e30.c2ln";
@@ -445,7 +526,7 @@ describe("when something is down", () => {
   it("serves the game to guests without the short-term store", async () => {
     const browser = new Browser();
     await browser.signUp();
-    for (const method of ["put", "extend", "take", "remove"] as const) {
+    for (const method of ["put", "extend", "take", "remove", "count"] as const) {
       vi.spyOn(shortTerm, method).mockRejectedValue(new Error("connection lost"));
     }
     expect((await browser.send(`${origin}/`)).status).toBe(200);

@@ -48,7 +48,14 @@ docker compose run --rm node npm run sim -- batch \
 
 女神（今の副官）のオン・オフと上手い人役の比べ（Issue #107・#110）は `packages/batch/configs/goddess-loot150.json`・`goddess-loot600.json`・`goddess-loot2400.json` で回します。最初のともしびだけが違い、点は段に応じて重くし（`kill_score_depth_step_percent: 50`【仮】）、敵の出る数も段に応じて増やしています（`spawn_depth_step_percent: 5`【仮】、#111）。どちらも既定ではオフです。シードは探る用の1〜100です。2,000シードで確かめるときは、ファイルの `seed_count` を `2000` に書き換えた写しで回します（`-config` は `-seeds` と一緒に使えません）。
 
-開放前の最初の状態（部隊1つ・1人まで・戦士だけ・灯喰いは守りの固い巣だけ、試作仕様 §4.4、#120・#121・#160）は `packages/batch/configs/first-state.json` で、常に集結・反応型・見習い女神（`apprentice_all`）・今の女神（`goddess_all`）・上手い人役（`skilled_mix`）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。開放の段2（部隊の数、#143）は、同じ形の `squads-2.json`・`squads-3.json`・`squads-4.json` で回します。段3の部隊の人数（#144）は `members-2.json`〜`members-5.json` です。
+開放前の最初の状態（部隊1つ・1人まで・戦士だけ・灯喰いは守りの固い巣だけ、試作仕様 §4.4、#120・#121・#160）は `packages/batch/configs/first-state.json` で、常に集結・反応型・見習い女神（`apprentice_all`）・今の女神（`goddess_all`）・上手い人役（`skilled_mix`）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。開放の段2（部隊の数、#143）は、同じ形の `squads-2.json`・`squads-3.json`・`squads-4.json` で回します。段3の部隊の人数（#144）は `members-2.json`〜`members-5.json`、最初のともしびと毎秒の収入（#145）は `start-loot-up-1.json`・`income-up-1.json`・`start-loot-up-2.json`・`income-up-2.json` です。
+
+開放がどのペースで開くか（#135）は `pace` で出します。最初の状態から、値段の安い順に項目を1つずつ開けた準備をボットが遊び、星章がたまりしだい次を開けながらランを重ねて、項目ごとの「開くまでのラン数と分」、準備ごとのランの長さと1分あたりの星章、1・2・3…ラン目の長さを並べます。合否は出しません。設定の既定は `packages/batch/configs/pace.json` で、上手い人役と見習い女神をシード1〜100と101〜200で回し、4,800ラン、4並列で5分ほどです。`-config` で別の設定を渡せ、`-out <ファイル>` で JSON にも書きます。準備と値段は開放チャート（`packages/core/src/meta/chart.ts`）から取るので、中核や値を変える前と後で回して比べられます。
+
+```sh
+docker compose run --rm node npm run sim -- pace \
+  -out pace.json -code-version "$(git describe --always --dirty)"
+```
 
 開放の段ごとに、どの選択肢も上位に入る場面があるか、段が上がると点が伸びるかを並べる点検（Issue #117・#118）は `diversity` で回します。合否は出さず、CI でも回しません。中核を変えたとき、ジョブやアビリティを足したときに手で回します。測り方は [試作仕様 §6.3](docs/design/prototype-spec.md) にあります。
 
@@ -70,7 +77,9 @@ docker compose run --rm node npm run sim -- diversity \
   -code-version "$(git describe --always --dirty)"
 ```
 
-開放の段ごとの点検は、段ごとに分けた設定と記録で回します。段1（#133）は `packages/batch/configs/diversity-step-1.json` と `packages/batch/records/diversity-step-1.json` で、660ラン、1分以内です。段2（#134）は `diversity-step-2.json` という名前で同じ2つの場所にあり、4,400ラン、4並列で1分ほどです。
+開放の段ごとの点検は、段ごとに分けた設定と記録で回します。段1（#133）は `packages/batch/configs/diversity-step-1.json` と `packages/batch/records/diversity-step-1.json` で、660ラン、1分以内です。段2（#134）は `diversity-step-2.json` という名前で同じ2つの場所にあり、4,400ラン、4並列で1分ほどです。段3（#135）は `diversity-step-3.json` で、9,900ラン、4並列で10分ほどです。
+
+前に出て道を押さえるのと、出張所で守るのと、どちらが得かは `packages/batch/configs/diversity-roads.json` で比べます（#304）。部隊3つと4つの準備で `hold_roads` と `gather_mix` をシード1〜50と101〜150で回し、404ラン、4並列で1分以内です。記録は置きません。
 
 `-compare` と `-added` は記録の中に残した設定で回し、`-out <ファイル>` で結果を JSON にも書きます。設定ファイルを変えたときは、点検を全部回して記録を書き換えます。コードの規則の版か調整値の既定が記録のときと違えば出力に出ますが、設定ファイルと記録の設定との違いは出ません。走る前にラン数と見込みの時間を出し、設定の `budget_minutes` を超えるなら始めません。見込みは `run_ms`（1ランの時間）と並列の数（`-workers`、省略時はコア数）で決まります。
 
@@ -124,7 +133,11 @@ MICROSOFT_CLIENT_ID=...
 MICROSOFT_CLIENT_SECRET=...
 # 遊ぶ人が開くアドレス。手元の http://localhost:8080 なら要らない。ほかは https だけ
 PUBLIC_URL=https://game.example
+# サーバの前に置いた中継（リバースプロキシ）の数。なければ書かない
+TRUSTED_PROXIES=1
 ```
+
+ログインの開始は、同じ IP アドレスから10分に30回までです。中継を置いたのに `TRUSTED_PROXIES` を書かないと、全員が1つのアドレスに見え、合わせて30回になります。中継は、接続してきた相手のアドレスを `X-Forwarded-For` の後ろに足すように設定してください（[0002 §9.4](docs/architecture/0002-implementation-architecture.md#94-保存するデータの分け方m345)）。
 
 ゲームは `PUBLIC_URL` と同じアドレスで開きます（`localhost` のかわりに `127.0.0.1` で開くと、ログインが完了しません）。本物の提供元とのやりとりは自動のテストでは確かめていないので、登録したら一度ログインとログアウトを試してください。公開の前には、年齢の確かめ方と個人の情報の扱いについて法律の確認が要ります（[0002 §9.3](docs/architecture/0002-implementation-architecture.md#93-ログインm344) の L4、[§9.4](docs/architecture/0002-implementation-architecture.md#94-保存するデータの分け方m345)）。
 
@@ -154,6 +167,7 @@ PUBLIC_URL=https://game.example
   - `first_state`：開放前の最初の状態（部隊1つ・1人まで・戦士だけ、値は仮、試作仕様 §4.4）
   - `squads_2`・`squads_3`・`squads_4`：開放の段2。最初の状態の部隊を2〜4つに増やし、最初のともしびを変えたもの（名前と値は仮、#143、#134）
   - `members_2`・`members_3`・`members_4`・`members_5`：開放の段3。部隊4つで、1部隊の人数の上限を2〜5人に増やし、灯喰いの型を3つにそろえたもの（名前と値は仮、#144）
+  - `start_loot_up_1`・`income_up_1`・`start_loot_up_2`・`income_up_2`：開放の段3で、最初のともしびか毎秒の収入の、その項目までを値段の順に全部開けた状態（名前と値は仮、#145、試作仕様 §4.4）
 
 `?debug` を付けると、細かい数字（撃破数・手数・fps など）、敵の出現予告の一覧、ログ、くっきりした敵の道筋が出ます。普通のランにも、上の2つと一緒にも使えます。
 

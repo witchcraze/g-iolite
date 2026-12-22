@@ -57,6 +57,12 @@ export async function openValkeyStore(host: string, port = 6379): Promise<ShortT
     async remove(key) {
       await client.del(key);
     },
+    async count(key, seconds) {
+      checkSeconds(seconds);
+      // Both or neither: a count without an end would shut somebody out for good.
+      const [count] = await client.multi().incr(key).expire(key, seconds, "NX").execTyped();
+      return count;
+    },
     async close() {
       // destroy() also ends the attempts to reconnect; nothing here needs a goodbye.
       client.destroy();

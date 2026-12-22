@@ -115,6 +115,8 @@ services:
       # Login (README). Without any of these, everybody plays as a guest. The
       # values belong in .env, which git ignores, and never in this file.
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${SERVER_PORT:-8080}}
+      # How many reverse proxies of yours stand in front (README).
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-0}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}

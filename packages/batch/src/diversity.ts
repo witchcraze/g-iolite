@@ -389,6 +389,8 @@ export interface GrowthPoint {
   /** Whether each is higher than in the stage before; absent for the first stage. */
   p50_grew?: boolean;
   p10_grew?: boolean;
+  /** Median over the top entries of their median run length; absent in older records (#135). */
+  length_p50?: number;
 }
 
 export interface Growth {
@@ -751,6 +753,10 @@ export function growthOf(bots: readonly BotKindValue[], stages: readonly StageRe
           score_p50: distOf(top.map((e) => e.sets[i].score_p50)).p50,
           score_p10: distOf(top.map((e) => e.sets[i].score_p10)).p50,
         };
+        const lengths = top.flatMap((e) => e.sets[i].length_p50 ?? []);
+        if (lengths.length > 0) {
+          p.length_p50 = distOf(lengths).p50;
+        }
         const prev = points.at(-1);
         if (prev !== undefined) {
           p.p50_grew = p.score_p50 > prev.score_p50;
