@@ -64,7 +64,7 @@ docker compose run --rm node npm run sim -- diversity \
   -code-version "$(git describe --always --dirty)"
 ```
 
-`-compare` と `-added` は `-out <ファイル>` で結果を JSON にも書きます。走る前にラン数と見込みの時間を出し、設定の `budget_minutes` を超えるなら始めません。見込みは `run_ms`（1ランの時間）と並列の数（`-workers`、省略時はコア数）で決まります。
+`-compare` と `-added` は記録の中に残した設定で回し、`-out <ファイル>` で結果を JSON にも書きます。設定ファイルを変えたときは、点検を全部回して記録を書き換えます。規則の版か調整値が記録と違うときは出力に出ます。走る前にラン数と見込みの時間を出し、設定の `budget_minutes` を超えるなら始めません。見込みは `run_ms`（1ランの時間）と並列の数（`-workers`、省略時はコア数）で決まります。
 
 第1段の全7条件の判定（固定手順の探索、暗記テスト、全ボットの攻守メトリクスを含む、Issue #22）は `search` と `stage1` で回します。
 

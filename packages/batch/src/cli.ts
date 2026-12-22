@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { resolve as resolvePath } from "node:path";
+import { accessSync, constants, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, resolve as resolvePath } from "node:path";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { defaultSetup, runSim, type Command } from "@g-iolite/core";
@@ -476,6 +476,13 @@ async function runDiversityCli(args: readonly string[], io: CliStreams): Promise
     }
   };
   try {
+    // The runs take most of an hour, so a bad place to write is found before them.
+    for (const flag of ["record", "out"]) {
+      const path = flags.values.get(flag) ?? "";
+      if (path !== "") {
+        accessSync(dirname(path), constants.W_OK);
+      }
+    }
     if (flags.values.has("config")) {
       const cfg = parseDiversityConfig(readFileSync(flags.values.get("config")!, "utf8"));
       const report = await runDiversity(cfg, code, workers, onEstimate);

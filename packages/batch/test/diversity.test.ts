@@ -103,12 +103,9 @@ describe("diversity candidates (#117)", () => {
     expect([...used].sort()).toEqual([...u.abilities].sort());
   });
 
-  it("starts the first stage as the first state (prototype-spec §4.4)", () => {
+  it("starts the first stage as the first state people play (prototype-spec §4.4)", () => {
     const first = parseDiversityConfig(readConfig()).stages[0]!;
-    const { tuning, ...setup } = stageSetup(first);
-    const { tuning: want, ...rest } = firstStateSetup();
-    expect(setup).toEqual(rest);
-    expect(tuning).toMatchObject(want!);
+    expect(stageSetup(first)).toEqual(firstStateSetup());
   });
 
   it("gives a starting member without a job the job of its squad (#121)", () => {
@@ -246,6 +243,10 @@ describe("diversity check (#117) and its record (#118)", () => {
     expect(numbers.every((n) => /^[:[,]0$/.test(n))).toBe(true);
     expect(versions.now.code).toBe("v2");
     expect(formatComparison(diff)).toMatch(/code +v1 +v2 +DIFFERENT/);
+    // Two runs without -code-version are not known to be the same code.
+    const unnamed = structuredClone(diff);
+    unnamed.versions.record.code = unnamed.versions.now.code = "";
+    expect(formatComparison(unnamed)).toMatch(/code +- +- +UNKNOWN/);
 
     // A changed number shows up as now - record.
     const older = structuredClone(back);
@@ -310,6 +311,10 @@ describe("elements added since the record (#118)", () => {
     expect(runs).toBe(stage.candidates + 2 * Math.min(2, stage.candidates) + held.length + tried);
     expect(a.versions.now.tables).not.toBe(a.versions.record.tables);
     expect(formatAddition(a)).toContain("added ability test_guard");
+    expect(formatAddition(a)).not.toContain("not comparable");
+    const older = structuredClone(a);
+    older.versions.record.rules--;
+    expect(formatAddition(older)).toContain("not comparable");
     expect(await checkAddition(record, "v2", 1)).toEqual(a);
   }, 120_000);
 
@@ -339,6 +344,11 @@ describe("sim diversity CLI", () => {
     expect((await run(["-config", "a", "-compare", "b"])).code).toBe(2);
     expect((await run(["-compare", "a", "-record", "b"])).code).toBe(2);
     expect((await run(["-config", "a", "-nope", "b"])).code).toBe(2);
+    // A place that cannot be written is found before the runs, not after them.
+    const lost = await run(["-config", CONFIG_PATH, "-record", "no/such/dir/r.json"]);
+    expect(lost.code).toBe(1);
+    expect(lost.err).toMatch(/no\/such\/dir/);
+    expect(lost.err).not.toMatch(/ runs/);
     // One worker cannot finish the repository's config in its hour.
     const over = await run(["-config", CONFIG_PATH, "-workers", "1"]);
     expect(over.code).toBe(1);
