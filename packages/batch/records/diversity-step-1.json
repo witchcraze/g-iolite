@@ -1,7 +1,7 @@
 {
   "format": 1,
   "versions": {
-    "code": "eafc42f",
+    "code": "3527eda",
     "rules": 7,
     "tables": "5753d5b04f727bfe"
   },
@@ -172,7 +172,8 @@
                 1
               ]
             }
-          ]
+          ],
+          "pairs": []
         },
         {
           "bot": "skilled_mix",
@@ -246,7 +247,8 @@
                 1
               ]
             }
-          ]
+          ],
+          "pairs": []
         },
         {
           "bot": "apprentice_all",
@@ -320,7 +322,8 @@
                 1
               ]
             }
-          ]
+          ],
+          "pairs": []
         }
       ]
     }
