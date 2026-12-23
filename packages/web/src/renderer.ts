@@ -189,6 +189,7 @@ export class TopDownRenderer {
       return;
     }
     this.terrain = terrain;
+    this.crowd.setTerrain(terrain);
     this.guildMax = guildMax;
     this.scale = scale;
     this.homeView = new HomeView(terrain.play, scale);
@@ -532,6 +533,8 @@ export class TopDownRenderer {
       const enemy = interpolator.enemyById(id);
       if (enemy !== undefined) {
         interpolator.enemyPosition(enemy, alpha, out);
+        // Both snapshots are passable, but their interpolated line can graze a corner.
+        if (alpha < 1) this.crowd.keepOnRoad(enemy.pos.x, enemy.pos.y, out);
       }
       if (enemy === undefined || !FIXED_ENEMIES.has(enemy.kind)) {
         this.crowd.placeEnemy(id, this.figureRadius(enemy?.kind ?? "normal"), this.spots, out);
@@ -563,8 +566,11 @@ export class TopDownRenderer {
     const radius = this.figureRadius("adventurer");
     const swing = Math.sin(Math.PI * progress(attack.atMs, ATTACK_MS, nowMs));
     const step = swing * (attack.style === "melee" ? Math.min(distance, radius) : -radius * 0.35);
+    const x = point.x;
+    const y = point.y;
     point.x += (dx / distance) * step;
     point.y += (dy / distance) * step;
+    if (side === "enemy") this.crowd.keepOnRoad(x, y, point);
   }
 
   private drawNestHits(view: View, interpolator: SnapshotInterpolator): void {

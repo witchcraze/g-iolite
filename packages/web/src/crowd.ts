@@ -1,4 +1,5 @@
-import type { AdventurerView, Vec, View } from "@g-iolite/core";
+import type { AdventurerView, TerrainView, Vec, View } from "@g-iolite/core";
+import { Ground } from "@g-iolite/session";
 import type { MutablePoint } from "./interpolator.js";
 
 /**
@@ -12,6 +13,13 @@ import type { MutablePoint } from "./interpolator.js";
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 /** Radii from the middle of a squad to its outermost figure at most. */
 const MAX_SPREAD = 3;
+/** Half the widest walking crowd, in world units (§3.6). */
+const ROAD_RADIUS = 300;
+/** Stable places in a disc, shared by all frames. */
+const LANES = Array.from({ length: 256 }, (_, id) => {
+  const angle = id * GOLDEN_ANGLE;
+  return { x: Math.cos(angle), y: Math.sin(angle), reach: ROAD_RADIUS * Math.sqrt((id % 7) / 6) };
+});
 /** Radii from the spot to the middle of each squad once several have members. */
 const SQUAD_SHIFT = 1.5;
 
@@ -27,6 +35,12 @@ export class Crowd {
   private filledSquads = 0;
   /** The guild's house as drawn. */
   private house: Readonly<Spot> | null = null;
+
+  private terrain: TerrainView | null = null;
+
+  setTerrain(terrain: TerrainView): void {
+    this.terrain = terrain;
+  }
 
   setHouse(guild: Vec, radius: number): void {
     this.house = { x: guild.x, y: guild.y, radius };
@@ -76,46 +90,97 @@ export class Crowd {
     point.y += Math.sin(slot * GOLDEN_ANGLE) * spread;
   }
 
-  /**
-   * Moves the spot of an enemy off its neighbours, and back from the nearest of the squads
-   * at `spots`. It never comes closer than touching, and how far it steps back falls to
-   * nothing at twice that distance, so that it never jumps.
-   */
+  /** Spreads walkers across the road, but lets a fight keep its touching distance (#302). */
   placeEnemy(
     id: number,
     radius: number,
     spots: readonly Readonly<Spot>[],
     point: MutablePoint,
   ): void {
-    const angle = id * GOLDEN_ANGLE;
-    const jitter = radius * 1.2 * Math.sqrt((id % 7) / 6);
-    point.x += Math.cos(angle) * jitter;
-    point.y += Math.sin(angle) * jitter;
-
+    const x = point.x;
+    const y = point.y;
+    const lane = LANES[id % LANES.length]!;
     let nearest: Readonly<Spot> | null = null;
-    // The distance against that of twice touching.
     let nearestSq = 1;
-    for (const spot of spots) {
-      const dx = point.x - spot.x;
-      const dy = point.y - spot.y;
-      const reach = 2 * (spot.radius + radius);
+    // Include the house even when there is no adventurer guarding it.
+    for (let i = 0; i <= spots.length; i++) {
+      const spot = i === spots.length ? this.house : spots[i]!;
+      if (spot === null) continue;
+      const dx = x - spot.x;
+      const dy = y - spot.y;
+      const touch = spot.radius + radius;
+      const reach = Math.max(2 * touch, touch + 2 * ROAD_RADIUS);
       const sq = (dx * dx + dy * dy) / (reach * reach);
       if (sq < nearestSq) {
         nearest = spot;
         nearestSq = sq;
       }
     }
-    if (nearest === null) {
-      return;
+
+    let shift = lane.reach;
+    if (nearest !== null) {
+      const touch = nearest.radius + radius;
+      const distance = Math.sqrt(nearestSq) * Math.max(2 * touch, touch + 2 * ROAD_RADIUS);
+      shift *= Math.min(1, Math.max(0, (distance - touch) / (2 * ROAD_RADIUS)));
     }
-    const touch = nearest.radius + radius;
-    const share = Math.sqrt(nearestSq);
-    const distance = share * 2 * touch;
-    const back = touch * (1 - share) ** 2;
-    const dx = distance > 0 ? (point.x - nearest.x) / distance : Math.cos(angle);
-    const dy = distance > 0 ? (point.y - nearest.y) / distance : Math.sin(angle);
-    point.x += dx * back;
-    point.y += dy * back;
+    point.x += lane.x * shift;
+    point.y += lane.y * shift;
+
+    if (nearest !== null) {
+      const touch = nearest.radius + radius;
+      const dx = point.x - nearest.x;
+      const dy = point.y - nearest.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      if (distance < 2 * touch) {
+        const back = touch * (1 - distance / (2 * touch)) ** 2;
+        point.x += (distance > 0 ? dx / distance : lane.x) * back;
+        point.y += (distance > 0 ? dy / distance : lane.y) * back;
+      }
+    }
+    this.keepOnRoad(x, y, point);
+  }
+
+  /** Stop just before the first blocked cell, even if the other side of the wall is open. */
+  keepOnRoad(x: number, y: number, point: MutablePoint): void {
+    const terrain = this.terrain;
+    if (terrain === null) return;
+    const { cell, size, origin, cells } = terrain;
+    let col = Math.floor((x - origin) / cell);
+    let row = Math.floor((y - origin) / cell);
+    const endCol = Math.floor((point.x - origin) / cell);
+    const endRow = Math.floor((point.y - origin) / cell);
+    if (col === endCol && row === endRow) return;
+    const dx = point.x - x;
+    const dy = point.y - y;
+    const sx = Math.sign(dx);
+    const sy = Math.sign(dy);
+    const stepX = dx === 0 ? Infinity : cell / Math.abs(dx);
+    const stepY = dy === 0 ? Infinity : cell / Math.abs(dy);
+    let nextX = dx === 0 ? Infinity : (origin + (col + (sx > 0 ? 1 : 0)) * cell - x) / dx;
+    let nextY = dy === 0 ? Infinity : (origin + (row + (sy > 0 ? 1 : 0)) * cell - y) / dy;
+    while (col !== endCol || row !== endRow) {
+      const t = Math.min(col === endCol ? Infinity : nextX, row === endRow ? Infinity : nextY);
+      if (col !== endCol && nextX === t) {
+        col += sx;
+        nextX += stepX;
+      }
+      if (row !== endRow && nextY === t) {
+        row += sy;
+        nextY += stepY;
+      }
+      if (
+        col < 0 ||
+        row < 0 ||
+        col >= size ||
+        row >= size ||
+        cells[row * size + col] === Ground.Blocked
+      ) {
+        const before = Math.max(0, t - 1e-7);
+        point.x = x + dx * before;
+        point.y = y + dy * before;
+        return;
+      }
+    }
   }
 
   /** Radii from the middle to the `n`th of `size` figures. */
