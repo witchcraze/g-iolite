@@ -48,6 +48,13 @@ docker compose run --rm node npm run sim -- batch \
 
 女神（今の副官）のオン・オフと上手い人役の比べ（Issue #107・#110）は `packages/batch/configs/goddess-loot150.json`・`goddess-loot600.json`・`goddess-loot2400.json` で回します。最初のともしびだけが違い、点は段に応じて重くし（`kill_score_depth_step_percent: 50`【仮】）、敵の出る数も段に応じて増やしています（`spawn_depth_step_percent: 5`【仮】、#111）。どちらも既定ではオフです。シードは探る用の1〜100です。2,000シードで確かめるときは、ファイルの `seed_count` を `2000` に書き換えた写しで回します（`-config` は `-seeds` と一緒に使えません）。
 
+新しい独立した4部隊の人役 `skilled_human`（#112）は、女神の判断を使わずに攻守の部隊を選び、全体の買い物を決めます。従来の `skilled_mix` と既定の女神、反応だけを1〜2秒にした女神との比較は、同じ #110 の3設定を使って次のコマンドで再現できます（第1引数はシード数、第2引数は並列数、第3引数は新規出力先。開発時は100、最終確認は2000）。各シードの結果と、点の中央値・新しい人役を上回る割合・15分残った割合を出します。
+
+```sh
+docker compose run --rm node npm run typecheck
+docker compose run --rm node node scripts/compare-skilled.ts 2000 4 .cache/skilled-2000
+```
+
 開放前の最初の状態（部隊1つ・1人まで・戦士だけ・灯喰いは守りの固い巣だけ、試作仕様 §4.4、#120・#121・#160）は `packages/batch/configs/first-state.json` で、常に集結・反応型・見習い女神（`apprentice_all`）・今の女神（`goddess_all`）・上手い人役（`skilled_mix`）を回します。値は仮で、数字を出すだけです。部隊が1つのとき、反応型は攻める部隊がないので守るだけになります。開放の段2（部隊の数、#143）は、同じ形の `squads-2.json`・`squads-3.json`・`squads-4.json` で回します。段3の部隊の人数（#144）は `members-2.json`〜`members-5.json`、最初のともしびと毎秒の収入（#145）は `start-loot-up-1.json`・`income-up-1.json`・`start-loot-up-2.json`・`income-up-2.json` です。
 
 開放がどのペースで開くか（#135）は `pace` で出します。最初の状態から、値段の安い順に項目を1つずつ開けた準備をボットが遊び、星章がたまりしだい次を開けながらランを重ねて、項目ごとの「開くまでのラン数と分」、準備ごとのランの長さと1分あたりの星章、1・2・3…ラン目の長さを並べます。合否は出しません。設定の既定は `packages/batch/configs/pace.json` で、上手い人役と見習い女神をシード1〜100と101〜200で回し、4,800ラン、4並列で5分ほどです。`-config` で別の設定を渡せ、`-out <ファイル>` で JSON にも書きます。準備と値段は開放チャート（`packages/core/src/meta/chart.ts`）から取るので、中核や値を変える前と後で回して比べられます。

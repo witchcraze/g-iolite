@@ -25,6 +25,7 @@ import {
   type ReactiveParams,
 } from "./reactive.js";
 import { createHoldRoads } from "./roads.js";
+import { createSkilledHuman } from "./skilledHuman.js";
 import {
   BOT_KINDS,
   BotKind,
@@ -71,6 +72,8 @@ export function createBot(
       return createRaid(Infinity);
     case BotKind.HoldRoads:
       return createHoldRoads();
+    case BotKind.SkilledHuman:
+      return createSkilledHuman(seed);
     case BotKind.GatherMixGoddess:
     case BotKind.GoddessAll:
     case BotKind.SkilledMix:
@@ -150,6 +153,7 @@ export {
   createGatherMix,
   createGoddess,
   createHoldRoads,
+  createSkilledHuman,
   createRaid,
   createReactive,
   createReactiveOpts,
