@@ -54,6 +54,7 @@ describe("@g-iolite/bots", () => {
       "gather_mix_goddess",
       "goddess_all",
       "skilled_mix",
+      "skilled_human",
       "apprentice_goddess",
       "apprentice_all",
     ]);
