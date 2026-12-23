@@ -122,7 +122,7 @@ npm の登録情報と各パッケージの README を 2026-12-22 に確かめ�
   - Redis：7.4〜7.x は RSALv2/SSPLv1（オープンソースではない）。Redis 8 で AGPLv3 も選べるようになったが、2024年以降ライセンスが2回変わっている。BSD-3-Clause で Linux Foundation が運営する Valkey にした。
   - MongoDB（SSPL）、HashiCorp の Terraform・Vault（BSL 1.1。必要なら MPL-2.0 の OpenTofu・OpenBao）、MinIO・Grafana（AGPL。監視が要るなら Apache-2.0 の Prometheus）。いずれもいまは不要。
   - Docker Desktop は必須にしない（大きな会社では有料の契約が要る）。Linux では Docker Engine、Windows・Mac では Docker Desktop など、compose が動くものならよい。Podman は確かめていない（rootless では uid の対応づけに追加の設定が要る）。
-- **プロジェクト自身**は暫定で MIT（ルートの `LICENSE`）。最終決定のときに Apache-2.0（特許の扱いを明記する）なども比べる。絵や音のライセンスは別に決める。
+- **プロジェクト自身のコード**は暫定で MIT（ルートの `LICENSE`）。最終決定のときに Apache-2.0（特許の扱いを明記する）なども比べる。絵や音のライセンスはコードと分けて決める。出所・利用条件の記録と制作方針は [0003](0003-asset-and-vfx-pipeline.md)（#43）にある。
 
 ## 見直し
 
