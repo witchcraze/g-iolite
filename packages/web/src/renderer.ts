@@ -557,14 +557,21 @@ export class TopDownRenderer {
     }
     const target = this.targetScratch;
     this.figurePoint(attack.targetSide, attack.target, attack.to, interpolator, alpha, target);
+    const radius = this.figureRadius("adventurer");
+    const swing = Math.sin(Math.PI * progress(attack.atMs, ATTACK_MS, nowMs));
+    if (side === "enemy" && attack.targetSide === "adventurer") {
+      const kind = interpolator.enemyById(id)?.kind;
+      if (kind !== undefined && !FIXED_ENEMIES.has(kind)) {
+        this.crowd.strikeMember(point, target, this.figureRadius(kind), radius, swing);
+        return;
+      }
+    }
     const dx = target.x - point.x;
     const dy = target.y - point.y;
     const distance = Math.hypot(dx, dy);
     if (distance === 0) {
       return;
     }
-    const radius = this.figureRadius("adventurer");
-    const swing = Math.sin(Math.PI * progress(attack.atMs, ATTACK_MS, nowMs));
     const step = swing * (attack.style === "melee" ? Math.min(distance, radius) : -radius * 0.35);
     const x = point.x;
     const y = point.y;

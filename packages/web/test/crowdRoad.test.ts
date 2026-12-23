@@ -1,5 +1,6 @@
 import type { TerrainView } from "@g-iolite/core";
-import { Ground, Session } from "@g-iolite/session";
+import { EV_ENEMY_HIT } from "@g-iolite/core";
+import { Ground, Session, resolveSetupPreset } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
 import { Crowd } from "../src/crowd.js";
 
@@ -58,6 +59,41 @@ describe("a walking crowd (#302)", () => {
         expect(Math.abs(near.y)).toBeLessThan(Math.abs(grass[id]!.y));
       }
     }
+  });
+
+  it("reaches the actual guard on a hit, even when the house is nearer than the guard's picture", () => {
+    const session = new Session({ seed: 1, setup: resolveSetupPreset("first_state") });
+    const crowd = new Crowd();
+    crowd.setTerrain(session.terrainView());
+    for (let tick = 0; tick < 200; tick++) {
+      const { view, events } = session.stepOnce();
+      const hit = events.find((e) => e.kind === EV_ENEMY_HIT);
+      if (hit === undefined) continue;
+      const enemy = view.enemies.find((one) => one.id === hit.v1)!;
+      const guard = view.adventurers.find((one) => one.id === hit.v2)!;
+      expect(guard.pos).toEqual(view.guild);
+      const memberRadius = 100;
+      const enemyRadius = 72;
+      crowd.update(view);
+      crowd.setHouse(view.guild, 220);
+      const spot = { ...guard.pos, radius: 0 };
+      crowd.placeSquad(guard, memberRadius, spot);
+      const target = { x: spot.x, y: spot.y };
+      crowd.placeMember(guard, memberRadius, target);
+      const point = { ...enemy.pos };
+      crowd.placeEnemy(enemy.id, enemyRadius, [spot], point);
+      const gap = () => Math.hypot(point.x - target.x, point.y - target.y);
+      // The ordinary one-radius lunge could not even bring the edges together.
+      expect(gap()).toBeGreaterThan(2 * memberRadius + enemyRadius);
+      const start = { ...point };
+      crowd.strikeMember(point, target, enemyRadius, memberRadius, 0);
+      expect(point).toEqual(start);
+      crowd.strikeMember(point, target, enemyRadius, memberRadius, 1);
+      // Still in reach even if the guard lunges one radius in the other direction.
+      expect(gap()).toBeLessThanOrEqual(enemyRadius + 1e-6);
+      return;
+    }
+    throw new Error("no guard hit on the selected seed");
   });
 
   it("stops at the first wall, not a passable tile beyond it, including at map edges", () => {

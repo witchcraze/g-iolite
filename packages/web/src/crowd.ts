@@ -140,6 +140,30 @@ export class Crowd {
     this.keepOnRoad(x, y, point);
   }
 
+  /**
+   * A walking enemy strikes the member actually hit, not the house or the centre of
+   * the squad. At full reach the target can itself step up to one figure radius
+   * from its resting place and still touch the attacker. Never cross blocked ground.
+   */
+  strikeMember(
+    point: MutablePoint,
+    target: Vec,
+    enemyRadius: number,
+    memberRadius: number,
+    swing: number,
+  ): void {
+    const x = point.x;
+    const y = point.y;
+    const dx = target.x - x;
+    const dy = target.y - y;
+    const distance = Math.hypot(dx, dy);
+    if (distance === 0) return;
+    const step = swing * Math.min(distance, Math.max(memberRadius, distance - enemyRadius));
+    point.x += (dx / distance) * step;
+    point.y += (dy / distance) * step;
+    this.keepOnRoad(x, y, point);
+  }
+
   /** Stop just before the first blocked cell, even if the other side of the wall is open. */
   keepOnRoad(x: number, y: number, point: MutablePoint): void {
     const terrain = this.terrain;
