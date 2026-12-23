@@ -95,7 +95,10 @@ for (const viewport of [
       await button(page, /^部隊2・/).tap();
       await button(page, /^増員/).tap();
       await expect(button(page, /^部隊2・戦士 1人/)).toBeVisible();
-      await page.touchscreen.tap(viewport.width / 2, top / 2);
+      const news = (await page.locator(".info-lasting").boundingBox())!;
+      // The map leaves 12 px free below the news.
+      const middle = (news.y + news.height + 12 + top) / 2;
+      await page.touchscreen.tap(viewport.width / 2, middle);
       const commands = await page.evaluate(() => window.e2eCommands);
       expect(commands).toHaveLength(2);
       expect(commands[0]).toMatchObject({ type: "buy", squad: 2, node: "recruit" });

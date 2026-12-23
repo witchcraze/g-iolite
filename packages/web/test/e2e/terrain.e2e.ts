@@ -1,7 +1,7 @@
 import { Ground, Session, resolveSetupPreset } from "@g-iolite/session";
 import { expect, test } from "@playwright/test";
 import { WORLD_HALF_SIZE } from "../../src/camera.js";
-import { mapScale } from "../../src/mapScale.js";
+import { VIEW_ROOM, mapScale } from "../../src/mapScale.js";
 
 const SEED = 1;
 /** Stands for a mountain beside the values of Ground. */
@@ -22,22 +22,24 @@ test("first_state: mountains, other blocked ground, slow, and open ground have t
   const terrain = session.terrainView();
   const { guild } = session.view();
   const barTop = (await page.locator("#control-panel").boundingBox())!.y;
+  const news = (await page.locator(".info-lasting").boundingBox())!;
   const png = await canvas.screenshot({
     style: "#info-panel, #debug-panel, #control-panel { visibility: hidden; }",
   });
   const colors = await page.evaluate(
-    async ({ base64, size, cells, grounds, guild, room, radius, half }) => {
+    async ({ base64, size, cells, grounds, guild, top, bottom, radius, half }) => {
       const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
       const image = await createImageBitmap(blob);
       const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
       ctx.drawImage(image, 0, 0);
-      // Everything within `radius` of the guild fits above the control panel.
-      const scale = Math.min(image.width, room) / (radius * 2);
+      // Everything within `radius` of the guild fits between the news and the control panel.
+      const scale = Math.min(image.width, bottom - top) / (radius * 2);
       const cell = (half * 2) / size;
       const counts = grounds.map(() => new Map<string, number>());
       cells.forEach((ground, i) => {
         const x = image.width / 2 + (((i % size) + 0.5) * cell - half - guild.x) * scale;
-        const y = room / 2 + ((Math.floor(i / size) + 0.5) * cell - half - guild.y) * scale;
+        const y =
+          (top + bottom) / 2 + ((Math.floor(i / size) + 0.5) * cell - half - guild.y) * scale;
         if (x < 0 || y < 0 || x >= image.width || y >= image.height) {
           return;
         }
@@ -59,8 +61,10 @@ test("first_state: mountains, other blocked ground, slow, and open ground have t
       cells: Array.from(terrain.cells, (g, i) => (terrain.mountain[i] === 1 ? MOUNTAIN : g)),
       grounds: [Ground.Open, Ground.Slow, Ground.Blocked, MOUNTAIN] as number[],
       guild,
-      room: barTop,
-      radius: mapScale(setup.tuning).nestView,
+      // The map leaves 12 px free below the news.
+      top: news.y + news.height + 12,
+      bottom: barTop,
+      radius: mapScale(setup.tuning).firstRing + VIEW_ROOM,
       half: WORLD_HALF_SIZE,
     },
   );

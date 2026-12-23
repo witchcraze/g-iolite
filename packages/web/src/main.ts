@@ -429,11 +429,11 @@ async function bootstrap(): Promise<void> {
     const barTop = controlRoot.getBoundingClientRect().top;
     renderer.resize(Math.max(0, mapBottom - barTop));
   });
-  // The news lies on its top left corner.
+  // The news lies on its top.
   const newsObserver = new ResizeObserver(() => {
     const map = stageRoot.getBoundingClientRect();
     const news = infoPanel.lasting.getBoundingClientRect();
-    renderer.setNews(news.right - map.left, news.bottom - map.top);
+    renderer.setNews(news.bottom - map.top);
   });
   newsObserver.observe(infoPanel.lasting);
   roomObserver.observe(stageRoot);

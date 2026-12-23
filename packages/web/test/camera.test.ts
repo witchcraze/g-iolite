@@ -1,15 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { HomeView, MAX_ZOOM, MapCamera, WIDEN_MS, WORLD_HALF_SIZE } from "../src/camera.js";
+import {
+  HomeView,
+  MAX_ZOOM,
+  MapCamera,
+  WIDEN_MS,
+  WORLD_HALF_SIZE,
+  type HomeContent,
+} from "../src/camera.js";
+import { VIEW_ROOM, mapScale } from "../src/mapScale.js";
 
 const GUILD = { x: 1200, y: -700 };
 const RADIUS = 4600;
 const WIDEST = 7600;
-const square = (radius: number) => ({ x: radius, y: radius, shiftX: 0, shiftY: 0 });
+/** The view of this radius around the guild. */
+const square = (radius: number, coveredTop = 0) => ({
+  left: GUILD.x - radius,
+  right: GUILD.x + radius,
+  top: GUILD.y - radius,
+  bottom: GUILD.y + radius,
+  ...GUILD,
+  coveredTop,
+});
 
 function desktop(): MapCamera {
   const camera = new MapCamera();
   camera.setViewport(1280, 720, 120);
-  camera.setHome(GUILD, square(RADIUS), WIDEST);
+  camera.setHome(square(RADIUS), square(WIDEST));
   return camera;
 }
 
@@ -20,9 +36,26 @@ describe("MapCamera", () => {
     expect(camera.worldToScreen(GUILD)).toEqual({ x: 640, y: 300 });
     const south = camera.worldToScreen({ x: GUILD.x, y: GUILD.y + RADIUS });
     expect(south.y).toBeCloseTo(600);
-    camera.setHome(GUILD, square(WIDEST), WIDEST);
+    camera.setHome(square(WIDEST), square(WIDEST));
     const north = camera.worldToScreen({ x: GUILD.x, y: GUILD.y - WIDEST });
     expect(north.y).toBeCloseTo(0);
+  });
+
+  it("leaves the news at the top free as well", () => {
+    const camera = desktop();
+    camera.setHome(square(RADIUS, 80), square(WIDEST));
+    expect(camera.worldToScreen({ x: GUILD.x, y: GUILD.y - RADIUS }).y).toBeCloseTo(80);
+    expect(camera.worldToScreen({ x: GUILD.x, y: GUILD.y + RADIUS }).y).toBeCloseTo(600);
+  });
+
+  it("goes as near to the middle it is given as the box allows", () => {
+    const camera = desktop();
+    camera.setHome({ ...square(RADIUS), x: GUILD.x + 1000, y: GUILD.y + 1000 }, square(WIDEST));
+    // The wide screen has room at its sides only.
+    expect(camera.screenToWorld(640, 300).x).toBeCloseTo(GUILD.x + 1000);
+    expect(camera.screenToWorld(640, 300).y).toBeCloseTo(GUILD.y);
+    camera.setHome({ ...square(RADIUS), x: GUILD.x + 99999 }, square(WIDEST));
+    expect(camera.worldToScreen({ x: GUILD.x - RADIUS, y: 0 }).x).toBeCloseTo(0);
   });
 
   it("maps the screen to the world and back after any mix of moves and zooms", () => {
@@ -77,7 +110,7 @@ describe("MapCamera", () => {
     camera.zoomAt(300, 300, 2);
     const middle = camera.screenToWorld(640, 360);
     const { scale } = camera;
-    camera.setHome(GUILD, square(WIDEST), WIDEST);
+    camera.setHome(square(WIDEST), square(WIDEST));
     camera.setViewport(1000, 500, 80);
     expect(camera.scale).toBe(scale);
     expect(camera.screenToWorld(500, 250).x).toBeCloseTo(middle.x);
@@ -89,115 +122,176 @@ describe("MapCamera", () => {
 });
 
 describe("HomeView", () => {
-  const NO_NEWS = { x: 0, y: 0 };
-  const ROOM = { width: 1280, height: 600, news: NO_NEWS };
-  const settled = (home: HomeView, apexes: { pos: { x: number; y: number } }[], room = ROOM) => {
-    home.frame(GUILD, apexes, room, 1000);
-    return home.frame(GUILD, apexes, room, 1000 + WIDEN_MS);
-  };
-  const west = { pos: { x: GUILD.x - 7000, y: GUILD.y + 100 } };
+  const PLAY = { min_x: -9000, max_x: 9000, min_y: -5400, max_y: 5400 };
+  const SCALE = mapScale();
+  const { firstRing, lastRing } = SCALE;
+  const RINGS = [0, 1, 2, 3, 4, 5].map((k) => firstRing + ((lastRing - firstRing) * k) / 5);
+  /** The guild as far from the middle as the map puts it (prototype-spec §3.6), on each side. */
+  const GUILDS = [
+    { x: -4050, y: -1890 },
+    { x: 4050, y: -1890 },
+    { x: -4050, y: 1890 },
+    { x: 1350, y: 540 },
+  ];
+  /** The news with one alert, and what the panel leaves. */
+  const NEWS = 74;
+  const SCREENS = [
+    ["a desktop", 1280, 720, 60],
+    ["a phone held upright", 360, 640, 120],
+    ["a phone held sideways", 780, 360, 60],
+  ] as const;
 
-  it("widens only in the direction a 灯喰い stands in", () => {
-    const home = new HomeView(RADIUS);
-    expect(home.frame(GUILD, [], ROOM, 0)).toEqual(square(RADIUS));
-    const reach = settled(home, [west]);
-    expect(reach.x).toBeGreaterThan(7000);
-    expect(reach.y).toBe(RADIUS);
-    // A wide screen has the room already, so nothing gets smaller.
-    const camera = desktop();
-    camera.setViewport(1800, 720, 120);
-    const { scale } = camera;
-    camera.setHome(GUILD, reach, WIDEST);
-    expect(camera.scale).toBeGreaterThan(scale * 0.98);
-    expect(camera.worldToScreen(west.pos).x).toBeGreaterThan(0);
-  });
+  type Place = { x: number; y: number };
+  const viewOf = (guild: Place, nest_ring: number, nests: Place[] = [], apexes: Place[] = []) =>
+    ({
+      guild,
+      nest_ring,
+      nests: nests.map((pos) => ({ pos })),
+      apexes: apexes.map((pos) => ({ pos })),
+    }) as unknown as HomeContent;
+  const inPlay = ({ x, y }: Place) => Math.abs(x) <= PLAY.max_x && Math.abs(y) <= PLAY.max_y;
+  const around = (guild: Place, radius: number) =>
+    Array.from({ length: 72 }, (_, i) => ({
+      x: guild.x + radius * Math.cos((i * Math.PI) / 36),
+      y: guild.y + radius * Math.sin((i * Math.PI) / 36),
+    })).filter(inPlay);
 
-  it("widens smoothly, starts anew from where it is, and never narrows", () => {
-    const home = new HomeView(RADIUS);
-    let last = home.frame(GUILD, [west], ROOM, 0).x;
-    expect(last).toBe(RADIUS);
-    for (let ms = 50; ms <= WIDEN_MS * 3; ms += 50) {
-      const farther = { pos: { x: GUILD.x + 9000, y: GUILD.y } };
-      const { x } = home.frame(GUILD, ms < 600 ? [west] : [west, farther], ROOM, ms);
-      expect(x).toBeGreaterThanOrEqual(last);
-      expect(x - last).toBeLessThan(400);
-      last = x;
+  /** Plays views one after another, each until the map rests, and shows the last. */
+  class Shown {
+    readonly camera = new MapCamera();
+    readonly home = new HomeView(PLAY, SCALE);
+    now = 0;
+    constructor(
+      readonly width: number,
+      readonly height: number,
+      readonly bottom: number,
+      public news = NEWS,
+    ) {
+      this.camera.setViewport(width, height, bottom);
     }
-    expect(home.frame(GUILD, [], ROOM, WIDEN_MS * 4).x).toBe(last);
-  });
+    step(view: HomeContent, ms: number): void {
+      this.now += ms;
+      const { width, height, news: newsBottom } = this;
+      const frame = this.home.frame(view, { width, height, newsBottom }, this.now);
+      this.camera.setHome(frame, this.home.widest);
+    }
+    rest(view: HomeContent): void {
+      this.step(view, 0);
+      this.step(view, WIDEN_MS);
+    }
+    expectInSight(place: Place, reach = VIEW_ROOM): void {
+      const { x, y } = this.camera.worldToScreen(place);
+      const r = reach * this.camera.scale;
+      expect(x - r).toBeGreaterThan(-0.01);
+      expect(x + r).toBeLessThan(this.width + 0.01);
+      expect(y - r).toBeGreaterThan(this.news);
+      expect(y + r).toBeLessThan(this.height - this.bottom + 0.01);
+    }
+  }
 
-  // The sizes of the first unlock steps: 闇だまり at 2500, 灯喰い at 4500.
-  const NESTS = 3100;
-  const APEX = 4500;
-  /** The news as wide and high as it is while a 灯喰い is announced, and what the panel leaves. */
-  const NEWS = { x: 295, y: 74 };
-  const around = Array.from({ length: 72 }, (_, i) => {
-    const angle = (i * Math.PI) / 36;
-    return { pos: { x: GUILD.x + APEX * Math.cos(angle), y: GUILD.y + APEX * Math.sin(angle) } };
-  });
+  for (const [name, width, height, bottom] of SCREENS) {
+    it(`shows the whole ring of every depth on ${name}, clear of the news and the panel`, () => {
+      for (const guild of GUILDS) {
+        const shown = new Shown(width, height, bottom);
+        let last = Infinity;
+        for (const ring of RINGS) {
+          const places = around(guild, ring);
+          shown.rest(viewOf(guild, ring));
+          // Without a mark at the very edge of the play area cut off.
+          places.forEach((place) => shown.expectInSight(place, 440));
+          expect(shown.camera.scale).toBeLessThanOrEqual(last);
+          last = shown.camera.scale;
+        }
+      }
+    });
 
-  for (const [name, width, height, bottom, leastScale] of [
-    ["a phone held sideways", 780, 360, 60, 1],
-    ["a desktop", 1280, 720, 60, 1],
-    ["a phone held upright", 360, 640, 120, 0.94],
-    // Hardly any room on any side, so that it has to get smaller.
-    ["a small window", 420, 360, 60, 0.65],
-  ] as const) {
-    it(`shows a 灯喰い on any side beside the news on ${name} (#297)`, () => {
-      for (const apex of around) {
-        const shown = (news: { x: number; y: number }) => {
-          const camera = new MapCamera();
-          camera.setViewport(width, height, bottom);
-          const home = new HomeView(NESTS);
-          const room = { width, height: height - bottom, news };
-          const frame = settled(home, [apex], room);
-          // It stays there, also once the 灯喰い is gone.
-          expect(home.frame(GUILD, [apex], room, 9000)).toEqual(frame);
-          expect(home.frame(GUILD, [], room, 9999)).toEqual(frame);
-          camera.setHome(GUILD, frame, WIDEST);
-          return camera;
-        };
-        const camera = shown(NEWS);
-        const { x, y } = camera.worldToScreen(apex.pos);
-        const reach = 600 * camera.scale;
-        expect(x - reach >= NEWS.x || y - reach >= NEWS.y).toBe(true);
-        expect(x - reach).toBeGreaterThan(-1);
-        expect(x + reach).toBeLessThan(width + 1);
-        expect(y - reach).toBeGreaterThan(-1);
-        expect(y + reach).toBeLessThan(height - bottom + 1);
-        // As large as without the news, or nearly so where the screen has no room to spare.
-        expect(camera.scale).toBeGreaterThanOrEqual(shown(NO_NEWS).scale * leastScale - 1e-9);
+    it(`shows a 灯喰い on any side on ${name}, beside the news (#297)`, () => {
+      for (const guild of GUILDS) {
+        for (const ring of RINGS) {
+          for (const apex of around(guild, ring * 1.5)) {
+            const shown = new Shown(width, height, bottom);
+            shown.rest(viewOf(guild, ring));
+            shown.rest(viewOf(guild, ring, [], [apex]));
+            shown.expectInSight(apex);
+            // It stays there once the 灯喰い is gone.
+            const { x, y, scale } = shown.camera;
+            shown.rest(viewOf(guild, ring));
+            expect([shown.camera.x, shown.camera.y, shown.camera.scale]).toEqual([x, y, scale]);
+          }
+        }
       }
     });
   }
 
-  it("keeps two 灯喰い on opposite sides in sight, one of them where the news lies (#297)", () => {
-    const room = { width: 780, height: 300, news: NEWS };
-    const home = new HomeView(NESTS);
-    const [northWest, east] = [around[45]!, around[0]!];
-    const first = settled(home, [northWest], room);
-    const camera = new MapCamera();
-    camera.setViewport(780, 360, 60);
-    for (const apexes of [[northWest], [northWest, east]]) {
-      home.frame(GUILD, apexes, room, 5000);
-      camera.setHome(GUILD, home.frame(GUILD, apexes, room, 9000), WIDEST);
-      const { x, y } = camera.worldToScreen(northWest.pos);
-      expect(x > NEWS.x || y > NEWS.y).toBe(true);
+  it("starts around the guild and ends with the whole play area on a wide screen", () => {
+    const [guild] = GUILDS;
+    const shown = new Shown(1280, 720, 60);
+    shown.rest(viewOf(guild!, firstRing));
+    const { x, y } = shown.camera.worldToScreen(guild!);
+    expect(x).toBeCloseTo(640);
+    expect(y).toBeCloseTo((NEWS + 12 + 660) / 2);
+    shown.rest(viewOf(guild!, lastRing));
+    for (const px of [PLAY.min_x, PLAY.max_x]) {
+      for (const py of [PLAY.min_y, PLAY.max_y]) {
+        shown.expectInSight({ x: px, y: py });
+      }
     }
-    expect(first.shiftX).toBeGreaterThan(0);
-    expect(camera.worldToScreen(east.pos).x + 600 * camera.scale).toBeLessThan(781);
+    // The middle of the play area has its place now.
+    expect(shown.camera.worldToScreen({ x: 0, y: 0 }).x).toBeCloseTo(640);
+    expect(shown.camera.worldToScreen(guild!).x).toBeLessThan(500);
   });
 
-  it("finds its place anew on a screen of another size (#297)", () => {
-    const home = new HomeView(NESTS);
-    const northWest = [around[45]!];
-    expect(settled(home, northWest, { width: 780, height: 300, news: NEWS }).shiftX).not.toBe(0);
-    const { shiftX, shiftY } = home.frame(
-      GUILD,
-      northWest,
-      { ...ROOM, width: 1800, news: NEWS },
-      5000,
-    );
-    expect([shiftX, shiftY]).toEqual([0, 0]);
+  it("goes no farther than the ring on a screen held upright", () => {
+    const [guild] = GUILDS;
+    const shown = new Shown(360, 640, 120);
+    shown.rest(viewOf(guild!, lastRing));
+    expect(360 / shown.camera.scale).toBeLessThanOrEqual(2 * (lastRing + VIEW_ROOM));
+    expect(shown.camera.worldToScreen({ x: PLAY.max_x, y: 0 }).x).toBeGreaterThan(360);
+    // Up and down it has the room to go to the middle.
+    expect(shown.camera.worldToScreen({ x: 0, y: 0 }).y).toBeCloseTo((NEWS + 12 + 520) / 2);
+  });
+
+  for (const [name, width, height, bottom] of SCREENS) {
+    it(`widens without a jump on ${name}, also when something new comes meanwhile`, () => {
+      const [guild] = GUILDS;
+      const shown = new Shown(width, height, bottom);
+      shown.rest(viewOf(guild!, firstRing));
+      const apex = { x: 2000, y: 1500 };
+      let last = { scale: shown.camera.scale, ...shown.camera.worldToScreen(guild!) };
+      for (let ms = 0; ms <= WIDEN_MS * 6; ms += 16) {
+        const ring = RINGS[Math.min(5, 1 + Math.floor(ms / 700))]!;
+        shown.news = ms > 1000 ? NEWS + 34 : NEWS;
+        shown.step(viewOf(guild!, ring, [], ms > 500 ? [apex] : []), 16);
+        const { scale } = shown.camera;
+        const { x, y } = shown.camera.worldToScreen(guild!);
+        expect(scale).toBeLessThanOrEqual(last.scale + 1e-12);
+        expect(scale / last.scale).toBeGreaterThan(0.97);
+        expect(Math.hypot(x - last.x, y - last.y)).toBeLessThan(6);
+        // What is under a finger is what it orders to, in every frame.
+        const back = shown.camera.screenToWorld(x, y);
+        expect(back.x).toBeCloseTo(guild!.x);
+        expect(back.y).toBeCloseTo(guild!.y);
+        last = { scale, x, y };
+      }
+    });
+  }
+
+  it("does not move back when the news gets shorter", () => {
+    const shown = new Shown(780, 360, 60);
+    const view = viewOf(GUILDS[0]!, firstRing);
+    shown.rest(view);
+    const { scale } = shown.camera;
+    shown.news = 40;
+    shown.rest(view);
+    expect(shown.camera.scale).toBe(scale);
+  });
+
+  it("finds its place anew, at once, on a screen of another size", () => {
+    const view = viewOf(GUILDS[0]!, lastRing);
+    const turned = new Shown(360, 640, 120);
+    turned.rest(view);
+    const fresh = new HomeView(PLAY, SCALE);
+    const screen = { width: 780, height: 360, newsBottom: 40 };
+    expect(turned.home.frame(view, screen, turned.now + 1)).toEqual(fresh.frame(view, screen, 0));
   });
 });

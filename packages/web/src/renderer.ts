@@ -1,23 +1,26 @@
 import type { TerrainView, Vec, View } from "@g-iolite/core";
 import { Ground, routeToGuild } from "@g-iolite/session";
-import { Application, Container, Graphics } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { ATTACK_MS, FALL_MS, NUMBER_MS, type Attack, type Side } from "./combat.js";
 import { Crowd, type Spot } from "./crowd.js";
 import { NumberLayer, ShapeLayer, Shapes } from "./figures.js";
-import { HomeView, MapCamera, WORLD_HALF_SIZE, clampToWorld, type Reach } from "./camera.js";
+import { HomeView, MapCamera, clampToWorld } from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 import { mapScale, type MapScale } from "./mapScale.js";
 import { drawGuild, drawNest, drawSpawnLight, houseSize } from "./mapArt.js";
-import { groundRects } from "./terrain.js";
+import { darknessAt, groundPicture, type GroundColors } from "./terrain.js";
 
-/** The ground is drawn this far, so that no edge shows on a wide or tall screen. */
-const GROUND_HALF_SIZE = WORLD_HALF_SIZE * 4;
-
-const COLOR_MAP_BG = 0x111827;
 const COLOR_GRID = 0x1e293b;
-const COLOR_BLOCKED = 0x3f4c60;
-const COLOR_MOUNTAIN = 0x6b6470;
-const COLOR_SLOW = 0x3f3a24;
+/** In how many steps the grid fades. */
+const GRID_LEVELS = 8;
+const GROUND_COLORS: GroundColors = {
+  open: 0x111827,
+  slow: 0x3f3a24,
+  blocked: 0x3f4c60,
+  mountain: 0x6b6470,
+  // Also around the map.
+  dark: 0x05070d,
+};
 const COLOR_ROUTE = 0x7f3b45;
 const COLOR_GUILD = 0x38bdf8;
 const COLOR_NEST_OPEN = 0xc084fc;
@@ -90,9 +93,10 @@ function progress(atMs: number, durationMs: number, nowMs: number): number {
 export class TopDownRenderer {
   private readonly host: HTMLElement;
   private readonly app = new Application();
-  private readonly world = new Container();
-  private readonly staticBg = new Graphics();
-  private readonly terrainLayer = new Graphics();
+  /** A render group, so that moving the camera leaves all that is in it as it is. */
+  private readonly world = new Container({ isRenderGroup: true });
+  private readonly groundLayer = new Sprite();
+  private readonly gridLayer = new Graphics();
   private readonly routesLayer = new Graphics();
   private readonly nestsLayer = new Graphics();
   private readonly ordersLayer = new Graphics();
@@ -123,8 +127,8 @@ export class TopDownRenderer {
   private selectedSquad = 1;
   private guildMax = 0;
   private scale: MapScale = mapScale();
-  private news: Reach = { x: 0, y: 0 };
-  private homeView = new HomeView(this.scale.nestView);
+  private newsBottom = 0;
+  private homeView: HomeView | null = null;
   private readonly debug: boolean;
   private initialized = false;
   private destroyed = false;
@@ -140,7 +144,7 @@ export class TopDownRenderer {
     }
     await this.app.init({
       resizeTo: this.host,
-      background: COLOR_MAP_BG,
+      background: GROUND_COLORS.dark,
       antialias: true,
       autoDensity: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2),
@@ -154,8 +158,8 @@ export class TopDownRenderer {
     this.host.appendChild(this.app.canvas);
     this.shapes = new Shapes(this.app.renderer);
     this.world.addChild(
-      this.staticBg,
-      this.terrainLayer,
+      this.groundLayer,
+      this.gridLayer,
       this.routesLayer,
       this.nestsLayer,
       this.ordersLayer,
@@ -169,7 +173,6 @@ export class TopDownRenderer {
     );
     this.app.stage.addChild(this.world);
 
-    this.drawStaticMap();
     this.camera.setViewport(this.app.screen.width, this.app.screen.height);
     this.applyCamera();
     this.initialized = true;
@@ -188,27 +191,13 @@ export class TopDownRenderer {
     this.terrain = terrain;
     this.guildMax = guildMax;
     this.scale = scale;
-    this.homeView = new HomeView(scale.nestView);
+    this.homeView = new HomeView(terrain.play, scale);
     this.camera.goHome();
     this.routesView = null;
     this.routesKey = null;
     this.routesLayer.clear();
-    const g = this.terrainLayer;
-    g.clear();
-    for (const [ground, color] of [
-      [Ground.Slow, COLOR_SLOW],
-      [Ground.Blocked, COLOR_BLOCKED],
-      ["mountain", COLOR_MOUNTAIN],
-    ] as const) {
-      const rects = groundRects(terrain, ground);
-      if (rects.length === 0) {
-        continue;
-      }
-      for (const r of rects) {
-        g.rect(r.x, r.y, r.width, r.height);
-      }
-      g.fill({ color });
-    }
+    this.drawGround(terrain);
+    this.drawGrid(terrain);
   }
 
   setSelectedSquad(squad: number): void {
@@ -263,9 +252,9 @@ export class TopDownRenderer {
     this.app.render();
   }
 
-  /** Sets the right and the bottom edge of the news in the top left corner of the map. */
-  setNews(right: number, bottom: number): void {
-    this.news = { x: right, y: bottom };
+  /** Sets the bottom edge of the news at the top of the map. */
+  setNews(bottom: number): void {
+    this.newsBottom = bottom;
   }
 
   render(interpolator: SnapshotInterpolator, nowMs: number): void {
@@ -278,10 +267,11 @@ export class TopDownRenderer {
       return;
     }
 
-    const { roomWidth: width, roomHeight: height } = this.camera;
-    const room = { width, height, news: this.news };
-    const home = this.homeView.frame(view.guild, view.apexes, room, nowMs);
-    this.camera.setHome(view.guild, home, this.scale.apexView);
+    if (this.homeView !== null) {
+      const { width, height } = this.app.screen;
+      const screen = { width, height, newsBottom: this.newsBottom };
+      this.camera.setHome(this.homeView.frame(view, screen, nowMs), this.homeView.widest);
+    }
     this.applyCamera();
 
     const alpha = interpolator.alphaAt(nowMs);
@@ -309,16 +299,46 @@ export class TopDownRenderer {
     this.world.position.set(this.camera.x, this.camera.y);
   }
 
-  private drawStaticMap(): void {
-    const g = this.staticBg;
-    g.clear();
+  private drawGround(terrain: TerrainView): void {
+    const { size, data } = groundPicture(terrain, GROUND_COLORS);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    canvas.getContext("2d")!.putImageData(new ImageData(data, size, size), 0, 0);
+    const texture = Texture.from(canvas, true);
+    texture.source.scaleMode = "nearest";
+    const last = this.groundLayer.texture;
+    this.groundLayer.texture = texture;
+    last.destroy(true);
+    this.groundLayer.position.set(terrain.origin);
+    this.groundLayer.setSize(terrain.size * terrain.cell);
+  }
 
-    // Subtle grid lines every 3000 world units
-    for (let pos = -GROUND_HALF_SIZE; pos <= GROUND_HALF_SIZE; pos += 3000) {
-      g.moveTo(pos, -GROUND_HALF_SIZE).lineTo(pos, GROUND_HALF_SIZE);
-      g.moveTo(-GROUND_HALF_SIZE, pos).lineTo(GROUND_HALF_SIZE, pos);
+  /** Subtle grid lines every 3000 world units on the open ground, which fade in the dark. */
+  private drawGrid(terrain: TerrainView): void {
+    const g = this.gridLayer;
+    g.clear();
+    const { cell, size, origin, cells, play } = terrain;
+    const every = 3000 / cell;
+    const isOpen = (row: number, col: number): boolean => cells[row * size + col] === Ground.Open;
+    for (let level = 1; level <= GRID_LEVELS; level++) {
+      for (let line = every; line < size; line += every) {
+        const at = origin + line * cell;
+        for (let i = 0; i < size; i++) {
+          const from = origin + i * cell;
+          const to = from + cell;
+          const middle = from + cell / 2;
+          const light = (x: number, y: number): number =>
+            Math.round((1 - darknessAt(play, x, y)) * GRID_LEVELS);
+          if (isOpen(i, line - 1) && isOpen(i, line) && light(at, middle) === level) {
+            g.moveTo(at, from).lineTo(at, to);
+          }
+          if (isOpen(line - 1, i) && isOpen(line, i) && light(middle, at) === level) {
+            g.moveTo(from, at).lineTo(to, at);
+          }
+        }
+      }
+      g.stroke({ color: COLOR_GRID, width: 24, alpha: (0.7 * level) / GRID_LEVELS });
     }
-    g.stroke({ color: COLOR_GRID, width: 24, alpha: 0.7 });
   }
 
   /**

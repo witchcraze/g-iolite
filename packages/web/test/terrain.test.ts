@@ -2,59 +2,39 @@ import type { TerrainView } from "@g-iolite/core";
 import { Ground, Session, type WorkerRequest, type WorkerResponse } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
 import { RunClient } from "../src/client.js";
-import { groundRects } from "../src/terrain.js";
+import { darknessAt, groundPicture } from "../src/terrain.js";
 
 describe("terrain on the map (#152)", () => {
-  it("covers exactly the slow and the blocked cells of a run's terrain", () => {
+  const COLORS = { open: 0x102030, slow: 0x405060, blocked: 0x708090, mountain: 0xa0b0c0, dark: 0 };
+
+  it("shows the ground of every cell in the play area, and only darkness at the map's edge", () => {
     const terrain = new Session({ seed: 1 }).terrainView();
-    const { cell, size, origin, cells } = terrain;
-    const painted = new Uint8Array(cells.length);
-    for (const ground of [Ground.Slow, Ground.Blocked]) {
-      const rects = groundRects(terrain, ground);
-      expect(rects.length).toBeGreaterThan(0);
-      for (const r of rects) {
-        expect(r.height).toBe(cell);
-        const row = (r.y - origin) / cell;
-        const col = (r.x - origin) / cell;
-        for (let i = 0; i < r.width / cell; i++) {
-          const c = row * size + col + i;
-          expect(painted[c]).toBe(Ground.Open);
-          painted[c] = ground;
+    const { cell, size: width, origin, cells, mountain, play } = terrain;
+    const { size, data } = groundPicture(terrain, COLORS);
+    const seen = new Set<number>();
+    for (let row = 0; row < size; row++) {
+      for (let col = 0; col < size; col++) {
+        const at = (row * size + col) * 4;
+        const color = (data[at]! << 16) | (data[at + 1]! << 8) | data[at + 2]!;
+        expect(data[at + 3]).toBe(255);
+        const x = origin + ((col + 0.5) * width * cell) / size;
+        const y = origin + ((row + 0.5) * width * cell) / size;
+        if (x > play.min_x && x < play.max_x && y > play.min_y && y < play.max_y) {
+          const c = Math.floor((y - origin) / cell) * width + Math.floor((x - origin) / cell);
+          const { open, slow, blocked } = COLORS;
+          const ground: Record<number, number> = {
+            [Ground.Open]: open,
+            [Ground.Slow]: slow,
+            [Ground.Blocked]: blocked,
+          };
+          expect(color).toBe(mountain[c] === 1 ? COLORS.mountain : ground[cells[c]!]);
+          seen.add(color);
+        } else if (row === 0 || col === 0 || row === size - 1 || col === size - 1) {
+          expect(color).toBe(COLORS.dark);
         }
       }
     }
-    expect(painted).toEqual(cells);
-
-    const peaks = groundRects(terrain, "mountain");
-    const area = peaks.reduce((sum, r) => sum + (r.width / cell) * (r.height / cell), 0);
-    expect(area).toBe(terrain.mountain.reduce((sum, m) => sum + m, 0));
-    expect(area).toBeGreaterThan(0);
-    for (const r of peaks) {
-      const c = ((r.y - origin) / cell) * size + (r.x - origin) / cell;
-      expect(terrain.mountain[c]).toBe(1);
-      expect(cells[c]).toBe(Ground.Blocked);
-    }
-  });
-
-  it("draws nothing on a map without terrain, and closes a stretch at the map's edge", () => {
-    const flat = new Session({
-      seed: 1,
-      setup: {
-        ...new Session({ seed: 1 }).getSetup(),
-        tuning: { terrain_land_count: 0 },
-      },
-    }).terrainView();
-    expect(groundRects(flat, Ground.Slow)).toEqual([]);
-    expect(groundRects(flat, Ground.Blocked)).toEqual([]);
-
-    const cells = flat.cells.slice();
-    cells[flat.size - 1] = Ground.Blocked;
-    cells[flat.size] = Ground.Blocked;
-    const { cell, size, origin } = flat;
-    expect(groundRects({ ...flat, cells }, Ground.Blocked)).toEqual([
-      { x: origin + (size - 1) * cell, y: origin, width: cell, height: cell },
-      { x: origin, y: origin + cell, width: cell, height: cell },
-    ]);
+    expect(seen.size).toBe(4);
   });
 
   it("hands each run's terrain to the page once, before the run's first snapshot", () => {
@@ -99,5 +79,41 @@ describe("terrain on the map (#152)", () => {
       "snapshot",
       "snapshot",
     ]);
+  });
+});
+
+describe("darknessAt", () => {
+  const play = { min_x: -9000, max_x: 9000, min_y: -5400, max_y: 5400 };
+
+  it("leaves the play area alone, and hides the ground before the map ends", () => {
+    for (const [x, y] of [
+      [0, 0],
+      [9000, 5400],
+      [-9000, -5400],
+    ] as const) {
+      expect(darknessAt(play, x, y)).toBe(0);
+    }
+    for (const [x, y] of [
+      [12000, 0],
+      [-12000, 0],
+      [0, 12000],
+      [0, -12000],
+      [12400, 12400],
+    ] as const) {
+      expect(darknessAt(play, x, y)).toBe(1);
+    }
+    // A play area as large as the map leaves nothing to darken.
+    const whole = { min_x: -12000, max_x: 12000, min_y: -12000, max_y: 12000 };
+    expect(darknessAt(whole, 11999, -11999)).toBe(0);
+  });
+
+  it("gets darker outwards without a step", () => {
+    let last = 0;
+    for (let y = 5400; y <= 12000; y += 50) {
+      const dark = darknessAt(play, 3000, -y);
+      expect(dark).toBeGreaterThanOrEqual(last);
+      expect(dark - last).toBeLessThan(0.02);
+      last = dark;
+    }
   });
 });
