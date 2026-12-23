@@ -107,7 +107,7 @@ export const APPRENTICE_GODDESS: GoddessParams = {
 };
 
 // A squad ordered to within this of the guild holds it. The small nest, the
-// closest raid target, is 12 s of walking (1200) away.
+// closest raid target, is 8 s of walking (800) away.
 const HOLD_RADIUS = 300;
 
 interface PendingMove {

@@ -177,6 +177,7 @@ Issue からは「`docs/design/prototype-spec.md` §4.2」のように節番号�
 | 段3の終わり | `hold_roads` | 900 / 902 | 1,240 / 1,211 | 5:01 / 5:01 | 4:02 / 4:02 |
 | 段3の終わり | `apprentice_all` | 11,488 / 14,205 | 13,732 / 25,741 | 8:29 / 8:37 | 7:23 / 8:25 |
 
+- 女神が動かす部隊のある `apprentice_all` と `skilled_mix` は、ボットの乱数でも値が動く。`packages/batch/configs/` の `first-state.json` と `squads-4.json` の乱数（`bot_seed` 1）で同じシードを回すと、段1の `apprentice_all` は 44 / 50 点・1:12 / 1:14、部隊4つの `skilled_mix` は 5,901 / 6,749 点・6:50 / 6:42 になる。
 - 買い物の間隔（1:00以後の中央値）は、部隊4つの上手い人役 4.5 / 4.4秒、見習い女神 4.3 / 4.2秒、道を押さえる遊び方（`hold_roads`）3.7 / 3.4秒で、§7.4 の目安の5秒を切る。いちばん長い空白は、どれも30秒以内。
 - **見習い女神は、段1で早く落ちる。** 主な原因は始めの輪の近さ。始めの輪だけを25秒に戻すと、長さは 1:12 / 1:12 から 2:18 / 2:09 になり、前（2:03 / 2:18）と並ぶ。速い敵を出さなくても 1:15 / 1:13 のまま（同じシード）。女神が巣へ出る回数は変わらず、始めの1分で倒れている時間が8秒から16秒に延びる。値は #313 で合わせる。
 
@@ -303,7 +304,7 @@ Issue からは「`docs/design/prototype-spec.md` §4.2」のように節番号�
 
 **段1の点検（#133）**
 
-設定は `packages/batch/configs/diversity-step-1.json`、記録は `packages/batch/records/diversity-step-1.json`。間隔と攻撃は `first-state.json` のボットを下の4つに替え、シード1〜100と101〜200で回した。候補の編成は1つだけ。規則の版11。
+設定は `packages/batch/configs/diversity-step-1.json`、記録は `packages/batch/records/diversity-step-1.json`。間隔と攻撃は `first-state.json` のボットを下の4つに替え、シード1〜100と101〜200で回した。候補の編成は1つだけ。下の表は規則の版11の値で、記録は地図と輪が変わった版13で撮り直してある（#312）。
 
 | 見るもの（中央値、シード1〜100 / 101〜200） | 目安（§7.4） | 守るだけ（`gather`） | 1つ壊して戻る（`raid_once`） | 攻めるだけ（`raid_always`） | 見習い女神（`apprentice_all`） |
 |---|---|---|---|---|---|
@@ -494,7 +495,7 @@ Issue からは「`docs/design/prototype-spec.md` §4.2」のように節番号�
 
 **段2の点検（#134、#133、#135）**
 
-設定は `packages/batch/configs/diversity-step-2.json`、記録は `packages/batch/records/diversity-step-2.json`。間隔と攻撃は `squads-2.json`〜`squads-4.json` のボットを下の3つに替え、シード1〜100と101〜200で回した。規則の版11。
+設定は `packages/batch/configs/diversity-step-2.json`、記録は `packages/batch/records/diversity-step-2.json`。間隔と攻撃は `squads-2.json`〜`squads-4.json` のボットを下の3つに替え、シード1〜100と101〜200で回した。下の表は規則の版11の値で、記録は地図と輪が変わった版13で撮り直してある（#312）。
 
 | 中央値（部隊2・3・4の順、シード1〜100 / 101〜200） | 目安（§7.4） | 守るだけ（`gather_mix`） | 上手い人役（`skilled_mix`） | 見習い女神（`apprentice_all`） |
 |---|---|---|---|---|
@@ -562,7 +563,7 @@ Issue からは「`docs/design/prototype-spec.md` §4.2」のように節番号�
 
 **段3の点検（#135、#145）**
 
-設定は `packages/batch/configs/diversity-step-3.json`、記録は `packages/batch/records/diversity-step-3.json`。上の8つと、段2の最後（`squads_4`）を回した。シード1〜100 / 101〜200の中央値、規則の版11。
+設定は `packages/batch/configs/diversity-step-3.json`、記録は `packages/batch/records/diversity-step-3.json`。上の8つと、段2の最後（`squads_4`）を回した。シード1〜100 / 101〜200の中央値。下の表は規則の版11の値で、記録は地図と輪が変わった版13で撮り直してある（#312）。
 
 | 項目まで | 上手い人役：点 | 長さ | 見習い女神：点 | 長さ |
 |---|---|---|---|---|
