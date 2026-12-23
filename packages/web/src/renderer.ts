@@ -16,6 +16,7 @@ const GROUND_HALF_SIZE = WORLD_HALF_SIZE * 4;
 const COLOR_MAP_BG = 0x111827;
 const COLOR_GRID = 0x1e293b;
 const COLOR_BLOCKED = 0x3f4c60;
+const COLOR_MOUNTAIN = 0x6b6470;
 const COLOR_SLOW = 0x3f3a24;
 const COLOR_ROUTE = 0x7f3b45;
 const COLOR_GUILD = 0x38bdf8;
@@ -196,6 +197,7 @@ export class TopDownRenderer {
     for (const [ground, color] of [
       [Ground.Slow, COLOR_SLOW],
       [Ground.Blocked, COLOR_BLOCKED],
+      ["mountain", COLOR_MOUNTAIN],
     ] as const) {
       const rects = groundRects(terrain, ground);
       if (rects.length === 0) {

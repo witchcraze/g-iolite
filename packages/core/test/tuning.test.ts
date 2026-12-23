@@ -3,7 +3,6 @@ import {
   CommandType,
   EV_ADV_HIT,
   DEFAULT_TUNING,
-  MAP_HALF_SIZE,
   NodeName,
   TUNING_KEYS,
   createViewBuffer,
@@ -232,18 +231,18 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
       ),
     ).toBe(true);
     expect(
-      validateTuningOverrides({ guild_max_radius: 3000, apex_radius: 10000 }).some((e) =>
-        e.includes(`${MAP_HALF_SIZE}`),
+      validateTuningOverrides({ play_half_width: 6000, apex_radius: 7000 }).some((e) =>
+        e.includes("play_half_width"),
       ),
     ).toBe(true);
     expect(
-      validateTuningOverrides({ nest_min_angle_gap: 40 }).some((e) =>
-        e.includes("nest_min_angle_gap"),
+      validateTuningOverrides({ nest_gap_min: 3000, nest_gap_max: 2000 }).some((e) =>
+        e.includes("nest_gap_min"),
       ),
     ).toBe(true);
     expect(
-      validateTuningOverrides({ apex_overflow: 4, apex_min_angle_gap: 70 }).some((e) =>
-        e.includes("apex_min_angle_gap"),
+      validateTuningOverrides({ guild_min_x_percent: 50, guild_max_x_percent: 40 }).some((e) =>
+        e.includes("guild_min_x_percent"),
       ),
     ).toBe(true);
   });
@@ -625,7 +624,6 @@ describe("Growth by multiplying, and what makes runs short (#133)", () => {
           depth_need: 600,
           depth_need_step_percent: 0,
           apex_overflow: 12,
-          apex_min_angle_gap: 10,
           apex_depth_interval: interval,
         }),
       }).record.apexes.map((a) => a.tier);

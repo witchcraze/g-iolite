@@ -140,6 +140,22 @@ export function polar(origin: Vec, r: number, d: number): Vec {
   };
 }
 
+/** The whole degree that points nearest from one place to another (the lowest on a tie). */
+export function bearing(from: Vec, to: Vec): number {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  let best = 0;
+  let bestDot = 0;
+  for (let d = 0; d < 360; d++) {
+    const dot = dx * cosDeg(d) + dy * sinDeg(d);
+    if (dot > bestDot) {
+      best = d;
+      bestDot = dot;
+    }
+  }
+  return best;
+}
+
 export function angleDiff(a: number, b: number): number {
   let d = normDeg(a - b);
   if (d > 180) {

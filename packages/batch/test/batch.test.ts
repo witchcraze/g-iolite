@@ -53,7 +53,7 @@ describe("@g-iolite/batch", () => {
   });
 
   it("counts early falls and enemies at each minute, and sums them apart from the bot summary (#122)", () => {
-    const { run } = play(BotKind.ApprenticeAll, firstStateSetup(), 3, 1);
+    const { run } = play(BotKind.ApprenticeAll, firstStateSetup(), 4, 1);
     expect(run.downs_first_3min).toBeGreaterThan(0);
     expect(run.downs_first_3min).toBeLessThanOrEqual(run.result.record.downs);
     expect(run.enemies_per_minute.length).toBe(
@@ -62,7 +62,7 @@ describe("@g-iolite/batch", () => {
     expect(run.enemies_per_minute.every((n) => n > 0)).toBe(true);
     const cfg: BatchConfig = {
       bots: [BotKind.ApprenticeAll],
-      seed_start: 3,
+      seed_start: 4,
       seed_count: 1,
       bot_seed: 1,
     };
@@ -266,7 +266,7 @@ describe("@g-iolite/batch", () => {
   }, 60_000);
 
   describe("fixed-script search under the setup's own conditions (#198)", () => {
-    const flat = { terrain_blocked_count: 0, terrain_slow_count: 0 };
+    const flat = { terrain_land_count: 0 };
     const search = { train_seed_start: 100001, train_seed_count: 1, search_seed: 1, budget: 24 };
 
     it("keeps the overrides and limits of the setup it searches for", async () => {

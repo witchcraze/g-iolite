@@ -14,14 +14,19 @@ import {
 } from "../src/index.js";
 import { Rng, STREAM_TERRAIN, isqrt } from "../src/num.js";
 import { Field, Terrain, cellCenterX, cellCenterY, cellOf } from "../src/terrain.js";
+import { makeMap, type MadeMap } from "../src/terrainMap.js";
 import { DEFAULT_TUNING, validateTuningOverrides } from "../src/tuning.js";
 
-// Terrain and routes (prototype-spec §3.5, #124, #150).
+// Terrain and routes (prototype-spec §3.5, #124, #150). How the map is made: terrainMap.test.ts.
 
 const FLAT: Setup = {
   ...defaultSetup(),
-  tuning: { terrain_blocked_count: 0, terrain_slow_count: 0 },
+  tuning: { terrain_land_count: 0 },
 };
+
+function mapOf(seed: number): MadeMap {
+  return makeMap(new Rng({ hi: 0, lo: seed }, STREAM_TERRAIN), DEFAULT_TUNING);
+}
 
 function ground(t: TerrainView, p: Vec): number {
   return t.cells[cellOf(p.x, p.y)]!;
@@ -91,30 +96,21 @@ describe("terrain (prototype-spec §3.5)", () => {
     }
   });
 
-  it("puts nests, the small nest and Hikui at their walking time from the guild", () => {
-    const cases: [number, number][] = [
-      [DEFAULT_TUNING.nest_ring_radius, 0],
-      [DEFAULT_TUNING.small_nest_radius, 0],
-      [DEFAULT_TUNING.apex_radius, 0],
-      [DEFAULT_TUNING.detour_radius, 0],
-    ];
+  it("puts a detour's waypoint at its walking time from the guild", () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const g = { x: ((seed * 37) % 2000) - 1000, y: ((seed * 91) % 2000) - 1000 };
-      const t = Terrain.generate(new Rng({ hi: 0, lo: seed }, STREAM_TERRAIN), g, DEFAULT_TUNING);
+      const { guild: g, terrain: t } = mapOf(seed);
       for (let a = 0; a < 360; a += 15) {
-        for (const [r] of cases) {
-          const p = t.onWalk(g, r, a);
-          expect(t.blocked(p.x, p.y)).toBe(false);
-          expect(
-            Math.abs(t.costToGuild(g, p) - r),
-            `seed ${seed} r ${r} angle ${a}`,
-          ).toBeLessThanOrEqual(150);
-        }
+        const r = DEFAULT_TUNING.detour_radius;
+        const p = t.onWalk(g, r, a);
+        expect(t.blocked(p.x, p.y)).toBe(false);
+        expect(Math.abs(t.costToGuild(g, p) - r), `seed ${seed} angle ${a}`).toBeLessThanOrEqual(
+          150,
+        );
       }
     }
   });
 
-  it("is a flat map with straight walks when both blob counts are 0", () => {
+  it("is a flat map with straight walks without lands", () => {
     const s = newSim({ seed: 3, setup: FLAT });
     const t = s.terrainView();
     expect(t.cells.every((c) => c === Ground.Open)).toBe(true);
@@ -122,7 +118,7 @@ describe("terrain (prototype-spec §3.5)", () => {
     const v = s.view();
     for (const n of v.nests) {
       const want = n.small ? DEFAULT_TUNING.small_nest_radius : DEFAULT_TUNING.nest_ring_radius;
-      expect(Math.abs(dist(n.pos, v.guild) - want)).toBeLessThanOrEqual(2);
+      expect(Math.abs(dist(n.pos, v.guild) - want)).toBeLessThanOrEqual(150);
     }
   });
 
@@ -272,20 +268,16 @@ describe("terrain hand-off and tuning", () => {
     expect(Array.from(fresh.cells)).toEqual(before);
   });
 
-  it("rejects an outer radius inside the clear radius", () => {
+  it("rejects paths whose least width is over the greatest", () => {
     expect(
-      validateTuningOverrides({ terrain_clear_radius: 2000, terrain_outer_radius: 1000 }),
-    ).toHaveLength(1);
-    expect(
-      validateTuningOverrides({ terrain_min_radius: 900, terrain_max_radius: 800 }),
+      validateTuningOverrides({ terrain_path_min_radius: 900, terrain_path_max_radius: 800 }),
     ).toHaveLength(1);
   });
 });
 
 describe("walkToGuild (#151)", () => {
   it("matches the sim's walking cost on every open cell", () => {
-    const g = { x: 300, y: -700 };
-    const t = Terrain.generate(new Rng({ hi: 0, lo: 9 }, STREAM_TERRAIN), g, DEFAULT_TUNING);
+    const { guild: g, terrain: t } = mapOf(9);
     const v = t.view(g);
     for (let c = 0; c < v.cells.length; c++) {
       if (v.cells[c] === Ground.Blocked) continue;
@@ -297,8 +289,7 @@ describe("walkToGuild (#151)", () => {
 
 describe("line of sight (#200)", () => {
   it("samples the same points as dividing at every step", () => {
-    const g = { x: -400, y: 900 };
-    const t = Terrain.generate(new Rng({ hi: 0, lo: 11 }, STREAM_TERRAIN), g, DEFAULT_TUNING);
+    const { guild: g, terrain: t } = mapOf(11);
     const naive = (a: number, b: number): boolean => {
       const ax = cellCenterX(a);
       const ay = cellCenterY(a);

@@ -25,7 +25,7 @@ function oneOfEach(extra: Partial<Setup> = {}): Setup {
 }
 
 // Distance each squad's adventurer walks in the first tick of a run order
-// (戦闘なし移動) toward a far point on the same y, so the step is exact on x.
+// (戦闘なし移動) toward a point on the same y, near enough that no terrain lies between, so the step is exact on x.
 function firstStep(setup: Setup): Map<string, number> {
   const s = newSim({ seed: 1, setup });
   const before = s.view();
@@ -34,7 +34,7 @@ function firstStep(setup: Setup): Map<string, number> {
     tick: 0,
     type: CommandType.Run,
     squad: i + 1,
-    point: { x: g.x + 3000, y: g.y },
+    point: { x: g.x + 500, y: g.y },
   }));
   s.step(cmds);
   const after = s.view();

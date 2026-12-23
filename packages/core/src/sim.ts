@@ -39,7 +39,7 @@ import {
   STREAM_PLACEMENT,
   STREAM_SPAWN,
   STREAM_TERRAIN,
-  angleDiff,
+  bearing,
   compound,
   dist2,
   isqrt,
@@ -76,14 +76,15 @@ import {
 } from "./params.js";
 import {
   Ground,
-  Terrain,
   cellCenterX,
   cellCenterY,
   TERRAIN_CELL,
   cellOf,
   type Field,
+  type Terrain,
   type TerrainView,
 } from "./terrain.js";
+import { makeMap, nestGap } from "./terrainMap.js";
 import { DEFAULT_TUNING, type Tuning } from "./tuning.js";
 import {
   EV_ADV_HIT,
@@ -204,7 +205,6 @@ interface Enemy {
   nextEscort: number;
   /** Hikui tier (灯喰い, #99), 0 for every other enemy. */
   tier: number;
-  angle: number;
   apexRec: number;
   /** Per-mille weight: one enemy standing for weight/1000 enemies held back by max_enemies (#116). */
   weight: number;
@@ -220,7 +220,6 @@ interface Announced {
   at: number;
   tier: number;
   kind: number;
-  angle: number;
   pos: Vec;
   rec: number;
 }
@@ -228,6 +227,7 @@ interface Announced {
 interface Nest {
   id: number;
   small: boolean;
+  /** Direction from the guild, in degrees: detours turn off from it. */
   angle: number;
   pos: Vec;
   open: boolean;
@@ -353,7 +353,6 @@ export class Sim {
   private takenPM: number[] = [];
   private hitOf: number[] = [];
   private bursts: Burst[] = [];
-  private readonly freeAngles = new Int32Array(360);
   private readonly splashPicked: Int32Array;
   private readonly splashPickedD2: number[];
   private readonly burstPicked: Int32Array;
@@ -460,12 +459,10 @@ export class Sim {
       downs: 0,
     };
 
-    const r = isqrt(
-      this.rngPlace.intn(this.tuning.guild_max_radius * this.tuning.guild_max_radius),
-    );
-    this.guild = polar({ x: 0, y: 0 }, r, this.rngPlace.intn(360));
+    const map = makeMap(new Rng(seedU64, STREAM_TERRAIN), this.tuning);
+    this.guild = map.guild;
+    this.terrain = map.terrain;
     this.event2(EV_START, this.guild.x, this.guild.y);
-    this.terrain = Terrain.generate(new Rng(seedU64, STREAM_TERRAIN), this.guild, this.tuning);
     this.routeGuild = this.terrain.flat ? null : this.terrain.guildField(this.guild);
 
     this.newNest(true);
@@ -638,7 +635,8 @@ export class Sim {
       fnvInt(h, a.at);
       fnvInt(h, a.tier);
       fnvInt(h, a.kind);
-      fnvInt(h, a.angle);
+      fnvInt(h, a.pos.x);
+      fnvInt(h, a.pos.y);
     }
 
     for (let i = 0; i < this.advs.length; i++) {
@@ -1481,29 +1479,17 @@ export class Sim {
   }
 
   private newNest(small: boolean): Nest {
-    let n = 0;
-    for (let d = 0; d < 360; d++) {
-      let ok = true;
-      for (let i = 0; i < this.nests.length; i++) {
-        const o = this.nests[i]!;
-        if (!o.destroyed && angleDiff(d, o.angle) < this.tuning.nest_min_angle_gap) {
-          ok = false;
-          break;
-        }
-      }
-      if (ok) {
-        this.freeAngles[n] = d;
-        n++;
-      }
-    }
-    const angle = this.freeAngles[this.rngPlace.intn(n)]!;
     const r = small ? this.tuning.small_nest_radius : this.tuning.nest_ring_radius;
+    const others = this.nests.filter((o) => !o.destroyed).map((o) => o.pos);
+    const gap = nestGap(r, this.tuning);
+    const pos = this.terrain.placeAt(this.guild, r, gap, others, this.rngPlace);
+    const angle = bearing(this.guild, pos);
     this.nextNestID++;
     const nn: Nest = {
       id: this.nextNestID,
       small,
       angle,
-      pos: this.terrain.onWalk(this.guild, r, angle),
+      pos,
       open: false,
       opensAt: this.tickNum + this.tuning.nest_forecast_ticks,
       destroyed: false,
@@ -1570,27 +1556,20 @@ export class Sim {
   }
 
   private announceApex(tier: number, ahead: number): void {
-    let n = 0;
-    for (let d = 0; d < 360; d++) {
-      let ok = true;
-      for (let i = 0; i < this.enemies.length && ok; i++) {
-        const e = this.enemies[i]!;
-        if (e.tier > 0 && angleDiff(d, e.angle) < this.tuning.apex_min_angle_gap) ok = false;
-      }
-      for (let i = 0; i < this.announced.length && ok; i++) {
-        if (angleDiff(d, this.announced[i]!.angle) < this.tuning.apex_min_angle_gap) ok = false;
-      }
-      if (ok) {
-        this.freeAngles[n] = d;
-        n++;
-      }
-    }
-    // Tuning validation guarantees room for the most Hikui that can stand at once;
-    // fall back to any angle rather than fail if a deeper map ever crowds them.
-    const angle = n > 0 ? this.freeAngles[this.rngBoss.intn(n)]! : this.rngBoss.intn(360);
+    // One that walks about keeps the place it came to.
+    const others = [
+      ...this.enemies.filter((e) => e.tier > 0).map((e) => e.home),
+      ...this.announced.map((a) => a.pos),
+    ];
+    const pos = this.terrain.placeAt(
+      this.guild,
+      this.tuning.apex_radius,
+      this.tuning.apex_min_gap,
+      others,
+      this.rngBoss,
+    );
     const kinds = this.setup.apexKinds;
     const kind = kinds[this.rngMid.intn(kinds.length)]!;
-    const pos = this.terrain.onWalk(this.guild, this.tuning.apex_radius, angle);
     const rec: ApexRecord = {
       tier,
       kind: enemyKindName(kind),
@@ -1603,7 +1582,6 @@ export class Sim {
       at: this.tickNum + ahead,
       tier,
       kind,
-      angle,
       pos,
       rec: this.rec.apexes.length - 1,
     });
@@ -1626,7 +1604,6 @@ export class Sim {
       e.hp = this.apexHP(a.kind, a.tier);
       e.maxHP = e.hp;
       e.tier = a.tier;
-      e.angle = a.angle;
       e.apexRec = a.rec;
       this.apexStanding++;
       this.rec.apexes[a.rec]!.appear_tick = this.tickNum;
@@ -1679,7 +1656,6 @@ export class Sim {
       slowPct: 0,
       nextEscort: this.tickNum,
       tier: 0,
-      angle: 0,
       apexRec: -1,
       weight,
       stride: 0,

@@ -24,6 +24,16 @@ describe("terrain on the map (#152)", () => {
       }
     }
     expect(painted).toEqual(cells);
+
+    const peaks = groundRects(terrain, "mountain");
+    const area = peaks.reduce((sum, r) => sum + (r.width / cell) * (r.height / cell), 0);
+    expect(area).toBe(terrain.mountain.reduce((sum, m) => sum + m, 0));
+    expect(area).toBeGreaterThan(0);
+    for (const r of peaks) {
+      const c = ((r.y - origin) / cell) * size + (r.x - origin) / cell;
+      expect(terrain.mountain[c]).toBe(1);
+      expect(cells[c]).toBe(Ground.Blocked);
+    }
   });
 
   it("draws nothing on a map without terrain, and closes a stretch at the map's edge", () => {
@@ -31,7 +41,7 @@ describe("terrain on the map (#152)", () => {
       seed: 1,
       setup: {
         ...new Session({ seed: 1 }).getSetup(),
-        tuning: { terrain_blocked_count: 0, terrain_slow_count: 0 },
+        tuning: { terrain_land_count: 0 },
       },
     }).terrainView();
     expect(groundRects(flat, Ground.Slow)).toEqual([]);
