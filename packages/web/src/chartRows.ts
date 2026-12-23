@@ -33,6 +33,7 @@ const CHANGE_TEXTS: Partial<Record<TuningChange["key"], (from: number, to: numbe
   // From 1/100 a tick to a second of 10 ticks.
   loot_per_tick: (from, to) => `毎秒の収入 ${from / 10}→${to / 10}`,
   upgrade_member_cost_percent: (from, to) => `2人目からの強化の値段 ${from}%→${to}%`,
+  spawn_per_window: (from, to) => `敵の数 ${to / from}倍`,
   upgrade_cost_growth_percent: (from, to) => `強化の値上がり ${from}%→${to}%`,
 };
 

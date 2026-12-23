@@ -31,7 +31,10 @@ describe("the unlock chart on the screen (#168)", () => {
       runFromProfile({ ...firstProfile(), opened }).setup.tuning!;
     const before = tuning([]);
     const after = tuning(["squads_2"]);
-    expect(rows[0]!.changes).toEqual([`最初のともしび ${before.start_loot}→${after.start_loot}`]);
+    expect(rows[0]!.changes).toEqual([
+      `最初のともしび ${before.start_loot}→${after.start_loot}`,
+      "敵の数 1.2倍",
+    ]);
     // The third and the fourth squad slow the rise of upgrade prices (#135).
     const growth = [
       ["squads_2"],
