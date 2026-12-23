@@ -4,6 +4,8 @@ import type { Result } from "@g-iolite/core";
 import {
   EV_APEX_FORECAST,
   EV_DEPTH,
+  DEFAULT_MAX_CATCH_UP_TICKS,
+  resolveTuning,
   adjutantKindForPreset,
   applyRunResult,
   resolveSetupPreset,
@@ -93,9 +95,20 @@ async function bootstrap(): Promise<void> {
     const seed = parsedUrl.explicitSeed ?? generateRunSeed();
     const run = nextRun();
     interpolator.reset();
+    currentFps = 0;
+    fpsFrameCount = 0;
+    fpsWindowStart = performance.now();
     resultModal.reset();
     noticeLog.clear();
-    client.start({ seed, setup: run.setup, adjutants: run.adjutants });
+    // Even when the tab sleeps, send at least one View during every nest forecast.
+    // That leaves its location available for the streetlight after it disappears.
+    const lead = resolveTuning(run.setup.tuning).tuning.nest_forecast_ticks;
+    client.start({
+      seed,
+      setup: run.setup,
+      adjutants: run.adjutants,
+      maxCatchUpTicks: Math.max(1, Math.min(DEFAULT_MAX_CATCH_UP_TICKS, lead)),
+    });
     syncHud();
   };
   const startByPress = (): void => {
@@ -380,18 +393,23 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
-    fpsFrameCount++;
-    const elapsed = nowMs - fpsWindowStart;
-    if (elapsed >= FPS_WINDOW_MS) {
-      currentFps = (fpsFrameCount * 1000) / elapsed;
-      fpsFrameCount = 0;
+    renderer.render(interpolator, nowMs);
+    // Count real game frames, not the blank canvas while the worker starts.
+    if (interpolator.getCurrentView() === null) {
       fpsWindowStart = nowMs;
-      if (nowMs - lastHudSyncAt >= FPS_WINDOW_MS) {
-        syncHud();
+    } else {
+      fpsFrameCount++;
+      const elapsed = nowMs - fpsWindowStart;
+      if (elapsed >= FPS_WINDOW_MS) {
+        currentFps = (fpsFrameCount * 1000) / elapsed;
+        fpsFrameCount = 0;
+        fpsWindowStart = nowMs;
+        if (nowMs - lastHudSyncAt >= FPS_WINDOW_MS) {
+          syncHud();
+        }
       }
     }
 
-    renderer.render(interpolator, nowMs);
     if (renderer.isHome() !== uiState.wholeMap) {
       uiState = { ...uiState, wholeMap: renderer.isHome() };
       syncHud();

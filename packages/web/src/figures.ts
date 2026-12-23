@@ -71,7 +71,7 @@ function enemyShape(color: number, rim: number): GraphicsContext {
     .stroke({ color: rim, width: 16, alignment: 1 })
     .poly([-58, -30, -12, -4, -52, 16], true)
     .poly([58, -30, 12, -4, 52, 16], true)
-    .fill({ color: DARK });
+    .fill({ color: LIGHT });
 }
 
 /** Low and wide, so that a fast enemy differs in shape and not only in colour (#312). */
@@ -82,7 +82,7 @@ function fastShape(color: number, rim: number): GraphicsContext {
     .stroke({ color: rim, width: 16, alignment: 1 })
     .poly([-84, -26, -18, -2, -76, 18], true)
     .poly([84, -26, 18, -2, 76, 18], true)
-    .fill({ color: DARK });
+    .fill({ color: LIGHT });
 }
 
 function squareShape(color: number, rim: number): GraphicsContext {
@@ -179,9 +179,9 @@ export class Shapes {
     this.fallback = bake(adventurerShape(""));
     this.adventurers = new Map(JOBS.map((job) => [job, bake(adventurerShape(job))]));
     this.enemies = {
-      normal: bake(enemyShape(0xf87171, 0x7f1d1d)),
-      strong: bake(enemyShape(0xdc2626, 0xfecaca)),
-      fast: bake(fastShape(0xf87171, 0x7f1d1d)),
+      normal: bake(enemyShape(0x3d202e, 0xf87171)),
+      strong: bake(enemyShape(0x571d38, 0xfecaca)),
+      fast: bake(fastShape(0x3d202e, 0xf87171)),
       fortress: bake(squareShape(0xea580c, 0xffedd5)),
       heavy: bake(diamondShape(0xfb923c, 0xffedd5)),
       boss: bake(diamondShape(0xfacc15, 0xfef9c3)),
