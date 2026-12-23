@@ -1,4 +1,4 @@
-import { firstStateSetup, moreSquadsSetup } from "@g-iolite/core";
+import { firstStateSetup, moreMembersSetup, moreSquadsSetup, type Setup } from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
 import {
   Session,
@@ -8,6 +8,8 @@ import {
   resolveSetupPreset,
   runFromProfile,
   withGoddess,
+  withJobAbility,
+  withSquadJob,
   type SavedProfile,
   type SetupPresetName,
 } from "../src/index.js";
@@ -115,4 +117,72 @@ describe("withGoddess (#269)", () => {
   it("does not take a squad that is not there", () => {
     expect(withGoddess(firstProfile(), 2, true).formation?.goddess_squads).toEqual([]);
   });
+});
+
+describe("jobs and abilities chosen in formation (#270)", () => {
+  const opened = [
+    "squads_2",
+    "squads_3",
+    "squads_4",
+    "squad_limit_up_1",
+    "squad_limit_up_2",
+    "job_archer",
+    "ability_brace",
+    "ability_snipe",
+  ];
+  const profile = saved({ opened });
+
+  it("keeps one ability per job, even across job branches, and allows none", () => {
+    const selected = withJobAbility(
+      withJobAbility(withGoddess(profile, 2, true), "warrior", "snipe"),
+      "archer",
+      "brace",
+    );
+    const picked = withSquadJob(withSquadJob(selected, 1, "archer"), 2, "archer");
+    expect(picked.formation).toEqual({
+      squad_jobs: ["archer", "archer", "warrior", "warrior"],
+      goddess_squads: [2],
+      abilities: [
+        { job: "warrior", ability: "snipe" },
+        { job: "archer", ability: "brace" },
+      ],
+    });
+    const replaced = withJobAbility(picked, "archer", "snipe");
+    expect(replaced.formation?.abilities).toEqual([
+      { job: "warrior", ability: "snipe" },
+      { job: "archer", ability: "snipe" },
+    ]);
+    expect(withJobAbility(replaced, "warrior", null).formation?.abilities).toEqual([
+      { job: "archer", ability: "snipe" },
+    ]);
+  });
+
+  it("cannot select a locked job or ability or edit an absent squad", () => {
+    expect(withSquadJob(profile, 1, "mage")).toBe(profile);
+    expect(withSquadJob(profile, 5, "warrior")).toBe(profile);
+    expect(withJobAbility(profile, "mage", "brace")).toBe(profile);
+    expect(withJobAbility(profile, "warrior", "fireball")).toBe(profile);
+  });
+
+  const picked = withJobAbility(withSquadJob(profile, 1, "archer"), "archer", "brace");
+  const direct: Setup = {
+    ...moreMembersSetup(3),
+    unlocked: { jobs: ["warrior", "archer"], abilities: ["brace", "snipe"] },
+    squad_jobs: ["archer", "warrior", "warrior", "warrior"],
+    start: [{ squad: 1, job: "archer" }],
+    abilities: [{ job: "archer", ability: "brace" }],
+  };
+  it.each(Array.from({ length: 10 }, (_, i) => i + 1))(
+    "matches a directly prepared run at seed %i",
+    (seed) => {
+      const end = (setup: Setup) => {
+        const session = new Session({ seed, setup });
+        while (!session.over()) session.stepOnce();
+        return session.result();
+      };
+      const setup = runFromProfile(picked).setup;
+      expect(setup).toEqual(direct);
+      expect(end(setup)).toEqual(end(direct));
+    },
+  );
 });

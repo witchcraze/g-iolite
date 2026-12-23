@@ -1,4 +1,13 @@
-import { MetaReason, formationOf, openForNextRun, withGoddess } from "@g-iolite/session";
+import {
+  MetaReason,
+  formationOf,
+  openForNextRun,
+  runFromProfile,
+  withGoddess,
+  withSquadJob,
+  withJobAbility,
+  type SavedProfile,
+} from "@g-iolite/session";
 import {
   chartGroups,
   chartStateText,
@@ -7,7 +16,7 @@ import {
   type ChartRow,
 } from "./chartRows.js";
 import { button } from "./dom.js";
-import { jobLabel } from "./labels.js";
+import { abilityLabel, jobLabel } from "./labels.js";
 import { SAVE_PROBLEM_LABELS, type ProfileStore } from "./save.js";
 
 /**
@@ -21,6 +30,7 @@ export class FormationScreen {
   private readonly noteEl = document.createElement("p");
   private readonly chartEl = document.createElement("div");
   private readonly squadsEl = document.createElement("ul");
+  private readonly abilitiesEl = document.createElement("div");
   private readonly startBtn: HTMLButtonElement;
   private open = false;
 
@@ -75,6 +85,7 @@ export class FormationScreen {
       this.chartEl,
       squadsTitleEl,
       this.squadsEl,
+      this.abilitiesEl,
       actionsEl,
     );
     root.append(this.dialogEl);
@@ -111,10 +122,60 @@ export class FormationScreen {
     }
     this.chartEl.replaceChildren(...nodes);
 
-    const { squad_jobs, goddess_squads } = formationOf(profile);
+    const { squad_jobs, goddess_squads, abilities } = formationOf(profile);
+    const unlocked = runFromProfile(profile).setup.unlocked;
     this.squadsEl.replaceChildren(
-      ...squad_jobs.map((job, i) => this.squadItem(i + 1, job, goddess_squads.includes(i + 1))),
+      ...squad_jobs.map((job, i) =>
+        this.squadItem(i + 1, job, goddess_squads.includes(i + 1), unlocked.jobs),
+      ),
     );
+    this.abilitiesEl.replaceChildren();
+    if (unlocked.abilities.length > 0) {
+      const heading = document.createElement("h3");
+      heading.textContent = "職ごとのアビリティ";
+      this.abilitiesEl.append(heading);
+      for (const job of unlocked.jobs) {
+        const selected = abilities.find((pick) => pick.job === job)?.ability ?? "";
+        this.abilitiesEl.append(
+          this.picker(
+            `formation-ability-${job}`,
+            `${jobLabel(job)}のアビリティ`,
+            selected,
+            ["", ...unlocked.abilities],
+            (id) => (id === "" ? "なし" : abilityLabel(id)),
+            (next, value) => withJobAbility(next, job, value === "" ? null : value),
+          ),
+        );
+      }
+    }
+  }
+
+  /** Re-read the profile at the time of the change, and keep keyboard focus after the redraw. */
+  private picker(
+    id: string,
+    name: string,
+    selected: string,
+    values: readonly string[],
+    text: (value: string) => string,
+    change: (profile: SavedProfile, value: string) => SavedProfile,
+  ): HTMLLabelElement {
+    const label = document.createElement("label");
+    label.className = "formation-picker";
+    label.htmlFor = id;
+    label.textContent = name;
+    const select = document.createElement("select");
+    select.id = id;
+    for (const value of values) {
+      select.add(new Option(text(value), value));
+    }
+    select.value = selected;
+    select.addEventListener("change", () => {
+      this.store.update((profile) => change(profile, select.value));
+      this.render();
+      document.getElementById(id)?.focus();
+    });
+    label.append(select);
+    return label;
   }
 
   private chartGroup(group: ChartGroup): HTMLElement {
@@ -142,10 +203,27 @@ export class FormationScreen {
     return sectionEl;
   }
 
-  private squadItem(squad: number, job: string, goddessOn: boolean): HTMLLIElement {
+  private squadItem(
+    squad: number,
+    job: string,
+    goddessOn: boolean,
+    jobs: readonly string[],
+  ): HTMLLIElement {
     const itemEl = document.createElement("li");
-    const textEl = document.createElement("span");
-    textEl.textContent = `部隊${squad}・${jobLabel(job)}`;
+    if (jobs.length > 1) {
+      itemEl.append(
+        this.picker(
+          `formation-job-${squad}`,
+          `部隊${squad}の職`,
+          job,
+          jobs,
+          jobLabel,
+          (next, value) => withSquadJob(next, squad, value),
+        ),
+      );
+    } else {
+      itemEl.append(`部隊${squad}・${jobLabel(job)}`);
+    }
     const goddessBtn = button(`女神: ${goddessOn ? "ON" : "OFF"}`, () => {
       this.store.update((profile) => withGoddess(profile, squad, !goddessOn));
       this.render();
@@ -155,7 +233,7 @@ export class FormationScreen {
     goddessBtn.classList.toggle("active", goddessOn);
     goddessBtn.setAttribute("aria-pressed", String(goddessOn));
     goddessBtn.setAttribute("aria-label", `部隊${squad}の女神`);
-    itemEl.append(textEl, goddessBtn);
+    itemEl.append(goddessBtn);
     return itemEl;
   }
 

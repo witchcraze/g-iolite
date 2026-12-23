@@ -55,6 +55,31 @@ export function formationOf(profile: SavedProfile): Formation {
   return firstFormation(range.value);
 }
 
+/** Changes a pick only when the core accepts the entire resulting formation. */
+function withFormation(profile: SavedProfile, formation: Formation): SavedProfile {
+  return planRun(profile, formation).ok ? { ...profile, formation } : profile;
+}
+
+/** Picks an open job for one squad; other squads, including those of this job, stay as they are. */
+export function withSquadJob(profile: SavedProfile, squad: number, job: string): SavedProfile {
+  const formation = formationOf(profile);
+  if (!Number.isInteger(squad) || squad < 1 || squad > formation.squad_jobs.length) return profile;
+  const squad_jobs = formation.squad_jobs.map((old, i) => (i + 1 === squad ? job : old));
+  return withFormation(profile, { ...formation, squad_jobs });
+}
+
+/** Sets a job's one ability, shared by all squads of that job, or clears it. */
+export function withJobAbility(
+  profile: SavedProfile,
+  job: string,
+  ability: string | null,
+): SavedProfile {
+  const formation = formationOf(profile);
+  const abilities = formation.abilities.filter((pick) => pick.job !== job);
+  if (ability !== null) abilities.push({ job, ability });
+  return withFormation(profile, { ...formation, abilities });
+}
+
 /** Picks whether a squad starts its runs with the goddess on. */
 export function withGoddess(profile: SavedProfile, squad: number, on: boolean): SavedProfile {
   const formation = formationOf(profile);

@@ -218,3 +218,78 @@ test("the second of two quick presses does nothing on what the first brought up 
   await page.mouse.click(...at);
   await expect.poll(sent).toEqual(["start", "command"]);
 });
+
+test("chooses unlocked jobs and shared abilities, then starts two runs with the saved picks (#270)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    if (localStorage.getItem("g-iolite.profile") === null) {
+      localStorage.setItem(
+        "g-iolite.profile",
+        JSON.stringify({
+          schema_version: 2,
+          stars: 4000,
+          opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
+          formation: null,
+        }),
+      );
+    }
+    // Record the unmodified setup sent to the real worker; finish the run faster.
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+      if (message.type === "start") {
+        sessionStorage.setItem("test-loadout", JSON.stringify(message.config.setup));
+        post.call(this, { ...message, config: { ...message.config, seed: 1, speed: 60 } });
+      } else {
+        post.call(this, message);
+      }
+    };
+  });
+  await page.goto("/");
+  const dialog = screen(page);
+  const job = dialog.getByRole("combobox", { name: "部隊1の職", exact: true });
+  const ability = dialog.getByRole("combobox", { name: "弓使いのアビリティ", exact: true });
+  await expect(dialog.getByRole("combobox")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "職：弓使い を開ける", exact: true }).click();
+  await job.selectOption("archer");
+  await expect(job.locator("option")).toHaveText(["戦士", "弓使い"]);
+  await dialog.getByRole("button", { name: "アビリティ：踏ん張り を開ける", exact: true }).click();
+  await expect(ability.locator("option")).toHaveText(["なし", "踏ん張り"]);
+  await ability.selectOption("brace");
+  await ability.selectOption("");
+  await expect(ability).toHaveValue("");
+  await ability.selectOption("brace");
+  for (const width of [360, 412]) {
+    await page.setViewportSize({ width, height: 640 });
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    for (const select of await dialog.getByRole("combobox").all()) {
+      const box = (await select.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(40);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+  }
+
+  for (let run = 0; run < 2; run++) {
+    await expect(job).toHaveValue("archer");
+    await expect(ability).toHaveValue("brace");
+    await dialog.getByRole("button", { name: "ランを始める" }).click();
+    const setup = await page.evaluate(
+      () => JSON.parse(sessionStorage.getItem("test-loadout") ?? "null") as unknown,
+    );
+    expect(setup).toMatchObject({
+      squad_jobs: ["archer", "warrior", "warrior", "warrior"],
+      start: [{ squad: 1, job: "archer" }],
+      abilities: [{ job: "archer", ability: "brace" }],
+    });
+    if (run === 0) {
+      const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+      await expect(result).toBeVisible({ timeout: 30_000 });
+      await result.getByRole("button", { name: "編成画面へ" }).click();
+      await expect(ability).toHaveValue("brace");
+      await page.reload();
+      await page.evaluate(() => sessionStorage.removeItem("test-loadout"));
+    }
+  }
+});
