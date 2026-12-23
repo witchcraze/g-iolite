@@ -1,4 +1,4 @@
-import type { TerrainView, Vec, View } from "@g-iolite/core";
+import type { EnemyView, TerrainView, Vec, View } from "@g-iolite/core";
 import { Ground, routeToGuild } from "@g-iolite/session";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { ATTACK_MS, FALL_MS, NUMBER_MS, type Attack, type Side } from "./combat.js";
@@ -531,15 +531,26 @@ export class TopDownRenderer {
       }
     } else if (side === "enemy") {
       const enemy = interpolator.enemyById(id);
+      const radius = this.figureRadius(enemy?.kind ?? "normal");
       if (enemy !== undefined) {
-        interpolator.enemyPosition(enemy, alpha, out);
-        // Both snapshots are passable, but their interpolated line can graze a corner.
-        if (alpha < 1) this.crowd.keepOnRoad(enemy.pos.x, enemy.pos.y, out);
-      }
-      if (enemy === undefined || !FIXED_ENEMIES.has(enemy.kind)) {
-        this.crowd.placeEnemy(id, this.figureRadius(enemy?.kind ?? "normal"), this.spots, out);
+        this.enemyPoint(enemy, radius, interpolator, alpha, out);
+      } else {
+        this.crowd.placeEnemy(id, radius, this.spots, out);
       }
     }
+  }
+
+  private enemyPoint(
+    enemy: EnemyView,
+    radius: number,
+    interpolator: SnapshotInterpolator,
+    alpha: number,
+    out: MutablePoint,
+  ): void {
+    interpolator.enemyPosition(enemy, alpha, out);
+    // Both snapshots are passable, but their interpolated line can graze a corner.
+    if (alpha < 1) this.crowd.keepOnRoad(enemy.pos.x, enemy.pos.y, out);
+    if (!FIXED_ENEMIES.has(enemy.kind)) this.crowd.placeEnemy(enemy.id, radius, this.spots, out);
   }
 
   /** An attacker steps towards the one it strikes, and back again; a shot pushes it back a little. */
@@ -625,11 +636,12 @@ export class TopDownRenderer {
   ): void {
     const layer = this.enemiesLayer;
     layer.begin();
+    const hasBlows = this.blows.enemy.size > 0;
     for (const enemy of view.enemies) {
       const point = this.posScratch;
-      this.figurePoint("enemy", enemy.id, enemy.pos, interpolator, alpha, point);
-      this.stepWithBlow("enemy", enemy.id, interpolator, alpha, nowMs, point);
       const r = this.figureRadius(enemy.kind);
+      this.enemyPoint(enemy, r, interpolator, alpha, point);
+      if (hasBlows) this.stepWithBlow("enemy", enemy.id, interpolator, alpha, nowMs, point);
       const hit = interpolator.combat.isHit("enemy", enemy.id);
       const shape = hit ? this.shapes.enemyFlash(enemy.kind) : this.shapes.enemy(enemy.kind);
       layer.show(shape, point.x, point.y, r);

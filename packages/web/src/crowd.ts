@@ -37,9 +37,21 @@ export class Crowd {
   private house: Readonly<Spot> | null = null;
 
   private terrain: TerrainView | null = null;
+  /** Summed-area table: a segment through an entirely open rectangle needs no sweep. */
+  private walls = new Uint32Array(0);
 
   setTerrain(terrain: TerrainView): void {
     this.terrain = terrain;
+    const { size, cells } = terrain;
+    const stride = size + 1;
+    this.walls = new Uint32Array(stride * stride);
+    for (let y = 0; y < size; y++) {
+      let rowWalls = 0;
+      for (let x = 0; x < size; x++) {
+        if (cells[y * size + x] === Ground.Blocked) rowWalls++;
+        this.walls[(y + 1) * stride + x + 1] = this.walls[y * stride + x + 1]! + rowWalls;
+      }
+    }
   }
 
   setHouse(guild: Vec, radius: number): void {
@@ -110,6 +122,7 @@ export class Crowd {
       const dy = y - spot.y;
       const touch = spot.radius + radius;
       const reach = Math.max(2 * touch, touch + 2 * ROAD_RADIUS);
+      if (dx <= -reach || dx >= reach || dy <= -reach || dy >= reach) continue;
       const sq = (dx * dx + dy * dy) / (reach * reach);
       if (sq < nearestSq) {
         nearest = spot;
@@ -174,6 +187,19 @@ export class Crowd {
     const endCol = Math.floor((point.x - origin) / cell);
     const endRow = Math.floor((point.y - origin) / cell);
     if (col === endCol && row === endRow) return;
+    const left = Math.min(col, endCol);
+    const right = Math.max(col, endCol) + 1;
+    const top = Math.min(row, endRow);
+    const bottom = Math.max(row, endRow) + 1;
+    if (left >= 0 && right <= size && top >= 0 && bottom <= size) {
+      const lo = top * (size + 1);
+      const hi = bottom * (size + 1);
+      if (
+        this.walls[hi + right]! - this.walls[hi + left]! ===
+        this.walls[lo + right]! - this.walls[lo + left]!
+      )
+        return;
+    }
     const dx = point.x - x;
     const dy = point.y - y;
     const sx = Math.sign(dx);
