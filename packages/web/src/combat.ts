@@ -84,6 +84,12 @@ export class CombatEffects {
   private readonly enemyHitAt = new Map<number, number>();
   private readonly nestHitAt = new Map<number, number>();
   private readonly guildHitAt = new Map<number, number>();
+  private readonly hits: Record<Side, Map<number, number>> = {
+    adventurer: this.advHitAt,
+    enemy: this.enemyHitAt,
+    nest: this.nestHitAt,
+    guild: this.guildHitAt,
+  };
   private readonly damage: Record<Exclude<Side, "guild">, Map<number, number>> = {
     adventurer: new Map(),
     enemy: new Map(),
@@ -206,13 +212,7 @@ export class CombatEffects {
 
   /** Whether it was hit a moment ago; `prune` ends the moment. */
   isHit(side: Side, id: number): boolean {
-    const hits = {
-      adventurer: this.advHitAt,
-      enemy: this.enemyHitAt,
-      nest: this.nestHitAt,
-      guild: this.guildHitAt,
-    };
-    return hits[side].has(id);
+    return this.hits[side].has(id);
   }
 
   private addAttack(attack: Attack): void {

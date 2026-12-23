@@ -1,4 +1,4 @@
-import type { TerrainView, Vec, View } from "@g-iolite/core";
+import type { EnemyView, TerrainView, Vec, View } from "@g-iolite/core";
 import { Ground, routeToGuild } from "@g-iolite/session";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { ATTACK_MS, FALL_MS, NUMBER_MS, type Attack, type Side } from "./combat.js";
@@ -189,6 +189,7 @@ export class TopDownRenderer {
       return;
     }
     this.terrain = terrain;
+    this.crowd.setTerrain(terrain);
     this.guildMax = guildMax;
     this.scale = scale;
     this.homeView = new HomeView(terrain.play, scale);
@@ -530,13 +531,26 @@ export class TopDownRenderer {
       }
     } else if (side === "enemy") {
       const enemy = interpolator.enemyById(id);
+      const radius = this.figureRadius(enemy?.kind ?? "normal");
       if (enemy !== undefined) {
-        interpolator.enemyPosition(enemy, alpha, out);
-      }
-      if (enemy === undefined || !FIXED_ENEMIES.has(enemy.kind)) {
-        this.crowd.placeEnemy(id, this.figureRadius(enemy?.kind ?? "normal"), this.spots, out);
+        this.enemyPoint(enemy, radius, interpolator, alpha, out);
+      } else {
+        this.crowd.placeEnemy(id, radius, this.spots, out);
       }
     }
+  }
+
+  private enemyPoint(
+    enemy: EnemyView,
+    radius: number,
+    interpolator: SnapshotInterpolator,
+    alpha: number,
+    out: MutablePoint,
+  ): void {
+    interpolator.enemyPosition(enemy, alpha, out);
+    // Both snapshots are passable, but their interpolated line can graze a corner.
+    if (alpha < 1) this.crowd.keepOnRoad(enemy.pos.x, enemy.pos.y, out);
+    if (!FIXED_ENEMIES.has(enemy.kind)) this.crowd.placeEnemy(enemy.id, radius, this.spots, out);
   }
 
   /** An attacker steps towards the one it strikes, and back again; a shot pushes it back a little. */
@@ -554,17 +568,27 @@ export class TopDownRenderer {
     }
     const target = this.targetScratch;
     this.figurePoint(attack.targetSide, attack.target, attack.to, interpolator, alpha, target);
+    const radius = this.figureRadius("adventurer");
+    const swing = Math.sin(Math.PI * progress(attack.atMs, ATTACK_MS, nowMs));
+    if (side === "enemy" && attack.targetSide === "adventurer") {
+      const kind = interpolator.enemyById(id)?.kind;
+      if (kind !== undefined && !FIXED_ENEMIES.has(kind)) {
+        this.crowd.strikeMember(point, target, this.figureRadius(kind), radius, swing);
+        return;
+      }
+    }
     const dx = target.x - point.x;
     const dy = target.y - point.y;
     const distance = Math.hypot(dx, dy);
     if (distance === 0) {
       return;
     }
-    const radius = this.figureRadius("adventurer");
-    const swing = Math.sin(Math.PI * progress(attack.atMs, ATTACK_MS, nowMs));
     const step = swing * (attack.style === "melee" ? Math.min(distance, radius) : -radius * 0.35);
+    const x = point.x;
+    const y = point.y;
     point.x += (dx / distance) * step;
     point.y += (dy / distance) * step;
+    if (side === "enemy") this.crowd.keepOnRoad(x, y, point);
   }
 
   private drawNestHits(view: View, interpolator: SnapshotInterpolator): void {
@@ -612,11 +636,12 @@ export class TopDownRenderer {
   ): void {
     const layer = this.enemiesLayer;
     layer.begin();
+    const hasBlows = this.blows.enemy.size > 0;
     for (const enemy of view.enemies) {
       const point = this.posScratch;
-      this.figurePoint("enemy", enemy.id, enemy.pos, interpolator, alpha, point);
-      this.stepWithBlow("enemy", enemy.id, interpolator, alpha, nowMs, point);
       const r = this.figureRadius(enemy.kind);
+      this.enemyPoint(enemy, r, interpolator, alpha, point);
+      if (hasBlows) this.stepWithBlow("enemy", enemy.id, interpolator, alpha, nowMs, point);
       const hit = interpolator.combat.isHit("enemy", enemy.id);
       const shape = hit ? this.shapes.enemyFlash(enemy.kind) : this.shapes.enemy(enemy.kind);
       layer.show(shape, point.x, point.y, r);
