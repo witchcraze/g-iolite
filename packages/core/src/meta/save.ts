@@ -19,12 +19,46 @@ type Data = Readonly<Record<string, unknown>>;
 export type ProfileUpgrade = (data: Data) => Data;
 
 /**
+ * Second/third abilities of each job gained their job's first ability as a
+ * requirement in schema version 2 (#316). Adding the missing first ability
+ * keeps every v1 save readable without dropping opened items or stars.
+ */
+const V2_FIRST_ABILITY: Readonly<Record<string, string>> = {
+  ability_charge: "ability_brace",
+  ability_taunt: "ability_brace",
+  ability_pin: "ability_snipe",
+  ability_high_ground: "ability_snipe",
+  ability_burst: "ability_fireball",
+  ability_quick_cast: "ability_fireball",
+  ability_heal: "ability_blessing",
+  ability_retreat: "ability_blessing",
+};
+
+function upgradeV1ToV2(data: Data): Data {
+  const opened = data["opened"];
+  if (!Array.isArray(opened)) {
+    return data;
+  }
+  const next = [...(opened as readonly unknown[])];
+  for (const id of opened) {
+    if (typeof id !== "string") {
+      continue;
+    }
+    const first = V2_FIRST_ABILITY[id];
+    if (first !== undefined && !next.includes(first)) {
+      next.push(first);
+    }
+  }
+  return next.length === opened.length ? data : { ...data, opened: next };
+}
+
+/**
  * UPGRADES[0] turns version 1 into 2, and so on. Never change or remove one:
  * old saves go through all of them. Add one when a field changes, or when a
  * chart item is removed, renamed, or requires something else. A new item
  * needs none.
  */
-const UPGRADES: readonly ProfileUpgrade[] = [];
+const UPGRADES: readonly ProfileUpgrade[] = [upgradeV1ToV2];
 
 export const PROFILE_SCHEMA_VERSION = UPGRADES.length + 1;
 

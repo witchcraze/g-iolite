@@ -159,11 +159,20 @@ describe("saves of every version stay readable", () => {
   it.each(fixtures)("version $schema_version", (fixture) => {
     const { schema_version } = fixture;
     for (const id of Object.keys(fixture.requires)) {
-      const text = JSON.stringify({ schema_version, stars: 5, opened: withRequired(fixture, id) });
+      const opened = withRequired(fixture, id);
+      const text = JSON.stringify({ schema_version, stars: 5, opened });
+      const res = readProfile(text);
       expect(
-        readProfile(text).ok,
+        res.ok,
         `a save with "${id}" is lost: add an upgrade in save.ts, do not edit the fixture`,
       ).toBe(true);
+      if (res.ok) {
+        expect(res.value.schema_version).toBe(PROFILE_SCHEMA_VERSION);
+        expect(res.value.stars).toBe(5);
+        for (const kept of opened) {
+          expect(res.value.opened, `${id} keeps ${kept}`).toContain(kept);
+        }
+      }
     }
   });
 

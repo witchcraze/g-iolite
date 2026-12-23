@@ -2,7 +2,12 @@ import { applyRunResult, firstProfile, writeProfile, type SavedProfile } from "@
 import { describe, expect, it } from "vitest";
 import { ProfileStore, SAVE_KEY, type SaveStorage } from "../src/save.js";
 
-const SAVE: SavedProfile = { schema_version: 1, stars: 4, opened: ["squads_2"], formation: null };
+const SAVE: SavedProfile = {
+  ...firstProfile(),
+  stars: 4,
+  opened: ["squads_2"],
+  formation: null,
+};
 const TEXT = writeProfile(SAVE);
 const NEWER = '{"schema_version":99,"stars":500}';
 const earn = (profile: SavedProfile): SavedProfile =>
