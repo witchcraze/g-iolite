@@ -128,7 +128,7 @@ packages/batch   ──► packages/bots ──► packages/core
 
 - 開放チャートと名声（M3）は、プロフィール（保存されるデータ）とランの結果から新しいプロフィールを作る純粋な関数にし、`packages/core/src/meta/` に置く。ブラウザとサーバで同じコードを使う。
 - 今ある口（`@g-iolite/core/meta`、#167）。どれも渡されたプロフィールを書き換えず、断るときは理由（`MetaReason`）を返す：
-  - `defaultChart()`・`checkChart()`：開放チャートの表と、その検査（参照の誤り、前提の循環、値段、段の順、中核が受け付けない値）。検査は §5.2 と同じく毎回の CI で回す。
+  - `defaultChart()`・`checkChart()`：開放チャートの表と、その検査（参照の誤り、前提の循環、値段、段の順と職の枝の前提、中核が受け付けない値）。検査は §5.2 と同じく毎回の CI で回す。
   - `openItem()`：前提と星章の残りを確かめ、星章を払って項目を開ける。中身が未決の項目は `not_available` で断る。
   - `planRun()`：プロフィールと、選んだ編成（部隊ごとの職、職ごとのアビリティ、女神の受け持ち）から準備を作る。女神の受け持ちと階級は中核が読まないので（§4.1）、準備の外に並べて返す。
   - `applyRunResult()`：ランの結果の星章を足す。量と、何で入ったかの内訳は `starsForRun()` が出す（試作仕様 §4.5【仮】）。
@@ -143,7 +143,7 @@ packages/batch   ──► packages/bots ──► packages/core
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "stars": 12,
   "opened": ["squads_2"],
   "formation": {
@@ -156,7 +156,7 @@ packages/batch   ──► packages/bots ──► packages/core
 
 | 欄 | 中身 |
 |---|---|
-| `schema_version` | 形の版。1から始める |
+| `schema_version` | 形の版。1から始め、今は2（#316 で前提を枝の形に変えたため上げた） |
 | `stars` | 残りの星章 |
 | `opened` | 開けた項目の ID（`packages/core/src/meta/chart.ts`） |
 | `formation` | 最後に選んだ編成（`planRun()` に渡すもの）。まだ選んでいなければ `null`。`goddess_squads` は、女神を最初からオンにする部隊の番号（1から）。女神は部隊ごとに1人 |

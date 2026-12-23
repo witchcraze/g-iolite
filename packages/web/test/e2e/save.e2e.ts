@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 /** The profile in the browser: it lasts, and nothing about it stops the game (#207). */
 const KEY = "g-iolite.profile";
 const SAVE = {
-  schema_version: 1,
+  schema_version: 2,
   stars: 4,
   opened: ["squads_2"],
   formation: { squad_jobs: ["warrior", "warrior"], abilities: [], goddess_squads: [2] },
@@ -48,7 +48,7 @@ test("a save put in as text goes on after the page is opened again, with the sta
   const dialog = await openSaveDialog(page);
   const text = dialog.getByRole("textbox");
   // The end of the first run made the first save.
-  expect(JSON.parse(await text.inputValue())).toMatchObject({ schema_version: 1, opened: [] });
+  expect(JSON.parse(await text.inputValue())).toMatchObject({ schema_version: 2, opened: [] });
   await text.fill("hello");
   await dialog.getByRole("button", { name: "読み込む" }).click();
   await expect(dialog.getByRole("status")).toContainText("読めません");

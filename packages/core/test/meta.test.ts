@@ -154,6 +154,31 @@ describe("unlock chart checks (#167)", () => {
       /item "job_mage": requires no item of stage 3/,
     ],
     [
+      "an ability requiring another job's ability",
+      withItem("ability_pin", { requires: ["ability_brace"] }),
+      /item "ability_pin": requires ability "brace" of another job/,
+    ],
+    [
+      "an ability requiring another job",
+      withItem("ability_snipe", { requires: ["job_mage"] }),
+      /item "ability_snipe": does not require job "archer"/,
+    ],
+    [
+      "a starter-job ability without a stage 3 squad_limit requirement",
+      withItem("ability_brace", { requires: ["squads_4"] }),
+      /item "ability_brace": requires no stage 3 squad_limit item/,
+    ],
+    [
+      "an ability level not requiring its own ability",
+      withItem("ability_level_snipe_1", { requires: ["ability_fireball"] }),
+      /item "ability_level_snipe_1": does not require ability "snipe"/,
+    ],
+    [
+      "a job level missing one of its job's abilities",
+      withItem("job_level_archer_1", { requires: ["ability_snipe"] }),
+      /item "job_level_archer_1": does not require ability "pin" of job "archer"/,
+    ],
+    [
       "a requirement of a later stage",
       withItem("squad_limit_up_3", { stage: 4 }),
       /item "squad_limit_up_4": requires an item of a later stage/,
@@ -229,12 +254,70 @@ describe("profile (#167)", () => {
     }
   });
 
-  it("gives the same profile whatever order items are opened in", () => {
-    const start: Profile = { ...upToStage(2), stars: 2000 };
-    const open = (ids: string[]): Profile => ids.reduce((p, id) => value(openItem(p, id)), start);
-    expect(open(["income_up_1", "squad_limit_up_1", "start_loot_up_1"])).toEqual(
-      open(["start_loot_up_1", "income_up_1", "squad_limit_up_1"]),
+  it("opens all three jobs and warrior's first ability at 3 adventurers per squad (#316)", () => {
+    const trunk: Profile = {
+      stars: 20_000,
+      opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
+    };
+    for (const id of ["job_archer", "job_mage", "job_priest", "ability_brace"]) {
+      const next = value(openItem(trunk, id));
+      expect(next.opened, id).toContain(id);
+    }
+    expect(reasons(openItem(trunk, "ability_charge"))).toEqual([MetaReason.MissingRequirement]);
+    expect(reasons(openItem(trunk, "ability_snipe"))).toEqual([MetaReason.MissingRequirement]);
+  });
+
+  it("opens only the opened job's abilities and refuses other jobs' abilities (#316)", () => {
+    const trunk: Profile = {
+      stars: 20_000,
+      opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
+    };
+    const withArcher = value(openItem(trunk, "job_archer"));
+    const withSnipe = value(openItem(withArcher, "ability_snipe"));
+    expect(value(openItem(withSnipe, "ability_pin")).opened).toContain("ability_pin");
+    expect(value(openItem(withSnipe, "ability_high_ground")).opened).toContain(
+      "ability_high_ground",
     );
+    for (const locked of [
+      "ability_fireball",
+      "ability_blessing",
+      "ability_burst",
+      "ability_heal",
+    ]) {
+      expect(reasons(openItem(withSnipe, locked)), locked).toEqual([MetaReason.MissingRequirement]);
+    }
+  });
+
+  it("gives the same profile and run plan whatever order branches are opened in (#316)", () => {
+    const start: Profile = {
+      stars: 20_000,
+      opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
+    };
+    const open = (ids: string[]): Profile => ids.reduce((p, id) => value(openItem(p, id)), start);
+    const a = open([
+      "job_mage",
+      "ability_fireball",
+      "ability_brace",
+      "job_archer",
+      "ability_snipe",
+    ]);
+    const b = open([
+      "ability_brace",
+      "job_archer",
+      "ability_snipe",
+      "job_mage",
+      "ability_fireball",
+    ]);
+    expect(a).toEqual(b);
+    const formation: Formation = {
+      squad_jobs: ["warrior", "archer", "mage", "warrior"],
+      abilities: [
+        { job: "archer", ability: "snipe" },
+        { job: "mage", ability: "fireball" },
+      ],
+      goddess_squads: [1],
+    };
+    expect(value(planRun(a, formation))).toEqual(value(planRun(b, formation)));
   });
 
   it("can open every available item one by one from a new profile", () => {

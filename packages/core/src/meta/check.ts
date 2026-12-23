@@ -1,10 +1,12 @@
 import { abilityIndex, jobIndex } from "../content/index.js";
 import { tables } from "../params.js";
-import { validateSetup } from "../setup.js";
+import { firstStateSetup, validateSetup } from "../setup.js";
 import {
   FIRST_ITEM_STAGE,
   LAST_STAGE,
+  abilityOwner,
   isAvailable,
+  jobBranchAbilities,
   type Chart,
   type ChartEffect,
   type ChartItem,
@@ -65,9 +67,26 @@ function requirementsOf(
   return { all, cycle: all.includes(start) };
 }
 
+/** Checks that a job-branch item does not pull in another job or another job's ability. */
+function checkBranchIsolation(
+  owner: string,
+  all: readonly ChartItem[],
+  add: (msg: string) => void,
+): void {
+  for (const req of all) {
+    if (req.effect.kind === "job" && req.effect.job !== owner) {
+      add(`requires job "${req.effect.job}", not "${owner}"`);
+    }
+    if (req.effect.kind === "ability" && abilityOwner(req.effect.ability) !== owner) {
+      add(`requires ability "${req.effect.ability}" of another job`);
+    }
+  }
+}
+
 /** Reports every problem of an unlock chart. Run by the tests on every CI run (0002 §5.2). */
 export function checkChart(chart: Chart): string[] {
   const errs: string[] = [];
+  const starterJobs = firstStateSetup().unlocked.jobs;
 
   for (let i = 0; i < chart.length; i++) {
     const it = chart[i]!;
@@ -121,16 +140,63 @@ export function checkChart(chart: Chart): string[] {
       continue;
     }
 
-    // The stages open in order (prototype-spec §4.4): no item skips a stage or
-    // waits for a later one.
+    // The stages open in order inside each branch (prototype-spec §4.4): no item
+    // waits for a later stage, and only starter-job abilities skip stage 4 because
+    // the starter job is already open from stage 1.
     if (all.some((c) => c.stage > it.stage)) {
       add("requires an item of a later stage");
     }
-    if (it.stage > FIRST_ITEM_STAGE && !all.some((c) => c.stage === it.stage - 1)) {
+    const owner =
+      e.kind === "ability" || e.kind === "ability_level" ? abilityOwner(e.ability) : undefined;
+    const isStarterAbility =
+      e.kind === "ability" && owner !== undefined && starterJobs.includes(owner);
+    if (
+      it.stage > FIRST_ITEM_STAGE &&
+      !isStarterAbility &&
+      !all.some((c) => c.stage === it.stage - 1)
+    ) {
       add(`requires no item of stage ${it.stage - 1}`);
     }
     if (isAvailable(it) && all.some((c) => !isAvailable(c))) {
       add("requires an item that is not available yet");
+    }
+
+    // Branch ownership checks (prototype-spec §4.4, #316).
+    if (e.kind === "ability" && owner !== undefined) {
+      if (starterJobs.includes(owner)) {
+        if (!all.some((c) => c.stage === 3 && c.effect.kind === "squad_limit")) {
+          add("requires no stage 3 squad_limit item");
+        }
+      } else if (!all.some((c) => c.effect.kind === "job" && c.effect.job === owner)) {
+        add(`does not require job "${owner}"`);
+      }
+      checkBranchIsolation(owner, all, add);
+    } else if (e.kind === "ability_level") {
+      if (!all.some((c) => c.effect.kind === "ability" && c.effect.ability === e.ability)) {
+        add(`does not require ability "${e.ability}"`);
+      }
+      if (owner !== undefined) {
+        checkBranchIsolation(owner, all, add);
+      }
+    } else if (e.kind === "job_level") {
+      if (
+        !starterJobs.includes(e.job) &&
+        !all.some((c) => c.effect.kind === "job" && c.effect.job === e.job)
+      ) {
+        add(`does not require job "${e.job}"`);
+      }
+      for (const ability of jobBranchAbilities(e.job)) {
+        const exists = chart.some(
+          (c) => c.effect.kind === "ability" && c.effect.ability === ability,
+        );
+        if (
+          exists &&
+          !all.some((c) => c.effect.kind === "ability" && c.effect.ability === ability)
+        ) {
+          add(`does not require ability "${ability}" of job "${e.job}"`);
+        }
+      }
+      checkBranchIsolation(e.job, all, add);
     }
 
     // One line per target: the later step requires the earlier one and goes

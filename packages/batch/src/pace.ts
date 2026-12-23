@@ -163,14 +163,21 @@ interface ChartState {
 
 /** The first state, then the state after each item, cheapest first, up to `until`. */
 export function chartStates(until: string): ChartState[] {
-  // Array sort is stable, so items of one price stay in the order of the chart.
-  const items = defaultChart()
-    .filter(isAvailable)
-    .sort((a, b) => a.price - b.price);
-  const last = items.findIndex((it) => it.id === until);
-  if (last < 0) {
+  const all = defaultChart().filter(isAvailable);
+  const target = all.find((it) => it.id === until);
+  if (target === undefined) {
     fail(`until: "${until}" is not an item that can be opened`);
   }
+  if (target.effect.kind === "job" || target.effect.kind === "ability") {
+    // The formation stays the first one, so the runs would not change.
+    fail(`until: a run uses "${target.id}" only when the formation picks it`);
+  }
+  // Array sort is stable, so items of one price stay in the order of the chart.
+  // Skip job/ability branches, which need a formation pick to affect a run (#316).
+  const items = all
+    .filter((it) => it.effect.kind !== "job" && it.effect.kind !== "ability")
+    .sort((a, b) => a.price - b.price);
+  const last = items.findIndex((it) => it.id === until);
   const opened: string[] = [];
   const setupNow = (): Setup => {
     const profile: Profile = { stars: 0, opened: [...opened] };
@@ -183,10 +190,6 @@ export function chartStates(until: string): ChartState[] {
   };
   const states: ChartState[] = [{ setup: setupNow() }];
   for (const item of items.slice(0, last + 1)) {
-    if (item.effect.kind === "job" || item.effect.kind === "ability") {
-      // The formation stays the first one, so the runs would not change.
-      fail(`until: a run uses "${item.id}" only when the formation picks it`);
-    }
     opened.push(item.id);
     states.push({ item, setup: setupNow() });
   }
