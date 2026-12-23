@@ -1,42 +1,48 @@
-import type { Vec } from "@g-iolite/core";
-import { VIEW_ROOM } from "./mapScale.js";
+import type { TerrainView, Vec, View } from "@g-iolite/core";
+import { VIEW_ROOM, type MapScale } from "./mapScale.js";
 
 /** World coordinate bounds matching @g-iolite/core MAP_HALF_SIZE ([-12000, +12000]). */
 export const WORLD_HALF_SIZE = 12000;
 /** How far one can zoom in, against the widest view. */
-export const MAX_ZOOM = 8;
+export const MAX_ZOOM = 10;
 /** How long the home view takes to widen. */
 export const WIDEN_MS = 1200;
 
-/** How far the marks of a 灯喰い reach from its middle (`drawApexMarks` in renderer.ts). */
-const APEX_REACH = 920;
-/** What is kept free between the news and a 灯喰い, in pixels, so that longer news rarely moves the map again. */
+/** What is kept free between the news and the places below it, in pixels. */
 const NEWS_GAP = 12;
 
-/** How far a view reaches from its middle to each side, and up and down. */
-export interface Reach {
-  readonly x: number;
-  readonly y: number;
+/** A part of the world. */
+export interface Box {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
 }
 
-/** What the home view shows: how far it reaches, and how far it is moved, in pixels. */
-export interface HomeFrame extends Reach {
-  readonly shiftX: number;
-  readonly shiftY: number;
+/** What the home view shows: all of the box, and (x, y) as near to the middle as that allows. */
+export interface HomeFrame extends Box, Vec {
+  /** The height at the top of the screen that the news covers, in pixels. */
+  readonly coveredTop: number;
 }
 
-/** The part of the screen left for the map, and the news in its top left corner, in pixels. */
-export interface Room {
+/** The screen, and the bottom edge of the news at its top, in pixels. */
+export interface Screen {
   readonly width: number;
   readonly height: number;
-  /** The right and the bottom edge of the news. */
-  readonly news: Reach;
+  readonly newsBottom: number;
 }
 
 /** The nearest coordinate on the map. */
 export function clampToWorld(v: number): number {
   return Math.max(-WORLD_HALF_SIZE, Math.min(WORLD_HALF_SIZE, v));
 }
+
+const WORLD: Box = {
+  left: -WORLD_HALF_SIZE,
+  right: WORLD_HALF_SIZE,
+  top: -WORLD_HALF_SIZE,
+  bottom: WORLD_HALF_SIZE,
+};
 
 /**
  * Which part of the world the screen shows. All positions on the screen are in
@@ -48,9 +54,8 @@ export class MapCamera {
   private height = 1;
   /** The height at the bottom that a panel covers. */
   private coveredBottom = 0;
-  private focus: Vec = { x: 0, y: 0 };
-  private home: HomeFrame = { x: WORLD_HALF_SIZE, y: WORLD_HALF_SIZE, shiftX: 0, shiftY: 0 };
-  private widestRadius = WORLD_HALF_SIZE;
+  private home: HomeFrame = { ...WORLD, x: 0, y: 0, coveredTop: 0 };
+  private widest: Box = WORLD;
   private atHome = true;
   private scaleValue = 1;
   /** Where the world's (0, 0) is on the screen. */
@@ -74,15 +79,6 @@ export class MapCamera {
     return this.atHome;
   }
 
-  /** The size of the uncovered part of the screen. */
-  get roomWidth(): number {
-    return this.width;
-  }
-
-  get roomHeight(): number {
-    return this.height - this.coveredBottom;
-  }
-
   /** Sets the size of the screen. A view the player chose keeps its middle and its scale. */
   setViewport(width: number, height: number, coveredBottom = 0): void {
     const middle = this.screenToWorld(this.width / 2, this.height / 2);
@@ -97,25 +93,12 @@ export class MapCamera {
   }
 
   /**
-   * Sets what the home view shows: everything within the reach of `home` from the guild,
-   * moved by its shift. Zooming out ends where everything within `widest` shows. A view the
+   * Sets what the home view shows. Zooming out ends where all of `widest` shows. A view the
    * player chose stays as it is until they go home.
    */
-  setHome(guild: Vec, home: HomeFrame, widest: number): void {
-    this.widestRadius = widest;
-    const { x, y, shiftX, shiftY } = this.home;
-    if (
-      guild.x === this.focus.x &&
-      guild.y === this.focus.y &&
-      home.x === x &&
-      home.y === y &&
-      home.shiftX === shiftX &&
-      home.shiftY === shiftY
-    ) {
-      return;
-    }
-    this.focus = { x: guild.x, y: guild.y };
+  setHome(home: HomeFrame, widest: Box): void {
     this.home = home;
+    this.widest = widest;
     if (this.atHome) {
       this.goHome();
     }
@@ -124,9 +107,16 @@ export class MapCamera {
   /** Shows the home view, as large as the uncovered part of the screen allows. */
   goHome(): void {
     this.atHome = true;
-    this.scaleValue = this.scaleFor(this.home.x, this.home.y);
-    this.offsetX = this.width / 2 + this.home.shiftX - this.focus.x * this.scaleValue;
-    this.offsetY = this.roomHeight / 2 + this.home.shiftY - this.focus.y * this.scaleValue;
+    const { left, right, top, bottom, x, y } = this.home;
+    const scale = this.scaleFor(this.home);
+    const halfWidth = this.width / 2 / scale;
+    const halfHeight = this.roomHeight / 2 / scale;
+    this.scaleValue = scale;
+    this.offsetX = this.width / 2 - between(right - halfWidth, x, left + halfWidth) * scale;
+    this.offsetY =
+      this.coveredTop +
+      this.roomHeight / 2 -
+      between(bottom - halfHeight, y, top + halfHeight) * scale;
   }
 
   /** Moves the map by a distance on the screen. */
@@ -141,7 +131,7 @@ export class MapCamera {
 
   /** Zooms by `factor`, keeping the point of the world under (sx, sy) in its place. */
   zoomAt(sx: number, sy: number, factor: number): void {
-    const min = this.scaleFor(this.widestRadius, this.widestRadius);
+    const min = this.scaleFor(this.widest);
     const scale = Math.max(min, Math.min(min * MAX_ZOOM, this.scaleValue * factor));
     if (scale === this.scaleValue) {
       return;
@@ -165,9 +155,19 @@ export class MapCamera {
     };
   }
 
-  /** The scale at which a view that reaches this far just fits the uncovered part of the screen. */
-  private scaleFor(x: number, y: number): number {
-    return scaleToFit(this.width, this.roomHeight, { x, y });
+  /** The height at the top that the news covers, but never most of the screen. */
+  private get coveredTop(): number {
+    return Math.min(this.home.coveredTop, (this.height - this.coveredBottom) / 2);
+  }
+
+  /** The height of the uncovered part of the screen. */
+  private get roomHeight(): number {
+    return this.height - this.coveredBottom - this.coveredTop;
+  }
+
+  /** The scale at which a box just fits the uncovered part of the screen. */
+  private scaleFor({ left, right, top, bottom }: Box): number {
+    return Math.min(this.width / (right - left), this.roomHeight / (bottom - top));
   }
 
   /** Puts a point of the world at (sx, sy), but never the whole world out of sight. */
@@ -181,159 +181,149 @@ export class MapCamera {
   }
 }
 
-/** The scale at which a view that reaches this far just fits. */
-function scaleToFit(width: number, height: number, reach: Reach): number {
-  return Math.min(width / reach.x, height / reach.y) / 2;
+/** `v`, or the nearer end of the range it is outside of. */
+function between(low: number, v: number, high: number): number {
+  return Math.max(low, Math.min(high, v));
 }
 
+/** The parts of a view that decide what the home view shows. */
+export type HomeContent = Pick<View, "guild" | "nest_ring" | "nests" | "apexes">;
+
 /**
- * How far the home view of a run reaches. It starts with the ring of the 闇だまり and
- * widens, once and smoothly, for each 灯喰い that would be out of sight, and only in the
- * direction it needs: a wide screen has room at its sides, a phone above and below. One
- * that would lie under the news moves the view aside into such room (#297), and only
- * without any makes it smaller. It never narrows or moves back during a run, so that the
- * map moves as little as possible.
+ * What the home view of a run shows (prototype-spec §3.7, #300). It starts with the ring of the
+ * 闇だまり around the guild and widens, smoothly, each time the ring does: up to the whole play
+ * area, or on a screen held upright only as far as the ring needs. Its middle goes from the
+ * guild to the middle of the play area meanwhile. A 灯喰い that would be out of sight widens it
+ * too. It never narrows during a run, so that the map moves as little as possible.
  */
 export class HomeView {
-  private content: Content;
-  private from: HomeFrame;
-  private to: HomeFrame;
+  /** The play area with room for the marks at its edge, which no home view goes beyond. */
+  readonly widest: Box;
+  /** All the places of 闇だまり and 灯喰い so far. */
+  private places: Box | null = null;
+  private from: HomeFrame | null = null;
+  private to: HomeFrame | null = null;
   private sinceMs = 0;
   private width = 0;
   private height = 0;
+  private coveredTop = 0;
 
-  constructor(radius: number) {
-    this.content = { x: radius, y: radius, right: radius, down: radius };
-    this.from = this.to = unmoved(this.content);
+  constructor(
+    play: TerrainView["play"],
+    private readonly scale: Pick<MapScale, "firstRing" | "lastRing">,
+  ) {
+    this.widest = {
+      left: play.min_x - VIEW_ROOM,
+      right: play.max_x + VIEW_ROOM,
+      top: play.min_y - VIEW_ROOM,
+      bottom: play.max_y + VIEW_ROOM,
+    };
   }
 
-  frame(
-    guild: Vec,
-    apexes: readonly { readonly pos: Vec }[],
-    room: Room,
-    nowMs: number,
-  ): HomeFrame {
-    if (room.width !== this.width || room.height !== this.height) {
-      this.width = room.width;
-      this.height = room.height;
-      if (this.to.shiftX !== 0 || this.to.shiftY !== 0) {
-        // What was moved for another screen is found anew, at once like the rest of it.
-        this.from = this.to = clearOfNews(this.to, this.content, guild, apexes, room, true);
+  frame(view: HomeContent, screen: Screen, nowMs: number): HomeFrame {
+    const covered = screen.newsBottom + NEWS_GAP;
+    const resized = screen.width !== this.width || screen.height !== this.height;
+    this.width = screen.width;
+    this.height = screen.height;
+    // News that gets shorter again does not move the map.
+    this.coveredTop = resized ? covered : Math.max(covered, this.coveredTop);
+    for (const places of [view.nests, view.apexes]) {
+      for (const { pos } of places) {
+        const place = this.around(pos, 0);
+        this.places = this.places === null ? place : union(this.places, place);
       }
     }
-    let { x, y, right, down } = this.content;
-    for (const { pos } of apexes) {
-      const dx = pos.x - guild.x;
-      const dy = pos.y - guild.y;
-      x = Math.max(x, Math.abs(dx) + VIEW_ROOM);
-      y = Math.max(y, Math.abs(dy) + VIEW_ROOM);
-      right = Math.max(right, dx + VIEW_ROOM);
-      down = Math.max(down, dy + VIEW_ROOM);
-    }
-    this.content = { x, y, right, down };
-    const last = this.to;
-    const wide = { ...last, x: Math.max(x, last.x), y: Math.max(y, last.y) };
-    const to = clearOfNews(wide, this.content, guild, apexes, room);
-    if (
-      to.x !== last.x ||
-      to.y !== last.y ||
-      to.shiftX !== last.shiftX ||
-      to.shiftY !== last.shiftY
-    ) {
-      this.from = this.at(nowMs);
+
+    const to = this.target(view);
+    if (this.from === null || this.to === null || resized) {
+      // On another screen it is found anew, at once like the rest of the page.
+      this.from = this.to = to;
+    } else if (!sameFrame(to, this.to)) {
+      this.from = this.at(this.from, this.to, nowMs);
       this.to = to;
       this.sinceMs = nowMs;
     }
-    return this.at(nowMs);
+    return this.at(this.from, this.to, nowMs);
   }
 
-  private at(nowMs: number): HomeFrame {
-    const t = Math.max(0, Math.min(1, (nowMs - this.sinceMs) / WIDEN_MS));
-    const eased = t * t * (3 - 2 * t);
-    const { from, to } = this;
-    const between = (a: number, b: number): number => a + (b - a) * eased;
+  /** What to show once the view has come to rest. */
+  private target({ guild, nest_ring }: HomeContent): HomeFrame {
+    const { firstRing, lastRing } = this.scale;
+    const { widest } = this;
+    const grown = lastRing > firstRing ? (nest_ring - firstRing) / (lastRing - firstRing) : 0;
+    const t = between(0, grown, 1);
+    let box = this.around(guild, nest_ring);
+    if (this.width >= this.height) {
+      box = union(box, mixBox(this.around(guild, firstRing), widest, t));
+    }
+    if (this.places !== null) {
+      box = union(box, this.places);
+    }
     return {
-      x: between(from.x, to.x),
-      y: between(from.y, to.y),
-      shiftX: between(from.shiftX, to.shiftX),
-      shiftY: between(from.shiftY, to.shiftY),
+      ...box,
+      x: mix(guild.x, (widest.left + widest.right) / 2, t),
+      y: mix(guild.y, (widest.top + widest.bottom) / 2, t),
+      coveredTop: this.coveredTop,
+    };
+  }
+
+  /** Everything within `radius` of a place, with room for marks, as far as it is in the play area. */
+  private around({ x, y }: Vec, radius: number): Box {
+    const reach = radius + VIEW_ROOM;
+    const { left, right, top, bottom } = this.widest;
+    return {
+      left: Math.max(left, x - reach),
+      right: Math.min(right, x + reach),
+      top: Math.max(top, y - reach),
+      bottom: Math.min(bottom, y + reach),
+    };
+  }
+
+  private at(from: HomeFrame, to: HomeFrame, nowMs: number): HomeFrame {
+    const t = between(0, (nowMs - this.sinceMs) / WIDEN_MS, 1);
+    if (t === 1 || from === to) {
+      return to;
+    }
+    const eased = t * t * (3 - 2 * t);
+    return {
+      ...mixBox(from, to, eased),
+      x: mix(from.x, to.x, eased),
+      y: mix(from.y, to.y, eased),
+      coveredTop: mix(from.coveredTop, to.coveredTop, eased),
     };
   }
 }
 
-/** All that the home view has to hold: its reach, and how much of it lies right of and below the guild. */
-interface Content extends Reach {
-  readonly right: number;
-  readonly down: number;
+function mix(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
 }
 
-function unmoved({ x, y }: Reach): HomeFrame {
-  return { x, y, shiftX: 0, shiftY: 0 };
-}
-
-/**
- * The view `home`, changed as little as it takes to show the content and every 灯喰い
- * beside the news. It starts from the middle again if `anew`, or if the content has
- * outgrown the shift.
- */
-function clearOfNews(
-  home: HomeFrame,
-  content: Content,
-  guild: Vec,
-  apexes: readonly { readonly pos: Vec }[],
-  { width, height, news }: Room,
-  anew = false,
-): HomeFrame {
-  const fits = ({ x, y, shiftX, shiftY }: HomeFrame): boolean => {
-    const scale = scaleToFit(width, height, { x, y });
-    return (
-      (shiftX === 0 || shiftX <= width / 2 - content.right * scale + 1e-6) &&
-      (shiftY === 0 || shiftY <= height / 2 - content.down * scale + 1e-6)
-    );
+function mixBox(a: Box, b: Box, t: number): Box {
+  return {
+    left: mix(a.left, b.left, t),
+    right: mix(a.right, b.right, t),
+    top: mix(a.top, b.top, t),
+    bottom: mix(a.bottom, b.bottom, t),
   };
-  const start = anew || !fits(home) ? unmoved(content) : home;
-  const scale = scaleToFit(width, height, start);
-  const clearX = news.x + NEWS_GAP;
-  const clearY = news.y + NEWS_GAP;
-  let hidden = false;
-  // How far the view would have to move to the right, or down, for all of them.
-  let right = 0;
-  let down = 0;
-  // How far they reach to the left of the guild, and above it.
-  let west = content.x;
-  let north = content.y;
-  for (const { pos } of apexes) {
-    const dx = pos.x - guild.x - APEX_REACH;
-    const dy = pos.y - guild.y - APEX_REACH;
-    const left = width / 2 + start.shiftX + dx * scale;
-    const top = height / 2 + start.shiftY + dy * scale;
-    hidden ||= left < news.x && top < news.y;
-    if (top < clearY) {
-      right = Math.max(right, clearX - left);
-    }
-    if (left < clearX) {
-      down = Math.max(down, clearY - top);
-    }
-    west = Math.max(west, -dx);
-    north = Math.max(north, -dy);
-  }
-  if (!hidden) {
-    return start;
-  }
-  const moves = [
-    { ...start, shiftX: start.shiftX + right },
-    { ...start, shiftY: start.shiftY + down },
-  ];
-  const [nearer] = (right <= down ? moves : moves.reverse()).filter(fits);
-  if (nearer !== undefined) {
-    return nearer;
-  }
-  // No room as it is: smaller, until everything goes to the right of the news or below it.
-  const beside = Math.max(0, width - clearX) / (content.right + west);
-  const below = Math.max(0, height - clearY) / (content.down + north);
-  const smaller = Math.min(scale, Math.max(beside, below));
-  const reach = { x: width / 2 / smaller, y: height / 2 / smaller };
-  return beside > below
-    ? { ...reach, shiftX: width / 2 - content.right * smaller, shiftY: 0 }
-    : { ...reach, shiftX: 0, shiftY: height / 2 - content.down * smaller };
+}
+
+function union(a: Box, b: Box): Box {
+  return {
+    left: Math.min(a.left, b.left),
+    right: Math.max(a.right, b.right),
+    top: Math.min(a.top, b.top),
+    bottom: Math.max(a.bottom, b.bottom),
+  };
+}
+
+function sameFrame(a: HomeFrame, b: HomeFrame): boolean {
+  return (
+    a.left === b.left &&
+    a.right === b.right &&
+    a.top === b.top &&
+    a.bottom === b.bottom &&
+    a.x === b.x &&
+    a.y === b.y &&
+    a.coveredTop === b.coveredTop
+  );
 }

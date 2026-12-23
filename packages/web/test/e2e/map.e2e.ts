@@ -5,7 +5,7 @@ import {
   type WorkerRequest,
 } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
-import { mapScale } from "../../src/mapScale.js";
+import { VIEW_ROOM, mapScale } from "../../src/mapScale.js";
 
 const SEED = 1;
 
@@ -42,13 +42,16 @@ test("a drag moves the map without an order, and a click orders to the place sho
   const setup = resolveSetupPreset("first_state");
   const { guild } = new Session({ seed: SEED, setup }).view();
   const { width } = page.viewportSize()!;
-  const room = (await page.locator("#control-panel").boundingBox())!.y;
+  const bottom = (await page.locator("#control-panel").boundingBox())!.y;
+  const news = (await page.locator(".info-lasting").boundingBox())!;
+  // The map leaves 12 px free below the news.
+  const top = news.y + news.height + 12;
   const home = page.getByRole("button", { name: "全体表示" });
   await expect(home).toBeDisabled();
 
-  // The guild is in the middle of the room above the control panel.
-  const at = { x: width / 2, y: room / 2 };
-  const scale = Math.min(width, room) / (mapScale(setup.tuning).nestView * 2);
+  // The guild is in the middle of the room between the news and the control panel.
+  const at = { x: width / 2, y: (top + bottom) / 2 };
+  const scale = (bottom - top) / ((mapScale(setup.tuning).firstRing + VIEW_ROOM) * 2);
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await page.mouse.move(at.x + 40, at.y + 20, { steps: 4 });

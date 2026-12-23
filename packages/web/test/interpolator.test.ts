@@ -67,7 +67,7 @@ function makeView(overrides: Partial<View> = {}): View {
     depth_gauge: 0,
     depth_need: 60,
     depth_stopped: false,
-    nest_ring: 1200,
+    nest_ring: 2100,
     apexes: [],
     recruit_cost: 10,
     revive_cost: 15,
