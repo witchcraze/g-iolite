@@ -68,7 +68,9 @@ describe("coarse walk of far enemies (#200)", () => {
   it("looks again at once when an adventurer gets up where it fell", () => {
     let raised = 0;
     for (let seed = 1; seed <= 10; seed++) {
-      const setup: Setup = { ...RUNNERS, tuning: { start_loot: 1_000_000 } };
+      // The guild holds, so the runs last until someone has fallen.
+      const tuning = { start_loot: 1_000_000, guild_durability: 1_000_000 };
+      const setup: Setup = { ...RUNNERS, tuning };
       const sim = newSim({ seed, setup });
       const inside = sim as unknown as Insides;
       const g = sim.view().guild;

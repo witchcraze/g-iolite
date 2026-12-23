@@ -3,9 +3,11 @@ import {
   CommandType,
   Ground,
   MAP_HALF_SIZE,
+  apexWalk,
   bearing,
   defaultSetup,
   dist,
+  nestRing,
   newSim,
   type Vec,
 } from "../src/index.js";
@@ -16,6 +18,8 @@ import { DEFAULT_TUNING, resolveTuning, type Tuning } from "../src/tuning.js";
 
 // How a run's map is made (prototype-spec §3.6, #299).
 
+/** The widest ring. */
+const RING = nestRing(DEFAULT_TUNING.nest_ring_steps, DEFAULT_TUNING);
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 
 function mapOf(seed: number, t: Tuning = DEFAULT_TUNING): MadeMap {
@@ -35,14 +39,28 @@ describe("the map of a run (prototype-spec §3.6)", () => {
       expect(roomy, `seed ${SEEDS[i]}`).toBe(true);
       const rng = new Rng({ hi: 0, lo: SEEDS[i]! }, 1);
       for (const [n, walk] of [
-        [WIDE_RING.nests, WIDE_RING.nestWalk],
-        [WIDE_RING.apexes, WIDE_RING.apexWalk],
+        [WIDE_RING.nests, RING],
+        [WIDE_RING.apexes, apexWalk(RING, DEFAULT_TUNING)],
       ] as const) {
         for (let k = 0; k < n; k++) {
           const p = terrain.placeAt(guild, walk, 0, [], rng);
           expect(inside(p, terrain.play)).toBe(true);
           expect(terrain.blocked(p.x, p.y)).toBe(false);
           expect(Math.abs(terrain.costToGuild(guild, p) - walk)).toBeLessThanOrEqual(150);
+        }
+      }
+    }
+  });
+
+  it("has places for every ring on the way out, and for the small nest", () => {
+    const t = DEFAULT_TUNING;
+    const rings = Array.from({ length: t.nest_ring_steps + 1 }, (_, k) => nestRing(k, t));
+    const walks = new Set([t.small_nest_radius, ...rings, ...rings.map((r) => apexWalk(r, t))]);
+    for (const [i, { guild, terrain }] of maps.entries()) {
+      for (const walk of walks) {
+        for (const c of terrain.walkCells(guild, walk)) {
+          const off = Math.abs(terrain.costToGuild(guild, center(c)) - walk);
+          if (off > 150) expect.fail(`seed ${SEEDS[i]}: walk ${walk} is ${off} off`);
         }
       }
     }
@@ -82,7 +100,7 @@ describe("the map of a run (prototype-spec §3.6)", () => {
       for (let c = 0; c < terrain.cells.length; c++) {
         const p = center(c);
         if (terrain.cells[c] === Ground.Blocked || !inside(p, terrain.play)) continue;
-        if (Math.abs(terrain.costToGuild(guild, p) - WIDE_RING.nestWalk) <= 150) {
+        if (Math.abs(terrain.costToGuild(guild, p) - RING) <= 150) {
           from.add(bearing(guild, p));
         }
       }
@@ -130,19 +148,19 @@ describe("the map of a run (prototype-spec §3.6)", () => {
   });
 
   it("stops drawing at the limit and takes the ground with the most room", () => {
-    // No play area this small has room for a ring of 50 seconds.
+    // No play area this small has room for a ring of 25 seconds.
     const small = resolveTuning({
       play_half_width: 2500,
-      play_half_height: 1500,
-      nest_ring_radius: 2000,
-      apex_radius: 2500,
-      detour_radius: 2000,
+      play_half_height: 1000,
+      nest_ring_step: 260,
+      apex_ring_percent: 100,
+      detour_ring_percent: 100,
     });
     expect(small.errors).toEqual([]);
-    const made = mapOf(1, small.tuning);
+    const made = mapOf(2, small.tuning);
     expect(made.draws).toBe(MAX_DRAWS);
     expect(made.roomy).toBe(false);
-    const again = mapOf(1, small.tuning);
+    const again = mapOf(2, small.tuning);
     expect(Array.from(again.terrain.cells)).toEqual(Array.from(made.terrain.cells));
     // A place is still found: the one whose walk comes closest.
     const p = made.terrain.placeAt(made.guild, 7500, 0, [], new Rng({ hi: 0, lo: 1 }, 1));
@@ -183,23 +201,36 @@ describe("where nests and Hikui come (prototype-spec §3.6)", () => {
       };
       const s = newSim({ seed, setup });
       const play = s.terrainView().play;
-      const gap = nestGap(DEFAULT_TUNING.nest_ring_radius, DEFAULT_TUNING);
+      const terrain = (s as unknown as { terrain: Terrain }).terrain;
+      const room = DEFAULT_TUNING.apex_min_gap;
+      let apexes = 0;
+      // Two of different rings keep the gap of the one that came later.
+      const born = new Map<number, number>();
       let most = 0;
       while (!s.over()) {
         const v = s.view();
         most = Math.max(most, v.apexes.length);
-        for (const [list, room] of [
-          [v.nests.filter((n) => !n.small).map((n) => n.pos), gap],
-          [v.apexes.map((a) => a.pos), DEFAULT_TUNING.apex_min_gap],
-        ] as const) {
-          list.forEach((p, i) => {
-            expect(inside(p, play)).toBe(true);
-            for (const q of list.slice(0, i)) {
-              expect(dist(p, q), `seed ${seed} tick ${v.tick}`).toBeGreaterThanOrEqual(room);
-            }
-          });
+        // Nobody fights, so Hikui are only added: look at the one that just came.
+        for (; apexes < v.apexes.length; apexes++) {
+          const p = v.apexes[apexes]!.pos;
+          expect(inside(p, play)).toBe(true);
+          const others = v.apexes.slice(0, apexes).map((a) => a.pos);
+          const apart = (at: Vec): boolean => others.every((q) => dist(at, q) >= room);
+          if (apart(p)) continue;
+          // It may stand closer only when no place of its walk keeps the gap.
+          const walk = apexWalk(v.nest_ring, DEFAULT_TUNING);
+          const left = terrain.walkCells(v.guild, walk).some((c) => apart(center(c)));
+          expect(left, `seed ${seed} tick ${v.tick}`).toBe(false);
         }
-        for (let k = 0; k < 50 && !s.over(); k++) s.step();
+        v.nests.forEach((n, i) => {
+          if (!born.has(n.id)) born.set(n.id, n.small ? 0 : v.nest_ring);
+          const gap = nestGap(born.get(n.id)!, DEFAULT_TUNING);
+          expect(inside(n.pos, play)).toBe(true);
+          for (const o of v.nests.slice(0, i)) {
+            expect(dist(n.pos, o.pos), `seed ${seed} tick ${v.tick}`).toBeGreaterThanOrEqual(gap);
+          }
+        });
+        s.step();
       }
       expect(most).toBeGreaterThan(1);
     }

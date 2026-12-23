@@ -44,6 +44,7 @@ function mustIndex(i: number): number {
 
 export const ENEMY_NORMAL = mustIndex(enemyIndex(tables, "normal"));
 export const ENEMY_STRONG = mustIndex(enemyIndex(tables, "strong"));
+export const ENEMY_FAST = mustIndex(enemyIndex(tables, "fast"));
 export const ENEMY_FORTRESS = mustIndex(enemyIndex(tables, "fortress"));
 export const ENEMY_HEAVY = mustIndex(enemyIndex(tables, "heavy"));
 export const ENEMY_BOSS = mustIndex(enemyIndex(tables, "boss"));
@@ -96,19 +97,6 @@ export const REVIVE_MULT = compound(tables.nodes[NODE_REVIVE_IDX]!.growth, MAX_R
 export function minuteAt(tick: number): number {
   const s = Math.trunc(tick / TICKS_PER_MINUTE);
   return s > MAX_STAGE ? MAX_STAGE : s;
-}
-
-export function openNestTarget(
-  tick: number,
-  startOpenNests: number = DEFAULT_TUNING.start_open_nests,
-): number {
-  if (tick >= 10 * TICKS_PER_MINUTE) {
-    return Math.max(startOpenNests, 6);
-  }
-  if (tick >= 5 * TICKS_PER_MINUTE) {
-    return Math.max(startOpenNests, 5);
-  }
-  return startOpenNests;
 }
 
 export function bandPercent(tick: number, early: number, middle: number, late: number): number {

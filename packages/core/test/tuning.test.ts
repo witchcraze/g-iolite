@@ -231,7 +231,7 @@ describe("Tuning struct, overrides, validation, and content hash (#31)", () => {
       ),
     ).toBe(true);
     expect(
-      validateTuningOverrides({ play_half_width: 6000, apex_radius: 7000 }).some((e) =>
+      validateTuningOverrides({ play_half_width: 6000, apex_min_radius: 7000 }).some((e) =>
         e.includes("play_half_width"),
       ),
     ).toBe(true);
@@ -367,7 +367,12 @@ describe("Most enemies at once (#116)", () => {
   it("stays gradual when the cap is full for a long time", () => {
     // Freeze the depth so every enemy keeps its stage-1 strength, then hold a
     // small cap full for six minutes with nobody fighting.
-    const frozen = { depth_per_second: 0, depth_per_kill: 0, depth_nest_permille: 0 };
+    const frozen = {
+      depth_per_second: 0,
+      depth_per_kill: 0,
+      depth_nest_permille: 0,
+      guild_durability: 1_000_000,
+    };
     const free = newSim({ seed: 5, setup: setupWithTuning(frozen) });
     const capped = newSim({ seed: 5, setup: setupWithTuning({ ...frozen, max_enemies: 20 }) });
     let freeMaxHP = 0;
@@ -405,9 +410,16 @@ describe("Most enemies at once (#116)", () => {
 
   it("keeps ordinary enemies under the cap and spawns fewer, stronger ones", () => {
     const cap = 40;
-    const setup = setupWithTuning({ max_enemies: cap });
+    // A guild that holds and many nests far off, so enough enemies are on their way at once.
+    const lasting = {
+      guild_durability: 1_000_000,
+      start_open_nests: 6,
+      nest_ring_start: 5000,
+      nest_ring_step: 0,
+    };
+    const setup = setupWithTuning({ ...lasting, max_enemies: cap });
     const capped = newSim({ seed: 3, setup });
-    const free = newSim({ seed: 3, setup: defaultSetup() });
+    const free = newSim({ seed: 3, setup: setupWithTuning(lasting) });
     let most = 0;
     let freeMost = 0;
     while (!capped.over() && capped.view().tick < 6 * 60 * 10) {

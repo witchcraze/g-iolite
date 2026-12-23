@@ -34,14 +34,23 @@ export interface Tuning {
   readonly guild_max_x_percent: number;
   readonly guild_min_y_percent: number;
   readonly guild_max_y_percent: number;
-  readonly nest_ring_radius: number;
+  /**
+   * The walk from a new nest to the guild (prototype-spec §3.6, #312): the ring starts here and
+   * widens by a step each time the depth has risen by nest_ring_depths, up to nest_ring_steps times.
+   */
+  readonly nest_ring_start: number;
+  readonly nest_ring_step: number;
+  readonly nest_ring_steps: number;
+  readonly nest_ring_depths: number;
   readonly small_nest_radius: number;
   /** Nests stay a sixth of this apart: percent of their walk to the guild, between min and max. */
   readonly nest_gap_percent: number;
   readonly nest_gap_min: number;
   readonly nest_gap_max: number;
   readonly nest_forecast_ticks: number;
+  /** Nests open at once, the small one included: one more with each step of the ring. */
   readonly start_open_nests: number;
+  readonly max_open_nests: number;
   readonly nest_base_hp: number;
   readonly small_nest_hp: number;
 
@@ -66,9 +75,12 @@ export interface Tuning {
   readonly count_esc_percent: number;
   readonly strong_esc_points: number;
   readonly strong_max_percent: number;
+  /** Of the enemies that are not strong, this percent more is fast with each step of the ring (#312). */
+  readonly fast_step_percent: number;
   readonly swarm_min: number;
   readonly swarm_max: number;
-  readonly detour_radius: number;
+  /** The walk from a detour's waypoint to the guild, in percent of the ring its nest came with. */
+  readonly detour_ring_percent: number;
   readonly detour_angle: number;
 
   readonly start_loot: number;
@@ -93,7 +105,9 @@ export interface Tuning {
   readonly depth_nest_permille: number;
   readonly depth_apex_permille: number;
 
-  readonly apex_radius: number;
+  /** The walk from a new Hikui to the guild: percent of the ring, and the least. */
+  readonly apex_ring_percent: number;
+  readonly apex_min_radius: number;
   /** Hikui stay this far apart (prototype-spec §3.6). */
   readonly apex_min_gap: number;
   readonly apex_forecast_ticks: number;
@@ -157,13 +171,17 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "guild_max_x_percent", defaultValue: 45, min: 0, max: 80 },
   { key: "guild_min_y_percent", defaultValue: 10, min: 0, max: 80 },
   { key: "guild_max_y_percent", defaultValue: 35, min: 0, max: 80 },
-  { key: "nest_ring_radius", defaultValue: 4000, min: 1, max: 10000 },
-  { key: "small_nest_radius", defaultValue: 1200, min: 1, max: 10000 },
+  { key: "nest_ring_start", defaultValue: 1200, min: 1, max: 10000 },
+  { key: "nest_ring_step", defaultValue: 760, min: 0, max: 10000 },
+  { key: "nest_ring_steps", defaultValue: 5, min: 0, max: 20 },
+  { key: "nest_ring_depths", defaultValue: 2, min: 1, max: MAX_DEPTH },
+  { key: "small_nest_radius", defaultValue: 800, min: 1, max: 10000 },
   { key: "nest_gap_percent", defaultValue: 160, min: 0, max: 1000 },
   { key: "nest_gap_min", defaultValue: 2000, min: 0, max: 20000 },
   { key: "nest_gap_max", defaultValue: 5000, min: 0, max: 20000 },
   { key: "nest_forecast_ticks", defaultValue: 15 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
-  { key: "start_open_nests", defaultValue: 4, min: 1, max: 12 },
+  { key: "start_open_nests", defaultValue: 3, min: 1, max: 12 },
+  { key: "max_open_nests", defaultValue: 6, min: 1, max: 12 },
   { key: "nest_base_hp", defaultValue: 12000, min: 1, max: 100_000_000 },
   { key: "small_nest_hp", defaultValue: 5400, min: 1, max: 100_000_000 },
 
@@ -194,9 +212,10 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "count_esc_percent", defaultValue: 15, min: 0, max: 500 },
   { key: "strong_esc_points", defaultValue: 10, min: 0, max: 100 },
   { key: "strong_max_percent", defaultValue: 50, min: 0, max: 100 },
+  { key: "fast_step_percent", defaultValue: 8, min: 0, max: 100 },
   { key: "swarm_min", defaultValue: 5, min: 1, max: 100 },
   { key: "swarm_max", defaultValue: 12, min: 1, max: 100 },
-  { key: "detour_radius", defaultValue: 3000, min: 0, max: 10000 },
+  { key: "detour_ring_percent", defaultValue: 120, min: 0, max: 1000 },
   { key: "detour_angle", defaultValue: 60, min: 0, max: 180 },
 
   // ともしび a run starts with, in whole units (#98). Unlocks in the formation
@@ -231,7 +250,8 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "depth_apex_permille", defaultValue: 1000, min: 0, max: 10_000 },
 
   // Hikui (灯喰い), the tiered strong enemies (#99).
-  { key: "apex_radius", defaultValue: 7000, min: 1, max: 10000 },
+  { key: "apex_ring_percent", defaultValue: 150, min: 0, max: 1000 },
+  { key: "apex_min_radius", defaultValue: 2500, min: 1, max: 10000 },
   { key: "apex_min_gap", defaultValue: 1800, min: 0, max: 10000 },
   { key: "apex_forecast_ticks", defaultValue: 15 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
   { key: "apex_start_count", defaultValue: 0, min: 0, max: 12 },
@@ -392,6 +412,7 @@ export function resolveTuning(overrides?: TuningOverrides): ResolvedTuning {
     ["guild_min_x_percent", "guild_max_x_percent"],
     ["guild_min_y_percent", "guild_max_y_percent"],
     ["nest_gap_min", "nest_gap_max"],
+    ["start_open_nests", "max_open_nests"],
     ["terrain_path_min_radius", "terrain_path_max_radius"],
   ];
   for (const [low, high] of ranges) {
@@ -401,11 +422,13 @@ export function resolveTuning(overrides?: TuningOverrides): ResolvedTuning {
     add(`swarm_min (${t.swarm_min}) must be <= swarm_max (${t.swarm_max})`);
   }
 
+  const widest = t.nest_ring_start + t.nest_ring_steps * t.nest_ring_step;
   const radiusChecks: readonly [string, number][] = [
-    ["nest_ring_radius", t.nest_ring_radius],
+    ["nest_ring_start + nest_ring_steps * nest_ring_step", widest],
     ["small_nest_radius", t.small_nest_radius],
-    ["apex_radius", t.apex_radius],
-    ["detour_radius", t.detour_radius],
+    ["apex_min_radius", t.apex_min_radius],
+    ["apex_ring_percent of the widest ring", Math.trunc((widest * t.apex_ring_percent) / 100)],
+    ["detour_ring_percent of the widest ring", Math.trunc((widest * t.detour_ring_percent) / 100)],
   ];
   for (let i = 0; i < radiusChecks.length; i++) {
     const [name, r] = radiusChecks[i]!;

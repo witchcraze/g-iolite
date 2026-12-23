@@ -1,9 +1,9 @@
 {
   "format": 2,
   "versions": {
-    "code": "e78a89c",
-    "rules": 11,
-    "tables": "8c43d17098e600ce"
+    "code": "fbebcc0",
+    "rules": 13,
+    "tables": "36ab0f9c5021674d"
   },
   "config": {
     "bot_seed": 1,
@@ -67,9 +67,6 @@
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
           "adventurer_speed_percent": 200,
-          "nest_ring_radius": 2500,
-          "small_nest_radius": 800,
-          "apex_radius": 4500,
           "small_nest_hp": 3000,
           "nest_base_hp": 9000,
           "nest_score": 50,
@@ -120,9 +117,6 @@
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
           "adventurer_speed_percent": 200,
-          "nest_ring_radius": 2500,
-          "small_nest_radius": 800,
-          "apex_radius": 4500,
           "small_nest_hp": 3000,
           "nest_base_hp": 9000,
           "nest_score": 50,
@@ -173,9 +167,6 @@
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
           "adventurer_speed_percent": 200,
-          "nest_ring_radius": 2500,
-          "small_nest_radius": 800,
-          "apex_radius": 4500,
           "small_nest_hp": 3000,
           "nest_base_hp": 9000,
           "nest_score": 50,
@@ -226,9 +217,6 @@
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
           "adventurer_speed_percent": 200,
-          "nest_ring_radius": 2500,
-          "small_nest_radius": 800,
-          "apex_radius": 4500,
           "small_nest_hp": 3000,
           "nest_base_hp": 9000,
           "nest_score": 50,
@@ -251,7 +239,7 @@
   "stages": [
     {
       "name": "first_state",
-      "content_hash": "c887034f5be9fc8d",
+      "content_hash": "ef782cf2cff5a474",
       "setup": {
         "unlocked": {
           "jobs": [
@@ -294,9 +282,6 @@
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
           "adventurer_speed_percent": 200,
-          "nest_ring_radius": 2500,
-          "small_nest_radius": 800,
-          "apex_radius": 4500,
           "small_nest_hp": 3000,
           "nest_base_hp": 9000,
           "nest_score": 50,
@@ -318,19 +303,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 205,
-              "select_p10": 197,
+              "select_p50": 209,
+              "select_p10": 202,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 207,
-                  "score_p10": 197,
-                  "kills_p50": 207,
+                  "score_p50": 212,
+                  "score_p10": 202,
+                  "kills_p50": 212,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 729,
+                  "kill_rate_x10": 789,
                   "won": 0,
-                  "depth_p50": 8,
+                  "depth_p50": 7,
                   "squad_max_p50": [
                     1
                   ],
@@ -344,19 +329,19 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 1587,
-                  "length_p10": 1521
+                  "length_p50": 1548,
+                  "length_p10": 1484
                 },
                 {
                   "runs": 100,
-                  "score_p50": 208,
-                  "score_p10": 198,
-                  "kills_p50": 208,
+                  "score_p50": 210,
+                  "score_p10": 204,
+                  "kills_p50": 210,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 731,
+                  "kill_rate_x10": 787,
                   "won": 0,
-                  "depth_p50": 8,
+                  "depth_p50": 7,
                   "squad_max_p50": [
                     1
                   ],
@@ -370,8 +355,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 1594,
-                  "length_p10": 1534
+                  "length_p50": 1532,
+                  "length_p10": 1481
                 }
               ],
               "no_effect": []
@@ -398,19 +383,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 205,
-              "select_p10": 197,
+              "select_p50": 209,
+              "select_p10": 202,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 207,
-                  "score_p10": 198,
-                  "kills_p50": 207,
+                  "score_p50": 211,
+                  "score_p10": 202,
+                  "kills_p50": 211,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 728,
+                  "kill_rate_x10": 788,
                   "won": 0,
-                  "depth_p50": 8,
+                  "depth_p50": 7,
                   "squad_max_p50": [
                     1
                   ],
@@ -424,19 +409,19 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 1587,
-                  "length_p10": 1525
+                  "length_p50": 1544,
+                  "length_p10": 1484
                 },
                 {
                   "runs": 100,
-                  "score_p50": 208,
-                  "score_p10": 198,
-                  "kills_p50": 208,
+                  "score_p50": 210,
+                  "score_p10": 204,
+                  "kills_p50": 210,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 731,
+                  "kill_rate_x10": 787,
                   "won": 0,
-                  "depth_p50": 8,
+                  "depth_p50": 7,
                   "squad_max_p50": [
                     1
                   ],
@@ -450,8 +435,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 1595,
-                  "length_p10": 1534
+                  "length_p50": 1535,
+                  "length_p10": 1483
                 }
               ],
               "no_effect": []
@@ -478,17 +463,17 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 10,
-              "select_p10": 7,
+              "select_p50": 7,
+              "select_p10": 5,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 12,
-                  "score_p10": 8,
-                  "kills_p50": 12,
+                  "score_p50": 7,
+                  "score_p10": 5,
+                  "kills_p50": 7,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 180,
+                  "kill_rate_x10": 147,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -504,17 +489,17 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 594,
-                  "length_p10": 541
+                  "length_p50": 455,
+                  "length_p10": 424
                 },
                 {
                   "runs": 100,
-                  "score_p50": 11,
-                  "score_p10": 8,
-                  "kills_p50": 11,
+                  "score_p50": 8,
+                  "score_p10": 5,
+                  "kills_p50": 8,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 174,
+                  "kill_rate_x10": 152,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -530,8 +515,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 588,
-                  "length_p10": 536
+                  "length_p50": 461,
+                  "length_p10": 429
                 }
               ],
               "no_effect": []
@@ -558,17 +543,17 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 9,
-              "select_p10": 6,
+              "select_p50": 6,
+              "select_p10": 4,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 10,
-                  "score_p10": 7,
-                  "kills_p50": 10,
+                  "score_p50": 6,
+                  "score_p10": 3,
+                  "kills_p50": 6,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 160,
+                  "kill_rate_x10": 117,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -584,17 +569,17 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 586,
-                  "length_p10": 528
+                  "length_p50": 441,
+                  "length_p10": 390
                 },
                 {
                   "runs": 100,
-                  "score_p50": 10,
-                  "score_p10": 7,
-                  "kills_p50": 10,
+                  "score_p50": 6,
+                  "score_p10": 3,
+                  "kills_p50": 6,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 158,
+                  "kill_rate_x10": 118,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -610,8 +595,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 583,
-                  "length_p10": 532
+                  "length_p50": 445,
+                  "length_p10": 401
                 }
               ],
               "no_effect": []
@@ -638,45 +623,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 121,
-              "select_p10": 83,
+              "select_p50": 36,
+              "select_p10": 24,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 148,
-                  "score_p10": 66,
-                  "kills_p50": 120,
-                  "nests_p50": 50,
+                  "score_p50": 43,
+                  "score_p10": 26,
+                  "kills_p50": 42,
+                  "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 668,
+                  "kill_rate_x10": 534,
                   "won": 0,
-                  "depth_p50": 6,
-                  "squad_max_p50": [
-                    1
-                  ],
-                  "squad_max": [
-                    1
-                  ],
-                  "squad_jobs_seen": [
-                    [
-                      "warrior"
-                    ]
-                  ],
-                  "goddess_moves_p50": 2,
-                  "goddess_buys_p50": 10,
-                  "length_p50": 1228,
-                  "length_p10": 889
-                },
-                {
-                  "runs": 100,
-                  "score_p50": 191,
-                  "score_p10": 66,
-                  "kills_p50": 152,
-                  "nests_p50": 50,
-                  "apex_p50": 0,
-                  "kill_rate_x10": 671,
-                  "won": 0,
-                  "depth_p50": 7,
+                  "depth_p50": 4,
                   "squad_max_p50": [
                     1
                   ],
@@ -689,9 +648,35 @@
                     ]
                   ],
                   "goddess_moves_p50": 3,
-                  "goddess_buys_p50": 10,
-                  "length_p50": 1441,
-                  "length_p10": 901
+                  "goddess_buys_p50": 6,
+                  "length_p50": 706,
+                  "length_p10": 555
+                },
+                {
+                  "runs": 100,
+                  "score_p50": 49,
+                  "score_p10": 30,
+                  "kills_p50": 46,
+                  "nests_p50": 0,
+                  "apex_p50": 0,
+                  "kill_rate_x10": 541,
+                  "won": 0,
+                  "depth_p50": 4,
+                  "squad_max_p50": [
+                    1
+                  ],
+                  "squad_max": [
+                    1
+                  ],
+                  "squad_jobs_seen": [
+                    [
+                      "warrior"
+                    ]
+                  ],
+                  "goddess_moves_p50": 3,
+                  "goddess_buys_p50": 7,
+                  "length_p50": 732,
+                  "length_p10": 589
                 }
               ],
               "no_effect": []
@@ -713,7 +698,7 @@
     },
     {
       "name": "squads_2",
-      "content_hash": "63809ae701b525be",
+      "content_hash": "a166e05ac08cfc33",
       "setup": {
         "unlocked": {
           "jobs": [
@@ -757,9 +742,6 @@
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
           "adventurer_speed_percent": 200,
-          "nest_ring_radius": 2500,
-          "small_nest_radius": 800,
-          "apex_radius": 4500,
           "small_nest_hp": 3000,
           "nest_base_hp": 9000,
           "nest_score": 50,
@@ -782,19 +764,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 1051,
-              "select_p10": 909,
+              "select_p50": 1553,
+              "select_p10": 942,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 970,
-                  "score_p10": 844,
-                  "kills_p50": 852,
-                  "nests_p50": 150,
+                  "score_p50": 1563,
+                  "score_p10": 880,
+                  "kills_p50": 1114,
+                  "nests_p50": 200,
                   "apex_p50": 122,
-                  "kill_rate_x10": 770,
+                  "kill_rate_x10": 764,
                   "won": 0,
-                  "depth_p50": 11,
+                  "depth_p50": 13,
                   "squad_max_p50": [
                     1,
                     1
@@ -813,19 +795,19 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 2840,
-                  "length_p10": 2399
+                  "length_p50": 2877,
+                  "length_p10": 1989
                 },
                 {
                   "runs": 100,
-                  "score_p50": 1072,
-                  "score_p10": 718,
-                  "kills_p50": 841,
-                  "nests_p50": 150,
+                  "score_p50": 1560,
+                  "score_p10": 894,
+                  "kills_p50": 1116,
+                  "nests_p50": 200,
                   "apex_p50": 122,
-                  "kill_rate_x10": 771,
+                  "kill_rate_x10": 759,
                   "won": 0,
-                  "depth_p50": 11,
+                  "depth_p50": 13,
                   "squad_max_p50": [
                     1,
                     1
@@ -844,8 +826,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 2830,
-                  "length_p10": 2161
+                  "length_p50": 2903,
+                  "length_p10": 1860
                 }
               ],
               "no_effect": []
@@ -873,19 +855,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 1407,
-              "select_p10": 551,
+              "select_p50": 1663,
+              "select_p10": 1168,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 1551,
-                  "score_p10": 895,
-                  "kills_p50": 1139,
-                  "nests_p50": 150,
-                  "apex_p50": 122,
-                  "kill_rate_x10": 769,
+                  "score_p50": 1720,
+                  "score_p10": 1401,
+                  "kills_p50": 1166,
+                  "nests_p50": 250,
+                  "apex_p50": 424,
+                  "kill_rate_x10": 761,
                   "won": 0,
-                  "depth_p50": 13,
+                  "depth_p50": 14,
                   "squad_max_p50": [
                     1,
                     1
@@ -904,19 +886,19 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3090,
-                  "length_p10": 2720
+                  "length_p50": 3000,
+                  "length_p10": 2333
                 },
                 {
                   "runs": 100,
-                  "score_p50": 1525,
-                  "score_p10": 923,
-                  "kills_p50": 1204,
-                  "nests_p50": 150,
-                  "apex_p50": 122,
-                  "kill_rate_x10": 774,
+                  "score_p50": 1789,
+                  "score_p10": 1480,
+                  "kills_p50": 1226,
+                  "nests_p50": 200,
+                  "apex_p50": 424,
+                  "kill_rate_x10": 769,
                   "won": 0,
-                  "depth_p50": 13,
+                  "depth_p50": 14,
                   "squad_max_p50": [
                     1,
                     1
@@ -935,8 +917,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3120,
-                  "length_p10": 2730
+                  "length_p50": 3059,
+                  "length_p10": 2417
                 }
               ],
               "no_effect": []
@@ -964,17 +946,17 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 10,
-              "select_p10": 7,
+              "select_p50": 7,
+              "select_p10": 5,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 12,
-                  "score_p10": 8,
-                  "kills_p50": 12,
+                  "score_p50": 7,
+                  "score_p10": 5,
+                  "kills_p50": 7,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 194,
+                  "kill_rate_x10": 147,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -983,29 +965,27 @@
                   ],
                   "squad_max": [
                     1,
-                    1
+                    0
                   ],
                   "squad_jobs_seen": [
                     [
                       "warrior"
                     ],
-                    [
-                      "warrior"
-                    ]
+                    []
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 595,
-                  "length_p10": 541
+                  "length_p50": 455,
+                  "length_p10": 424
                 },
                 {
                   "runs": 100,
-                  "score_p50": 11,
-                  "score_p10": 8,
-                  "kills_p50": 11,
+                  "score_p50": 8,
+                  "score_p10": 5,
+                  "kills_p50": 8,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 186,
+                  "kill_rate_x10": 152,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -1014,20 +994,18 @@
                   ],
                   "squad_max": [
                     1,
-                    1
+                    0
                   ],
                   "squad_jobs_seen": [
                     [
                       "warrior"
                     ],
-                    [
-                      "warrior"
-                    ]
+                    []
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 588,
-                  "length_p10": 539
+                  "length_p50": 461,
+                  "length_p10": 429
                 }
               ],
               "no_effect": []
@@ -1055,19 +1033,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 22,
-              "select_p10": 15,
+              "select_p50": 13,
+              "select_p10": 10,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 21,
-                  "score_p10": 16,
-                  "kills_p50": 21,
+                  "score_p50": 14,
+                  "score_p10": 10,
+                  "kills_p50": 14,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 278,
+                  "kill_rate_x10": 250,
                   "won": 0,
-                  "depth_p50": 4,
+                  "depth_p50": 3,
                   "squad_max_p50": [
                     1,
                     1
@@ -1085,20 +1063,20 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 6,
-                  "length_p50": 672,
-                  "length_p10": 595
+                  "goddess_buys_p50": 4,
+                  "length_p50": 502,
+                  "length_p10": 451
                 },
                 {
                   "runs": 100,
-                  "score_p50": 20,
-                  "score_p10": 15,
-                  "kills_p50": 20,
+                  "score_p50": 14,
+                  "score_p10": 10,
+                  "kills_p50": 14,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 271,
+                  "kill_rate_x10": 251,
                   "won": 0,
-                  "depth_p50": 4,
+                  "depth_p50": 3,
                   "squad_max_p50": [
                     1,
                     1
@@ -1116,9 +1094,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 5,
-                  "length_p50": 654,
-                  "length_p10": 595
+                  "goddess_buys_p50": 4,
+                  "length_p50": 509,
+                  "length_p10": 451
                 }
               ],
               "no_effect": []
@@ -1146,17 +1124,17 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 511,
-              "select_p10": 222,
+              "select_p50": 621,
+              "select_p10": 285,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 824,
-                  "score_p10": 367,
-                  "kills_p50": 778,
-                  "nests_p50": 50,
+                  "score_p50": 776,
+                  "score_p10": 345,
+                  "kills_p50": 668,
+                  "nests_p50": 100,
                   "apex_p50": 0,
-                  "kill_rate_x10": 781,
+                  "kill_rate_x10": 794,
                   "won": 0,
                   "depth_p50": 10,
                   "squad_max_p50": [
@@ -1175,19 +1153,19 @@
                       "warrior"
                     ]
                   ],
-                  "goddess_moves_p50": 4,
-                  "goddess_buys_p50": 33,
-                  "length_p50": 2930,
-                  "length_p10": 1955
+                  "goddess_moves_p50": 6,
+                  "goddess_buys_p50": 32,
+                  "length_p50": 2633,
+                  "length_p10": 1411
                 },
                 {
                   "runs": 100,
-                  "score_p50": 810,
-                  "score_p10": 329,
-                  "kills_p50": 773,
-                  "nests_p50": 50,
+                  "score_p50": 784,
+                  "score_p10": 432,
+                  "kills_p50": 669,
+                  "nests_p50": 100,
                   "apex_p50": 0,
-                  "kill_rate_x10": 782,
+                  "kill_rate_x10": 793,
                   "won": 0,
                   "depth_p50": 10,
                   "squad_max_p50": [
@@ -1206,10 +1184,10 @@
                       "warrior"
                     ]
                   ],
-                  "goddess_moves_p50": 2,
-                  "goddess_buys_p50": 31,
-                  "length_p50": 2920,
-                  "length_p10": 1944
+                  "goddess_moves_p50": 6,
+                  "goddess_buys_p50": 33,
+                  "length_p50": 2640,
+                  "length_p10": 1824
                 }
               ],
               "no_effect": []
@@ -1231,7 +1209,7 @@
     },
     {
       "name": "squads_3",
-      "content_hash": "703b84a70cf24753",
+      "content_hash": "969da7690815560a",
       "setup": {
         "unlocked": {
           "jobs": [
@@ -1276,9 +1254,6 @@
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
           "adventurer_speed_percent": 200,
-          "nest_ring_radius": 2500,
-          "small_nest_radius": 800,
-          "apex_radius": 4500,
           "small_nest_hp": 3000,
           "nest_base_hp": 9000,
           "nest_score": 50,
@@ -1302,19 +1277,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 1483,
-              "select_p10": 901,
+              "select_p50": 2011,
+              "select_p10": 1287,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 1495,
-                  "score_p10": 872,
-                  "kills_p50": 1190,
-                  "nests_p50": 150,
-                  "apex_p50": 122,
-                  "kill_rate_x10": 769,
+                  "score_p50": 1621,
+                  "score_p10": 1024,
+                  "kills_p50": 899,
+                  "nests_p50": 250,
+                  "apex_p50": 424,
+                  "kill_rate_x10": 736,
                   "won": 0,
-                  "depth_p50": 13,
+                  "depth_p50": 14,
                   "squad_max_p50": [
                     1,
                     1,
@@ -1336,19 +1311,19 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3090,
-                  "length_p10": 2720
+                  "length_p50": 2667,
+                  "length_p10": 2013
                 },
                 {
                   "runs": 100,
-                  "score_p50": 1503,
-                  "score_p10": 914,
-                  "kills_p50": 1207,
-                  "nests_p50": 150,
-                  "apex_p50": 122,
-                  "kill_rate_x10": 768,
+                  "score_p50": 1654,
+                  "score_p10": 1200,
+                  "kills_p50": 954,
+                  "nests_p50": 250,
+                  "apex_p50": 424,
+                  "kill_rate_x10": 741,
                   "won": 0,
-                  "depth_p50": 13,
+                  "depth_p50": 14,
                   "squad_max_p50": [
                     1,
                     1,
@@ -1370,8 +1345,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3174,
-                  "length_p10": 2730
+                  "length_p50": 2713,
+                  "length_p10": 2318
                 }
               ],
               "no_effect": []
@@ -1400,19 +1375,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 1589,
-              "select_p10": 837,
+              "select_p50": 2586,
+              "select_p10": 1909,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 2105,
-                  "score_p10": 1092,
-                  "kills_p50": 1400,
-                  "nests_p50": 150,
-                  "apex_p50": 424,
-                  "kill_rate_x10": 770,
+                  "score_p50": 2735,
+                  "score_p10": 1648,
+                  "kills_p50": 1823,
+                  "nests_p50": 300,
+                  "apex_p50": 1167,
+                  "kill_rate_x10": 735,
                   "won": 0,
-                  "depth_p50": 14,
+                  "depth_p50": 16,
                   "squad_max_p50": [
                     1,
                     1,
@@ -1436,19 +1411,19 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3380,
-                  "length_p10": 2930
+                  "length_p50": 3453,
+                  "length_p10": 2939
                 },
                 {
                   "runs": 100,
-                  "score_p50": 1859,
-                  "score_p10": 944,
-                  "kills_p50": 1324,
-                  "nests_p50": 150,
-                  "apex_p50": 424,
-                  "kill_rate_x10": 772,
+                  "score_p50": 2771,
+                  "score_p10": 1631,
+                  "kills_p50": 1899,
+                  "nests_p50": 250,
+                  "apex_p50": 865,
+                  "kill_rate_x10": 749,
                   "won": 0,
-                  "depth_p50": 14,
+                  "depth_p50": 16,
                   "squad_max_p50": [
                     1,
                     1,
@@ -1472,8 +1447,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3390,
-                  "length_p10": 2930
+                  "length_p50": 3550,
+                  "length_p10": 3060
                 }
               ],
               "no_effect": []
@@ -1502,17 +1477,17 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 10,
-              "select_p10": 7,
+              "select_p50": 7,
+              "select_p10": 5,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 12,
-                  "score_p10": 8,
-                  "kills_p50": 12,
+                  "score_p50": 7,
+                  "score_p10": 5,
+                  "kills_p50": 7,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 211,
+                  "kill_rate_x10": 147,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -1522,33 +1497,29 @@
                   ],
                   "squad_max": [
                     1,
-                    1,
-                    1
+                    0,
+                    0
                   ],
                   "squad_jobs_seen": [
                     [
                       "warrior"
                     ],
-                    [
-                      "warrior"
-                    ],
-                    [
-                      "warrior"
-                    ]
+                    [],
+                    []
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 595,
-                  "length_p10": 541
+                  "length_p50": 455,
+                  "length_p10": 424
                 },
                 {
                   "runs": 100,
-                  "score_p50": 11,
-                  "score_p10": 8,
-                  "kills_p50": 11,
+                  "score_p50": 8,
+                  "score_p10": 5,
+                  "kills_p50": 8,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 227,
+                  "kill_rate_x10": 152,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -1558,24 +1529,20 @@
                   ],
                   "squad_max": [
                     1,
-                    1,
-                    1
+                    0,
+                    0
                   ],
                   "squad_jobs_seen": [
                     [
                       "warrior"
                     ],
-                    [
-                      "warrior"
-                    ],
-                    [
-                      "warrior"
-                    ]
+                    [],
+                    []
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 588,
-                  "length_p10": 539
+                  "length_p50": 461,
+                  "length_p10": 429
                 }
               ],
               "no_effect": []
@@ -1604,19 +1571,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 36,
-              "select_p10": 28,
+              "select_p50": 24,
+              "select_p10": 19,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 35,
-                  "score_p10": 25,
-                  "kills_p50": 35,
+                  "score_p50": 23,
+                  "score_p10": 18,
+                  "kills_p50": 23,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 370,
+                  "kill_rate_x10": 365,
                   "won": 0,
-                  "depth_p50": 4,
+                  "depth_p50": 3,
                   "squad_max_p50": [
                     1,
                     1,
@@ -1639,20 +1606,20 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 9,
-                  "length_p50": 752,
-                  "length_p10": 670
+                  "goddess_buys_p50": 6,
+                  "length_p50": 568,
+                  "length_p10": 496
                 },
                 {
                   "runs": 100,
-                  "score_p50": 36,
-                  "score_p10": 24,
-                  "kills_p50": 36,
+                  "score_p50": 23,
+                  "score_p10": 18,
+                  "kills_p50": 23,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 379,
+                  "kill_rate_x10": 363,
                   "won": 0,
-                  "depth_p50": 4,
+                  "depth_p50": 3,
                   "squad_max_p50": [
                     1,
                     1,
@@ -1675,9 +1642,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 9,
-                  "length_p50": 763,
-                  "length_p10": 646
+                  "goddess_buys_p50": 6,
+                  "length_p50": 565,
+                  "length_p10": 509
                 }
               ],
               "no_effect": []
@@ -1706,17 +1673,17 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 1339,
-              "select_p10": 398,
+              "select_p50": 1489,
+              "select_p10": 344,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 880,
-                  "score_p10": 810,
-                  "kills_p50": 829,
-                  "nests_p50": 50,
+                  "score_p50": 1486,
+                  "score_p10": 399,
+                  "kills_p50": 1163,
+                  "nests_p50": 150,
                   "apex_p50": 122,
-                  "kill_rate_x10": 776,
+                  "kill_rate_x10": 774,
                   "won": 0,
                   "depth_p50": 13,
                   "squad_max_p50": [
@@ -1740,19 +1707,19 @@
                       "warrior"
                     ]
                   ],
-                  "goddess_moves_p50": 10,
-                  "goddess_buys_p50": 48,
-                  "length_p50": 2930,
-                  "length_p10": 2679
+                  "goddess_moves_p50": 21,
+                  "goddess_buys_p50": 57,
+                  "length_p50": 3130,
+                  "length_p10": 1320
                 },
                 {
                   "runs": 100,
-                  "score_p50": 974,
-                  "score_p10": 835,
-                  "kills_p50": 834,
-                  "nests_p50": 50,
+                  "score_p50": 1517,
+                  "score_p10": 431,
+                  "kills_p50": 1189,
+                  "nests_p50": 150,
                   "apex_p50": 122,
-                  "kill_rate_x10": 782,
+                  "kill_rate_x10": 768,
                   "won": 0,
                   "depth_p50": 13,
                   "squad_max_p50": [
@@ -1776,10 +1743,10 @@
                       "warrior"
                     ]
                   ],
-                  "goddess_moves_p50": 10,
-                  "goddess_buys_p50": 48,
-                  "length_p50": 2940,
-                  "length_p10": 2920
+                  "goddess_moves_p50": 22,
+                  "goddess_buys_p50": 58,
+                  "length_p50": 3170,
+                  "length_p10": 1274
                 }
               ],
               "no_effect": []
@@ -1801,7 +1768,7 @@
     },
     {
       "name": "squads_4",
-      "content_hash": "c674add0c8edd5bd",
+      "content_hash": "dcc9b63b029fb698",
       "setup": {
         "unlocked": {
           "jobs": [
@@ -1847,9 +1814,6 @@
           "adventurer_hp_percent": 40,
           "revive_ticks": 80,
           "adventurer_speed_percent": 200,
-          "nest_ring_radius": 2500,
-          "small_nest_radius": 800,
-          "apex_radius": 4500,
           "small_nest_hp": 3000,
           "nest_base_hp": 9000,
           "nest_score": 50,
@@ -1874,19 +1838,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 2001,
-              "select_p10": 938,
+              "select_p50": 2543,
+              "select_p10": 1592,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 2274,
-                  "score_p10": 1038,
-                  "kills_p50": 1259,
-                  "nests_p50": 150,
-                  "apex_p50": 424,
-                  "kill_rate_x10": 759,
+                  "score_p50": 2572,
+                  "score_p10": 1782,
+                  "kills_p50": 977,
+                  "nests_p50": 350,
+                  "apex_p50": 1167,
+                  "kill_rate_x10": 692,
                   "won": 0,
-                  "depth_p50": 15,
+                  "depth_p50": 17,
                   "squad_max_p50": [
                     1,
                     1,
@@ -1911,19 +1875,19 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3291,
-                  "length_p10": 2263
+                  "length_p50": 2730,
+                  "length_p10": 2425
                 },
                 {
                   "runs": 100,
-                  "score_p50": 2161,
-                  "score_p10": 1014,
-                  "kills_p50": 1217,
-                  "nests_p50": 150,
-                  "apex_p50": 424,
-                  "kill_rate_x10": 761,
+                  "score_p50": 2707,
+                  "score_p10": 1714,
+                  "kills_p50": 1096,
+                  "nests_p50": 350,
+                  "apex_p50": 1167,
+                  "kill_rate_x10": 695,
                   "won": 0,
-                  "depth_p50": 15,
+                  "depth_p50": 17,
                   "squad_max_p50": [
                     1,
                     1,
@@ -1948,8 +1912,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3260,
-                  "length_p10": 2232
+                  "length_p50": 2799,
+                  "length_p10": 2549
                 }
               ],
               "no_effect": []
@@ -1979,19 +1943,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 2374,
-              "select_p10": 1362,
+              "select_p50": 5684,
+              "select_p10": 3866,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 2425,
-                  "score_p10": 1407,
-                  "kills_p50": 1825,
-                  "nests_p50": 150,
-                  "apex_p50": 424,
-                  "kill_rate_x10": 775,
+                  "score_p50": 6336,
+                  "score_p10": 2638,
+                  "kills_p50": 2967,
+                  "nests_p50": 300,
+                  "apex_p50": 2997,
+                  "kill_rate_x10": 752,
                   "won": 0,
-                  "depth_p50": 16,
+                  "depth_p50": 20,
                   "squad_max_p50": [
                     1,
                     1,
@@ -2020,19 +1984,19 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3770,
-                  "length_p10": 3170
+                  "length_p50": 4100,
+                  "length_p10": 3470
                 },
                 {
                   "runs": 100,
-                  "score_p50": 2416,
-                  "score_p10": 1413,
-                  "kills_p50": 1803,
-                  "nests_p50": 150,
-                  "apex_p50": 424,
-                  "kill_rate_x10": 778,
+                  "score_p50": 6749,
+                  "score_p10": 2512,
+                  "kills_p50": 2928,
+                  "nests_p50": 300,
+                  "apex_p50": 2997,
+                  "kill_rate_x10": 748,
                   "won": 0,
-                  "depth_p50": 16,
+                  "depth_p50": 20,
                   "squad_max_p50": [
                     1,
                     1,
@@ -2061,8 +2025,8 @@
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 0,
-                  "length_p50": 3690,
-                  "length_p10": 3300
+                  "length_p50": 4110,
+                  "length_p10": 3411
                 }
               ],
               "no_effect": []
@@ -2092,17 +2056,17 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 10,
-              "select_p10": 7,
+              "select_p50": 7,
+              "select_p10": 5,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 12,
-                  "score_p10": 8,
-                  "kills_p50": 12,
+                  "score_p50": 7,
+                  "score_p10": 5,
+                  "kills_p50": 7,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 213,
+                  "kill_rate_x10": 147,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -2113,37 +2077,31 @@
                   ],
                   "squad_max": [
                     1,
-                    1,
-                    1,
-                    1
+                    0,
+                    0,
+                    0
                   ],
                   "squad_jobs_seen": [
                     [
                       "warrior"
                     ],
-                    [
-                      "warrior"
-                    ],
-                    [
-                      "warrior"
-                    ],
-                    [
-                      "warrior"
-                    ]
+                    [],
+                    [],
+                    []
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 595,
-                  "length_p10": 541
+                  "length_p50": 455,
+                  "length_p10": 424
                 },
                 {
                   "runs": 100,
-                  "score_p50": 11,
-                  "score_p10": 8,
-                  "kills_p50": 11,
+                  "score_p50": 8,
+                  "score_p10": 5,
+                  "kills_p50": 8,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 254,
+                  "kill_rate_x10": 152,
                   "won": 0,
                   "depth_p50": 3,
                   "squad_max_p50": [
@@ -2154,28 +2112,22 @@
                   ],
                   "squad_max": [
                     1,
-                    1,
-                    1,
-                    1
+                    0,
+                    0,
+                    0
                   ],
                   "squad_jobs_seen": [
                     [
                       "warrior"
                     ],
-                    [
-                      "warrior"
-                    ],
-                    [
-                      "warrior"
-                    ],
-                    [
-                      "warrior"
-                    ]
+                    [],
+                    [],
+                    []
                   ],
                   "goddess_moves_p50": 0,
                   "goddess_buys_p50": 2,
-                  "length_p50": 588,
-                  "length_p10": 539
+                  "length_p50": 461,
+                  "length_p10": 429
                 }
               ],
               "no_effect": []
@@ -2205,19 +2157,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 57,
-              "select_p10": 43,
+              "select_p50": 48,
+              "select_p10": 28,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 62,
-                  "score_p10": 40,
-                  "kills_p50": 62,
+                  "score_p50": 40,
+                  "score_p10": 28,
+                  "kills_p50": 40,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 491,
+                  "kill_rate_x10": 506,
                   "won": 0,
-                  "depth_p50": 5,
+                  "depth_p50": 4,
                   "squad_max_p50": [
                     1,
                     1,
@@ -2245,20 +2197,20 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 14,
-                  "length_p50": 910,
-                  "length_p10": 742
+                  "goddess_buys_p50": 12,
+                  "length_p50": 672,
+                  "length_p10": 577
                 },
                 {
                   "runs": 100,
-                  "score_p50": 62,
-                  "score_p10": 46,
-                  "kills_p50": 62,
+                  "score_p50": 40,
+                  "score_p10": 30,
+                  "kills_p50": 40,
                   "nests_p50": 0,
                   "apex_p50": 0,
-                  "kill_rate_x10": 496,
+                  "kill_rate_x10": 508,
                   "won": 0,
-                  "depth_p50": 5,
+                  "depth_p50": 4,
                   "squad_max_p50": [
                     1,
                     1,
@@ -2286,9 +2238,9 @@
                     ]
                   ],
                   "goddess_moves_p50": 0,
-                  "goddess_buys_p50": 15,
-                  "length_p50": 923,
-                  "length_p10": 781
+                  "goddess_buys_p50": 12,
+                  "length_p50": 684,
+                  "length_p10": 571
                 }
               ],
               "no_effect": []
@@ -2318,19 +2270,19 @@
                 "warrior"
               ],
               "abilities": [],
-              "select_p50": 1396,
-              "select_p10": 840,
+              "select_p50": 572,
+              "select_p10": 230,
               "sets": [
                 {
                   "runs": 100,
-                  "score_p50": 1431,
-                  "score_p10": 849,
-                  "kills_p50": 1230,
-                  "nests_p50": 100,
-                  "apex_p50": 122,
-                  "kill_rate_x10": 775,
+                  "score_p50": 1521,
+                  "score_p10": 305,
+                  "kills_p50": 1196,
+                  "nests_p50": 200,
+                  "apex_p50": 424,
+                  "kill_rate_x10": 736,
                   "won": 0,
-                  "depth_p50": 13,
+                  "depth_p50": 15,
                   "squad_max_p50": [
                     1,
                     1,
@@ -2357,21 +2309,21 @@
                       "warrior"
                     ]
                   ],
-                  "goddess_moves_p50": 21,
-                  "goddess_buys_p50": 73,
-                  "length_p50": 3440,
-                  "length_p10": 2820
+                  "goddess_moves_p50": 40,
+                  "goddess_buys_p50": 80,
+                  "length_p50": 2990,
+                  "length_p10": 1017
                 },
                 {
                   "runs": 100,
-                  "score_p50": 1433,
-                  "score_p10": 855,
-                  "kills_p50": 1245,
-                  "nests_p50": 100,
-                  "apex_p50": 122,
-                  "kill_rate_x10": 777,
+                  "score_p50": 1719,
+                  "score_p10": 220,
+                  "kills_p50": 998,
+                  "nests_p50": 200,
+                  "apex_p50": 424,
+                  "kill_rate_x10": 735,
                   "won": 0,
-                  "depth_p50": 13,
+                  "depth_p50": 15,
                   "squad_max_p50": [
                     1,
                     1,
@@ -2398,10 +2350,10 @@
                       "warrior"
                     ]
                   ],
-                  "goddess_moves_p50": 21,
-                  "goddess_buys_p50": 72,
-                  "length_p50": 3470,
-                  "length_p10": 2930
+                  "goddess_moves_p50": 39,
+                  "goddess_buys_p50": 76,
+                  "length_p50": 2910,
+                  "length_p10": 989
                 }
               ],
               "no_effect": []
@@ -2429,31 +2381,31 @@
         [
           {
             "stage": "first_state",
-            "score_p50": 207,
-            "score_p10": 197,
-            "length_p50": 1587
+            "score_p50": 212,
+            "score_p10": 202,
+            "length_p50": 1548
           },
           {
             "stage": "squads_2",
-            "score_p50": 970,
-            "score_p10": 844,
-            "length_p50": 2840,
+            "score_p50": 1563,
+            "score_p10": 880,
+            "length_p50": 2877,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_3",
-            "score_p50": 1495,
-            "score_p10": 872,
-            "length_p50": 3090,
+            "score_p50": 1621,
+            "score_p10": 1024,
+            "length_p50": 2667,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_4",
-            "score_p50": 2274,
-            "score_p10": 1038,
-            "length_p50": 3291,
+            "score_p50": 2572,
+            "score_p10": 1782,
+            "length_p50": 2730,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2461,31 +2413,31 @@
         [
           {
             "stage": "first_state",
-            "score_p50": 208,
-            "score_p10": 198,
-            "length_p50": 1594
+            "score_p50": 210,
+            "score_p10": 204,
+            "length_p50": 1532
           },
           {
             "stage": "squads_2",
-            "score_p50": 1072,
-            "score_p10": 718,
-            "length_p50": 2830,
+            "score_p50": 1560,
+            "score_p10": 894,
+            "length_p50": 2903,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_3",
-            "score_p50": 1503,
-            "score_p10": 914,
-            "length_p50": 3174,
+            "score_p50": 1654,
+            "score_p10": 1200,
+            "length_p50": 2713,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_4",
-            "score_p50": 2161,
-            "score_p10": 1014,
-            "length_p50": 3260,
+            "score_p50": 2707,
+            "score_p10": 1714,
+            "length_p50": 2799,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2498,31 +2450,31 @@
         [
           {
             "stage": "first_state",
-            "score_p50": 207,
-            "score_p10": 198,
-            "length_p50": 1587
+            "score_p50": 211,
+            "score_p10": 202,
+            "length_p50": 1544
           },
           {
             "stage": "squads_2",
-            "score_p50": 1551,
-            "score_p10": 895,
-            "length_p50": 3090,
+            "score_p50": 1720,
+            "score_p10": 1401,
+            "length_p50": 3000,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_3",
-            "score_p50": 2105,
-            "score_p10": 1092,
-            "length_p50": 3380,
+            "score_p50": 2735,
+            "score_p10": 1648,
+            "length_p50": 3453,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_4",
-            "score_p50": 2425,
-            "score_p10": 1407,
-            "length_p50": 3770,
+            "score_p50": 6336,
+            "score_p10": 2638,
+            "length_p50": 4100,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2530,31 +2482,31 @@
         [
           {
             "stage": "first_state",
-            "score_p50": 208,
-            "score_p10": 198,
-            "length_p50": 1595
+            "score_p50": 210,
+            "score_p10": 204,
+            "length_p50": 1535
           },
           {
             "stage": "squads_2",
-            "score_p50": 1525,
-            "score_p10": 923,
-            "length_p50": 3120,
+            "score_p50": 1789,
+            "score_p10": 1480,
+            "length_p50": 3059,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_3",
-            "score_p50": 1859,
-            "score_p10": 944,
-            "length_p50": 3390,
+            "score_p50": 2771,
+            "score_p10": 1631,
+            "length_p50": 3550,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_4",
-            "score_p50": 2416,
-            "score_p10": 1413,
-            "length_p50": 3690,
+            "score_p50": 6749,
+            "score_p10": 2512,
+            "length_p50": 4110,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2567,31 +2519,31 @@
         [
           {
             "stage": "first_state",
-            "score_p50": 12,
-            "score_p10": 8,
-            "length_p50": 594
+            "score_p50": 7,
+            "score_p10": 5,
+            "length_p50": 455
           },
           {
             "stage": "squads_2",
-            "score_p50": 12,
-            "score_p10": 8,
-            "length_p50": 595,
+            "score_p50": 7,
+            "score_p10": 5,
+            "length_p50": 455,
             "p50_grew": false,
             "p10_grew": false
           },
           {
             "stage": "squads_3",
-            "score_p50": 12,
-            "score_p10": 8,
-            "length_p50": 595,
+            "score_p50": 7,
+            "score_p10": 5,
+            "length_p50": 455,
             "p50_grew": false,
             "p10_grew": false
           },
           {
             "stage": "squads_4",
-            "score_p50": 12,
-            "score_p10": 8,
-            "length_p50": 595,
+            "score_p50": 7,
+            "score_p10": 5,
+            "length_p50": 455,
             "p50_grew": false,
             "p10_grew": false
           }
@@ -2599,31 +2551,31 @@
         [
           {
             "stage": "first_state",
-            "score_p50": 11,
-            "score_p10": 8,
-            "length_p50": 588
+            "score_p50": 8,
+            "score_p10": 5,
+            "length_p50": 461
           },
           {
             "stage": "squads_2",
-            "score_p50": 11,
-            "score_p10": 8,
-            "length_p50": 588,
+            "score_p50": 8,
+            "score_p10": 5,
+            "length_p50": 461,
             "p50_grew": false,
             "p10_grew": false
           },
           {
             "stage": "squads_3",
-            "score_p50": 11,
-            "score_p10": 8,
-            "length_p50": 588,
+            "score_p50": 8,
+            "score_p10": 5,
+            "length_p50": 461,
             "p50_grew": false,
             "p10_grew": false
           },
           {
             "stage": "squads_4",
-            "score_p50": 11,
-            "score_p10": 8,
-            "length_p50": 588,
+            "score_p50": 8,
+            "score_p10": 5,
+            "length_p50": 461,
             "p50_grew": false,
             "p10_grew": false
           }
@@ -2636,31 +2588,31 @@
         [
           {
             "stage": "first_state",
-            "score_p50": 10,
-            "score_p10": 7,
-            "length_p50": 586
+            "score_p50": 6,
+            "score_p10": 3,
+            "length_p50": 441
           },
           {
             "stage": "squads_2",
-            "score_p50": 21,
-            "score_p10": 16,
-            "length_p50": 672,
+            "score_p50": 14,
+            "score_p10": 10,
+            "length_p50": 502,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_3",
-            "score_p50": 35,
-            "score_p10": 25,
-            "length_p50": 752,
+            "score_p50": 23,
+            "score_p10": 18,
+            "length_p50": 568,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_4",
-            "score_p50": 62,
-            "score_p10": 40,
-            "length_p50": 910,
+            "score_p50": 40,
+            "score_p10": 28,
+            "length_p50": 672,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2668,31 +2620,31 @@
         [
           {
             "stage": "first_state",
-            "score_p50": 10,
-            "score_p10": 7,
-            "length_p50": 583
+            "score_p50": 6,
+            "score_p10": 3,
+            "length_p50": 445
           },
           {
             "stage": "squads_2",
-            "score_p50": 20,
-            "score_p10": 15,
-            "length_p50": 654,
+            "score_p50": 14,
+            "score_p10": 10,
+            "length_p50": 509,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_3",
-            "score_p50": 36,
-            "score_p10": 24,
-            "length_p50": 763,
+            "score_p50": 23,
+            "score_p10": 18,
+            "length_p50": 565,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_4",
-            "score_p50": 62,
-            "score_p10": 46,
-            "length_p50": 923,
+            "score_p50": 40,
+            "score_p10": 30,
+            "length_p50": 684,
             "p50_grew": true,
             "p10_grew": true
           }
@@ -2705,65 +2657,65 @@
         [
           {
             "stage": "first_state",
-            "score_p50": 148,
-            "score_p10": 66,
-            "length_p50": 1228
+            "score_p50": 43,
+            "score_p10": 26,
+            "length_p50": 706
           },
           {
             "stage": "squads_2",
-            "score_p50": 824,
-            "score_p10": 367,
-            "length_p50": 2930,
+            "score_p50": 776,
+            "score_p10": 345,
+            "length_p50": 2633,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_3",
-            "score_p50": 880,
-            "score_p10": 810,
-            "length_p50": 2930,
+            "score_p50": 1486,
+            "score_p10": 399,
+            "length_p50": 3130,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_4",
-            "score_p50": 1431,
-            "score_p10": 849,
-            "length_p50": 3440,
+            "score_p50": 1521,
+            "score_p10": 305,
+            "length_p50": 2990,
             "p50_grew": true,
-            "p10_grew": true
+            "p10_grew": false
           }
         ],
         [
           {
             "stage": "first_state",
-            "score_p50": 191,
-            "score_p10": 66,
-            "length_p50": 1441
+            "score_p50": 49,
+            "score_p10": 30,
+            "length_p50": 732
           },
           {
             "stage": "squads_2",
-            "score_p50": 810,
-            "score_p10": 329,
-            "length_p50": 2920,
+            "score_p50": 784,
+            "score_p10": 432,
+            "length_p50": 2640,
             "p50_grew": true,
             "p10_grew": true
           },
           {
             "stage": "squads_3",
-            "score_p50": 974,
-            "score_p10": 835,
-            "length_p50": 2940,
+            "score_p50": 1517,
+            "score_p10": 431,
+            "length_p50": 3170,
             "p50_grew": true,
-            "p10_grew": true
+            "p10_grew": false
           },
           {
             "stage": "squads_4",
-            "score_p50": 1433,
-            "score_p10": 855,
-            "length_p50": 3470,
+            "score_p50": 1719,
+            "score_p10": 220,
+            "length_p50": 2910,
             "p50_grew": true,
-            "p10_grew": true
+            "p10_grew": false
           }
         ]
       ]

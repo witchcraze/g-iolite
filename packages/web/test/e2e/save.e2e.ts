@@ -11,13 +11,14 @@ const SAVE = {
 };
 
 test.beforeEach(async ({ page }) => {
-  // Speeds the runs up, as in run.e2e.ts.
+  // Speeds the runs up, as in run.e2e.ts, and fixes their seed: some runs with only the
+  // goddess playing score under 10, which gives no star.
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
       const fast =
         message.type === "start"
-          ? { ...message, config: { ...message.config, speed: 60 } }
+          ? { ...message, config: { ...message.config, speed: 60, seed: 2 } }
           : message;
       post.call(this, fast);
     };

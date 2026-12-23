@@ -274,7 +274,10 @@ describe("@g-iolite/bots", () => {
       const r = 1500;
       const near = (p: { x: number; y: number }, g: { x: number; y: number }): boolean =>
         (p.x - g.x) * (p.x - g.x) + (p.y - g.y) * (p.y - g.y) <= r * r;
-      const s = newSim({ seed: 4, setup: defaultSetup() });
+      // Nests far enough out that the guild is clear at times: with nobody to
+      // hold it, one enemy near it keeps her home.
+      const tuning = { nest_ring_start: 2500, nest_ring_step: 0, small_nest_radius: 1200 };
+      const s = newSim({ seed: 4, setup: { ...defaultSetup(), tuning } });
       const goddess = createGoddess(6, {
         ...DEFAULT_GODDESS,
         reactMinSeconds: 1,

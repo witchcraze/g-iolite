@@ -64,3 +64,23 @@ export function apexDrain(standing: number, overflowing: boolean, t: Tuning): nu
 export function atTier(tables: DepthTables, tier: number, base: number): number {
   return Math.trunc((base * tables.apexMult[tableIndex(tier)]!) / 1000);
 }
+
+/** How many times the ring of nests has widened at a depth (prototype-spec §3.6, #312). */
+export function ringSteps(depth: number, t: Tuning): number {
+  return Math.min(t.nest_ring_steps, Math.trunc((depth - 1) / t.nest_ring_depths));
+}
+
+/** The walk to the guild from a nest announced after `steps` widenings, in map units. */
+export function nestRing(steps: number, t: Tuning): number {
+  return t.nest_ring_start + steps * t.nest_ring_step;
+}
+
+/** The walk to the guild from a Hikui announced while the ring is this wide. */
+export function apexWalk(ring: number, t: Tuning): number {
+  return Math.max(t.apex_min_radius, Math.trunc((ring * t.apex_ring_percent) / 100));
+}
+
+/** How many nests are open or announced at once, the small one included. */
+export function openNests(steps: number, t: Tuning): number {
+  return Math.min(t.max_open_nests, t.start_open_nests + steps);
+}

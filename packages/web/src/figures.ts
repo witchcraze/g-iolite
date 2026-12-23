@@ -57,6 +57,9 @@ function adventurerShape(job: string): GraphicsContext {
   return c;
 }
 
+const FAST_WIDTH = 165;
+const FAST_HEIGHT = 58;
+
 /** Two horns and two eyes tell an enemy from an adventurer without the colour. */
 function enemyShape(color: number, rim: number): GraphicsContext {
   return new GraphicsContext()
@@ -68,6 +71,17 @@ function enemyShape(color: number, rim: number): GraphicsContext {
     .stroke({ color: rim, width: 16, alignment: 1 })
     .poly([-58, -30, -12, -4, -52, 16], true)
     .poly([58, -30, 12, -4, 52, 16], true)
+    .fill({ color: DARK });
+}
+
+/** Low and wide, so that a fast enemy differs in shape and not only in colour (#312). */
+function fastShape(color: number, rim: number): GraphicsContext {
+  return new GraphicsContext()
+    .ellipse(0, 0, FAST_WIDTH, FAST_HEIGHT)
+    .fill({ color })
+    .stroke({ color: rim, width: 16, alignment: 1 })
+    .poly([-84, -26, -18, -2, -76, 18], true)
+    .poly([84, -26, 18, -2, 76, 18], true)
     .fill({ color: DARK });
 }
 
@@ -98,6 +112,7 @@ const JOBS = ["warrior", "archer", "mage", "priest"];
 export class Shapes {
   readonly downed: Texture;
   readonly disc: Texture;
+  readonly wide: Texture;
   readonly square: Texture;
   readonly diamond: Texture;
   readonly ring: Texture;
@@ -144,6 +159,7 @@ export class Shapes {
         .stroke({ color: LIGHT, width: 22 }),
     );
     this.disc = bake(new GraphicsContext().circle(0, 0, R).fill(white));
+    this.wide = bake(new GraphicsContext().ellipse(0, 0, FAST_WIDTH, FAST_HEIGHT).fill(white));
     this.square = bake(new GraphicsContext().rect(-R, -R, R * 2, R * 2).fill(white));
     this.diamond = bake(new GraphicsContext().poly([0, -R, R, 0, 0, R, -R, 0], true).fill(white));
     this.ring = bake(new GraphicsContext().circle(0, 0, R).stroke({ ...white, width: 16 }));
@@ -165,6 +181,7 @@ export class Shapes {
     this.enemies = {
       normal: bake(enemyShape(0xf87171, 0x7f1d1d)),
       strong: bake(enemyShape(0xdc2626, 0xfecaca)),
+      fast: bake(fastShape(0xf87171, 0x7f1d1d)),
       fortress: bake(squareShape(0xea580c, 0xffedd5)),
       heavy: bake(diamondShape(0xfb923c, 0xffedd5)),
       boss: bake(diamondShape(0xfacc15, 0xfef9c3)),
@@ -185,7 +202,9 @@ export class Shapes {
       ? this.square
       : kind === "heavy" || kind === "boss"
         ? this.diamond
-        : this.disc;
+        : kind === "fast"
+          ? this.wide
+          : this.disc;
   }
 }
 

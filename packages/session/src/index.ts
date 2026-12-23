@@ -2,7 +2,9 @@ export {
   EV_APEX_FORECAST,
   EV_DEPTH,
   Ground,
+  apexWalk,
   defaultContent,
+  nestRing,
   resolveTuning,
   routeToGuild,
 } from "@g-iolite/core";
