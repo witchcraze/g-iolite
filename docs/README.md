@@ -8,7 +8,7 @@
 
 1. この文書の「試作仕様のあとに決まったこと」
 2. [design/prototype-spec.md](design/prototype-spec.md)：試作仕様。実装の基準
-3. [design/concept.md](design/concept.md)：企画書第4版の要約。狙いと長期の方向を知るための背景
+3. [design/concept.md](design/concept.md)：企画書第4版の要約。狙い・長期の到達像・コンセプトイメージ（画風と全体構造の基準）を知るための背景
 
 構成の決定は [architecture/](architecture/) に番号つきで置きます。
 
