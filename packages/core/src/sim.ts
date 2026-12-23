@@ -29,6 +29,10 @@ import {
   shareOfNeed,
   tableIndex,
   type DepthTables,
+  apexWalk,
+  nestRing,
+  openNests,
+  ringSteps,
 } from "./depth.js";
 import { applyEffectToStats, createEmptyAdvStats, hitDamage, type AdvStats } from "./effects.js";
 import {
@@ -48,6 +52,7 @@ import {
   within,
 } from "./num.js";
 import {
+  ENEMY_FAST,
   ENEMY_NORMAL,
   ENEMY_STRONG,
   Escalation,
@@ -67,7 +72,6 @@ import {
   enemyKindName,
   escalationName,
   jobName,
-  openNestTarget,
   recruitCost,
   recruitNode,
   reviveCost,
@@ -229,6 +233,8 @@ interface Nest {
   small: boolean;
   /** Direction from the guild, in degrees: detours turn off from it. */
   angle: number;
+  /** The ring it came with (prototype-spec §3.6); detours measure from it. */
+  ring: number;
   pos: Vec;
   open: boolean;
   opensAt: number;
@@ -466,7 +472,7 @@ export class Sim {
     this.routeGuild = this.terrain.flat ? null : this.terrain.guildField(this.guild);
 
     this.newNest(true);
-    while (this.nests.length < this.tuning.start_open_nests) {
+    while (this.nests.length < openNests(this.ringSteps(), this.tuning)) {
       this.newNest(false);
     }
     for (let i = 0; i < this.nests.length; i++) {
@@ -620,6 +626,7 @@ export class Sim {
     // The enemy and Hikui kinds (#160) likewise, only when the setup lists them.
     if (this.setup.kindsSet) {
       fnvInt(h, this.setup.strongAllowed ? 1 : 0);
+      fnvInt(h, this.setup.fastAllowed ? 1 : 0);
       fnvInt(h, this.setup.apexKinds.length);
       for (let i = 0; i < this.setup.apexKinds.length; i++) {
         fnvInt(h, this.setup.apexKinds[i]!);
@@ -876,6 +883,7 @@ export class Sim {
       depth_gauge: Math.trunc(this.gauge / 100),
       depth_need: Math.trunc(this.need() / 100),
       depth_stopped: this.overflowing(),
+      nest_ring: this.ring(),
       apexes,
       recruit_cost: recCost,
       revive_cost: this.nodeCost(NODE_REVIVE_IDX, 1),
@@ -1103,6 +1111,7 @@ export class Sim {
     out.depth_gauge = Math.trunc(this.gauge / 100);
     out.depth_need = Math.trunc(this.need() / 100);
     out.depth_stopped = this.overflowing();
+    out.nest_ring = this.ring();
     out.loot = Math.trunc(this.loot / 100);
     out.guild.x = this.guild.x;
     out.guild.y = this.guild.y;
@@ -1479,7 +1488,8 @@ export class Sim {
   }
 
   private newNest(small: boolean): Nest {
-    const r = small ? this.tuning.small_nest_radius : this.tuning.nest_ring_radius;
+    const ring = this.ring();
+    const r = small ? this.tuning.small_nest_radius : ring;
     const others = this.nests.filter((o) => !o.destroyed).map((o) => o.pos);
     const gap = nestGap(r, this.tuning);
     const pos = this.terrain.placeAt(this.guild, r, gap, others, this.rngPlace);
@@ -1489,6 +1499,7 @@ export class Sim {
       id: this.nextNestID,
       small,
       angle,
+      ring,
       pos,
       open: false,
       opensAt: this.tickNum + this.tuning.nest_forecast_ticks,
@@ -1519,6 +1530,16 @@ export class Sim {
   private stage(): number {
     const st = this.depth - 1;
     return st > MAX_DEPTH ? MAX_DEPTH : st;
+  }
+
+  /** How many times the ring of nests has widened; it never goes back (#312). */
+  private ringSteps(): number {
+    return ringSteps(this.depth, this.tuning);
+  }
+
+  /** The walk to the guild from a nest announced now. */
+  private ring(): number {
+    return nestRing(this.ringSteps(), this.tuning);
   }
 
   private need(): number {
@@ -1563,7 +1584,7 @@ export class Sim {
     ];
     const pos = this.terrain.placeAt(
       this.guild,
-      this.tuning.apex_radius,
+      apexWalk(this.ring(), this.tuning),
       this.tuning.apex_min_gap,
       others,
       this.rngBoss,
@@ -1682,7 +1703,7 @@ export class Sim {
         this.openNest(n);
       }
     }
-    const target = openNestTarget(this.tickNum, this.tuning.start_open_nests);
+    const target = openNests(this.ringSteps(), this.tuning);
     while (live < target) {
       this.newNest(false);
       live++;
@@ -1810,9 +1831,14 @@ export class Sim {
     if (!n.small && this.rngSpawn.percent(detourPct)) {
       detour = this.rngSpawn.intn(2) === 0 ? -1 : 1;
     }
+    const fastPct = this.setup.fastAllowed ? this.ringSteps() * this.tuning.fast_step_percent : 0;
     const kinds = new Array<number>(size);
     for (let i = 0; i < size; i++) {
-      kinds[i] = this.rngSpawn.percent(this.strongPct) ? ENEMY_STRONG : ENEMY_NORMAL;
+      kinds[i] = this.rngSpawn.percent(this.strongPct)
+        ? ENEMY_STRONG
+        : fastPct > 0 && this.rngSpawn.percent(fastPct)
+          ? ENEMY_FAST
+          : ENEMY_NORMAL;
     }
     return {
       tick,
@@ -1846,7 +1872,7 @@ export class Sim {
           if (way === null) {
             way = this.terrain.onWalk(
               this.guild,
-              this.tuning.detour_radius,
+              Math.trunc((nn.ring * this.tuning.detour_ring_percent) / 100),
               nn.angle + sp.detour * this.tuning.detour_angle,
             );
             nn.detourWay[side] = way;

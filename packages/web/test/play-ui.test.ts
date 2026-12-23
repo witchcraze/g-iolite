@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runSim } from "@g-iolite/core";
+import { defaultSetup, runSim } from "@g-iolite/core";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   Session,
@@ -339,12 +339,14 @@ describe("RunClient playable commands, rejections, forecasts, and replay determi
   });
 
   it("extracts enemy spawn, nest, and Hikui forecasts strictly before they appear", () => {
-    const session = new Session({ seed: 1 });
+    // The guild holds until the ring widens, which is when more nests are announced.
+    const setup = { ...defaultSetup(), tuning: { guild_durability: 1_000_000 } };
+    const session = new Session({ seed: 1, setup });
     let sawSpawnForecast = false;
     let sawNestForecast = false;
     let sawApexForecast = false;
 
-    for (let t = 0; t < 4000 && !session.over(); t++) {
+    for (let t = 0; t < 6000 && !session.over(); t++) {
       const report = session.stepOnce();
       const forecasts = extractForecasts(report.view);
       for (const f of forecasts) {

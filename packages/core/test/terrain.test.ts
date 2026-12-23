@@ -100,7 +100,7 @@ describe("terrain (prototype-spec §3.5)", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const { guild: g, terrain: t } = mapOf(seed);
       for (let a = 0; a < 360; a += 15) {
-        const r = DEFAULT_TUNING.detour_radius;
+        const r = 3000;
         const p = t.onWalk(g, r, a);
         expect(t.blocked(p.x, p.y)).toBe(false);
         expect(Math.abs(t.costToGuild(g, p) - r), `seed ${seed} angle ${a}`).toBeLessThanOrEqual(
@@ -117,7 +117,7 @@ describe("terrain (prototype-spec §3.5)", () => {
     expect(t.route.length).toBe(0);
     const v = s.view();
     for (const n of v.nests) {
-      const want = n.small ? DEFAULT_TUNING.small_nest_radius : DEFAULT_TUNING.nest_ring_radius;
+      const want = n.small ? DEFAULT_TUNING.small_nest_radius : DEFAULT_TUNING.nest_ring_start;
       expect(Math.abs(dist(n.pos, v.guild) - want)).toBeLessThanOrEqual(150);
     }
   });

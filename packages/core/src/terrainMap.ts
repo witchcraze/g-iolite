@@ -11,6 +11,7 @@ import {
   cellOf,
   type PlayArea,
 } from "./terrain.js";
+import { apexWalk, nestRing } from "./depth.js";
 import { MAP_HALF_SIZE, type Tuning } from "./tuning.js";
 
 // How a run's map is made (prototype-spec §3.6, #299): lands of wood, meadow, and
@@ -32,8 +33,8 @@ export interface MadeMap {
   readonly roomy: boolean;
 }
 
-/** A map must have room for this many nests and Hikui, this far away, or it is drawn again. */
-export const WIDE_RING = { nests: 6, nestWalk: 5000, apexes: 3, apexWalk: 7500 } as const;
+/** A map must have room for this many nests and Hikui at the widest ring, or it is drawn again. */
+export const WIDE_RING = { nests: 6, apexes: 3 } as const;
 /** After this many draws, the one with the most room is taken as it is. */
 export const MAX_DRAWS = 12;
 
@@ -404,6 +405,7 @@ export function makeMap(rng: Rng, t: Tuning): MadeMap {
     const flat = new Terrain(new Uint8Array(CELLS), t.terrain_slow_percent, { play });
     return { guild, around, terrain: flat, draws: 0, roomy: true };
   }
+  const ring = nestRing(t.nest_ring_steps, t);
   const want = WIDE_RING.nests + WIDE_RING.apexes;
   let best: Terrain | undefined;
   let bestRoom = -1;
@@ -422,8 +424,8 @@ export function makeMap(rng: Rng, t: Tuning): MadeMap {
     const f = terrain.guildField(guild);
     for (let i = 0; i < CELLS; i++) if (!f.reachable(i)) cells[i] = Ground.Blocked;
     const room =
-      terrain.roomAt(guild, WIDE_RING.nestWalk, nestGap(WIDE_RING.nestWalk, t), WIDE_RING.nests) +
-      terrain.roomAt(guild, WIDE_RING.apexWalk, t.apex_min_gap, WIDE_RING.apexes);
+      terrain.roomAt(guild, ring, nestGap(ring, t), WIDE_RING.nests) +
+      terrain.roomAt(guild, apexWalk(ring, t), t.apex_min_gap, WIDE_RING.apexes);
     if (room > bestRoom) {
       best = terrain;
       bestRoom = room;

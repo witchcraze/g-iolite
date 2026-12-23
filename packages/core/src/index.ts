@@ -103,8 +103,10 @@ export {
 export {
   apexDrain,
   apexOverflowing,
+  apexWalk,
   atTier,
   depthTables,
+  nestRing,
   shareOfNeed,
   type DepthTables,
 } from "./depth.js";

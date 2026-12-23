@@ -59,6 +59,7 @@ const FIGURE_SIZES: Readonly<Record<string, { readonly world: number; readonly p
   adventurer: { world: 200, px: 10.5 },
   normal: { world: 145, px: 7.5 },
   strong: { world: 210, px: 9 },
+  fast: { world: 145, px: 7.5 },
   fortress: { world: 460, px: 13 },
   heavy: { world: 420, px: 14 },
   boss: { world: 680, px: 19 },

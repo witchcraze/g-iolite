@@ -511,7 +511,7 @@ export class Terrain {
    * WALK_TOLERANCE, in the order of their numbers. When there is none, the one cell whose
    * walk comes closest. Worked out once for each `r`.
    */
-  private walkCells(guild: Vec, r: number): Int32Array {
+  walkCells(guild: Vec, r: number): Int32Array {
     const known = this.walks.find((w) => w.r === r);
     if (known !== undefined) return known.cells;
     const found: number[] = [];

@@ -85,6 +85,8 @@ export interface View {
   readonly depth_need: number;
   /** Whether the gauge has stopped because the map is full of Hikui. */
   readonly depth_stopped: boolean;
+  /** How far a nest announced now lies from the guild, as a walk in map units (prototype-spec §3.6). */
+  readonly nest_ring: number;
   /** Hikui standing or announced, in the order they were announced. */
   readonly apexes: ApexView[];
   readonly recruit_cost: number;
@@ -184,6 +186,7 @@ export interface MutableView {
   depth_gauge: number;
   depth_need: number;
   depth_stopped: boolean;
+  nest_ring: number;
   apexes: MutableApexView[];
   recruit_cost: number;
   revive_cost: number;
@@ -234,6 +237,7 @@ export function createViewBuffer(): ViewBuffer {
       depth_gauge: 0,
       depth_need: 0,
       depth_stopped: false,
+      nest_ring: 0,
       apexes: [],
       recruit_cost: 0,
       revive_cost: 0,

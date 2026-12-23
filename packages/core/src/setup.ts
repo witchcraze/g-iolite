@@ -1,6 +1,7 @@
 import { abilityIndex, enemyIndex, jobIndex } from "./content/index.js";
 import {
   APEX_KINDS,
+  ENEMY_FAST,
   ENEMY_NORMAL,
   ENEMY_STRONG,
   MAX_SQUADS,
@@ -40,9 +41,10 @@ export interface Setup {
   readonly start: readonly Member[];
   readonly abilities: readonly JobAbility[];
   /**
-   * The enemy kinds that may come out of nests (#160): "normal" and, from
-   * the "strong kinds mix in" escalation, "strong". Omitted means both. A
-   * list without "strong" leaves that escalation out. "normal" is required.
+   * The enemy kinds that may come out of nests (#160): "normal"; "strong", from
+   * the "strong kinds mix in" escalation; and "fast", as the ring of nests
+   * widens (#312). Omitted means all. A list without "strong" leaves that
+   * escalation out. "normal" is required.
    */
   readonly enemy_kinds?: readonly string[];
   /**
@@ -139,11 +141,8 @@ export function firstStateSetup(): Setup {
       guild_durability: 4000,
       adventurer_hp_percent: 40,
       revive_ticks: 80,
-      // Less walking: faster adventurers, nearer nests.
+      // Less walking.
       adventurer_speed_percent: 200,
-      nest_ring_radius: 2500,
-      small_nest_radius: 800,
-      apex_radius: 4500,
       small_nest_hp: 3000,
       nest_base_hp: 9000,
       nest_score: 50,
@@ -251,6 +250,8 @@ export interface ResolvedSetup {
   readonly abilityOf: readonly number[];
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
   readonly strongAllowed: boolean;
+  /** Whether fast enemies mix in as the ring widens (enemy_kinds, #312). */
+  readonly fastAllowed: boolean;
   /** Enemy rows a Hikui may take, in APEX_KINDS order; all of them when apex_kinds is omitted. */
   readonly apexKinds: readonly number[];
   /** True when the setup sets enemy_kinds or apex_kinds, so the run hashes them (#160). */
@@ -387,7 +388,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     }
     return on;
   };
-  const enemyOn = kindList("enemy_kinds", st.enemy_kinds, [ENEMY_NORMAL, ENEMY_STRONG]);
+  const enemyOn = kindList("enemy_kinds", st.enemy_kinds, [ENEMY_NORMAL, ENEMY_STRONG, ENEMY_FAST]);
   if (enemyOn !== undefined && st.enemy_kinds!.length > 0 && enemyOn[ENEMY_NORMAL] !== true) {
     add(`enemy_kinds must include "normal"`);
   }
@@ -406,6 +407,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),
       abilityOf,
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
+      fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
       apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],
       kindsSet: st.enemy_kinds !== undefined || st.apex_kinds !== undefined,
       noBoss: st.no_boss === true,

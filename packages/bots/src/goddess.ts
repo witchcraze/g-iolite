@@ -273,7 +273,21 @@ export function createGoddess(
     return true;
   }
 
+  /**
+   * A run over the command cap drops an order. A squad still ordered to the guild
+   * is home, whatever she asked for: else she would later go on from a raid that
+   * never began, without asking whether anyone holds the guild.
+   */
+  function noticeDropped(v: View): void {
+    const p = v.squads[squad - 1]!.point;
+    const atGuild = p.x === v.guild.x && p.y === v.guild.y;
+    if (!isHome(out) && atGuild && (outPos.x !== p.x || outPos.y !== p.y)) {
+      out = HOME;
+    }
+  }
+
   function move(v: View, left: number): Command | undefined {
+    noticeDropped(v);
     const want = decide(v);
     if (sameTarget(want, out)) {
       pending = undefined;
