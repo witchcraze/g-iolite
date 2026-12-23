@@ -143,7 +143,7 @@ packages/batch   ──► packages/bots ──► packages/core
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "stars": 12,
   "opened": ["squads_2"],
   "formation": {

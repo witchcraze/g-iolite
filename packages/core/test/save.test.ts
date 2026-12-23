@@ -176,6 +176,40 @@ describe("saves of every version stay readable", () => {
     }
   });
 
+  it("upgrades v1 saves with multiple branch abilities once and still rejects broken v1 saves (#316)", () => {
+    const base = [
+      "squads_2",
+      "squads_3",
+      "squads_4",
+      "squad_limit_up_1",
+      "squad_limit_up_2",
+      "squad_limit_up_3",
+      "squad_limit_up_4",
+      "job_archer",
+      "job_mage",
+      "job_priest",
+    ];
+    const upgraded = value(
+      readProfile(
+        JSON.stringify({
+          schema_version: 1,
+          stars: 9,
+          opened: [...base, "ability_charge", "ability_taunt"],
+        }),
+      ),
+    );
+    expect(upgraded.schema_version).toBe(PROFILE_SCHEMA_VERSION);
+    expect(upgraded.stars).toBe(9);
+    expect(upgraded.opened.filter((id) => id === "ability_brace")).toHaveLength(1);
+    expect(upgraded.opened).toContain("ability_charge");
+    expect(upgraded.opened).toContain("ability_taunt");
+
+    // A damaged v1 save missing its trunk stays rejected even after upgradeV1ToV2.
+    expect(
+      refusal(JSON.stringify({ schema_version: 1, stars: 0, opened: ["ability_charge"] })),
+    ).toBe(MetaReason.BadProfile);
+  });
+
   it("lists every item that can be opened now in the newest fixture", () => {
     const now = defaultChart().filter(isAvailable);
     expect(
