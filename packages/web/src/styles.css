@@ -591,6 +591,20 @@ body,
   white-space: nowrap;
 }
 
+.formation-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 2px 0;
+}
+
+.formation-picker select {
+  min-height: 40px;
+  max-width: 100%;
+  font: inherit;
+}
+
 .chart-groups {
   display: flex;
   flex-direction: column;

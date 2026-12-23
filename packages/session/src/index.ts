@@ -28,6 +28,8 @@ export {
   starsForRun,
   tuningChanges,
   withGoddess,
+  withJobAbility,
+  withSquadJob,
   writeProfile,
   type Chart,
   type ChartItem,
