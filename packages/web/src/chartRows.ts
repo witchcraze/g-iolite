@@ -16,7 +16,7 @@ import { abilityLabel, jobLabel } from "./labels.js";
  * Provisional display names for tuning items whose effect keys do not carry
  * their step number on their own 【仮】 (#177).
  */
-export const CHART_NAMES: Readonly<Record<string, string>> = {
+const CHART_NAMES: Readonly<Record<string, string>> = {
   start_loot_up_1: "最初のともしび：1段目",
   start_loot_up_2: "最初のともしび：2段目",
   income_up_1: "毎秒の収入：1段目",
@@ -160,8 +160,26 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
     };
   };
 
-  // Build the trunk by starting from the first root and following the first
-  // single-parent child at each step (chart order).
+  // Count downstream descendants so trunk selection prefers fork hubs over leaf
+  // side branches even if a cheaper branch appears earlier in chart order.
+  const descendantCount = (startId: string): number => {
+    const seen = new Set<string>([startId]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const candidate of visible) {
+        if (!seen.has(candidate.id) && candidate.requires.some((req) => seen.has(req))) {
+          seen.add(candidate.id);
+          grew = true;
+        }
+      }
+    }
+    return seen.size - 1;
+  };
+
+  // Build the trunk from the first root: at each step prefer a single-parent
+  // child continuing the same effect kind, else the one with the most
+  // descendants (fork hub), breaking ties by chart order.
   const trunk: ChartItem[] = [];
   const assigned = new Set<string>();
   const root = visible.find((it) => it.requires.length === 0);
@@ -171,9 +189,20 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
       trunk.push(cur);
       assigned.add(cur.id);
       const curId: string = cur.id;
-      cur = visible.find(
+      const curKind: ChartItem["effect"]["kind"] = cur.effect.kind;
+      const children = visible.filter(
         (it) => !assigned.has(it.id) && it.requires.length === 1 && it.requires[0] === curId,
       );
+      if (children.length === 0) {
+        cur = undefined;
+      } else {
+        const sameKind: ChartItem | undefined = children.find((it) => it.effect.kind === curKind);
+        cur =
+          sameKind ??
+          children.reduce((best, it) =>
+            descendantCount(it.id) > descendantCount(best.id) ? it : best,
+          );
+      }
     }
   }
 
@@ -243,7 +272,7 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
   return groups;
 }
 
-/** Playable items of the default chart, in trunk-and-branch order. */
+/** Playable items of the chart, in chart order. */
 export function availableChartItems(chart: Chart = defaultChart()): ChartItem[] {
   return chart.filter(isAvailable);
 }

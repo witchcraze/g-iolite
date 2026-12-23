@@ -66,21 +66,22 @@ describe("the unlock chart on the screen (#168, #317)", () => {
   });
 
   it("derives trunk and branch layout from any custom chart without hardcoding ids", () => {
+    // Even if a cheaper side branch appears before the trunk continuation, trunk stays on its line.
     const custom: Chart = [
       { id: "root", stage: 2, requires: [], price: 1, effect: { kind: "squads", count: 2 } },
+      {
+        id: "side_a",
+        stage: 4,
+        requires: ["root"],
+        price: 5,
+        effect: { kind: "job", job: "archer" },
+      },
       {
         id: "trunk_2",
         stage: 2,
         requires: ["root"],
         price: 10,
         effect: { kind: "squads", count: 3 },
-      },
-      {
-        id: "side_a",
-        stage: 4,
-        requires: ["root"],
-        price: 20,
-        effect: { kind: "job", job: "archer" },
       },
       {
         id: "side_a_2",
