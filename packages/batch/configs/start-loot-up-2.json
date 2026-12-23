@@ -34,7 +34,7 @@
       "small_nest_hp": 3000,
       "nest_base_hp": 9000,
       "nest_score": 50,
-      "nest_loot_bonus": 40,
+      "nest_loot_bonus": 30,
       "range_percent": 400,
       "aggro_range": 600,
       "nest_attack_range": 250,

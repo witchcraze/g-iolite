@@ -125,8 +125,9 @@ export function firstStateSetup(): Setup {
       kill_loot_percent: 1000,
       // What a strong hit has left goes on, so growth shows as more enemies felled.
       carry_max_targets: 8,
-      // Enemies come in crowds and grow by multiplying too.
-      spawn_per_window: 12_000,
+      // Enemies come in crowds and grow by multiplying too. Fewer than with more squads
+      // (moreSquadsTuning): a lone adventurer led by the goddess fell within two minutes (#313).
+      spawn_per_window: 10_000,
       spawn_growth_percent: 50,
       stat_step_percent: 40,
       depth_need: 600,
@@ -146,7 +147,7 @@ export function firstStateSetup(): Setup {
       small_nest_hp: 3000,
       nest_base_hp: 9000,
       nest_score: 50,
-      nest_loot_bonus: 40,
+      nest_loot_bonus: 30,
       // Coming near is enough to start a fight.
       range_percent: 400,
       aggro_range: 600,
@@ -158,15 +159,17 @@ export function firstStateSetup(): Setup {
 
 /**
  * The values that change with the number of squads (unlock step 2,
- * prototype-spec §4.4, #134): enough ともしび to fill the squads early, and
- * from the third squad on prices that rise more slowly. Squads share the ともしび
- * and each pays for its own upgrades, so without that a third and a fourth squad
- * made runs neither longer nor better (#135). The points stay as in step 1, so
+ * prototype-spec §4.4, #134): enough ともしび to fill the squads early, more
+ * enemies than one adventurer can hold (#313), and from the third squad on
+ * prices that rise more slowly. Squads share the ともしび and each pays for its
+ * own upgrades, so without that a third and a fourth squad made runs neither
+ * longer nor better (#135). The points stay as in step 1, so
  * scores of both steps count alike. 【仮】
  */
 export function moreSquadsTuning(squads: number): TuningOverrides {
   return {
     start_loot: 300,
+    spawn_per_window: 12_000,
     upgrade_cost_growth_percent: squads >= 4 ? 17 : squads === 3 ? 19 : 20,
   };
 }

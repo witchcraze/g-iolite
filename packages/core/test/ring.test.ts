@@ -48,14 +48,14 @@ function raid(v: View): Command[] {
 }
 
 describe("the widening ring (#312)", () => {
-  it("goes from 12 to 50 seconds of walking, a step every two depths, with a nest more each", () => {
+  it("goes from 21 to 50 seconds of walking, a step every two depths, with a nest more each", () => {
     const depths = [1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 40];
     const steps = depths.map((d) => ringSteps(d, T));
     expect(steps).toEqual([0, 0, 1, 1, 2, 3, 4, 4, 5, 5, 5]);
     const each = [0, 1, 2, 3, 4, 5];
     const rings = each.map((k) => nestRing(k, T));
-    expect(rings).toEqual([1200, 1960, 2720, 3480, 4240, 5000]);
-    expect(rings.map((r) => apexWalk(r, T))).toEqual([2500, 2940, 4080, 5220, 6360, 7500]);
+    expect(rings).toEqual([2100, 2680, 3260, 3840, 4420, 5000]);
+    expect(rings.map((r) => apexWalk(r, T))).toEqual([3150, 4020, 4890, 5760, 6630, 7500]);
     expect(each.map((k) => openNests(k, T))).toEqual([3, 4, 5, 6, 6, 6]);
   });
 
@@ -179,7 +179,7 @@ describe("what does not depend on the setup (#312)", () => {
   it("uses the same rings from the first state to everything unlocked", () => {
     for (const setup of [firstStateSetup(), defaultSetup()]) {
       const v = newSim({ seed: 1, setup }).view();
-      expect(v.nest_ring).toBe(1200);
+      expect(v.nest_ring).toBe(2100);
       expect(v.nests.length).toBe(3);
     }
   });
