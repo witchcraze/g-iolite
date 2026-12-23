@@ -1,31 +1,56 @@
 import {
   MetaReason,
   defaultChart,
+  isAvailable,
   openItem,
   tuningChanges,
+  type Chart,
+  type ChartItem,
   type MetaReasonValue,
   type SavedProfile,
   type TuningChange,
 } from "@g-iolite/session";
+import { abilityLabel, jobLabel } from "./labels.js";
 
 /**
- * The chart items a player can see and open, in this order, with their names
- * 【仮】 (#177). The core's chart also holds the later unlock steps, which cannot
- * be played yet: add a row here when one can.
+ * Provisional display names for tuning items whose effect keys do not carry
+ * their step number on their own 【仮】 (#177).
  */
-export const CHART_NAMES: Readonly<Record<string, string>> = {
-  squads_2: "部隊の数：2つ",
-  squads_3: "部隊の数：3つ",
-  squads_4: "部隊の数：4つ",
-  squad_limit_up_1: "部隊の人数：2人まで",
+const CHART_NAMES: Readonly<Record<string, string>> = {
   start_loot_up_1: "最初のともしび：1段目",
-  squad_limit_up_2: "部隊の人数：3人まで",
-  income_up_1: "毎秒の収入：1段目",
-  squad_limit_up_3: "部隊の人数：4人まで",
   start_loot_up_2: "最初のともしび：2段目",
-  squad_limit_up_4: "部隊の人数：5人まで",
+  income_up_1: "毎秒の収入：1段目",
   income_up_2: "毎秒の収入：2段目",
 };
+
+/** Display name of a chart item 【仮】 (#177, #317). */
+export function chartItemName(item: ChartItem): string {
+  const custom = CHART_NAMES[item.id];
+  if (custom !== undefined) {
+    return custom;
+  }
+  const e = item.effect;
+  switch (e.kind) {
+    case "squads":
+      return `部隊の数：${e.count}つ`;
+    case "squad_limit":
+      return `部隊の人数：${e.limit}人まで`;
+    case "job":
+      return `職：${jobLabel(e.job)}`;
+    case "ability":
+      return `アビリティ：${abilityLabel(e.ability)}`;
+    case "tuning":
+      return item.id;
+    case "ability_slots":
+      return `アビリティ枠：${e.slots}つ`;
+    case "job_level":
+      return `${jobLabel(e.job)}の強化：Lv${e.level}`;
+    case "ability_level":
+      return `${abilityLabel(e.ability)}の強化：Lv${e.level}`;
+    case "goddess_rank":
+      return `女神の階級：${e.rank}`;
+  }
+}
 
 /** What an item changes besides its name, in words 【仮】 (#177). Add a line when an item changes another value. */
 const CHANGE_TEXTS: Partial<Record<TuningChange["key"], (from: number, to: number) => string>> = {
@@ -37,10 +62,15 @@ const CHANGE_TEXTS: Partial<Record<TuningChange["key"], (from: number, to: numbe
   upgrade_cost_growth_percent: (from, to) => `強化の値上がり ${from}%→${to}%`,
 };
 
+export type ChartRowStatus = "open" | "available" | "short" | "locked";
+
 export interface ChartRow {
   readonly id: string;
   readonly name: string;
   readonly price: number;
+  readonly status: ChartRowStatus;
+  /** Depth inside its branch (0 for trunk items and branch roots). */
+  readonly depth: number;
   /** Why the item cannot be opened now, or null when it can. */
   readonly refusal: MetaReasonValue | null;
   /** The names of the items that must be opened first. */
@@ -49,25 +79,221 @@ export interface ChartRow {
   readonly changes: readonly string[];
 }
 
-/** What the chart shows for a profile. The core judges what can be opened. */
-export function chartRows(profile: SavedProfile): ChartRow[] {
-  const chart = defaultChart();
-  return Object.entries(CHART_NAMES).map(([id, name]) => {
-    const item = chart.find((it) => it.id === id)!;
-    const opened = openItem(profile, id);
+export interface ChartGroup {
+  readonly id: string;
+  readonly kind: "trunk" | "branch";
+  readonly title: string;
+  /** Name of the trunk item this branch forks from, or null for the trunk / merged tail. */
+  readonly from: string | null;
+  readonly rows: readonly ChartRow[];
+}
+
+const cachedChanges = new Map<string, readonly string[]>();
+
+function changesFor(id: string, isDefault: boolean): readonly string[] {
+  if (!isDefault) {
+    return [];
+  }
+  const hit = cachedChanges.get(id);
+  if (hit !== undefined) {
+    return hit;
+  }
+  const lines = tuningChanges(id).map(
+    ({ key, from, to }) => CHANGE_TEXTS[key]?.(from, to) ?? `${key} ${from}→${to}`,
+  );
+  cachedChanges.set(id, lines);
+  return lines;
+}
+
+function statusOf(refusal: MetaReasonValue | null): ChartRowStatus {
+  switch (refusal) {
+    case null:
+      return "available";
+    case MetaReason.AlreadyOpen:
+      return "open";
+    case MetaReason.NotEnoughStars:
+      return "short";
+    default:
+      return "locked";
+  }
+}
+
+function branchTitle(root: ChartItem): string {
+  const e = root.effect;
+  if (e.kind === "job") {
+    return `${jobLabel(e.job)}の枝`;
+  }
+  if (e.kind === "ability") {
+    return `${abilityLabel(e.ability)}の枝`;
+  }
+  const name = chartItemName(root);
+  const head = name.split("：")[0] ?? name;
+  return `${head}の枝`;
+}
+
+/**
+ * Groups the playable items of the unlock chart into the trunk and its branches
+ * purely from each item's `requires` links (#317). Items whose effects are still
+ * waiting (`!isAvailable`) are left out.
+ */
+export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()): ChartGroup[] {
+  const isDefault = chart === defaultChart();
+  const visible = chart.filter(isAvailable);
+  const byId = new Map(visible.map((it) => [it.id, it]));
+  const nameOf = (id: string): string => {
+    const it = byId.get(id) ?? chart.find((c) => c.id === id);
+    return it === undefined ? id : chartItemName(it);
+  };
+
+  const toRow = (item: ChartItem, depth: number): ChartRow => {
+    const opened = openItem(profile, item.id, chart);
+    const refusal = opened.ok ? null : opened.errors[0]!.reason;
     return {
-      id,
-      name,
+      id: item.id,
+      name: chartItemName(item),
       price: item.price,
-      refusal: opened.ok ? null : opened.errors[0]!.reason,
-      missing: item.requires
-        .filter((need) => !profile.opened.includes(need))
-        .map((need) => CHART_NAMES[need]!),
-      changes: tuningChanges(id).map(
-        ({ key, from, to }) => CHANGE_TEXTS[key]?.(from, to) ?? `${key} ${from}→${to}`,
-      ),
+      status: statusOf(refusal),
+      depth,
+      refusal,
+      missing: item.requires.filter((need) => !profile.opened.includes(need)).map(nameOf),
+      changes: changesFor(item.id, isDefault),
     };
-  });
+  };
+
+  // Count downstream descendants so trunk selection prefers fork hubs over leaf
+  // side branches even if a cheaper branch appears earlier in chart order.
+  const descendantCount = (startId: string): number => {
+    const seen = new Set<string>([startId]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const candidate of visible) {
+        if (!seen.has(candidate.id) && candidate.requires.some((req) => seen.has(req))) {
+          seen.add(candidate.id);
+          grew = true;
+        }
+      }
+    }
+    return seen.size - 1;
+  };
+
+  // Build the trunk from the first root: at each step prefer a single-parent
+  // child continuing the same effect kind, else the one with the most
+  // descendants (fork hub), breaking ties by chart order.
+  const trunk: ChartItem[] = [];
+  const assigned = new Set<string>();
+  const root = visible.find((it) => it.requires.length === 0);
+  if (root !== undefined) {
+    let cur: ChartItem | undefined = root;
+    while (cur !== undefined && !assigned.has(cur.id)) {
+      trunk.push(cur);
+      assigned.add(cur.id);
+      const curId: string = cur.id;
+      const curKind: ChartItem["effect"]["kind"] = cur.effect.kind;
+      const children = visible.filter(
+        (it) => !assigned.has(it.id) && it.requires.length === 1 && it.requires[0] === curId,
+      );
+      if (children.length === 0) {
+        cur = undefined;
+      } else {
+        const sameKind: ChartItem | undefined = children.find((it) => it.effect.kind === curKind);
+        cur =
+          sameKind ??
+          children.reduce((best, it) =>
+            descendantCount(it.id) > descendantCount(best.id) ? it : best,
+          );
+      }
+    }
+  }
+
+  const groups: ChartGroup[] = [];
+  if (trunk.length > 0) {
+    groups.push({
+      id: "trunk",
+      kind: "trunk",
+      title: "幹（基本）",
+      from: null,
+      rows: trunk.map((it) => toRow(it, 0)),
+    });
+  }
+
+  // For each trunk item, every non-trunk child starts a branch whose items stay
+  // in chart order (so requirements always come first).
+  for (const parent of trunk) {
+    const branchRoots = visible.filter(
+      (it) => !assigned.has(it.id) && it.requires.length === 1 && it.requires[0] === parent.id,
+    );
+    for (const branchRoot of branchRoots) {
+      const members = new Set<string>([branchRoot.id]);
+      const depthOf = new Map<string, number>([[branchRoot.id, 0]]);
+      const items: ChartItem[] = [branchRoot];
+      assigned.add(branchRoot.id);
+
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const candidate of visible) {
+          if (assigned.has(candidate.id) || candidate.requires.length === 0) {
+            continue;
+          }
+          if (candidate.requires.every((req) => members.has(req))) {
+            const parentDepth = Math.max(...candidate.requires.map((req) => depthOf.get(req) ?? 0));
+            members.add(candidate.id);
+            depthOf.set(candidate.id, parentDepth + 1);
+            items.push(candidate);
+            assigned.add(candidate.id);
+            grew = true;
+          }
+        }
+      }
+
+      groups.push({
+        id: `branch:${branchRoot.id}`,
+        kind: "branch",
+        title: branchTitle(branchRoot),
+        from: chartItemName(parent),
+        rows: items.map((it) => toRow(it, depthOf.get(it.id) ?? 0)),
+      });
+    }
+  }
+
+  // Any remaining items (for example future multi-branch joins) stay visible in chart order.
+  const remaining = visible.filter((it) => !assigned.has(it.id));
+  if (remaining.length > 0) {
+    groups.push({
+      id: "branch:other",
+      kind: "branch",
+      title: "合流・その他",
+      from: null,
+      rows: remaining.map((it) => toRow(it, 0)),
+    });
+  }
+
+  return groups;
+}
+
+/** Playable items of the chart, in chart order. */
+export function availableChartItems(chart: Chart = defaultChart()): ChartItem[] {
+  return chart.filter(isAvailable);
+}
+
+/** What the chart shows for a profile, flattened in group order. The core judges what can be opened. */
+export function chartRows(profile: SavedProfile, chart: Chart = defaultChart()): ChartRow[] {
+  return chartGroups(profile, chart).flatMap((group) => group.rows);
+}
+
+/** Short badge label for the four states of a chart item (#317). */
+export function chartStatusLabel(status: ChartRowStatus): string {
+  switch (status) {
+    case "open":
+      return "開いている";
+    case "available":
+      return "開けられる";
+    case "short":
+      return "星章が足りない";
+    case "locked":
+      return "先に要るものがある";
+  }
 }
 
 /** One line on where an item stands. */
