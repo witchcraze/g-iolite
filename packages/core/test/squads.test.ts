@@ -4,6 +4,7 @@ import {
   MAX_SQUADS,
   NodeName,
   RejectReason,
+  TICKS_PER_SECOND,
   createViewBuffer,
   defaultSetup,
   firstStateSetup,
@@ -76,8 +77,11 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
       for (let seed = 1; seed <= 8; seed++) {
         const tuning = { ...setup.tuning, guild_durability: 1_000_000 };
         const s = newSim({ seed, setup: { ...setup, tuning } });
+        // Nobody fights, so a Hikui stays: a look each second misses none.
         while (s.view().apexes.length < 3 && !s.over()) {
-          s.step([]);
+          for (let k = 0; k < TICKS_PER_SECOND && !s.over(); k++) {
+            s.step([]);
+          }
         }
         s.view().apexes.forEach((a) => seen.add(a.kind));
       }

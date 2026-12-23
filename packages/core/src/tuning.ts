@@ -26,10 +26,20 @@ export const MAX_REVIVE_PRICES = 60;
  * MAX_STAGE, MAX_DEPTH, MAP_HALF_SIZE, MAX_SQUADS, MAX_REVIVE_PRICES) remain fixed outside Tuning.
  */
 export interface Tuning {
-  readonly guild_max_radius: number;
+  /** The play area (prototype-spec §3.6): half its width and height, around the middle of the map. */
+  readonly play_half_width: number;
+  readonly play_half_height: number;
+  /** How far the guild stands from the middle, in percent of those. */
+  readonly guild_min_x_percent: number;
+  readonly guild_max_x_percent: number;
+  readonly guild_min_y_percent: number;
+  readonly guild_max_y_percent: number;
   readonly nest_ring_radius: number;
   readonly small_nest_radius: number;
-  readonly nest_min_angle_gap: number;
+  /** Nests stay a sixth of this apart: percent of their walk to the guild, between min and max. */
+  readonly nest_gap_percent: number;
+  readonly nest_gap_min: number;
+  readonly nest_gap_max: number;
   readonly nest_forecast_ticks: number;
   readonly start_open_nests: number;
   readonly nest_base_hp: number;
@@ -84,7 +94,8 @@ export interface Tuning {
   readonly depth_apex_permille: number;
 
   readonly apex_radius: number;
-  readonly apex_min_angle_gap: number;
+  /** Hikui stay this far apart (prototype-spec §3.6). */
+  readonly apex_min_gap: number;
   readonly apex_forecast_ticks: number;
   readonly apex_start_count: number;
   readonly apex_depth_interval: number;
@@ -113,16 +124,17 @@ export interface Tuning {
   readonly burst_max_targets: number;
   readonly commands_per_min: number;
 
-  /** Blobs of blocked ground around the guild (prototype-spec §3.5, #124). 0 with no slow blobs: no terrain. */
-  readonly terrain_blocked_count: number;
-  /** Blobs of slow ground around the guild (§3.5). */
-  readonly terrain_slow_count: number;
-  readonly terrain_min_radius: number;
-  readonly terrain_max_radius: number;
+  /** Lands of wood, meadow, or marsh, the guild's included (prototype-spec §3.6, #299). 0: no terrain. */
+  readonly terrain_land_count: number;
+  /** Mountains, each a long band of blocked ground with one or two passes. */
+  readonly terrain_ridge_count: number;
+  /** Extra paths between clearings in the woods, in percent of the clearings. */
+  readonly terrain_loop_percent: number;
+  /** Half the width of a path in the woods. */
+  readonly terrain_path_min_radius: number;
+  readonly terrain_path_max_radius: number;
   /** No terrain within this distance of the guild. */
   readonly terrain_clear_radius: number;
-  /** Blob centers lie within this distance of the guild. */
-  readonly terrain_outer_radius: number;
   /** Walkers in slow ground move at this percent of their speed. */
   readonly terrain_slow_percent: number;
 }
@@ -139,10 +151,17 @@ interface TuningFieldSpec {
 
 // Canonical field order for validation and content hashing.
 const TUNING_SPECS: readonly TuningFieldSpec[] = [
-  { key: "guild_max_radius", defaultValue: 2000, min: 1, max: 8000 },
+  { key: "play_half_width", defaultValue: 9000, min: 1000, max: MAP_HALF_SIZE },
+  { key: "play_half_height", defaultValue: 5400, min: 1000, max: MAP_HALF_SIZE },
+  { key: "guild_min_x_percent", defaultValue: 15, min: 0, max: 80 },
+  { key: "guild_max_x_percent", defaultValue: 45, min: 0, max: 80 },
+  { key: "guild_min_y_percent", defaultValue: 10, min: 0, max: 80 },
+  { key: "guild_max_y_percent", defaultValue: 35, min: 0, max: 80 },
   { key: "nest_ring_radius", defaultValue: 4000, min: 1, max: 10000 },
   { key: "small_nest_radius", defaultValue: 1200, min: 1, max: 10000 },
-  { key: "nest_min_angle_gap", defaultValue: 30, min: 1, max: 90 },
+  { key: "nest_gap_percent", defaultValue: 160, min: 0, max: 1000 },
+  { key: "nest_gap_min", defaultValue: 2000, min: 0, max: 20000 },
+  { key: "nest_gap_max", defaultValue: 5000, min: 0, max: 20000 },
   { key: "nest_forecast_ticks", defaultValue: 15 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
   { key: "start_open_nests", defaultValue: 4, min: 1, max: 12 },
   { key: "nest_base_hp", defaultValue: 12000, min: 1, max: 100_000_000 },
@@ -213,7 +232,7 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
 
   // Hikui (灯喰い), the tiered strong enemies (#99).
   { key: "apex_radius", defaultValue: 7000, min: 1, max: 10000 },
-  { key: "apex_min_angle_gap", defaultValue: 60, min: 1, max: 180 },
+  { key: "apex_min_gap", defaultValue: 1800, min: 0, max: 10000 },
   { key: "apex_forecast_ticks", defaultValue: 15 * TICKS_PER_SECOND, min: 0, max: RUN_TICKS },
   { key: "apex_start_count", defaultValue: 0, min: 0, max: 12 },
   // A Hikui is announced at depth 1 + a multiple of this; 1 is every depth.
@@ -239,13 +258,13 @@ const TUNING_SPECS: readonly TuningFieldSpec[] = [
   { key: "burst_max_targets", defaultValue: 3, min: 1, max: 64 },
   { key: "commands_per_min", defaultValue: 30, min: 1, max: 1000 },
 
-  // Terrain (prototype-spec §3.5, #124). Both counts 0 give the flat map of before #150.
-  { key: "terrain_blocked_count", defaultValue: 14, min: 0, max: 64 },
-  { key: "terrain_slow_count", defaultValue: 10, min: 0, max: 64 },
-  { key: "terrain_min_radius", defaultValue: 400, min: 100, max: 5000 },
-  { key: "terrain_max_radius", defaultValue: 1000, min: 100, max: 5000 },
+  // Terrain (prototype-spec §3.5, §3.6). No lands give a flat map, mountains or not.
+  { key: "terrain_land_count", defaultValue: 11, min: 0, max: 30 },
+  { key: "terrain_ridge_count", defaultValue: 5, min: 0, max: 20 },
+  { key: "terrain_loop_percent", defaultValue: 25, min: 0, max: 100 },
+  { key: "terrain_path_min_radius", defaultValue: 220, min: 150, max: 2000 },
+  { key: "terrain_path_max_radius", defaultValue: 300, min: 150, max: 2000 },
   { key: "terrain_clear_radius", defaultValue: 600, min: 300, max: 5000 },
-  { key: "terrain_outer_radius", defaultValue: 7500, min: 0, max: 2 * MAP_HALF_SIZE },
   { key: "terrain_slow_percent", defaultValue: 50, min: 10, max: 100 },
 ];
 
@@ -369,15 +388,14 @@ export function resolveTuning(overrides?: TuningOverrides): ResolvedTuning {
       `window_step_ticks (${t.window_step_ticks}) must be <= min_window_ticks (${t.min_window_ticks})`,
     );
   }
-  if (t.terrain_min_radius > t.terrain_max_radius) {
-    add(
-      `terrain_min_radius (${t.terrain_min_radius}) must be <= terrain_max_radius (${t.terrain_max_radius})`,
-    );
-  }
-  if (t.terrain_outer_radius < t.terrain_clear_radius) {
-    add(
-      `terrain_outer_radius (${t.terrain_outer_radius}) must be >= terrain_clear_radius (${t.terrain_clear_radius})`,
-    );
+  const ranges: readonly (readonly [TuningKey, TuningKey])[] = [
+    ["guild_min_x_percent", "guild_max_x_percent"],
+    ["guild_min_y_percent", "guild_max_y_percent"],
+    ["nest_gap_min", "nest_gap_max"],
+    ["terrain_path_min_radius", "terrain_path_max_radius"],
+  ];
+  for (const [low, high] of ranges) {
+    if (t[low] > t[high]) add(`${low} (${t[low]}) must be <= ${high} (${t[high]})`);
   }
   if (t.swarm_min > t.swarm_max) {
     add(`swarm_min (${t.swarm_min}) must be <= swarm_max (${t.swarm_max})`);
@@ -391,23 +409,10 @@ export function resolveTuning(overrides?: TuningOverrides): ResolvedTuning {
   ];
   for (let i = 0; i < radiusChecks.length; i++) {
     const [name, r] = radiusChecks[i]!;
-    if (t.guild_max_radius + r > MAP_HALF_SIZE) {
-      add(`guild_max_radius (${t.guild_max_radius}) + ${name} (${r}) must be <= ${MAP_HALF_SIZE}`);
+    // The guild is off the middle, so that far there is always room to its other side.
+    if (r > t.play_half_width) {
+      add(`${name} (${r}) must be <= play_half_width (${t.play_half_width})`);
     }
-  }
-
-  const maxActiveNests = Math.max(t.start_open_nests, 6);
-  if ((maxActiveNests - 1) * (2 * t.nest_min_angle_gap - 1) >= 360) {
-    add(
-      `nest_min_angle_gap (${t.nest_min_angle_gap}) is too large to guarantee placing ${maxActiveNests} active nests`,
-    );
-  }
-  // At most max(apex_start_count, apex_overflow) Hikui stand or wait at once.
-  const maxApex = Math.max(t.apex_start_count, t.apex_overflow);
-  if (maxApex > 1 && (maxApex - 1) * (2 * t.apex_min_angle_gap - 1) >= 360) {
-    add(
-      `apex_min_angle_gap (${t.apex_min_angle_gap}) is too large to guarantee placing ${maxApex} Hikui`,
-    );
   }
 
   if (errs.length > 0) {

@@ -1,12 +1,12 @@
 import type { Vec } from "./command.js";
-import { Rng, isqrt, polar } from "./num.js";
-import { MAP_HALF_SIZE, type Tuning } from "./tuning.js";
+import { dist2, isqrt, polar, type Rng } from "./num.js";
+import { MAP_HALF_SIZE } from "./tuning.js";
 
 // Terrain and routes (prototype-spec §3.5, #124, #150).
 //
 // The map is a grid of square cells. A cell is open, slow (walkers in it move at
 // terrain_slow_percent of their speed) or blocked (nobody enters it). Each run
-// builds its grid once from its seed. Routes are computed once per target cell
+// builds its grid once from its seed (terrainMap.ts). Routes are computed once per target cell
 // (the guild, a squad's destination, a detour waypoint) as a field: every cell
 // knows its next cell toward the target, so a walker's step costs a lookup, not
 // a search. Everything is integer arithmetic, so the same input gives the same
@@ -34,12 +34,27 @@ const DIAG = 283; // TERRAIN_CELL * sqrt(2), rounded
 const UNREACHED = 0x7fffffff;
 /** Distance between the samples of a line-of-sight check. */
 const SIGHT_STEP = HALF;
-/** How far from the wanted walk onWalk may place a point, in cost units (1.5 seconds). */
+/** How far from the wanted walk a place may lie, in cost units (1.5 seconds). */
 const WALK_TOLERANCE = 150;
 /** How far past its farthest needed cell a bounded Field search goes, in cost units. */
 const SEARCH_MARGIN = 3 * TERRAIN_CELL;
 /** Route fields kept per run (squad destinations and detour waypoints). */
 const FIELD_CACHE = 20;
+
+/** The rectangle nests, Hikui, and orders stay in (prototype-spec §3.6). Walkers may leave it. */
+export interface PlayArea {
+  readonly min_x: number;
+  readonly max_x: number;
+  readonly min_y: number;
+  readonly max_y: number;
+}
+
+const WHOLE_MAP: PlayArea = {
+  min_x: -MAP_HALF_SIZE,
+  max_x: MAP_HALF_SIZE,
+  min_y: -MAP_HALF_SIZE,
+  max_y: MAP_HALF_SIZE,
+};
 
 /** Terrain as players, bots and screens see it. The arrays never change during a run. */
 export interface TerrainView {
@@ -50,6 +65,10 @@ export interface TerrainView {
   readonly slow_percent: number;
   /** Ground of each cell (Ground), row by row from the top-left: index = row * size + column. */
   readonly cells: Uint8Array;
+  /** 1 where blocked ground is a mountain. It only looks different: nobody enters either. */
+  readonly mountain: Uint8Array;
+  /** Nests, Hikui, and the places of orders are all in here; the ground goes on outside it. */
+  readonly play: PlayArea;
   /**
    * Next cell on the route to the guild, or -1 for the guild's cell, blocked cells, and
    * cells from which the guild is in plain sight (`direct`). Empty on a map without terrain.
@@ -330,6 +349,8 @@ export class Terrain {
   /** True when the map has no slow or blocked cell: every walk is a straight line. */
   readonly flat: boolean;
   readonly slowPercent: number;
+  readonly mountain: Uint8Array;
+  readonly play: PlayArea;
   /** Cost of crossing a cell of each ground, in percent of an open cell (blocked unused). */
   readonly costPercent: Int32Array;
   private guild: Field | null = null;
@@ -338,10 +359,18 @@ export class Terrain {
   private readonly lastUse: number[] = [];
   private uses = 0;
   private viewCache: TerrainView | null = null;
+  /** The cells of walkCells, by the walk they were asked for. */
+  private readonly walks: { readonly r: number; readonly cells: Int32Array }[] = [];
 
-  constructor(cells: Uint8Array, slowPercent: number) {
+  constructor(
+    cells: Uint8Array,
+    slowPercent: number,
+    more: { readonly mountain?: Uint8Array; readonly play?: PlayArea } = {},
+  ) {
     this.cells = cells;
     this.slowPercent = slowPercent;
+    this.mountain = more.mountain ?? new Uint8Array(CELLS);
+    this.play = more.play ?? WHOLE_MAP;
     let flat = true;
     for (let i = 0; i < CELLS; i++) {
       if (cells[i] !== Ground.Open) {
@@ -351,61 +380,6 @@ export class Terrain {
     }
     this.flat = flat;
     this.costPercent = new Int32Array([100, Math.trunc(10000 / slowPercent), 0]);
-  }
-
-  /**
-   * Builds a run's terrain from its own random stream (prototype-spec §3.5).
-   * Blobs of blocked and slow ground lie around the guild, outside its clear
-   * radius; ground that cannot reach the guild becomes blocked.
-   */
-  static generate(rng: Rng, guild: Vec, t: Tuning): Terrain {
-    const cells = new Uint8Array(CELLS);
-    if (t.terrain_blocked_count === 0 && t.terrain_slow_count === 0) {
-      return new Terrain(cells, t.terrain_slow_percent);
-    }
-    const clear2 = t.terrain_clear_radius * t.terrain_clear_radius;
-    const span = Math.max(1, t.terrain_outer_radius - t.terrain_clear_radius);
-    const radii = t.terrain_max_radius - t.terrain_min_radius + 1;
-    const paint = (ground: GroundValue): void => {
-      const angle = rng.intn(360);
-      const dist = t.terrain_clear_radius + rng.intn(span);
-      const rad = t.terrain_min_radius + rng.intn(radii);
-      const c = polar(guild, dist, angle);
-      const rad2 = rad * rad;
-      const lo = cellOf(c.x - rad, c.y - rad);
-      const hi = cellOf(c.x + rad, c.y + rad);
-      const x0 = lo % TERRAIN_SIZE;
-      const y0 = (lo - x0) / TERRAIN_SIZE;
-      const x1 = hi % TERRAIN_SIZE;
-      const y1 = (hi - x1) / TERRAIN_SIZE;
-      for (let cy = y0; cy <= y1; cy++) {
-        for (let cx = x0; cx <= x1; cx++) {
-          const i = cy * TERRAIN_SIZE + cx;
-          const px = cellCenterX(i);
-          const py = cellCenterY(i);
-          const dx = px - c.x;
-          const dy = py - c.y;
-          if (dx * dx + dy * dy > rad2) continue;
-          const gx = px - guild.x;
-          const gy = py - guild.y;
-          if (gx * gx + gy * gy <= clear2) continue;
-          if (ground === Ground.Slow && cells[i] === Ground.Blocked) continue;
-          cells[i] = ground;
-        }
-      }
-    };
-    for (let i = 0; i < t.terrain_blocked_count; i++) paint(Ground.Blocked);
-    for (let i = 0; i < t.terrain_slow_count; i++) paint(Ground.Slow);
-    cells[cellOf(guild.x, guild.y)] = Ground.Open;
-
-    const terrain = new Terrain(cells, t.terrain_slow_percent);
-    if (!terrain.flat) {
-      const f = terrain.guildField(guild);
-      for (let i = 0; i < CELLS; i++) {
-        if (!f.reachable(i)) cells[i] = Ground.Blocked;
-      }
-    }
-    return terrain;
   }
 
   /** The route field to the guild, built on first use. */
@@ -467,6 +441,7 @@ export class Terrain {
    * plain sight from p's cell, otherwise the route cost of p's cell.
    */
   costToGuild(guild: Vec, p: Vec): number {
+    if (this.flat) return isqrt(dist2(p, guild));
     const f = this.guildField(guild);
     const c = cellOf(p.x, p.y);
     if (c === f.target || f.isDirect(c)) {
@@ -479,7 +454,7 @@ export class Terrain {
 
   /**
    * The point whose walk to the guild takes `r` (in map units at full speed), in the
-   * direction nearest `angle` (prototype-spec §3.1, §3.5): the center of the open cell
+   * direction nearest `angle` (detours, prototype-spec §3.5), in or out of the play area: the center of the open cell
    * whose walk is within WALK_TOLERANCE of r and whose direction from the guild is
    * closest to `angle`. On a map without terrain this is the point r away in
    * direction `angle`, as before terrain.
@@ -526,41 +501,90 @@ export class Terrain {
     return { x: CENTER_X[c]!, y: CENTER_Y[c]! };
   }
 
+  private inPlay(p: Vec): boolean {
+    const { min_x, max_x, min_y, max_y } = this.play;
+    return p.x >= min_x && p.x <= max_x && p.y >= min_y && p.y <= max_y;
+  }
+
   /**
-   * p itself when it is not blocked, otherwise the center of the nearest cell that is
-   * not blocked (the lowest index on a tie).
+   * The open cells of the play area whose walk to the guild takes `r`, give or take
+   * WALK_TOLERANCE, in the order of their numbers. When there is none, the one cell whose
+   * walk comes closest. Worked out once for each `r`.
    */
-  nearestOpen(p: Vec): Vec {
-    const c = cellOf(p.x, p.y);
-    if (this.cells[c] !== Ground.Blocked) return p;
-    const cx = c % TERRAIN_SIZE;
-    const cy = (c - cx) / TERRAIN_SIZE;
-    let best = -1;
-    let bestD2 = 0;
-    for (let r = 1; r < TERRAIN_SIZE; r++) {
-      // Every cell of ring r is at least (r - 1/2) cells from p: stop once that is
-      // farther than the best found.
-      const near = (2 * r - 1) * HALF;
-      if (best >= 0 && near * near > bestD2) break;
-      for (let y = cy - r; y <= cy + r; y++) {
-        if (y < 0 || y >= TERRAIN_SIZE) continue;
-        for (let x = cx - r; x <= cx + r; x++) {
-          if (x < 0 || x >= TERRAIN_SIZE) continue;
-          if (y !== cy - r && y !== cy + r && x !== cx - r && x !== cx + r) continue;
-          const i = y * TERRAIN_SIZE + x;
-          if (this.cells[i] === Ground.Blocked) continue;
-          const dx = CENTER_X[i]! - p.x;
-          const dy = CENTER_Y[i]! - p.y;
-          const d2 = dx * dx + dy * dy;
-          if (best < 0 || d2 < bestD2 || (d2 === bestD2 && i < best)) {
-            best = i;
-            bestD2 = d2;
-          }
-        }
+  private walkCells(guild: Vec, r: number): Int32Array {
+    const known = this.walks.find((w) => w.r === r);
+    if (known !== undefined) return known.cells;
+    const found: number[] = [];
+    let near = cellOf(guild.x, guild.y);
+    let nearErr = r;
+    for (let c = 0; c < CELLS; c++) {
+      if (this.cells[c] === Ground.Blocked) continue;
+      const p = { x: CENTER_X[c]!, y: CENTER_Y[c]! };
+      if (!this.inPlay(p)) continue;
+      const err = Math.abs(this.costToGuild(guild, p) - r);
+      if (err <= WALK_TOLERANCE) found.push(c);
+      if (err < nearErr) {
+        near = c;
+        nearErr = err;
       }
     }
-    if (best < 0) return p;
-    return { x: CENTER_X[best]!, y: CENTER_Y[best]! };
+    const cells = Int32Array.from(found.length > 0 ? found : [near]);
+    this.walks.push({ r, cells });
+    return cells;
+  }
+
+  /**
+   * A random place in the play area whose walk to the guild takes `r`, at least `gap` from
+   * `others` (prototype-spec §3.6). Without such a place the gap shrinks by a third at a
+   * time. Draws one number, whatever the gap.
+   */
+  placeAt(guild: Vec, r: number, gap: number, others: readonly Vec[], rng: Rng): Vec {
+    const cells = this.walkCells(guild, r);
+    let free = new Int32Array(0);
+    for (let g = gap; free.length === 0; g = Math.trunc((g * 2) / 3)) {
+      free = cells.filter((c) =>
+        others.every((o) => dist2(o, { x: CENTER_X[c]!, y: CENTER_Y[c]! }) >= g * g),
+      );
+    }
+    const c = free[rng.intn(free.length)]!;
+    return { x: CENTER_X[c]!, y: CENTER_Y[c]! };
+  }
+
+  /** How many places, up to `most`, placeAt could give at once without shrinking the gap. */
+  roomAt(guild: Vec, r: number, gap: number, most: number): number {
+    const taken: Vec[] = [];
+    for (const c of this.walkCells(guild, r)) {
+      const p = { x: CENTER_X[c]!, y: CENTER_Y[c]! };
+      if (Math.abs(this.costToGuild(guild, p) - r) > WALK_TOLERANCE) continue;
+      if (taken.length < most && taken.every((o) => dist2(o, p) >= gap * gap)) taken.push(p);
+    }
+    return taken.length;
+  }
+
+  /**
+   * Where an order to p leads: the nearest place to it that is in the play area and not
+   * blocked, which is p itself or the center of a cell (the lowest index on a tie).
+   */
+  nearestOpen(p: Vec): Vec {
+    const { min_x, max_x, min_y, max_y } = this.play;
+    const q = {
+      x: Math.max(min_x, Math.min(max_x, p.x)),
+      y: Math.max(min_y, Math.min(max_y, p.y)),
+    };
+    if (!this.blocked(q.x, q.y)) return q;
+    let best = q;
+    let bestD2 = -1;
+    for (let c = 0; c < CELLS; c++) {
+      if (this.cells[c] === Ground.Blocked) continue;
+      const at = { x: CENTER_X[c]!, y: CENTER_Y[c]! };
+      if (!this.inPlay(at)) continue;
+      const d2 = dist2(at, p);
+      if (bestD2 < 0 || d2 < bestD2) {
+        best = at;
+        bestD2 = d2;
+      }
+    }
+    return best;
   }
 
   /** The terrain for View readers, built once. */
@@ -587,6 +611,8 @@ export class Terrain {
       slow_percent: this.slowPercent,
       // A copy, so a reader that writes to it cannot change the run.
       cells: this.cells.slice(),
+      mountain: this.mountain.slice(),
+      play: { ...this.play },
       route,
       direct,
       walk,

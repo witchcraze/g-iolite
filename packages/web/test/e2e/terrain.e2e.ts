@@ -4,8 +4,10 @@ import { WORLD_HALF_SIZE } from "../../src/camera.js";
 import { mapScale } from "../../src/mapScale.js";
 
 const SEED = 1;
+/** Stands for a mountain beside the values of Ground. */
+const MOUNTAIN = 9;
 
-test("first_state: blocked, slow, and open ground have their own colors on the map (#152)", async ({
+test("first_state: mountains, other blocked ground, slow, and open ground have their own colors on the map (#152)", async ({
   page,
 }) => {
   await page.goto(`/?seed=${SEED}&setup=first_state&debug`);
@@ -54,15 +56,15 @@ test("first_state: blocked, slow, and open ground have their own colors on the m
     {
       base64: png.toString("base64"),
       size: terrain.size,
-      cells: [...terrain.cells],
-      grounds: [Ground.Open, Ground.Slow, Ground.Blocked] as number[],
+      cells: Array.from(terrain.cells, (g, i) => (terrain.mountain[i] === 1 ? MOUNTAIN : g)),
+      grounds: [Ground.Open, Ground.Slow, Ground.Blocked, MOUNTAIN] as number[],
       guild,
       room: barTop,
       radius: mapScale(setup.tuning).nestView,
       half: WORLD_HALF_SIZE,
     },
   );
-  expect(new Set(colors.map((c) => c.color)).size).toBe(3);
+  expect(new Set(colors.map((c) => c.color)).size).toBe(4);
   for (const { share } of colors) {
     expect(share).toBeGreaterThan(0.6);
   }

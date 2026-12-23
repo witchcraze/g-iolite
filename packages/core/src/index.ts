@@ -17,6 +17,7 @@ export {
 export {
   Rng,
   angleDiff,
+  bearing,
   compound,
   cosDeg,
   dist,
@@ -115,6 +116,7 @@ export {
   routeToGuild,
   walkToGuild,
   type GroundValue,
+  type PlayArea,
   type TerrainView,
 } from "./terrain.js";
 export {

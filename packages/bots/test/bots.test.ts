@@ -544,6 +544,8 @@ describe("bots read walking distance on the terrain (#151, prototype-spec §3.5)
       origin: TERRAIN_ORIGIN,
       slow_percent: 50,
       cells: new Uint8Array(size * size),
+      mountain: new Uint8Array(size * size),
+      play: { min_x: -12000, max_x: 12000, min_y: -12000, max_y: 12000 },
       route: new Int16Array(size * size).fill(-1),
       direct: new Uint8Array(size * size),
       walk: w,
@@ -636,7 +638,7 @@ describe("hold_roads (#304)", () => {
 
   it.each([
     ["terrain", {}],
-    ["a flat map", { terrain_blocked_count: 0, terrain_slow_count: 0 }],
+    ["a flat map", { terrain_land_count: 0 }],
   ])(
     "leaves squad 1 home and moves the others only when the open nests change, on %s",
     (_, tuning) => {
