@@ -161,8 +161,9 @@ export function firstStateSetup(): Setup {
  * The values that change with the number of squads (unlock step 2,
  * prototype-spec §4.4, #134): enough ともしび to fill the squads early, more
  * enemies than one adventurer can hold (#313), and from the third squad on
- * prices that rise more slowly. Squads share the ともしび and each pays for its own upgrades, so without that a third and a fourth squad
- * made runs neither longer nor better (#135). The points stay as in step 1, so
+ * prices that rise more slowly. Squads share the ともしび and each pays for its
+ * own upgrades, so without that a third and a fourth squad made runs neither
+ * longer nor better (#135). The points stay as in step 1, so
  * scores of both steps count alike. 【仮】
  */
 export function moreSquadsTuning(squads: number): TuningOverrides {
