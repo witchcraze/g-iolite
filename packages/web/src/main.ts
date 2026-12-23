@@ -4,6 +4,8 @@ import type { Result } from "@g-iolite/core";
 import {
   EV_APEX_FORECAST,
   EV_DEPTH,
+  DEFAULT_MAX_CATCH_UP_TICKS,
+  resolveTuning,
   adjutantKindForPreset,
   applyRunResult,
   resolveSetupPreset,
@@ -95,7 +97,15 @@ async function bootstrap(): Promise<void> {
     interpolator.reset();
     resultModal.reset();
     noticeLog.clear();
-    client.start({ seed, setup: run.setup, adjutants: run.adjutants });
+    // Even when the tab sleeps, send at least one View during every nest forecast.
+    // That leaves its location available for the streetlight after it disappears.
+    const lead = resolveTuning(run.setup.tuning).tuning.nest_forecast_ticks;
+    client.start({
+      seed,
+      setup: run.setup,
+      adjutants: run.adjutants,
+      maxCatchUpTicks: Math.max(1, Math.min(DEFAULT_MAX_CATCH_UP_TICKS, lead)),
+    });
     syncHud();
   };
   const startByPress = (): void => {

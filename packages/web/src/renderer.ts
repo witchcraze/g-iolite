@@ -2,6 +2,7 @@ import type { EnemyView, TerrainView, Vec, View } from "@g-iolite/core";
 import { Ground, routeToGuild } from "@g-iolite/session";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { ATTACK_MS, FALL_MS, NUMBER_MS, type Attack, type Side } from "./combat.js";
+import { LightLayer } from "./lightLayer.js";
 import { Crowd, type Spot } from "./crowd.js";
 import { NumberLayer, ShapeLayer, Shapes } from "./figures.js";
 import { HomeView, MapCamera, clampToWorld } from "./camera.js";
@@ -14,10 +15,10 @@ const COLOR_GRID = 0x1e293b;
 /** In how many steps the grid fades. */
 const GRID_LEVELS = 8;
 const GROUND_COLORS: GroundColors = {
-  open: 0x111827,
-  slow: 0x3f3a24,
-  blocked: 0x3f4c60,
-  mountain: 0x6b6470,
+  open: 0x495042,
+  slow: 0x75633c,
+  blocked: 0x617566,
+  mountain: 0x887f89,
   // Also around the map.
   dark: 0x05070d,
 };
@@ -96,6 +97,8 @@ export class TopDownRenderer {
   /** A render group, so that moving the camera leaves all that is in it as it is. */
   private readonly world = new Container({ isRenderGroup: true });
   private readonly groundLayer = new Sprite();
+  private readonly light = new LightLayer();
+  private readonly motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private readonly gridLayer = new Graphics();
   private readonly routesLayer = new Graphics();
   private readonly nestsLayer = new Graphics();
@@ -160,6 +163,7 @@ export class TopDownRenderer {
     this.world.addChild(
       this.groundLayer,
       this.gridLayer,
+      this.light.sprite,
       this.routesLayer,
       this.nestsLayer,
       this.ordersLayer,
@@ -197,6 +201,7 @@ export class TopDownRenderer {
     this.routesView = null;
     this.routesKey = null;
     this.routesLayer.clear();
+    this.light.start(terrain, this.app.screen.width, this.app.screen.height);
     this.drawGround(terrain);
     this.drawGrid(terrain);
   }
@@ -276,7 +281,8 @@ export class TopDownRenderer {
     this.applyCamera();
 
     const alpha = interpolator.alphaAt(nowMs);
-    const pulse = 0.5 + 0.5 * Math.sin(nowMs / 180);
+    const pulse = this.motion.matches ? 0.5 : 0.5 + 0.5 * Math.sin(nowMs / 180);
+    this.light.draw(view, interpolator.streetlights, nowMs);
     this.drawRoutes(view);
     this.drawNestsGuildAndForecasts(view, pulse, interpolator.combat.isHit("guild", 0));
     this.drawSquadOrders(view);
@@ -290,6 +296,7 @@ export class TopDownRenderer {
     }
     this.destroyed = true;
     if (this.initialized) {
+      this.light.destroy();
       this.app.destroy(true, { children: true });
       this.initialized = false;
     }

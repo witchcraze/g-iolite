@@ -35,6 +35,12 @@ export class SnapshotInterpolator {
   private readonly currEnemyById = new Map<number, EnemyView>();
   /** Also those that the last tick destroyed. */
   private readonly nestById = new Map<number, Vec>();
+  /** Positions of destroyed nests, kept across snapshots while drawing may be paused (#303). */
+  private readonly lostNests: Vec[] = [];
+  get streetlights(): readonly Vec[] {
+    return this.lostNests;
+  }
+
   private readonly revivedAdvIds = new Set<number>();
   /** What the map shows of the fighting (#131). */
   readonly combat = new CombatEffects();
@@ -68,6 +74,7 @@ export class SnapshotInterpolator {
     this.nestById.clear();
     this.revivedAdvIds.clear();
     this.combat.clear();
+    this.lostNests.length = 0;
   }
 
   /**
@@ -109,6 +116,11 @@ export class SnapshotInterpolator {
       this.currEnemyById.set(enemy.id, enemy);
     }
 
+    if (this.prevView !== null && view.nests_destroyed > this.prevView.nests_destroyed) {
+      for (const n of this.prevView.nests) {
+        if (!view.nests.some((next) => next.id === n.id)) this.lostNests.push({ ...n.pos });
+      }
+    }
     this.nestById.clear();
     for (const nests of [this.prevView?.nests ?? [], view.nests]) {
       for (const nest of nests) {
