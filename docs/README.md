@@ -14,6 +14,7 @@
 
 - [architecture/0001-language-and-software.md](architecture/0001-language-and-software.md)：言語・構成・使うソフトウェア・ライセンスの方針
 - [architecture/0002-implementation-architecture.md](architecture/0002-implementation-architecture.md)：パッケージと依存の向き、中核の入力と出力と版、記録と保存、コンテンツをデータで足す形、検証の時間予算、ブラウザ・サーバとの継ぎ目
+- [architecture/0003-asset-and-vfx-pipeline.md](architecture/0003-asset-and-vfx-pipeline.md)：画像と演出の制作方法、戦闘用画像の暫定規格、アセットの出所・ライセンス管理
 
 ゲームの振る舞いを扱う Issue は、試作仕様の節を「`docs/design/prototype-spec.md` §4.1」のように指します。試作仕様にない振る舞いが要るときは、`status/needs-spec` の Issue にして本人の判断を待ちます。
 
@@ -22,7 +23,7 @@
 - **言語と構成**：TypeScript（npm workspaces）に統一しました（ブラウザでは同じ中核を Web Worker で直接動かします）。M1 は Go で試作・検証したのち、[#41](https://github.com/witchcraze/g-iolite/issues/41) で TypeScript へ移行・一本化しました。[architecture/0001](architecture/0001-language-and-software.md) にあります。
 - **Docker**：ビルド・テスト・ボット・サーバ・データベースはすべて Docker で動かし、設定は docker compose の形式で書きます。ブラウザだけは手元で動きます。
 - **データベース**：M1 には入れません。M3 で、永続するデータのために MariaDB を、消えてもよい短期のデータのために Valkey（9系）を入れます（[#45](https://github.com/witchcraze/g-iolite/issues/45)）。版と理由は [architecture/0001](architecture/0001-language-and-software.md)、分け方は [architecture/0002 §9.4](architecture/0002-implementation-architecture.md#94-保存するデータの分け方m345) にあります。
-- **ライセンス**：暫定で MIT です（[LICENSE](../LICENSE)）。使うソフトウェアがそろった時点で最終決定します。企画書第4版の「ライセンスは【未決】」より、こちらが優先します。
+- **ライセンス**：コードは暫定で MIT です（[LICENSE](../LICENSE)）。使うソフトウェアがそろった時点で最終決定します。企画書第4版の「ライセンスは【未決】」より、こちらが優先します。絵や音はコードと分けて出所と利用条件を管理します。具体的なアセットのライセンスは未決です（[architecture/0003](architecture/0003-asset-and-vfx-pipeline.md)、#43）。
 - **計算**：「計算は負荷と保存コストを優先し、精度は粗くてよい。ただし同じ入力から同じ結果が出ることは守る」（本人の言葉）。規則としては [規則 02 §2](../.agents/rules/02-simulation-core.md#2-determinism) にあります。
 - **復活**：倒れた冒険者は一定時間後にギルドで復活し、資源を払えばその場ですぐ復活できます。試作仕様の §2 と §4.1 に反映済みです。
 - **職**：どの職を使うかは編成で部隊ごとに決め、ラン中は変えません。ラン中の転職は無くしました（[#267](https://github.com/witchcraze/g-iolite/issues/267)）。試作仕様の §4.1 と §5.2.3 に反映済みです。
