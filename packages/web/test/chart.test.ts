@@ -1,28 +1,101 @@
-import { defaultChart, firstProfile, runFromProfile, type SavedProfile } from "@g-iolite/session";
+import {
+  defaultChart,
+  firstProfile,
+  isAvailable,
+  openForNextRun,
+  runFromProfile,
+  type Chart,
+  type SavedProfile,
+} from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
-import { CHART_NAMES, chartRows, chartStateText } from "../src/chartRows.js";
+import {
+  availableChartItems,
+  chartGroups,
+  chartRows,
+  chartStateText,
+  chartStatusLabel,
+} from "../src/chartRows.js";
 
 const texts = (profile: Partial<SavedProfile>) =>
   chartRows({ ...firstProfile(), ...profile }).map(chartStateText);
 
-describe("the unlock chart on the screen (#168)", () => {
-  it("shows only items of the chart, after the items they need", () => {
+describe("the unlock chart on the screen (#168, #317)", () => {
+  it("shows every playable item and leaves waiting items out", () => {
+    const expected = defaultChart()
+      .filter(isAvailable)
+      .map((it) => it.id);
+    const rows = chartRows(firstProfile());
+    expect(rows.map((r) => r.id).sort()).toEqual([...expected].sort());
+    expect(availableChartItems().map((it) => it.id)).toEqual(expected);
+  });
+
+  it("groups items into the trunk and branches from requirements, in opening order", () => {
+    const groups = chartGroups(firstProfile());
+    const trunk = groups.find((g) => g.kind === "trunk");
+    const branches = groups.filter((g) => g.kind === "branch");
+    expect(trunk).toBeDefined();
+    expect(trunk!.rows.map((r) => r.id)).toEqual([
+      "squads_2",
+      "squads_3",
+      "squads_4",
+      "squad_limit_up_1",
+      "squad_limit_up_2",
+      "squad_limit_up_3",
+      "squad_limit_up_4",
+    ]);
+    // Branches fork from the trunk, and inside every group each item appears after its prerequisites.
+    expect(branches.map((b) => b.rows[0]!.id)).toEqual([
+      "start_loot_up_1",
+      "income_up_1",
+      "job_archer",
+      "job_mage",
+      "job_priest",
+      "ability_brace",
+    ]);
     const chart = defaultChart();
-    const shown = Object.keys(CHART_NAMES);
-    for (const [i, id] of shown.entries()) {
-      const item = chart.find((it) => it.id === id);
-      expect(item, id).toBeDefined();
-      for (const need of item!.requires) {
-        expect(shown.slice(0, i), id).toContain(need);
+    const seen = new Set<string>();
+    for (const group of groups) {
+      for (const row of group.rows) {
+        const item = chart.find((it) => it.id === row.id)!;
+        for (const need of item.requires) {
+          expect(seen.has(need), `${row.id} requires ${need}`).toBe(true);
+        }
+        seen.add(row.id);
       }
     }
   });
 
-  it("offers steps 2 and 3, and nothing beyond them yet", () => {
-    const steps = chartRows(firstProfile()).map(
-      (row) => defaultChart().find((it) => it.id === row.id)!.stage,
-    );
-    expect(new Set(steps)).toEqual(new Set([2, 3]));
+  it("derives trunk and branch layout from any custom chart without hardcoding ids", () => {
+    const custom: Chart = [
+      { id: "root", stage: 2, requires: [], price: 1, effect: { kind: "squads", count: 2 } },
+      {
+        id: "trunk_2",
+        stage: 2,
+        requires: ["root"],
+        price: 10,
+        effect: { kind: "squads", count: 3 },
+      },
+      {
+        id: "side_a",
+        stage: 4,
+        requires: ["root"],
+        price: 20,
+        effect: { kind: "job", job: "archer" },
+      },
+      {
+        id: "side_a_2",
+        stage: 5,
+        requires: ["side_a"],
+        price: 30,
+        effect: { kind: "ability", ability: "snipe" },
+      },
+    ];
+    const groups = chartGroups(firstProfile(), custom);
+    expect(groups.map((g) => g.rows.map((r) => r.id))).toEqual([
+      ["root", "trunk_2"],
+      ["side_a", "side_a_2"],
+    ]);
+    expect(groups[1]!.rows.map((r) => r.depth)).toEqual([0, 1]);
   });
 
   it("tells what else an item changes, with the values of the runs it gives", () => {
@@ -55,15 +128,16 @@ describe("the unlock chart on the screen (#168)", () => {
     expect(changes("income_up_2")).toEqual(["毎秒の収入 5→10"]);
   });
 
-  it("has words for every value that a shown item changes", () => {
+  it("has readable names and words for every value that a shown item changes", () => {
     for (const row of chartRows(firstProfile())) {
+      expect(row.name, row.id).not.toMatch(/[a-z]_[a-z]/);
       for (const change of row.changes) {
         expect(change, row.id).not.toMatch(/[a-z]_[a-z]/);
       }
     }
   });
 
-  it("says where each item stands", () => {
+  it("distinguishes the four item states and shows job prices once 3 per squad is open", () => {
     expect(texts({ stars: 2 }).slice(0, 3)).toEqual([
       "星章 3・星章が足りない",
       "星章 150・先に「部隊の数：2つ」が要る",
@@ -74,5 +148,34 @@ describe("the unlock chart on the screen (#168)", () => {
       "星章 150 で開けられる",
       "星章 300・先に「部隊の数：3つ」が要る",
     ]);
+
+    const upToThree = ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"];
+    const shortRows = chartRows({ ...firstProfile(), stars: 500, opened: upToThree });
+    for (const jobId of ["job_archer", "job_mage", "job_priest"]) {
+      const row = shortRows.find((r) => r.id === jobId)!;
+      expect(row.status).toBe("short");
+      expect(chartStatusLabel(row.status)).toBe("星章が足りない");
+      expect(chartStateText(row)).toBe(`星章 ${row.price}・星章が足りない`);
+    }
+
+    const readyRows = chartRows({ ...firstProfile(), stars: 2000, opened: upToThree });
+    for (const jobId of ["job_archer", "job_mage", "job_priest"]) {
+      const row = readyRows.find((r) => r.id === jobId)!;
+      expect(row.status).toBe("available");
+      expect(chartStatusLabel(row.status)).toBe("開けられる");
+      expect(chartStateText(row)).toBe(`星章 ${row.price} で開けられる`);
+    }
+
+    // Opening in order from squads_2 reaches the first new job.
+    let profile: SavedProfile = { ...firstProfile(), stars: 5000 };
+    for (const id of [...upToThree, "job_archer"]) {
+      const row = chartRows(profile).find((r) => r.id === id)!;
+      expect(row.status, id).toBe("available");
+      profile = openForNextRun(profile, id);
+    }
+    const archer = chartRows(profile).find((r) => r.id === "job_archer")!;
+    expect(archer.status).toBe("open");
+    const snipe = chartRows(profile).find((r) => r.id === "ability_snipe")!;
+    expect(snipe.status).toBe("available");
   });
 });

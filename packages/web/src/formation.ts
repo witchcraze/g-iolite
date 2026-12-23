@@ -1,18 +1,25 @@
 import { MetaReason, formationOf, openForNextRun, withGoddess } from "@g-iolite/session";
-import { chartRows, chartStateText, type ChartRow } from "./chartRows.js";
+import {
+  chartGroups,
+  chartStateText,
+  chartStatusLabel,
+  type ChartGroup,
+  type ChartRow,
+} from "./chartRows.js";
 import { button } from "./dom.js";
 import { jobLabel } from "./labels.js";
 import { SAVE_PROBLEM_LABELS, type ProfileStore } from "./save.js";
 
 /**
- * The screen between runs (prototype-spec §4.4, #168): the stars, the unlock
- * chart, the squads of the next run with their goddess, and the way into it.
+ * The screen between runs (prototype-spec §4.4, #168, #317): the stars, the
+ * unlock chart grouped into trunk and branches, the squads of the next run with
+ * their goddess, and the way into it.
  */
 export class FormationScreen {
   private readonly dialogEl = document.createElement("dialog");
   private readonly starsEl = document.createElement("p");
   private readonly noteEl = document.createElement("p");
-  private readonly chartEl = document.createElement("ul");
+  private readonly chartEl = document.createElement("div");
   private readonly squadsEl = document.createElement("ul");
   private readonly startBtn: HTMLButtonElement;
   private open = false;
@@ -44,7 +51,7 @@ export class FormationScreen {
     this.noteEl.setAttribute("role", "status");
     const chartTitleEl = document.createElement("h3");
     chartTitleEl.textContent = "開放チャート";
-    this.chartEl.className = "formation-list";
+    this.chartEl.className = "chart-groups";
     const squadsTitleEl = document.createElement("h3");
     squadsTitleEl.textContent = "編成";
     this.squadsEl.className = "formation-list";
@@ -91,11 +98,48 @@ export class FormationScreen {
     const problem = this.store.problem();
     this.starsEl.textContent = `星章：${profile.stars}`;
     this.noteEl.textContent = problem === null ? "" : SAVE_PROBLEM_LABELS[problem];
-    this.chartEl.replaceChildren(...chartRows(profile).map((row) => this.chartItem(row)));
+
+    const groups = chartGroups(profile);
+    const trunk = groups.filter((group) => group.kind === "trunk");
+    const branches = groups.filter((group) => group.kind === "branch");
+    const nodes: HTMLElement[] = trunk.map((group) => this.chartGroup(group));
+    if (branches.length > 0) {
+      const branchesEl = document.createElement("div");
+      branchesEl.className = "chart-branches";
+      branchesEl.append(...branches.map((group) => this.chartGroup(group)));
+      nodes.push(branchesEl);
+    }
+    this.chartEl.replaceChildren(...nodes);
+
     const { squad_jobs, goddess_squads } = formationOf(profile);
     this.squadsEl.replaceChildren(
       ...squad_jobs.map((job, i) => this.squadItem(i + 1, job, goddess_squads.includes(i + 1))),
     );
+  }
+
+  private chartGroup(group: ChartGroup): HTMLElement {
+    const sectionEl = document.createElement("section");
+    sectionEl.className = `chart-group chart-${group.kind}`;
+    sectionEl.dataset["group"] = group.id;
+
+    const headerEl = document.createElement("div");
+    headerEl.className = "chart-group-header";
+    const headingEl = document.createElement("h4");
+    headingEl.textContent = group.title;
+    headerEl.append(headingEl);
+    if (group.from !== null) {
+      const fromEl = document.createElement("span");
+      fromEl.className = "chart-group-from";
+      fromEl.textContent = `「${group.from}」から`;
+      headerEl.append(fromEl);
+    }
+
+    const listEl = document.createElement("ul");
+    listEl.className = "formation-list";
+    listEl.append(...group.rows.map((row) => this.chartItem(row)));
+
+    sectionEl.append(headerEl, listEl);
+    return sectionEl;
   }
 
   private squadItem(squad: number, job: string, goddessOn: boolean): HTMLLIElement {
@@ -118,28 +162,52 @@ export class FormationScreen {
   private chartItem(row: ChartRow): HTMLLIElement {
     const itemEl = document.createElement("li");
     itemEl.dataset["item"] = row.id;
+    itemEl.dataset["status"] = row.status;
+    itemEl.className = `chart-item chart-status-${row.status}`;
+    if (row.depth > 0) {
+      itemEl.style.setProperty("--chart-depth", String(Math.min(row.depth, 3)));
+    }
     itemEl.tabIndex = -1;
+
     const textEl = document.createElement("span");
-    const stateEl = document.createElement("span");
-    stateEl.className = "formation-state";
-    stateEl.textContent = chartStateText(row);
-    textEl.append(row.name);
+    textEl.className = "chart-item-text";
+
+    const headEl = document.createElement("span");
+    headEl.className = "chart-item-head";
+    const nameEl = document.createElement("span");
+    nameEl.className = "chart-item-name";
+    nameEl.textContent = row.name;
+    const badgeEl = document.createElement("span");
+    badgeEl.className = `chart-badge chart-badge-${row.status}`;
+    badgeEl.textContent = chartStatusLabel(row.status);
+    headEl.append(nameEl, badgeEl);
+    textEl.append(headEl);
+
     for (const change of row.changes) {
       const changeEl = document.createElement("span");
       changeEl.className = "formation-change";
       changeEl.textContent = change;
       textEl.append(changeEl);
     }
+
+    const stateEl = document.createElement("span");
+    stateEl.className = "formation-state";
+    stateEl.textContent = chartStateText(row);
     textEl.append(stateEl);
     itemEl.append(textEl);
+
     if (row.refusal !== MetaReason.AlreadyOpen) {
-      const openBtn = button("開ける", () => {
-        this.store.update((profile) => openForNextRun(profile, row.id));
-        this.render();
-        this.callbacks.onOpened();
-        // The button is gone. Not to the start of a run, which the same key would press.
-        this.chartEl.querySelector<HTMLElement>(`[data-item="${row.id}"]`)?.focus();
-      });
+      const openBtn = button(
+        "開ける",
+        () => {
+          this.store.update((profile) => openForNextRun(profile, row.id));
+          this.render();
+          this.callbacks.onOpened();
+          // The button is gone. Not to the start of a run, which the same key would press.
+          this.chartEl.querySelector<HTMLElement>(`[data-item="${row.id}"]`)?.focus();
+        },
+        row.status === "available" ? "hud-button primary" : "hud-button",
+      );
       openBtn.setAttribute("aria-label", `${row.name} を開ける`);
       openBtn.disabled = row.refusal !== null;
       itemEl.append(openBtn);

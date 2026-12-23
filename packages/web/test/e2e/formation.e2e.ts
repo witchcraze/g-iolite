@@ -1,9 +1,9 @@
 import type { WorkerRequest } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
-import { CHART_NAMES } from "../../src/chartRows.js";
+import { availableChartItems } from "../../src/chartRows.js";
 
 const SQUADS_2_PRICE = 3;
-const ITEMS = Object.keys(CHART_NAMES).length;
+const ITEMS = availableChartItems().length;
 
 declare global {
   interface Window {
@@ -83,9 +83,57 @@ test("a new player earns stars from the first state until the second squad opens
   await expect(page.locator(".squad-btn.goddess-on")).toHaveAccessibleName(/部隊1/);
 });
 
-for (const width of [360, 412]) {
-  test(`the screen fits a phone ${width}px wide, with buttons for a finger`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 640 });
+test("unlocks in order from the second squad to a new job, showing branch states and requirements (#317)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    const save = { schema_version: 2, stars: 3000, opened: [], formation: null };
+    localStorage.setItem("g-iolite.profile", JSON.stringify(save));
+  });
+  await page.goto("/");
+
+  // Locked item cannot be opened and names its missing prerequisite.
+  const archerItem = screen(page).locator('[data-item="job_archer"]');
+  await expect(archerItem).toHaveAttribute("data-status", "locked");
+  await expect(archerItem).toContainText("先に「部隊の人数：3人まで」が要る");
+  await expect(archerItem.getByRole("button", { name: /開ける/ })).toBeDisabled();
+
+  // Open the trunk up to 3 adventurers per squad.
+  for (const id of ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"]) {
+    const btn = screen(page)
+      .locator(`[data-item="${id}"]`)
+      .getByRole("button", { name: /開ける/ });
+    await btn.click();
+  }
+
+  // After opening 3 per squad (cost 1503, leaving 1497 stars), all 3 jobs are available with price 1200.
+  for (const jobId of ["job_archer", "job_mage", "job_priest"]) {
+    const item = screen(page).locator(`[data-item="${jobId}"]`);
+    await expect(item).toHaveAttribute("data-status", "available");
+    await expect(item).toContainText("星章 1200");
+  }
+
+  // Opening archer leaves 297 stars: the other two jobs turn into "not enough stars" with their price.
+  await archerItem.getByRole("button", { name: /開ける/ }).click();
+  await expect(archerItem).toHaveAttribute("data-status", "open");
+  for (const jobId of ["job_mage", "job_priest"]) {
+    const item = screen(page).locator(`[data-item="${jobId}"]`);
+    await expect(item).toHaveAttribute("data-status", "short");
+    await expect(item).toContainText("星章 1200・星章が足りない");
+    await expect(item.getByRole("button", { name: /開ける/ })).toBeDisabled();
+  }
+});
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 412, height: 640 },
+  { width: 1280, height: 800 },
+]) {
+  test(`the screen fits ${viewport.width}px wide with no text/button overlap and 40px+ buttons (#317)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
     // Both kinds of buttons: three squads, and items that are still to open.
     await page.addInitScript(() => {
       const formation = {
@@ -93,13 +141,13 @@ for (const width of [360, 412]) {
         abilities: [],
         goddess_squads: [],
       };
-      const save = { schema_version: 1, stars: 0, opened: ["squads_2", "squads_3"], formation };
+      const save = { schema_version: 2, stars: 0, opened: ["squads_2", "squads_3"], formation };
       localStorage.setItem("g-iolite.profile", JSON.stringify(save));
     });
     await page.goto("/");
     const box = (await screen(page).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     expect(await screen(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     // However long the list is, the way into a run is in sight.
     const start = screen(page).getByRole("button", { name: "ランを始める" });
@@ -111,7 +159,19 @@ for (const width of [360, 412]) {
       await button.scrollIntoViewIfNeeded();
       const b = (await button.boundingBox())!;
       expect(b.height).toBeGreaterThanOrEqual(40);
-      expect(b.x + b.width).toBeLessThanOrEqual(width);
+      expect(b.x + b.width).toBeLessThanOrEqual(viewport.width);
+    }
+    // Text block and open button never overlap inside any chart item.
+    const items = await screen(page).locator(".chart-item").all();
+    for (const item of items) {
+      const btn = item.getByRole("button");
+      if ((await btn.count()) === 0) {
+        continue;
+      }
+      await item.scrollIntoViewIfNeeded();
+      const textBox = (await item.locator(".chart-item-text").boundingBox())!;
+      const btnBox = (await btn.boundingBox())!;
+      expect(textBox.x + textBox.width).toBeLessThanOrEqual(btnBox.x + 1);
     }
   });
 }
@@ -123,7 +183,7 @@ test("the second of two quick presses does nothing on what the first brought up 
   await page.setViewportSize({ width: 1280, height: 1500 });
   await page.addInitScript(() => {
     const formation = { squad_jobs: ["warrior"], abilities: [], goddess_squads: [] };
-    const save = { schema_version: 1, stars: 1000, opened: [], formation };
+    const save = { schema_version: 2, stars: 1000, opened: [], formation };
     localStorage.setItem("g-iolite.profile", JSON.stringify(save));
     window.e2eSent = [];
     const post = Worker.prototype.postMessage;

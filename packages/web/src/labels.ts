@@ -12,6 +12,22 @@ const JOB_LABELS: Readonly<Record<string, string>> = {
   priest: "僧侶",
 };
 
+/** Provisional display names for abilities (prototype-spec §4.4; unified table tracked in #42). */
+const ABILITY_LABELS: Readonly<Record<string, string>> = {
+  brace: "踏ん張り",
+  charge: "突撃",
+  taunt: "挑発",
+  snipe: "狙い撃ち",
+  pin: "牽制",
+  high_ground: "高所",
+  fireball: "火球",
+  burst: "爆散",
+  quick_cast: "詠唱短縮",
+  blessing: "加護",
+  heal: "癒し",
+  retreat: "離脱",
+};
+
 const NODE_LABELS: Readonly<Record<string, string>> = {
   recruit: "増員",
   upgrade: "強化",
@@ -85,6 +101,10 @@ const REJECT_REASON_META: Readonly<
 
 export function jobLabel(job: string): string {
   return JOB_LABELS[job] ?? job;
+}
+
+export function abilityLabel(ability: string): string {
+  return ABILITY_LABELS[ability] ?? ability;
 }
 
 export function nodeLabel(node: string): string {
