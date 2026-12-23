@@ -152,6 +152,7 @@ describe("the map of a run (prototype-spec §3.6)", () => {
     const small = resolveTuning({
       play_half_width: 2500,
       play_half_height: 1000,
+      nest_ring_start: 1200,
       nest_ring_step: 260,
       apex_ring_percent: 100,
       detour_ring_percent: 100,
