@@ -1,0 +1,266 @@
+{
+  "measurement_format": 1,
+  "purpose": "最初の状態におけるボット別の点・陥落・到達段・灯喰い撃破数",
+  "measured_at": "2026-12-24T00:31:57Z",
+  "sources": {
+    "base": {
+      "kind": "main",
+      "commit": "b4f073057ae3fae58afad708501dee50be00a220",
+      "tree": "f47af99d3bfd867927c3b58d74db5f8e8a9a3fc1",
+      "rules": 14,
+      "tables": "36ab0f9c5021674d",
+      "input_objects": {
+        "packages/core/src": "fc30eb1c129e404b2ee442120298a040c4f79756",
+        "packages/bots/src": "cb6185051d1bc7f0ae44db386875a427517ee827",
+        "packages/batch/src": "c54619f8fa568f3673eb1aaa63d904aaa0ae641b",
+        "packages/batch/configs/first-state.json": "086a0fd62528ebd581b4d078f559bd50d0d7cac4",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd"
+      },
+      "runtime": "v26.15.1"
+    }
+  },
+  "cases": [
+    {
+      "name": "first-state",
+      "role": "baseline",
+      "source": "base",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "apprentice_all",
+          "goddess_all",
+          "skilled_mix"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior"
+            ],
+            "abilities": []
+          },
+          "squad_jobs": [
+            "warrior"
+          ],
+          "squad_limit": 1,
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            }
+          ],
+          "abilities": [],
+          "apex_kinds": [
+            "fortress"
+          ],
+          "tuning": {
+            "upgrade_step_percent": 0,
+            "upgrade_growth_percent": 50,
+            "upgrade_cost_growth_percent": 20,
+            "upgrade_member_cost_percent": 25,
+            "recruit_stage_percent": 100,
+            "start_loot": 10,
+            "kill_loot_percent": 1000,
+            "carry_max_targets": 8,
+            "spawn_per_window": 10000,
+            "spawn_growth_percent": 50,
+            "stat_step_percent": 40,
+            "depth_need": 600,
+            "depth_need_step_percent": 5,
+            "depth_per_kill": 1,
+            "apex_depth_interval": 3,
+            "apex_drain_per_second": 4,
+            "guild_durability": 4000,
+            "adventurer_hp_percent": 40,
+            "revive_ticks": 80,
+            "adventurer_speed_percent": 200,
+            "small_nest_hp": 3000,
+            "nest_base_hp": 9000,
+            "nest_score": 50,
+            "nest_loot_bonus": 30,
+            "range_percent": 400,
+            "aggro_range": 600,
+            "nest_attack_range": 250,
+            "guild_reach_range": 80
+          }
+        }
+      },
+      "bot_seeds": {
+        "gather": "8046752694641394246",
+        "reactive": "16371180224515968467",
+        "apprentice_all": "12455949182121006634",
+        "goddess_all": "13628427907109306407",
+        "skilled_mix": "5489442320087851690"
+      },
+      "sample_count": 500,
+      "reproduction": [
+        "docker compose run --rm node npm ci",
+        "docker compose run --rm node npm run typecheck",
+        "mkdir -p .cache/348",
+        "docker compose run --rm node npm run sim -- batch -config packages/batch/configs/first-state.json -summary .cache/348/first-state-summary.json -code-version b4f073057ae3fae58afad708501dee50be00a220 -workers 4"
+      ],
+      "summary_sha256": "f7fe7700eab6f6c1a4013efc0d5559efd7b910c4fba3e9d365f9bcd86867b10a",
+      "metrics": [
+        {
+          "bot": "gather",
+          "runs": 100,
+          "won": 0,
+          "score": {
+            "n": 100,
+            "p10": 185,
+            "p50": 192,
+            "p90": 239
+          },
+          "fell_tick": {
+            "n": 100,
+            "p10": 1606,
+            "p50": 1676,
+            "p90": 1900
+          },
+          "depth": {
+            "n": 100,
+            "p10": 8,
+            "p50": 8,
+            "p90": 9
+          },
+          "apex_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          }
+        },
+        {
+          "bot": "reactive",
+          "runs": 100,
+          "won": 0,
+          "score": {
+            "n": 100,
+            "p10": 151,
+            "p50": 191,
+            "p90": 196
+          },
+          "fell_tick": {
+            "n": 100,
+            "p10": 1465,
+            "p50": 1663,
+            "p90": 1741
+          },
+          "depth": {
+            "n": 100,
+            "p10": 7,
+            "p50": 8,
+            "p90": 8
+          },
+          "apex_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          }
+        },
+        {
+          "bot": "apprentice_all",
+          "runs": 100,
+          "won": 0,
+          "score": {
+            "n": 100,
+            "p10": 85,
+            "p50": 178,
+            "p90": 322
+          },
+          "fell_tick": {
+            "n": 100,
+            "p10": 849,
+            "p50": 1430,
+            "p90": 1998
+          },
+          "depth": {
+            "n": 100,
+            "p10": 5,
+            "p50": 7,
+            "p90": 9
+          },
+          "apex_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          }
+        },
+        {
+          "bot": "goddess_all",
+          "runs": 100,
+          "won": 0,
+          "score": {
+            "n": 100,
+            "p10": 7,
+            "p50": 10,
+            "p90": 14
+          },
+          "fell_tick": {
+            "n": 100,
+            "p10": 539,
+            "p50": 590,
+            "p90": 650
+          },
+          "depth": {
+            "n": 100,
+            "p10": 3,
+            "p50": 3,
+            "p90": 4
+          },
+          "apex_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          }
+        },
+        {
+          "bot": "skilled_mix",
+          "runs": 100,
+          "won": 0,
+          "score": {
+            "n": 100,
+            "p10": 152,
+            "p50": 192,
+            "p90": 196
+          },
+          "fell_tick": {
+            "n": 100,
+            "p10": 1465,
+            "p50": 1665,
+            "p90": 1720
+          },
+          "depth": {
+            "n": 100,
+            "p10": 7,
+            "p50": 8,
+            "p90": 8
+          },
+          "apex_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          }
+        }
+      ]
+    }
+  ],
+  "metric_notes": [
+    "score・fell_tick・depth・apex_kills は batch 集計の n/p10/p50/p90（最近順位法）。fell_tick は陥落したランのみ、10 tick = 1秒。",
+    "各ボットに同じランseed 1〜100。bot_seed は共通の基準値1、bot_seeds は batch の botSeedStr で導出された64bit値（10進文字列）。"
+  ],
+  "conclusion": "5ボットの各100ランで勝利・灯喰い撃破は0。点の中央値は gather 192、reactive 191、apprentice_all 178、goddess_all 10、skilled_mix 192。初期状態の比較であり、女神の一般性能の判定ではない。",
+  "limitations": [
+    "現行mainの first-state.json（1部隊・1人、戦士、砦のみ）だけの測定。seed 101以降、開放後、プレイヤーの操作、別の調整・bot_seedは未検証。",
+    "比較用の観測値で合否未判定。仕様やIssueの受入条件の代わりにはしない。",
+    "実測はDockerが使えない環境のNode v26.15.1で同じ npm run sim を使用。Composeでの再実行は未確認。",
+    "測定時の入力が変わった場合は再検証が必要。基準main以外の候補は測っていない。"
+  ]
+}
