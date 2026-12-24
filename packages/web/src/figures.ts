@@ -88,6 +88,17 @@ function fastShape(color: number, rim: number): GraphicsContext {
     .fill({ color: LIGHT });
 }
 
+/** Long silhouette and bow-like crossbar distinguish the ranged candidate. */
+function rangedShape(color: number, rim: number): GraphicsContext {
+  return new GraphicsContext()
+    .poly([0, -135, 82, -40, 58, 92, -58, 92, -82, -40], true)
+    .fill({ color })
+    .stroke({ color: rim, width: 14 })
+    .moveTo(-110, 12)
+    .quadraticCurveTo(0, -70, 110, 12)
+    .stroke({ color: LIGHT, width: 18 });
+}
+
 function squareShape(color: number, rim: number): GraphicsContext {
   return new GraphicsContext()
     .rect(-R, -R, R * 2, R * 2)
@@ -115,6 +126,8 @@ function enemyFigure(preset: EnemyPresentation): GraphicsContext {
       return squareShape(preset.color, preset.rim);
     case "diamond":
       return diamondShape(preset.color, preset.rim);
+    case "ranged":
+      return rangedShape(preset.color, preset.rim);
   }
 }
 
@@ -217,6 +230,7 @@ export class Shapes {
       case "wide":
         return this.wide;
       case "horned":
+      case "ranged":
         return this.disc;
     }
   }

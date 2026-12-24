@@ -64,6 +64,35 @@ const SETUP_PRESETS = {
     },
     goddess: BotKind.CompositionGoddess,
   },
+  // Accelerated progression, not a proposed balance. Show the actual gate
+  // and candidate in a short debug run with ordinary simulation commands.
+  ranged_enemy_trial: {
+    setup: () => {
+      const base = jobTierTrial(["warrior", "archer", "mage", "priest"]);
+      return {
+        ...base,
+        nest_composition: true,
+        enemy_kinds: ["normal", "strong", "fast", "ranged"],
+        no_boss: true,
+        tuning: {
+          ...base.tuning,
+          strong_max_percent: 0,
+          nest_attack_range: 5000,
+          nest_base_hp: 700,
+          small_nest_hp: 500,
+          depth_need: 100,
+          depth_need_step_percent: 0,
+          depth_nest_permille: 3000,
+          depth_per_second: 5,
+          nest_forecast_ticks: 40,
+          spawn_per_window: 12_000,
+          spawn_depth_step_percent: 0,
+          stat_step_percent: 5,
+        },
+      };
+    },
+    goddess: BotKind.CompositionGoddess,
+  },
   jobs_silver: {
     setup: () => jobTierTrial(["knight", "ranger", "sorcerer", "bishop"]),
     goddess: DEFAULT_ADJUTANT_KIND,

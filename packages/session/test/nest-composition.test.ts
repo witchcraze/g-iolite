@@ -94,7 +94,7 @@ describe("nest-composition trial through Session (#413)", () => {
     const { rules_version: version, ...oldFields } = current.replay;
     expect(version).toBe(19);
     const { rules_version: freshVersion, ...freshFields } = replay;
-    expect(freshVersion).toBe(20);
+    expect(freshVersion).toBe(RULES_VERSION);
     expect(freshFields).toEqual(oldFields);
     expect(replaySession(replay)).toEqual({ result: fresh.result(), replay });
   });
@@ -153,4 +153,37 @@ describe("nest-composition trial through Session (#413)", () => {
     const buffer = createViewBuffer();
     expect(JSON.parse(JSON.stringify(core.viewInto(buffer)))).toEqual(core.view());
   });
+});
+
+it("exposes the ranged candidate only in the explicit accelerated debug trial and replays it (#416)", () => {
+  const setup = resolveSetupPreset("ranged_enemy_trial");
+  expect(setup.enemy_kinds).toEqual(["normal", "strong", "fast", "ranged"]);
+  expect(adjutantKindForPreset("ranged_enemy_trial")).toBe(BotKind.CompositionGoddess);
+  expect(runFromProfile(firstProfile()).setup.enemy_kinds ?? []).not.toContain("ranged");
+  expect(() => new Session({ seed: 1, setup, playMode: "normal" })).toThrow(/debug play mode/);
+  expect(() => new Session({ seed: 1, setup })).toThrow(/debug play mode/);
+  expect(
+    () => new Session({ seed: 1, setup: resolveSetupPreset("nest_composition_trial") }),
+  ).not.toThrow();
+  for (const seed of [1, 101]) {
+    const s = new Session({ seed, setup, playMode: "debug" });
+    s.setAllSquadAdjutants({ kind: BotKind.CompositionGoddess });
+    let phase = 0,
+      shown = false,
+      spawned = false;
+    while (!s.over()) {
+      const v = s.stepOnce().view;
+      phase = Math.max(phase, ...v.nests.map((n) => n.composition?.phase ?? 0));
+      shown ||= v.markers.some((m) => (m.kind_counts?.ranged ?? 0) > 0);
+      spawned ||= v.enemies.some((e) => e.kind === "ranged");
+    }
+    expect({ phase, shown, spawned }).toEqual({ phase: 6, shown: true, spawned: true });
+    const replay = s.replay();
+    expect(replay.rules_version).toBe(RULES_VERSION);
+    expect(replaySession(replay)).toEqual({ result: s.result(), replay });
+    expect(() => replaySession({ ...replay, play_mode: "normal" })).toThrow(/debug play mode/);
+    const { play_mode: mode, ...withoutMode } = replay;
+    expect(mode).toBe("debug");
+    expect(() => replaySession(withoutMode)).toThrow(/debug play mode/);
+  }
 });

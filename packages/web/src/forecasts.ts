@@ -16,7 +16,7 @@ export const NEST_PROFILE_LABELS: Readonly<Record<NestProfile, string>> = {
 
 /** Always use the same kind order for current tendencies and actual scheduled counts. */
 export function kindBreakdown(amounts: Readonly<EnemyKindAmounts>, suffix = ""): string {
-  return `普${amounts.normal} 強${amounts.strong} 速${amounts.fast}${suffix}`;
+  return `普${amounts.normal} 強${amounts.strong} 速${amounts.fast}${amounts.ranged === undefined ? "" : ` 遠${amounts.ranged}`}${suffix}`;
 }
 
 /** Marker weight is per enemy, in thousandths, not its head count or predicted HP. */
@@ -47,13 +47,15 @@ export function nextNestWaves(view: View): ReadonlyMap<number, NextNestWave> {
   }
   const out = new Map<number, NextNestWave>();
   for (const [nest, due] of byNest) {
-    const kinds = { normal: 0, strong: 0, fast: 0 };
+    const kinds: EnemyKindAmounts = { normal: 0, strong: 0, fast: 0 };
     const weights = new Set<number>();
     let unknownWeight = false;
     for (const marker of due) {
       kinds.normal += marker.kind_counts!.normal;
       kinds.strong += marker.kind_counts!.strong;
       kinds.fast += marker.kind_counts!.fast;
+      if (marker.kind_counts!.ranged !== undefined)
+        kinds.ranged = (kinds.ranged ?? 0) + marker.kind_counts!.ranged;
       if (marker.weight === undefined) unknownWeight = true;
       else weights.add(marker.weight);
     }

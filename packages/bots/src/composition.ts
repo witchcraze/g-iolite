@@ -15,6 +15,7 @@ interface Affinity {
   readonly group: number;
   readonly single: number;
   readonly fast: number;
+  readonly ranged: number;
 }
 
 /**
@@ -28,6 +29,7 @@ function affinity(v: View, squad: number): Affinity | undefined {
   let power = 0;
   let group = 0;
   let fast = 0;
+  let ranged = 0;
   for (const a of v.adventurers) {
     if (a.squad !== squad || a.downed) continue;
     const dps = Math.max(1, Math.trunc((a.attack * 10) / Math.max(1, a.interval)));
@@ -49,11 +51,25 @@ function affinity(v: View, squad: number): Affinity | undefined {
           Math.min(100, Math.trunc((jobSpeed(a.job) * 100) / 18))) /
           2,
       );
+    // Longer reach reduces the time a squad spends under unanswered fire;
+    // movement makes short-range members less vulnerable while closing in.
+    ranged +=
+      dps *
+      Math.trunc(
+        (3 * Math.min(100, Math.trunc((a.range * 100) / 170)) +
+          Math.min(100, Math.trunc((jobSpeed(a.job) * 100) / 18))) /
+          4,
+      );
     power += dps;
   }
   if (power <= 0) return undefined;
   const crowd = Math.min(100, Math.trunc(group / power));
-  return { group: crowd, single: 100 - crowd, fast: Math.trunc(fast / power) };
+  return {
+    group: crowd,
+    single: 100 - crowd,
+    fast: Math.trunc(fast / power),
+    ranged: Math.trunc(ranged / power),
+  };
 }
 
 /**
@@ -73,22 +89,26 @@ function mismatch(v: View, n: NestView, a: Affinity): number {
   let crowd = 0;
   let strong = 0;
   let fast = 0;
+  let ranged = 0;
   for (const m of v.markers) {
     if (m.nest !== n.id || m.kind_counts === undefined || m.weight === undefined) continue;
     total += m.count * m.weight;
     if (m.swarm && m.count > 1) crowd += m.count * m.weight;
     strong += m.kind_counts.strong * m.weight;
     fast += m.kind_counts.fast * m.weight;
+    ranged += (m.kind_counts.ranged ?? 0) * m.weight;
   }
   const observed = total > 0;
   const crowdDemand = observed ? Math.trunc((crowd * 100) / total) : c.swarm_percent;
   const strongDemand = observed ? Math.trunc((strong * 100) / total) : c.kind_percent.strong;
   const fastDemand = observed ? Math.trunc((fast * 100) / total) : c.kind_percent.fast;
+  const rangedDemand = observed ? Math.trunc((ranged * 100) / total) : (c.kind_percent.ranged ?? 0);
   const risk = Math.trunc(
     (crowdDemand * (100 - a.group) +
       strongDemand * (100 - a.single) +
-      fastDemand * (100 - a.fast)) /
-      Math.max(100, crowdDemand + strongDemand + fastDemand),
+      fastDemand * (100 - a.fast) +
+      rangedDemand * (100 - a.ranged)) /
+      Math.max(100, crowdDemand + strongDemand + fastDemand + rangedDemand),
   );
   return observed ? risk : Math.trunc(risk / 2);
 }

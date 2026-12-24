@@ -14,6 +14,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   first_play: "初回の状態（比較用）",
   jobs_bronze: "ブロンズ4職の試遊",
   nest_composition_trial: "闇だまり別の敵構成（試遊）",
+  ranged_enemy_trial: "進行早送り・新種確認（試遊）",
   jobs_silver: "シルバー4職の試遊",
   jobs_gold: "ゴールド4職の試遊",
   ability_slots_trial: "階級別アビリティ枠（試遊）",
@@ -98,7 +99,9 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     detailsChosen = true;
   });
   setup.addEventListener("change", () => {
-    if (!detailsChosen) details.checked = setup.value !== "nest_composition_trial";
+    if (!detailsChosen)
+      details.checked =
+        setup.value !== "nest_composition_trial" && setup.value !== "ranged_enemy_trial";
   });
   detailsLabel.append(details, "詳細デバッグ表示（数値・ログ・敵の道筋）");
   const problem = document.createElement("p");

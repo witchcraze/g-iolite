@@ -60,7 +60,7 @@ function marker(
     nest: n.id,
     pos: n.pos,
     swarm,
-    count: kind_counts.normal + kind_counts.strong + kind_counts.fast,
+    count: kind_counts.normal + kind_counts.strong + kind_counts.fast + (kind_counts.ranged ?? 0),
     kind_counts,
     weight,
   };
@@ -287,4 +287,54 @@ describe("composition-aware trial goddess (#415)", () => {
       .reduce((sum, a) => sum + a.attack, 0);
     expect(bestTarget(plain, GUILD, 2, attack, 40, true, speed)).toEqual({ nest: 1, enemy: 0 });
   });
+});
+
+it("reads announced ranged enemies instead of their profile, without changing legacy scoring (#416)", () => {
+  const archer = scene(["archer", "archer"]);
+  const warrior = scene(["warrior", "warrior"]);
+  for (const base of [archer, warrior]) {
+    const [a, b] = base.nests;
+    const legacy = {
+      ...base,
+      markers: [
+        marker(a!, { normal: 0, strong: 2, fast: 0 }),
+        marker(b!, { normal: 0, strong: 2, fast: 0 }),
+      ],
+    };
+    const trial = {
+      ...legacy,
+      markers: [
+        marker(a!, { normal: 0, strong: 0, fast: 0, ranged: 2 }),
+        marker(b!, { normal: 0, strong: 2, fast: 0, ranged: 0 }),
+      ],
+    };
+    const score = compositionPenalty(trial, 2)!;
+    expect(score(b!)).toBe(compositionPenalty(legacy, 2)!(b!));
+    if (base === archer)
+      expect(score(a!)).toBeLessThan(
+        compositionPenalty({ ...trial, adventurers: warrior.adventurers }, 2)!(a!),
+      );
+    else expect(chosen(trial, false)).toEqual(chosen(legacy, false));
+  }
+});
+
+it("prefers the ranged-threat lane only with a suitable living squad among equally safe candidates (#416)", () => {
+  const lanes = (jobs: string[]) => {
+    const v = scene(jobs),
+      [a, b] = v.nests;
+    return {
+      ...v,
+      markers: [
+        marker(a!, { normal: 0, strong: 0, fast: 0, ranged: 2 }),
+        marker(b!, { normal: 2, strong: 0, fast: 0, ranged: 0 }, true),
+        marker(b!, { normal: 0, strong: 2, fast: 0, ranged: 0 }),
+      ],
+    };
+  };
+  const bow = lanes(["archer", "archer"]),
+    blade = lanes(["warrior", "warrior"]);
+  expect(chosen(bow, false)).toEqual(GROUP);
+  expect(chosen(blade, false)).toEqual(GROUP);
+  expect(chosen(bow)).toEqual(GROUP);
+  expect(chosen(blade)).toEqual(STRONG);
 });

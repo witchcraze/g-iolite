@@ -69,6 +69,7 @@ import {
 } from "./num.js";
 import {
   ENEMY_FAST,
+  ENEMY_RANGED,
   ENEMY_NORMAL,
   ENEMY_STRONG,
   Escalation,
@@ -277,6 +278,8 @@ interface Spawn {
   weight: number;
   /** A summary of the frozen kinds, for trial forecasts. */
   kindCounts?: EnemyKindAmounts;
+  /** Decision phase of an actually planned ranged enemy, not its due-time phase. */
+  rangedPhase?: CompositionPhase;
 }
 
 interface Burst {
@@ -307,6 +310,7 @@ export class Sim {
   private readonly rngProfile?: Rng;
   private readonly rngMix?: Rng;
   private compositionPhase: CompositionPhase = 0;
+  private exposedRangedPhase: CompositionPhase = 0;
 
   private readonly guild: Vec;
   private guildHP: number;
@@ -670,6 +674,7 @@ export class Sim {
     if (this.setup.kindsSet) {
       fnvInt(h, this.setup.strongAllowed ? 1 : 0);
       fnvInt(h, this.setup.fastAllowed ? 1 : 0);
+      if (this.setup.rangedAllowed) fnvString(h, "ranged");
       fnvInt(h, this.setup.apexKinds.length);
       for (let i = 0; i < this.setup.apexKinds.length; i++) {
         fnvInt(h, this.setup.apexKinds[i]!);
@@ -706,6 +711,7 @@ export class Sim {
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i]!;
       fnvInt(h, e.id);
+      if (this.setup.rangedAllowed) fnvInt(h, e.kind);
       fnvInt(h, e.pos.x);
       fnvInt(h, e.pos.y);
       fnvInt(h, e.hp);
@@ -735,6 +741,7 @@ export class Sim {
     if (this.setup.nestComposition) {
       fnvString(h, "nest_composition");
       fnvInt(h, this.compositionPhase);
+      if (this.setup.rangedAllowed) fnvInt(h, this.exposedRangedPhase);
       fnvInt(h, this.pending.length);
       for (const sp of this.pending) {
         fnvInt(h, sp.tick);
@@ -745,6 +752,7 @@ export class Sim {
         fnvInt(h, sp.position.x);
         fnvInt(h, sp.position.y);
         fnvInt(h, sp.kinds.length);
+        if (this.setup.rangedAllowed) fnvInt(h, sp.rangedPhase ?? 0);
         for (const kind of sp.kinds) fnvInt(h, kind);
       }
     }
@@ -814,6 +822,7 @@ export class Sim {
       this.compositionPhase,
       this.setup.strongAllowed,
       this.setup.fastAllowed,
+      this.setup.rangedAllowed,
     );
   }
 
@@ -1053,6 +1062,8 @@ export class Sim {
         mv.kind_counts.normal = sp.kindCounts.normal;
         mv.kind_counts.strong = sp.kindCounts.strong;
         mv.kind_counts.fast = sp.kindCounts.fast;
+        if (sp.kindCounts.ranged === undefined) delete mv.kind_counts.ranged;
+        else mv.kind_counts.ranged = sp.kindCounts.ranged;
         mv.weight = sp.weight;
       } else if (mv.kind_counts !== undefined) {
         delete mv.kind_counts;
@@ -1901,6 +1912,8 @@ export class Sim {
         this.compositionPhase,
         this.depth,
         this.destroyed + this.apexKills,
+        this.setup.rangedAllowed,
+        this.exposedRangedPhase,
       );
       const cumulative = new Int32Array(open.length);
       let sum = 0;
@@ -1990,7 +2003,12 @@ export class Sim {
     const kinds = new Array<number>(size);
     let kindCounts: EnemyKindAmounts | undefined;
     if (this.rngMix !== undefined) {
-      kindCounts = { normal: 0, strong: 0, fast: 0 };
+      kindCounts = {
+        normal: 0,
+        strong: 0,
+        fast: 0,
+        ...(this.setup.rangedAllowed ? { ranged: 0 } : {}),
+      };
       for (let i = 0; i < size; i++) {
         const kind = pickKind(
           this.rngMix,
@@ -1998,10 +2016,12 @@ export class Sim {
           this.compositionPhase,
           this.setup.strongAllowed,
           this.setup.fastAllowed,
+          this.setup.rangedAllowed,
         );
         kinds[i] = kind;
         if (kind === ENEMY_STRONG) kindCounts.strong++;
         else if (kind === ENEMY_FAST) kindCounts.fast++;
+        else if (kind === ENEMY_RANGED) kindCounts.ranged = (kindCounts.ranged ?? 0) + 1;
         else kindCounts.normal++;
       }
     } else {
@@ -2022,6 +2042,7 @@ export class Sim {
       position: { x: n.pos.x, y: n.pos.y },
       weight,
       ...(kindCounts !== undefined ? { kindCounts } : {}),
+      ...((kindCounts?.ranged ?? 0) > 0 ? { rangedPhase: this.compositionPhase } : {}),
     };
   }
 
@@ -2037,6 +2058,13 @@ export class Sim {
       const nn = this.nestByID(sp.nest)!;
       for (let j = 0; j < sp.kinds.length; j++) {
         const idx = this.addEnemy(sp.kinds[j]!, stage, sp.position, sp.weight);
+        if (
+          sp.kinds[j] === ENEMY_RANGED &&
+          sp.rangedPhase !== undefined &&
+          sp.rangedPhase > this.exposedRangedPhase
+        ) {
+          this.exposedRangedPhase = sp.rangedPhase;
+        }
         const e = this.enemies[idx]!;
         e.nest = sp.nest;
         if (sp.detour !== 0) {
@@ -2584,6 +2612,8 @@ export class Sim {
     const t = this.tuning;
     let range = Math.max(t.aggro_range, t.guild_reach_range);
     for (let i = 0; i < tables.enemies.length; i++) {
+      // Preserve the old bounds exactly, even for old forbidden kinds (#416).
+      if (i === ENEMY_RANGED && !this.setup.rangedAllowed) continue;
       const d = tables.enemies[i]!;
       range = Math.max(range, this.enemyRange[i]!, d.chase);
     }

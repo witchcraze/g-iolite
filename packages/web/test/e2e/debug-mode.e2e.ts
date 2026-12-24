@@ -29,6 +29,9 @@ declare global {
       started: Started[];
       ended: Ended[];
       firstForecast?: Ticked;
+      rangedForecast?: Ticked;
+      rangedSeen?: Ticked;
+      maxPhase?: number;
       saved: () => string | null;
       advance?: (speed?: number) => void;
     };
@@ -86,6 +89,17 @@ function hookMode({
           event.data.view.markers.length > 0
         ) {
           trace.firstForecast = event.data;
+        }
+        if (event.data.type === "tick") {
+          const v = event.data.view;
+          trace.maxPhase = Math.max(
+            trace.maxPhase ?? 0,
+            ...v.nests.map((n) => n.composition?.phase ?? 0),
+          );
+          if (!trace.rangedForecast && v.markers.some((m) => (m.kind_counts?.ranged ?? 0) > 0))
+            trace.rangedForecast = event.data;
+          if (!trace.rangedSeen && v.enemies.some((e) => e.kind === "ranged"))
+            trace.rangedSeen = event.data;
         }
       });
       trace.advance = (speed = 60) => post.call(this, { type: "set_speed", speed });
@@ -459,4 +473,72 @@ test("nest composition trial is opt-in, announces the real Worker plans and repl
   await expect(formation(page)).toBeVisible();
   expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
   expect(errors).toEqual([]);
+});
+
+test("ranged candidate is shown and replayed only in the accelerated debug trial (#416)", async ({
+  page,
+}) => {
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/?mode=normal&setup=ranged_enemy_trial&seed=101");
+  await expect(formation(page)).toBeVisible();
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  expect((await starts(page))[0]!.setup?.enemy_kinds ?? []).not.toContain("ranged");
+  await page.goto("/?mode=debug");
+  const launch = chooser(page);
+  const setup = launch.getByLabel("試遊する準備");
+  await expect(setup.locator('option[value="ranged_enemy_trial"]')).toContainText(
+    "進行早送り・新種確認",
+  );
+  await setup.selectOption("ranged_enemy_trial");
+  await launch.getByLabel(/シード/).fill("101");
+  await launch.getByRole("button", { name: "試遊を始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([
+      { seed: 101, setup: resolveSetupPreset("ranged_enemy_trial"), playMode: "debug" },
+    ]);
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await expect(page.locator(".nest-composition-card").first()).toContainText("遠0%");
+  await assertIsolated(page);
+  await menu(page).click();
+  await page.getByRole("button", { name: "全女神 ON", exact: true }).click();
+  await menu(page).click();
+  await page.evaluate(() => window.e2eMode.advance!(10));
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.maxPhase ?? 0), { timeout: 30_000 })
+    .toBe(6);
+  await page.evaluate(() => window.e2eMode.advance!(0.001));
+  await expect(page.locator(".nest-composition-card").first()).toContainText("遠20%");
+  await expect(page.locator(".nest-composition-card").first()).toHaveAttribute(
+    "aria-label",
+    /遠距離敵20%/,
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.e2eMode.rangedForecast?.view.markers.some((m) => (m.kind_counts?.ranged ?? 0) > 0),
+      ),
+    )
+    .toBe(true);
+  await page.evaluate(() => window.e2eMode.advance!());
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  expect(
+    await page.evaluate(() =>
+      window.e2eMode.rangedSeen?.view.enemies.some((e) => e.kind === "ranged"),
+    ),
+  ).toBe(true);
+  const [ended] = await page.evaluate(() => window.e2eMode.ended);
+  expect(ended!.replay.play_mode).toBe("debug");
+  expect(ended!.replay.setup.enemy_kinds).toContain("ranged");
+  expect(replaySession(ended!.replay).result).toEqual(ended!.result);
+  await assertIsolated(page);
+  await result(page).getByRole("button", { name: "通常プレイへ" }).click();
+  await expect(formation(page)).toBeVisible();
+  expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
 });

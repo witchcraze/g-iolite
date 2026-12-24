@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   createViewBuffer,
   defaultSetup,
+  defaultContent,
+  firstStateSetup,
   newSim,
   runSim,
   validateSetup,
@@ -18,7 +20,7 @@ import {
   writeComposition,
   type CompositionPhase,
 } from "../src/composition.js";
-import { ENEMY_FAST, ENEMY_NORMAL, ENEMY_STRONG } from "../src/params.js";
+import { ENEMY_FAST, ENEMY_NORMAL, ENEMY_RANGED, ENEMY_STRONG } from "../src/params.js";
 import type { Rng } from "../src/num.js";
 
 /** Controlled window-boundary fixtures; the full-run test below uses only
@@ -37,6 +39,7 @@ interface Planned {
   position: Vec;
   kinds: number[];
   kindCounts: EnemyKindAmounts;
+  rangedPhase?: CompositionPhase;
   weight: number;
 }
 interface Boundary {
@@ -45,6 +48,7 @@ interface Boundary {
   destroyed: number;
   apexKills: number;
   compositionPhase: CompositionPhase;
+  exposedRangedPhase: CompositionPhase;
   nextWindow: number;
   windowLen: number;
   pending: Planned[];
@@ -405,5 +409,190 @@ describe("nest composition trial (#413)", () => {
     expect(t.replay()).toEqual(s.replay());
     expect(runSim(cfg, s.replay().commands)).toEqual(s.result());
     expect(s.replay().setup.nest_composition).toBe(true);
+  });
+});
+
+describe("ranged enemy candidate (#416)", () => {
+  const RANGED: Setup = {
+    ...TRIAL,
+    enemy_kinds: ["normal", "strong", "fast", "ranged"],
+    tuning: { ...TRIAL.tuning, spawn_per_window: 12_000, spawn_depth_step_percent: 0 },
+  };
+
+  it("allows ranged only when explicitly listed in a composition trial and preserves old bounds", () => {
+    const enemies = defaultContent().enemies;
+    expect(enemies.map((e) => e.name)).toEqual([
+      "normal",
+      "strong",
+      "fast",
+      "fortress",
+      "heavy",
+      "boss",
+      "ranged",
+    ]);
+    const candidate = enemies[ENEMY_RANGED]!;
+    expect(candidate).toEqual({ ...enemies[ENEMY_STRONG], name: "ranged", range: 170 });
+
+    expect(validateSetup({ ...BASE, enemy_kinds: ["normal", "ranged"] })).toContain(
+      'core: setup: enemy_kinds "ranged" requires nest_composition trial',
+    );
+    expect(validateSetup({ ...RANGED, enemy_kinds: ["ranged"] })).not.toEqual([]);
+    expect(validateSetup({ ...RANGED, enemy_kinds: ["normal", "ranged", "ranged"] })).not.toEqual(
+      [],
+    );
+    expect(validateSetup(RANGED)).toEqual([]);
+    const base = { ...firstStateSetup(), tuning: { range_percent: 300 }, nest_composition: true };
+    const old = newSim({ seed: 1, setup: base });
+    const denied = newSim({ seed: 1, setup: { ...base, enemy_kinds: ["normal"] } });
+    const allowed = newSim({ seed: 1, setup: { ...base, enemy_kinds: ["normal", "ranged"] } });
+    const reach = (s: Sim) => (s as unknown as { nearRange: number }).nearRange;
+    expect(reach(old)).toBe(300);
+    expect(reach(denied)).toBe(300);
+    expect(reach(allowed)).toBe(510);
+    expect(allowed.stateHashHex()).not.toBe(denied.stateHashHex());
+    expect(old.view().nests.every((n) => n.composition?.kind_percent.ranged === undefined)).toBe(
+      true,
+    );
+    expect(allowed.view().nests.every((n) => n.composition?.kind_percent.ranged === 0)).toBe(true);
+  });
+
+  it("advances one feasible gate at a time; adds 5/10/20% only from normal, with one draw", () => {
+    for (const [prev, depth, objectives, next] of [
+      [3, 12, 4, 3],
+      [3, 13, 3, 3],
+      [3, 13, 4, 4],
+      [4, 15, 5, 4],
+      [4, 16, 4, 4],
+      [4, 16, 5, 5],
+      [5, 18, 6, 5],
+      [5, 19, 5, 5],
+      [5, 19, 6, 6],
+      [6, 100, 100, 6],
+      [3, 100, 100, 4],
+    ] as const)
+      expect(advancePhase(prev, depth, objectives, true, prev)).toBe(next);
+    expect(advancePhase(3, 100, 100)).toBe(3);
+    expect(advancePhase(4, 100, 100, true, 3)).toBe(4);
+    expect(advancePhase(5, 100, 100, true, 4)).toBe(5);
+    for (const profile of ["group", "strong", "fast"] as const)
+      for (const strong of [true, false])
+        for (const fast of [true, false]) {
+          const prev = emptyComposition();
+          writeComposition(prev, profile, 3, strong, fast);
+          const c = emptyComposition();
+          for (const [phase, pct] of [
+            [4, 5],
+            [5, 10],
+            [6, 20],
+          ] as const) {
+            writeComposition(c, profile, phase, strong, fast, true);
+            expect(c.kind_percent).toEqual({
+              ...prev.kind_percent,
+              normal: prev.kind_percent.normal - pct,
+              ranged: pct,
+            });
+            expect(c.profile).toBe(prev.profile);
+            expect(c.allocation_weight).toBe(prev.allocation_weight);
+            expect(c.swarm_percent).toBe(prev.swarm_percent);
+            let draws = 0;
+            const rng = {
+              intn: (n: number) => {
+                expect(n).toBe(100);
+                return draws++;
+              },
+            } as unknown as Rng;
+            const ks = Array.from({ length: 100 }, () =>
+              pickKind(rng, profile, phase, strong, fast, true),
+            );
+            expect(draws).toBe(100);
+            for (const [kind, amount] of [
+              [ENEMY_NORMAL, c.kind_percent.normal],
+              [ENEMY_STRONG, c.kind_percent.strong],
+              [ENEMY_FAST, c.kind_percent.fast],
+              [ENEMY_RANGED, pct],
+            ] as const)
+              expect(ks.filter((k) => k === kind)).toHaveLength(amount);
+          }
+          writeComposition(c, profile, 3, strong, fast);
+          expect(c).toEqual(prev);
+        }
+  });
+
+  it("keeps windows frozen across new phases, publishes exact counts and clears reused pooled fields", () => {
+    const s = newSim({ seed: 101, setup: RANGED });
+    const b = boundary(s);
+    b.depth = 40;
+    b.apexKills = 8;
+    const buf = createViewBuffer();
+    for (const phase of [1, 2, 3, 4, 4]) {
+      const old = structuredClone(b.pending);
+      decide(b);
+      expect(b.compositionPhase).toBe(phase);
+      expect(b.pending.slice(0, old.length)).toStrictEqual(old);
+      expect(JSON.parse(JSON.stringify(s.viewInto(buf)))).toEqual(s.view());
+      for (const m of s.view().markers)
+        expect(Object.values(m.kind_counts!).reduce((a, n) => a + n, 0)).toBe(m.count);
+    }
+    expect(b.pending.some((p) => p.kindCounts.ranged! > 0)).toBe(true);
+    const planned = b.pending.find((p) => p.kindCounts.ranged! > 0)!;
+    const before = b.pending.filter((p) => p.tick >= planned.tick);
+    b.pending = before;
+    b.tickNum = planned.tick;
+    const frozen = b.pending.filter((p) => p.tick === planned.tick).flatMap((p) => p.kinds);
+    b.spawnDue();
+    expect(b.enemies.map((e) => e.kind)).toEqual(frozen);
+    expect(b.exposedRangedPhase).toBe(4);
+    decide(b);
+    expect(b.compositionPhase).toBe(5);
+    decide(b);
+    expect(b.compositionPhase).toBe(5); // a lingering phase4 wave is not phase5 exposure
+    // Reuse the same pool with a legacy trial; there must be no ranged field.
+    const legacy = newSim({ seed: 101, setup: TRIAL });
+    decide(boundary(legacy));
+    expect(JSON.parse(JSON.stringify(legacy.viewInto(buf)))).toEqual(legacy.view());
+    expect(
+      legacy
+        .viewInto(buf)
+        .nests.every((n) => !Object.hasOwn(n.composition!.kind_percent, "ranged")),
+    ).toBe(true);
+    expect(
+      legacy.viewInto(buf).markers.every((m) => !Object.hasOwn(m.kind_counts!, "ranged")),
+    ).toBe(true);
+  });
+  it("does not count cancelled plans as exposure or advance on a full window", () => {
+    const s = newSim({
+      seed: 1,
+      setup: { ...RANGED, tuning: { ...RANGED.tuning, spawn_per_window: 60_000 } },
+    });
+    const b = boundary(s);
+    b.depth = 40;
+    b.apexKills = 8;
+    b.compositionPhase = 3;
+    decide(b);
+    expect(b.compositionPhase).toBe(4);
+    const planned = b.pending.find((p) => p.rangedPhase === 4)!;
+    expect(planned).toBeDefined();
+    b.destroyNest(b.nests.find((n) => n.id === planned.nest)!);
+    expect(b.pending.every((p) => p.nest !== planned.nest)).toBe(true);
+    expect(b.exposedRangedPhase).toBe(0);
+    decide(b);
+    expect(b.compositionPhase).toBe(4);
+    // A full cap cannot advance even after exposure. No held-back plan is
+    // counted, no phase changes merely because depth is high.
+    const cap = newSim({
+      seed: 1,
+      setup: { ...RANGED, tuning: { ...RANGED.tuning, max_enemies: 1 } },
+    });
+    const c = boundary(cap);
+    c.depth = 40;
+    c.apexKills = 8;
+    c.compositionPhase = 4;
+    c.exposedRangedPhase = 4;
+    decide(c);
+    expect(c.compositionPhase).toBe(5);
+    expect(c.pending.reduce((n, p) => n + p.kinds.length, 0)).toBe(1);
+    c.exposedRangedPhase = 5;
+    decide(c);
+    expect(c.compositionPhase).toBe(5);
   });
 });
