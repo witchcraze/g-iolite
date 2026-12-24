@@ -102,7 +102,9 @@ test("a data-only new job runs through the actual worker, UI, texture and attack
 
     // The probe stops the real worker on the first attack by this job, after
     // delivering that unmodified event and View to the application's RunClient.
-    await page.waitForFunction(() => window.e2eRender.liveHit !== null);
+    // The render probe has intentionally paused the page's requestAnimationFrame.
+    // Poll with a timer, not Playwright's default RAF polling.
+    await page.waitForFunction(() => window.e2eRender.liveHit !== null, null, { polling: 50 });
     const hit = await page.evaluate(() => window.e2eRender.liveHit!);
     const adventurer = hit.view.adventurers.find((adv) => adv.job === EXTRA_JOB.name)!;
     expect(adventurer).toBeDefined();
