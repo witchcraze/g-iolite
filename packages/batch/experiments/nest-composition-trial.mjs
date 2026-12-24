@@ -242,6 +242,12 @@ for (const group of [1, 2])
           ),
           ...(condition === "trial"
             ? {
+                phase_histogram: Object.fromEntries(
+                  [0, 1, 2, 3].map((phase) => [
+                    phase,
+                    selected.filter((r) => r.max_phase === phase).length,
+                  ]),
+                ),
                 due_by_profile: Object.fromEntries(
                   profiles.map((p) => [
                     p,
