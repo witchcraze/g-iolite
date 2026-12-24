@@ -4,7 +4,7 @@ export const JOB_MARKS = ["sword", "bow", "star", "cross", "none"] as const;
 export const JOB_ICONS = ["warrior", "archer", "mage", "priest"] as const;
 export const NODE_ICONS = ["recruit", "upgrade", "revive"] as const;
 export const ATTACK_STYLES = ["melee", "ranged", "area"] as const;
-export const ENEMY_SHAPES = ["horned", "wide", "square", "diamond"] as const;
+export const ENEMY_SHAPES = ["horned", "wide", "square", "diamond", "ranged"] as const;
 export const HP_BAR_STYLES = ["none", "damaged", "always"] as const;
 
 export type JobMark = (typeof JOB_MARKS)[number];
@@ -260,5 +260,18 @@ export const ENEMY_PRESENTATIONS: readonly EnemyPresentation[] = [
     hpColor: 0xfacc15,
     apexRing: true,
     attack: "melee",
+  },
+  {
+    id: "ranged",
+    label: "遠距離の強敵",
+    shape: "ranged",
+    color: 0x682c70,
+    rim: 0xf0abfc,
+    size: { world: 210, px: 9 },
+    fixed: false,
+    hp: "damaged",
+    hpColor: 0xf87171,
+    apexRing: false,
+    attack: "ranged",
   },
 ];

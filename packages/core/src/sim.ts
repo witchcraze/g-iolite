@@ -69,6 +69,7 @@ import {
 } from "./num.js";
 import {
   ENEMY_FAST,
+  ENEMY_RANGED,
   ENEMY_NORMAL,
   ENEMY_STRONG,
   Escalation,
@@ -670,6 +671,7 @@ export class Sim {
     if (this.setup.kindsSet) {
       fnvInt(h, this.setup.strongAllowed ? 1 : 0);
       fnvInt(h, this.setup.fastAllowed ? 1 : 0);
+      if (this.setup.rangedAllowed) fnvString(h, "ranged");
       fnvInt(h, this.setup.apexKinds.length);
       for (let i = 0; i < this.setup.apexKinds.length; i++) {
         fnvInt(h, this.setup.apexKinds[i]!);
@@ -706,6 +708,7 @@ export class Sim {
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i]!;
       fnvInt(h, e.id);
+      if (this.setup.rangedAllowed) fnvInt(h, e.kind);
       fnvInt(h, e.pos.x);
       fnvInt(h, e.pos.y);
       fnvInt(h, e.hp);
@@ -814,6 +817,7 @@ export class Sim {
       this.compositionPhase,
       this.setup.strongAllowed,
       this.setup.fastAllowed,
+      this.setup.rangedAllowed,
     );
   }
 
@@ -1053,6 +1057,8 @@ export class Sim {
         mv.kind_counts.normal = sp.kindCounts.normal;
         mv.kind_counts.strong = sp.kindCounts.strong;
         mv.kind_counts.fast = sp.kindCounts.fast;
+        if (sp.kindCounts.ranged === undefined) delete mv.kind_counts.ranged;
+        else mv.kind_counts.ranged = sp.kindCounts.ranged;
         mv.weight = sp.weight;
       } else if (mv.kind_counts !== undefined) {
         delete mv.kind_counts;
@@ -1901,6 +1907,7 @@ export class Sim {
         this.compositionPhase,
         this.depth,
         this.destroyed + this.apexKills,
+        this.setup.rangedAllowed,
       );
       const cumulative = new Int32Array(open.length);
       let sum = 0;
@@ -1990,7 +1997,7 @@ export class Sim {
     const kinds = new Array<number>(size);
     let kindCounts: EnemyKindAmounts | undefined;
     if (this.rngMix !== undefined) {
-      kindCounts = { normal: 0, strong: 0, fast: 0 };
+      kindCounts = { normal: 0, strong: 0, fast: 0, ...(this.setup.rangedAllowed ? { ranged: 0 } : {}) };
       for (let i = 0; i < size; i++) {
         const kind = pickKind(
           this.rngMix,
@@ -1998,10 +2005,12 @@ export class Sim {
           this.compositionPhase,
           this.setup.strongAllowed,
           this.setup.fastAllowed,
+          this.setup.rangedAllowed,
         );
         kinds[i] = kind;
         if (kind === ENEMY_STRONG) kindCounts.strong++;
         else if (kind === ENEMY_FAST) kindCounts.fast++;
+        else if (kind === ENEMY_RANGED) kindCounts.ranged = (kindCounts.ranged ?? 0) + 1;
         else kindCounts.normal++;
       }
     } else {
@@ -2584,6 +2593,8 @@ export class Sim {
     const t = this.tuning;
     let range = Math.max(t.aggro_range, t.guild_reach_range);
     for (let i = 0; i < tables.enemies.length; i++) {
+      // Preserve the old bounds exactly, even for old forbidden kinds (#416).
+      if (i === ENEMY_RANGED && !this.setup.rangedAllowed) continue;
       const d = tables.enemies[i]!;
       range = Math.max(range, this.enemyRange[i]!, d.chase);
     }

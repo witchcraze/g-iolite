@@ -2,6 +2,7 @@ import { abilityIndex, enemyIndex, jobIndex } from "./content/index.js";
 import {
   APEX_KINDS,
   ENEMY_FAST,
+  ENEMY_RANGED,
   ENEMY_NORMAL,
   ENEMY_STRONG,
   MAX_SQUADS,
@@ -45,7 +46,7 @@ export interface Setup {
   /**
    * The enemy kinds that may come out of nests (#160): "normal"; "strong", from
    * the "strong kinds mix in" escalation; and "fast", as the ring of nests
-   * widens (#312). Omitted means all. A list without "strong" leaves that
+   * widens (#312). Omitted means the three legacy ordinary kinds. The #416 "ranged" trial candidate requires an explicit list and nest_composition. A list without "strong" leaves that
    * escalation out. "normal" is required.
    */
   readonly enemy_kinds?: readonly string[];
@@ -265,6 +266,8 @@ export interface ResolvedSetup {
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
   readonly strongAllowed: boolean;
   readonly nestComposition: boolean;
+  /** Explicit new candidate, only in an opt-in composition trial (#416). */
+  readonly rangedAllowed: boolean;
   /** Whether fast enemies mix in as the ring widens (enemy_kinds, #312). */
   readonly fastAllowed: boolean;
   /** Enemy rows a Hikui may take, in APEX_KINDS order; all of them when apex_kinds is omitted. */
@@ -434,7 +437,11 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     }
     return on;
   };
-  const enemyOn = kindList("enemy_kinds", st.enemy_kinds, [ENEMY_NORMAL, ENEMY_STRONG, ENEMY_FAST]);
+  const enemyOn = kindList("enemy_kinds", st.enemy_kinds, [ENEMY_NORMAL, ENEMY_STRONG, ENEMY_FAST, ENEMY_RANGED]);
+  const rangedAllowed = enemyOn?.[ENEMY_RANGED] === true;
+  if (rangedAllowed && st.nest_composition !== true) {
+    add('enemy_kinds "ranged" requires nest_composition trial');
+  }
   if (enemyOn !== undefined && st.enemy_kinds!.length > 0 && enemyOn[ENEMY_NORMAL] !== true) {
     add(`enemy_kinds must include "normal"`);
   }
@@ -461,6 +468,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
       nestComposition: st.nest_composition === true,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
+      rangedAllowed,
       apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],
       kindsSet: st.enemy_kinds !== undefined || st.apex_kinds !== undefined,
       noBoss: st.no_boss === true,

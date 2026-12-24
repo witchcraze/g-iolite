@@ -45,6 +45,7 @@ function mustIndex(i: number): number {
 export const ENEMY_NORMAL = mustIndex(enemyIndex(tables, "normal"));
 export const ENEMY_STRONG = mustIndex(enemyIndex(tables, "strong"));
 export const ENEMY_FAST = mustIndex(enemyIndex(tables, "fast"));
+export const ENEMY_RANGED = mustIndex(enemyIndex(tables, "ranged"));
 export const ENEMY_FORTRESS = mustIndex(enemyIndex(tables, "fortress"));
 export const ENEMY_HEAVY = mustIndex(enemyIndex(tables, "heavy"));
 export const ENEMY_BOSS = mustIndex(enemyIndex(tables, "boss"));

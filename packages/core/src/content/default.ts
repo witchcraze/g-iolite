@@ -324,6 +324,26 @@ const DEFAULT_CONTENT: ContentSet = {
       chase: 0,
       leash: 800,
     },
+    // #416: explicit debug candidate only; append to keep all old IDs stable.
+    {
+      name: "ranged",
+      tag: Tag.None,
+      role: Role.Normal,
+      hp: 600,
+      attack: 80,
+      range: 170,
+      interval: 10,
+      speed: 8,
+      loot: 3,
+      scales: true,
+      escortKind: "",
+      escortEvery: 0,
+      escortCount: 0,
+      escortMax: 0,
+      patrol: 0,
+      chase: 0,
+      leash: 0,
+    },
   ],
 };
 

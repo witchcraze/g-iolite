@@ -94,7 +94,7 @@ describe("nest-composition trial through Session (#413)", () => {
     const { rules_version: version, ...oldFields } = current.replay;
     expect(version).toBe(19);
     const { rules_version: freshVersion, ...freshFields } = replay;
-    expect(freshVersion).toBe(20);
+    expect(freshVersion).toBe(RULES_VERSION);
     expect(freshFields).toEqual(oldFields);
     expect(replaySession(replay)).toEqual({ result: fresh.result(), replay });
   });

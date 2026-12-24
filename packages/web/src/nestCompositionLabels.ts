@@ -114,9 +114,9 @@ function writeEntry(entry: Entry, wave: NextNestWave | undefined, tick: number):
   });
   rows[4]!.hidden = wave === undefined;
   const fullCounts = (
-    kinds: Readonly<{ normal: number; strong: number; fast: number }>,
+    kinds: Readonly<{ normal: number; strong: number; fast: number; ranged?: number }>,
     unit: string,
-  ) => `普通${kinds.normal}${unit}、強敵${kinds.strong}${unit}、速敵${kinds.fast}${unit}`;
+  ) => `普通${kinds.normal}${unit}、強敵${kinds.strong}${unit}、速敵${kinds.fast}${unit}${kinds.ranged === undefined ? "" : `、遠距離敵${kinds.ranged}${unit}`}`;
   if (changed) {
     card.setAttribute(
       "aria-label",
