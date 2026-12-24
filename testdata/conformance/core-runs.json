@@ -1,6 +1,6 @@
 {
   "format_version": 5,
-  "rules_version": 16,
+  "rules_version": 17,
   "cases": [
     {
       "name": "empty",
@@ -23778,6 +23778,453 @@
           "spawn_windows_without_nest": 0,
           "arrivals": 22,
           "downs": 15
+        }
+      }
+    },
+    {
+      "name": "jobs_bronze",
+      "seed": 1,
+      "config": {
+        "seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          }
+        }
+      },
+      "inputs": [
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 2,
+          "node": "deploy"
+        },
+        {
+          "tick": 1,
+          "type": "buy",
+          "squad": 3,
+          "node": "deploy"
+        },
+        {
+          "tick": 2,
+          "type": "buy",
+          "squad": 4,
+          "node": "deploy"
+        }
+      ],
+      "expected": {
+        "format_version": 5,
+        "seed": 1,
+        "won": false,
+        "fell_tick": 3784,
+        "end_tick": 3784,
+        "depth": 2,
+        "apex_kills": 0,
+        "score": 198,
+        "score_kills": 198,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 153,
+        "nests_destroyed": 0,
+        "adventurers": 5,
+        "loot": 653,
+        "hash": "dc6ecaa6ccc8e7ad",
+        "content_hash": "5feb690c340b3de7",
+        "record": {
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 15300,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 3784,
+          "end_tick": 3784,
+          "depth_ticks": [
+            1900
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "fortress",
+              "forecast_tick": 1900,
+              "appear_tick": 2050,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 3,
+          "rejected": [],
+          "spawned": 246,
+          "spawn_decided": 246,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 62,
+          "downs": 20
+        }
+      }
+    },
+    {
+      "name": "jobs_silver",
+      "seed": 1,
+      "config": {
+        "seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "knight"
+            },
+            {
+              "squad": 1,
+              "job": "ranger"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          }
+        }
+      },
+      "inputs": [
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 2,
+          "node": "deploy"
+        },
+        {
+          "tick": 1,
+          "type": "buy",
+          "squad": 3,
+          "node": "deploy"
+        },
+        {
+          "tick": 2,
+          "type": "buy",
+          "squad": 4,
+          "node": "deploy"
+        }
+      ],
+      "expected": {
+        "format_version": 5,
+        "seed": 1,
+        "won": false,
+        "fell_tick": 4469,
+        "end_tick": 4469,
+        "depth": 3,
+        "apex_kills": 0,
+        "score": 319,
+        "score_kills": 319,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 232,
+        "nests_destroyed": 0,
+        "adventurers": 5,
+        "loot": 732,
+        "hash": "a2984df9e7c3d4fd",
+        "content_hash": "5feb690c340b3de7",
+        "record": {
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 23200,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 4469,
+          "end_tick": 4469,
+          "depth_ticks": [
+            1900,
+            4130
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "fortress",
+              "forecast_tick": 1900,
+              "appear_tick": 2050,
+              "kill_tick": -1
+            },
+            {
+              "tier": 3,
+              "kind": "fortress",
+              "forecast_tick": 4130,
+              "appear_tick": 4280,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 3,
+          "rejected": [],
+          "spawned": 360,
+          "spawn_decided": 351,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 66,
+          "downs": 17
+        }
+      }
+    },
+    {
+      "name": "jobs_gold",
+      "seed": 1,
+      "config": {
+        "seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          }
+        }
+      },
+      "inputs": [
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 2,
+          "node": "deploy"
+        },
+        {
+          "tick": 1,
+          "type": "buy",
+          "squad": 3,
+          "node": "deploy"
+        },
+        {
+          "tick": 2,
+          "type": "buy",
+          "squad": 4,
+          "node": "deploy"
+        }
+      ],
+      "expected": {
+        "format_version": 5,
+        "seed": 1,
+        "won": false,
+        "fell_tick": 4860,
+        "end_tick": 4860,
+        "depth": 3,
+        "apex_kills": 0,
+        "score": 467,
+        "score_kills": 467,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 311,
+        "nests_destroyed": 0,
+        "adventurers": 5,
+        "loot": 811,
+        "hash": "5e87f6b84f68f599",
+        "content_hash": "5feb690c340b3de7",
+        "record": {
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 31100,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 4860,
+          "end_tick": 4860,
+          "depth_ticks": [
+            1900,
+            4090
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "fortress",
+              "forecast_tick": 1900,
+              "appear_tick": 2050,
+              "kill_tick": -1
+            },
+            {
+              "tier": 3,
+              "kind": "fortress",
+              "forecast_tick": 4090,
+              "appear_tick": 4240,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 3,
+          "rejected": [],
+          "spawned": 424,
+          "spawn_decided": 427,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 47,
+          "downs": 10
         }
       }
     }
