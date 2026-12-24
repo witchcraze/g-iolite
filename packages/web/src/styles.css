@@ -208,6 +208,11 @@ body,
   font-size: 10px;
 }
 
+.buy-action {
+  font-size: 12px;
+  line-height: 1;
+}
+
 .control-btn:hover:not(:disabled) {
   border-color: var(--text-main);
 }
@@ -255,6 +260,11 @@ body,
 
 .squad-btn.all-down {
   color: var(--loss);
+}
+
+/* Mark the first empty preparation slot even if it is not yet affordable. */
+.squad-btn.next-deploy {
+  border-style: dashed;
 }
 
 /* Nobody in it, and enough to change that: a dashed frame asks to choose it. */

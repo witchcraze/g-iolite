@@ -7,7 +7,7 @@ import {
   type Vec,
   type View,
 } from "@g-iolite/core";
-import { canRecruit, commandsLeft, type Bot } from "./types.js";
+import { commandsLeft, recruit, type Bot } from "./types.js";
 
 export interface ScriptMove {
   readonly tick: number;
@@ -74,16 +74,19 @@ export function createFixed(script: FixedScript): Bot {
     }
     switch (step.node) {
       case NodeName.Recruit:
-        if (v.recruit_cost <= 0 || !canRecruit(v, step.squad)) {
+      case NodeName.Deploy: {
+        // A recruit entry in a bot strategy means to buy one member. Generate
+        // the explicit deployment command from the current View, never by
+        // reinterpreting a recorded core command.
+        const offer = recruit(v, step.squad);
+        if (offer.cost <= 0 || (step.node === NodeName.Deploy && offer.cmd.node !== NodeName.Deploy)) {
           return { status: BuyStatus.Skip };
         }
-        if (v.loot < v.recruit_cost) {
+        if (v.loot < offer.cost) {
           return { status: BuyStatus.Wait };
         }
-        return {
-          cmd: { tick: v.tick, type: CommandType.Buy, squad: step.squad, node: NodeName.Recruit },
-          status: BuyStatus.Ready,
-        };
+        return { cmd: offer.cmd, status: BuyStatus.Ready };
+      }
       case NodeName.Upgrade: {
         const cost = v.squads[step.squad - 1]!.upgrade_cost;
         if (cost <= 0) {
@@ -116,7 +119,7 @@ export function createFixed(script: FixedScript): Bot {
         if (left <= 0) {
           continue;
         }
-        if (m.squad < 1 || m.squad > v.squads.length) {
+        if (m.squad < 1 || !v.squads[m.squad - 1]?.deployed) {
           continue;
         }
         if (m.type !== CommandType.Move && m.type !== CommandType.Run) {

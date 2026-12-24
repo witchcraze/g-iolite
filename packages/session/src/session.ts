@@ -8,7 +8,10 @@ import {
   type BotKindValue,
 } from "@g-iolite/bots";
 import {
+  CommandType,
   EV_REJECT,
+  NodeName,
+  RULES_VERSION,
   TICKS_PER_SECOND,
   configSetup,
   createViewBuffer,
@@ -25,6 +28,7 @@ import {
 } from "@g-iolite/core";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
+  SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
   type AdjutantConfig,
   type AdjutantToggle,
   type CommandInput,
@@ -682,6 +686,10 @@ export class Session {
         const adjCmds = adj.act(startView);
         for (let j = 0; j < adjCmds.length; j++) {
           const raw = adjCmds[j]!;
+          if (raw.type === CommandType.Buy && raw.node === NodeName.Deploy && raw.squad !== i + 1) {
+            this.bufferedSessionRejections.push({ tick, type: raw.type, squad: raw.squad, node: raw.node, reason: SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE });
+            continue;
+          }
           tickCmds.push({
             tick,
             type: raw.type,
@@ -710,6 +718,9 @@ export function replaySession(replay: SessionReplay): {
   readonly result: Result;
   readonly replay: SessionReplay;
 } {
+  if (replay.rules_version !== RULES_VERSION) {
+    throw new RangeError(`session: replay rules version ${replay.rules_version}, expected ${RULES_VERSION}`);
+  }
   const session = new Session({ seed: replay.seed, setup: replay.setup });
   let cmdIdx = 0;
   let logIdx = 0;

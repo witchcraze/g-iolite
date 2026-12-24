@@ -413,7 +413,7 @@ export class TopDownRenderer {
       const squad = view.squads[i]!;
       const squadNum = i + 1;
       const isSelected = squadNum === this.selectedSquad;
-      if (squad.members === 0 && !isSelected) {
+      if (!squad.deployed) {
         continue;
       }
       const color = SQUAD_COLORS[i] ?? COLOR_GUILD;

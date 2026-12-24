@@ -1,5 +1,6 @@
 import {
   CommandType,
+  NodeName,
   MAX_SQUADS,
   TICKS_PER_SECOND,
   within,
@@ -357,7 +358,7 @@ export function createGoddess(
       // The squads are split by owner (#92): she runs hers and the person
       // runs the rest, so she holds back no commands for the person.
       const left = commandsLeft(v);
-      const m = move(v, left);
+      const m = v.squads[squad - 1]!.deployed ? move(v, left) : undefined;
       if (m !== undefined) {
         cmds.push(m);
       }
@@ -418,7 +419,9 @@ export function withGoddesses(person: Bot | null, seats: readonly GoddessSeat[])
       for (let k = 0; k < order.length; k++) {
         const gc = order[k]!.bot.act(v);
         for (let i = 0; i < gc.length; i++) {
-          cmds.push(gc[i]!);
+          const c = gc[i]!;
+          if (c.type === CommandType.Buy && c.node === NodeName.Deploy && c.squad !== order[k]!.squad) continue;
+          cmds.push(c);
         }
       }
       return cmds;
