@@ -436,6 +436,7 @@ async function mainFn() {
         bot: "固定命令（開始時に各部隊に移動1回、購入なし）; 通常runの対照のみreactive",
         jobs,
         stage: 1,
+        stage_note: "戦闘上の初期強さ段1。職は比較用に開放済み。恒久解放チャートの段1ではない。",
         partners: "各2人: 戦士1＋表の職1。継承・追加アビリティなし。2正面は同じ4人の配置のみ交換。",
         wave_hp: profiles,
         shape,
@@ -466,6 +467,16 @@ async function mainFn() {
         by_cap: dispatch,
       },
       raw_sha256: sha(rawRows),
+      playtest: {
+        status: "not_run",
+        observations: [],
+        decision: "pending",
+        questions: [
+          "拠点の予告だけで適した部隊を自分で選べるか。",
+          "配置変更で戦況が好転したと分かるか。",
+          "迎撃で支援職の価値が低かった結果は、連戦でも続くか。",
+        ],
+      },
       limitations:
         "固定迎撃位置、平地、通常敵の移動・攻撃を使いHPと攻撃のみ合成。密集/分散は出現位置であり移動中の自然な再密集を許す。ボス/巣を普通の高HP敵とは同一視しない。実試遊、地形・長いラン経済、上位職・女神AIの優位は未確認。",
     };
