@@ -33,9 +33,10 @@ declare global {
  * Let the real Worker run only while waiting for a purchase to take effect.
  * An unassisted members_2 run at 4x can end in about 13 seconds of wall time;
  * slow headless UI actions must not advance it to the end before the next buy.
- * This changes only the test's clock speed, not any production setup/commands.
+ * This changes only the test clock (and an optional fixed normal-run seed),
+ * not the production setup or commands.
  */
-function traceDeployment(): void {
+function traceDeployment(seed?: number): void {
   const trace: Window["e2eDeploy"] = (window.e2eDeploy = {
     commands: [],
     acks: [],
@@ -85,7 +86,10 @@ function traceDeployment(): void {
           }
         }
       });
-      send.call(this, { ...message, config: { ...message.config, speed: 0.001 } });
+      send.call(this, {
+        ...message,
+        config: { ...message.config, ...(seed === undefined ? {} : { seed }), speed: 0.001 },
+      });
       return;
     }
     // Forward the actual UI command before advancing the clock. The Worker
@@ -262,6 +266,48 @@ test("squads_4: the real one-member stage deploys in order by person and goddess
     runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
   ).toEqual(finished.result);
   expect(replaySession(finished.replay).result).toEqual(finished.result);
+});
+
+test("normal stage-three chart opens the member and TP branches for the real Worker (#135)", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const save = {
+      schema_version: 2,
+      stars: 3000,
+      opened: ["squads_2", "squads_3", "squads_4"],
+      formation: null,
+    };
+    localStorage.setItem("g-iolite.profile", JSON.stringify(save));
+  });
+  await page.addInitScript(traceDeployment, 2);
+  await page.goto("/");
+  const formation = page.getByRole("dialog", { name: "編成画面" });
+  const opened = ["squad_limit_up_1", "start_loot_up_1", "squad_limit_up_2", "income_up_1"];
+  for (const id of opened) {
+    const item = formation.locator(`[data-item="${id}"]`);
+    await item.getByRole("button", { name: /開ける/ }).click();
+    await expect(item).toHaveAttribute("data-status", "open");
+  }
+  await expect(formation.getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
+    "MP：650",
+  );
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).opened),
+  ).toEqual(["squads_2", "squads_3", "squads_4", ...opened]);
+  await formation.getByRole("button", { name: "ランを始める" }).press("Enter");
+  await expect(page.getByRole("button", { name: /^部隊2・.*未出撃/ })).toBeVisible();
+  const view = () => page.evaluate(() => window.e2eDeploy.state!.view);
+  const initial = await view();
+  expect(initial.loot).toBe(600);
+  expect(initial.squad_limit).toBe(3);
+  expect(initial.squads.map((q) => q.members)).toEqual([1, 0, 0, 0]);
+  await page.getByRole("button", { name: /^部隊2・/ }).click();
+  await page.locator(".buy-btn").first().click();
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(1);
+  const deployed = await view();
+  expect(deployed.squads[1]!.members).toBe(1);
+  expect(deployed.loot).toBe(Math.trunc(600 + deployed.tick / 2 - initial.deploy_cost));
 });
 
 test("income_up_1: real stage-three TP income, member limit, upgrade and revival (#135)", async ({

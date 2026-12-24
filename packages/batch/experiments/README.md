@@ -161,3 +161,10 @@ const sourceObjects = provenance.sourceObjects();
 この例の入力は従来の #53/#134 と同じ19パス。他の設定・集計コードなど、実際の測定が依存する入力は呼び出し側で追加する。計測/集計script・helper自身の版とハッシュも記録に残す。実ファイルのSHAと照合しても古いdistを検出する保証にはならないので、fresh checkoutとビルドを省かない。上の `hostCommand` はDockerのNodeから生成し、Gitがあるホストで実行できる。Gitありではstatus、commit/tree/各objectの照合、実ファイル/treeも検査する。Gitなしではmanifest必須でcheckoutのHEADと選んだ入力objectの実体を照合する（全checkoutのtree SHAはホスト取得値であり、全treeを独立に再計算した証明ではない）。Gitなしでmanifestが欠落した場合、または異なる版/パス・dirtyな入力の場合は成功として扱わない。
 
 軽量fixture：`docker compose run --rm node npx vitest run packages/batch/test/measurement-source.test.mjs`。過去の実験script・計測記録と再取得の手順は変更しない。新しい用途にだけ適用し、生ログの全量移行・再計測は不要。
+
+## 開放段3の最低点検（#135）
+
+[最新の最低点検](../records/measure-stage-three-smoke.json)。旧 `diversity-step-3.json` は正式掃引の旧記録として保持する。段2最後・段3の累積8条件と、初期TP/収入の追加開放を含まない人数準備3条件（`members_2` は累積最初と同一）の12条件、4方策、seed1〜5/101〜105の480ランを同条件で独立2回。#117 既存設定/単一候補と `setupUpTo`・実際のsession resolverを照合し、既存 `batch.play`/公開View、`parseBalanceRuns`/`buildBalanceReport`、報酬計算を再利用する。職の候補は1つだけなので、別の候補選抜/確認ランを重複実行しない。旧正式価格/時間の掃引と調整は土台後。
+
+- 記録の `sources.base.commit` で fresh checkout、計測scriptを同じ `analysis.script_sha256` のcommitから取得し、依存導入・ビルド後に `reproduction.host`・`export_presets`、`first` → `repeat` → `record` を実行する。#409 の `measurementSource` を実使用し、旧19パスにsession source tree・helper自身を加えた21入力objectで、Git有無の実checkoutの照合結果も同一。生JSONLは `.cache/135` にのみ保存する。記録のraw SHA、case/groupのbatch・balance SHA、同seed比較を照合する。
+- #405後の実際の受理/拒否と部隊の使用を調べ、旧 #134 の混成botの候補除外状態を現実の拒否として数えない。出撃済み/未出撃・人数上限、TP収支/時間収入、購入、ダウン/復活・命令の契約を意図入力と実Workerで確認する。#135 の焦点E2Eは `packages/web/test/e2e/deploy.e2e.ts`（通常編成で段3の人数/初期TP/収入開放を実行してWorkerの準備を確認、`income_up_1` の明示デバッグランで実出撃・増員・強化・有料復活、TP・保存隔離・同版リプレイ）。人による試遊は未実施、正式合否・価格採否はここでは主張しない。
