@@ -62,6 +62,8 @@ docker compose run --rm node npm run sim -- batch \
   -code-version "$(git describe --always --dirty)"
 ```
 
+バランス検証の最新の比較結果は、目的ごとの [計測記録（packages/batch/records/）](packages/batch/records/README.md) に、測定時のコード・規則・準備・bot・seed・再現コマンドと一緒に残します。同じ目的は同じファイルを更新し、仕様や受入条件は Issue・仕様書を参照します。
+
 `-judge` を付けると、表のあとに第1段の最初の判定（「守るだけでは負ける」と「判断の差」、Issue #20）を、条件ごとの値・目安・合否で出します。
 
 女神（今の副官）のオン・オフと上手い人役の比べ（Issue #107・#110）は `packages/batch/configs/goddess-loot150.json`・`goddess-loot600.json`・`goddess-loot2400.json` で回します。最初のともしびだけが違い、点は段に応じて重くし（`kill_score_depth_step_percent: 50`【仮】）、敵の出る数も段に応じて増やしています（`spawn_depth_step_percent: 5`【仮】、#111）。どちらも既定ではオフです。シードは探る用の1〜100です。2,000シードで確かめるときは、ファイルの `seed_count` を `2000` に書き換えた写しで回します（`-config` は `-seeds` と一緒に使えません）。
