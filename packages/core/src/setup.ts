@@ -251,6 +251,8 @@ export interface ResolvedSetup {
   readonly squadLimit: number;
   readonly start: readonly Member[];
   readonly abilityOf: readonly number[];
+  /** Validated unlocked ability IDs, in table order. Includes unequipped abilities. */
+  readonly unlockedAbilities: readonly number[];
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
   readonly strongAllowed: boolean;
   /** Whether fast enemies mix in as the ring widens (enemy_kinds, #312). */
@@ -409,6 +411,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       squadLimit,
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),
       abilityOf,
+      unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
       apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],

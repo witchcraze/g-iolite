@@ -2423,8 +2423,11 @@ export class Sim {
   /**
    * Bounds that hold for the whole run, whatever is bought or ordered: how far an enemy
    * can be and still notice, hit, or be hit by an adventurer or reach the guild, and how
-   * fast an adventurer can walk. They count every job with every ability in the content,
-   * not only the setup's: an ability that never does anything must not change a run (#223).
+   * fast an adventurer can walk. Only jobs in the prepared squads (including those
+   * not yet deployed) or in the actual starting party can enter a run (#267, #388).
+   * Count every unlocked ability, not only the equipped ones, and no ability at all:
+   * an ability that never does anything must not change a run when toggled (#223).
+   * Adding an unreachable job to the content cannot change a stride (#391).
    */
   private reachBounds(): { range: number; speed: number } {
     const t = this.tuning;
@@ -2434,14 +2437,20 @@ export class Sim {
       range = Math.max(range, this.enemyRange[i]!, d.chase);
     }
     let speed = 1;
+    const reachable = new Array<boolean>(tables.jobs.length).fill(false);
+    for (const job of this.setup.squadJob) reachable[job] = true;
+    for (const member of this.setup.start) reachable[jobIndex(tables, member.job)] = true;
+    const abilities = [-1, ...this.setup.unlockedAbilities];
     for (let i = 0; i < tables.jobs.length; i++) {
+      if (!reachable[i]) continue;
       const j = tables.jobs[i]!;
-      for (let k = 0; k < tables.abilities.length; k++) {
+      for (const k of abilities) {
         let hit = j.range;
         let around = 0;
         let taunt = 0;
         let pct = 100;
-        for (const e of [...j.effects, ...tables.abilities[k]!.effects]) {
+        const extra = k < 0 ? [] : tables.abilities[k]!.effects;
+        for (const e of [...j.effects, ...extra]) {
           if (e.kind === EffectKind.Range) hit += Math.max(e.amount, 0);
           else if (e.kind === EffectKind.Speed) pct += Math.max(e.amount, 0);
           else if (e.kind === EffectKind.Taunt) taunt = Math.max(taunt, e.radius);
