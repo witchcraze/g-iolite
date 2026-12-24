@@ -314,6 +314,24 @@ for (const { seed, width, height, touch, stages } of viewports) {
       await assertPresentation(page, frame, liveHit.view);
       // At the home camera every card fits and is readable.
       const boxes = await assertCardLayout(page, width);
+      if (!touch) {
+        // A stationary, unchanged View needs no annotation layout writes, even
+        // though the real renderer continues drawing frames. This is a cheap
+        // regression check, not a device FPS/thermal benchmark.
+        const writes = await page.evaluate(async () => {
+          const root = document.querySelector(".nest-composition-labels")!;
+          let count = 0;
+          const observer = new MutationObserver((records) => {
+            count += records.length;
+          });
+          observer.observe(root, { subtree: true, attributes: true, attributeFilter: ["style"] });
+          for (let i = 0; i < 5; i++) await window.e2eRender.step();
+          count += observer.takeRecords().length;
+          observer.disconnect();
+          return count;
+        });
+        expect(writes).toBe(0);
+      }
       await page.evaluate(() => {
         window.nestCompositionCommands = [];
         const worker = window.e2eRender.worker!;
