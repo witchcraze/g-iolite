@@ -1,6 +1,7 @@
 import {
   Condition,
   EffectKind,
+  JobTier,
   NodeKind,
   Role,
   Tag,
@@ -29,6 +30,7 @@ const DEFAULT_CONTENT: ContentSet = {
   jobs: [
     {
       name: "warrior",
+      tier: JobTier.Bronze,
       tag: Tag.Warrior,
       hp: 900,
       attack: 90,
@@ -39,6 +41,7 @@ const DEFAULT_CONTENT: ContentSet = {
     },
     {
       name: "archer",
+      tier: JobTier.Bronze,
       tag: Tag.Archer,
       hp: 550,
       attack: 75,
@@ -49,6 +52,7 @@ const DEFAULT_CONTENT: ContentSet = {
     },
     {
       name: "mage",
+      tier: JobTier.Bronze,
       tag: Tag.Mage,
       hp: 500,
       attack: 80,
@@ -59,6 +63,7 @@ const DEFAULT_CONTENT: ContentSet = {
     },
     {
       name: "priest",
+      tier: JobTier.Bronze,
       tag: Tag.Priest,
       hp: 700,
       attack: 40,

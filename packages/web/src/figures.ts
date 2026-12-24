@@ -8,6 +8,8 @@ import {
   type Renderer,
   type Texture,
 } from "pixi.js";
+import { contentPresentation, enemyPresentation } from "./contentPresentation.js";
+import type { EnemyPresentation, JobMark, JobPresentation } from "./presentationRows.js";
 
 /** Radius every shape here is drawn with; the scale of its sprite makes it the size on the map. */
 export const SHAPE_RADIUS = 100;
@@ -17,29 +19,23 @@ const DARK = 0x0f172a;
 const LIGHT = 0xf8fafc;
 const DOWNED = 0x475569;
 
-const JOB_COLORS: Readonly<Record<string, number>> = {
-  warrior: 0x60a5fa,
-  archer: 0x4ade80,
-  mage: 0xa78bfa,
-  priest: 0xfde047,
-};
 const COLOR_ADV_FALLBACK = 0xe2e8f0;
 
 /** The mark of a job on its figure: a sword, a bow, a star, a cross. */
-function drawJobMark(c: GraphicsContext, job: string): void {
-  switch (job) {
-    case "warrior":
+function drawJobMark(c: GraphicsContext, mark: JobMark): void {
+  switch (mark) {
+    case "sword":
       c.moveTo(-42, 42).lineTo(48, -48).moveTo(-46, 4).lineTo(-4, 46);
       break;
-    case "archer":
+    case "bow":
       c.moveTo(-14, -58).quadraticCurveTo(66, 0, -14, 58).closePath().moveTo(-52, 0).lineTo(52, 0);
       break;
-    case "mage":
+    case "star":
       c.poly([0, -62, 16, -16, 62, 0, 16, 16, 0, 62, -16, 16, -62, 0, -16, -16], true).fill({
         color: DARK,
       });
       return;
-    case "priest":
+    case "cross":
       c.moveTo(0, -52).lineTo(0, 52).moveTo(-52, 0).lineTo(52, 0);
       break;
     default:
@@ -48,12 +44,19 @@ function drawJobMark(c: GraphicsContext, job: string): void {
   c.stroke({ color: DARK, width: 20 });
 }
 
-function adventurerShape(job: string): GraphicsContext {
+function adventurerShape(preset?: JobPresentation): GraphicsContext {
   const c = new GraphicsContext()
     .circle(0, 0, R)
-    .fill({ color: JOB_COLORS[job] ?? COLOR_ADV_FALLBACK })
+    .fill({ color: preset?.color ?? COLOR_ADV_FALLBACK })
     .stroke({ color: LIGHT, width: 16, alignment: 1 });
-  drawJobMark(c, job);
+  drawJobMark(c, preset?.mark ?? "none");
+  // Keep the existing bronze silhouette. Only higher-tier jobs receive the
+  // additional rank marks; their full art can replace this preset later (#39).
+  const marks = preset?.rankMarks ?? 0;
+  for (let i = 0; i < marks; i++) {
+    const x = (i - (marks - 1) / 2) * 32;
+    c.circle(x, -112, 11).fill({ color: LIGHT });
+  }
   return c;
 }
 
@@ -102,7 +105,18 @@ function diamondShape(color: number, rim: number): GraphicsContext {
 /** Pixels per unit of a baked shape: a figure of 60 pixels, more than the map shows. */
 const BAKE_RESOLUTION = 0.6;
 
-const JOBS = ["warrior", "archer", "mage", "priest"];
+function enemyFigure(preset: EnemyPresentation): GraphicsContext {
+  switch (preset.shape) {
+    case "horned":
+      return enemyShape(preset.color, preset.rim);
+    case "wide":
+      return fastShape(preset.color, preset.rim);
+    case "square":
+      return squareShape(preset.color, preset.rim);
+    case "diamond":
+      return diamondShape(preset.color, preset.rim);
+  }
+}
 
 /**
  * The shapes of the map, each drawn once into a texture that every sprite of it shares.
@@ -122,7 +136,7 @@ export class Shapes {
   readonly arrow: Texture;
   private readonly fallback: Texture;
   private readonly adventurers: ReadonlyMap<string, Texture>;
-  private readonly enemies: Readonly<Record<string, Texture>>;
+  private readonly enemies: ReadonlyMap<string, Texture>;
 
   constructor(renderer: Renderer) {
     const bake = (context: GraphicsContext): Texture => {
@@ -176,16 +190,13 @@ export class Shapes {
         .poly([0, 0, -64, -36, -64, 36], true)
         .fill(white),
     );
-    this.fallback = bake(adventurerShape(""));
-    this.adventurers = new Map(JOBS.map((job) => [job, bake(adventurerShape(job))]));
-    this.enemies = {
-      normal: bake(enemyShape(0x3d202e, 0xf87171)),
-      strong: bake(enemyShape(0x571d38, 0xfecaca)),
-      fast: bake(fastShape(0x3d202e, 0xf87171)),
-      fortress: bake(squareShape(0xea580c, 0xffedd5)),
-      heavy: bake(diamondShape(0xfb923c, 0xffedd5)),
-      boss: bake(diamondShape(0xfacc15, 0xfef9c3)),
-    };
+    this.fallback = bake(adventurerShape());
+    this.adventurers = new Map(
+      contentPresentation.jobs.map((preset) => [preset.id, bake(adventurerShape(preset))]),
+    );
+    this.enemies = new Map(
+      contentPresentation.enemies.map((preset) => [preset.id, bake(enemyFigure(preset))]),
+    );
   }
 
   adventurer(job: string): Texture {
@@ -193,18 +204,21 @@ export class Shapes {
   }
 
   enemy(kind: string): Texture {
-    return this.enemies[kind] ?? this.enemies["normal"]!;
+    return this.enemies.get(kind) ?? this.enemies.get("normal")!;
   }
 
   /** The outline of an enemy, filled with white. */
   enemyFlash(kind: string): Texture {
-    return kind === "fortress"
-      ? this.square
-      : kind === "heavy" || kind === "boss"
-        ? this.diamond
-        : kind === "fast"
-          ? this.wide
-          : this.disc;
+    switch (enemyPresentation(kind).shape) {
+      case "square":
+        return this.square;
+      case "diamond":
+        return this.diamond;
+      case "wide":
+        return this.wide;
+      case "horned":
+        return this.disc;
+    }
   }
 }
 

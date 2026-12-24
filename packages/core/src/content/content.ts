@@ -63,8 +63,16 @@ export interface Effect {
   readonly ticks: number;
 }
 
+/** Stable ranks; higher positive integers are available for future tiers. */
+export const JobTier = {
+  Bronze: 1,
+  Silver: 2,
+  Gold: 3,
+} as const;
+
 export interface Job {
   readonly name: string;
+  readonly tier: number;
   readonly tag: TagBits;
   readonly hp: number;
   readonly attack: number;

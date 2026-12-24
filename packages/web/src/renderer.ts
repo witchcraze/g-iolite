@@ -2,6 +2,7 @@ import type { EnemyView, TerrainView, Vec, View } from "@g-iolite/core";
 import { Ground, routeToGuild } from "@g-iolite/session";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { ATTACK_MS, FALL_MS, NUMBER_MS, type Attack, type Side } from "./combat.js";
+import { enemyPresentation } from "./contentPresentation.js";
 import { LightLayer } from "./lightLayer.js";
 import { Crowd, type Spot } from "./crowd.js";
 import { NumberLayer, ShapeLayer, Shapes } from "./figures.js";
@@ -25,14 +26,10 @@ const GROUND_COLORS: GroundColors = {
 const COLOR_ROUTE = 0x7f3b45;
 const COLOR_GUILD = 0x38bdf8;
 const COLOR_NEST_OPEN = 0xc084fc;
-const COLOR_MIDBOSS_FORTRESS = 0xea580c;
-const COLOR_MIDBOSS_HEAVY = 0xfb923c;
 const COLOR_BOSS = 0xfacc15;
 const COLOR_BOSS_FORECAST = 0xfef08a;
 const COLOR_HP_BG = 0x0f172a;
 const COLOR_HP_FRIENDLY = 0x4ade80;
-const COLOR_HP_ENEMY = 0xf87171;
-const COLOR_HP_BOSS = 0xfacc15;
 
 const SQUAD_COLORS: readonly [number, number, number, number] = [
   0x38bdf8, // Squad 1
@@ -61,26 +58,12 @@ const NARROW_FIGURES = 0.75;
  */
 const FIGURE_SIZES: Readonly<Record<string, { readonly world: number; readonly px: number }>> = {
   adventurer: { world: 200, px: 10.5 },
-  normal: { world: 145, px: 7.5 },
-  strong: { world: 210, px: 9 },
-  fast: { world: 145, px: 7.5 },
-  fortress: { world: 460, px: 13 },
-  heavy: { world: 420, px: 14 },
-  boss: { world: 680, px: 19 },
   nest: { world: 440, px: 12 },
 };
 /** How near an adventurer and an enemy are when the figures above touch. */
-const FIGURES_REACH = FIGURE_SIZES["adventurer"]!.world + FIGURE_SIZES["normal"]!.world;
-/** The large ones always show their hp. */
-const ENEMY_HP_COLORS: Readonly<Record<string, number>> = {
-  fortress: COLOR_MIDBOSS_FORTRESS,
-  heavy: COLOR_MIDBOSS_HEAVY,
-  boss: COLOR_HP_BOSS,
-};
+const FIGURES_REACH = FIGURE_SIZES["adventurer"]!.world + enemyPresentation("normal").size.world;
 /** The part of an attack's time in which a shot flies. */
 const SHOT_FLIGHT = 0.45;
-/** These stand still where the map marks them. */
-const FIXED_ENEMIES: ReadonlySet<string> = new Set(["fortress", "boss"]);
 
 /** How much of the time since `atMs` has passed, from 0 to 1. */
 function progress(atMs: number, durationMs: number, nowMs: number): number {
@@ -509,7 +492,7 @@ export class TopDownRenderer {
   }
 
   private figureRadius(figure: string): number {
-    const size = FIGURE_SIZES[figure] ?? FIGURE_SIZES["normal"]!;
+    const size = FIGURE_SIZES[figure] ?? enemyPresentation(figure).size;
     const fit = Math.min(1, this.scale.closeRange / FIGURES_REACH);
     return Math.max(size.world * fit, size.px * this.pixel());
   }
@@ -557,7 +540,8 @@ export class TopDownRenderer {
     interpolator.enemyPosition(enemy, alpha, out);
     // Both snapshots are passable, but their interpolated line can graze a corner.
     if (alpha < 1) this.crowd.keepOnRoad(enemy.pos.x, enemy.pos.y, out);
-    if (!FIXED_ENEMIES.has(enemy.kind)) this.crowd.placeEnemy(enemy.id, radius, this.spots, out);
+    if (!enemyPresentation(enemy.kind).fixed)
+      this.crowd.placeEnemy(enemy.id, radius, this.spots, out);
   }
 
   /** An attacker steps towards the one it strikes, and back again; a shot pushes it back a little. */
@@ -577,9 +561,9 @@ export class TopDownRenderer {
     this.figurePoint(attack.targetSide, attack.target, attack.to, interpolator, alpha, target);
     const radius = this.figureRadius("adventurer");
     const swing = Math.sin(Math.PI * progress(attack.atMs, ATTACK_MS, nowMs));
-    if (side === "enemy" && attack.targetSide === "adventurer") {
+    if (side === "enemy" && attack.style === "melee" && attack.targetSide === "adventurer") {
       const kind = interpolator.enemyById(id)?.kind;
-      if (kind !== undefined && !FIXED_ENEMIES.has(kind)) {
+      if (kind !== undefined && !enemyPresentation(kind).fixed) {
         this.crowd.strikeMember(point, target, this.figureRadius(kind), radius, swing);
         return;
       }
@@ -629,7 +613,7 @@ export class TopDownRenderer {
           width: 42,
           alpha: 0.8 - pulse * 0.5,
         });
-      } else if (apex.kind === "boss") {
+      } else if (enemyPresentation(apex.kind).apexRing) {
         g.circle(x, y, 920).stroke({ color: COLOR_BOSS, width: 40, alpha: 0.45 });
       }
     }
@@ -653,9 +637,9 @@ export class TopDownRenderer {
       const shape = hit ? this.shapes.enemyFlash(enemy.kind) : this.shapes.enemy(enemy.kind);
       layer.show(shape, point.x, point.y, r);
 
-      const color = ENEMY_HP_COLORS[enemy.kind];
-      const large = color !== undefined;
-      if (large || (enemy.kind === "strong" && enemy.hp < enemy.max_hp)) {
+      const preset = enemyPresentation(enemy.kind);
+      const large = preset.hp === "always";
+      if (large || (preset.hp === "damaged" && enemy.hp < enemy.max_hp)) {
         this.drawHpBar(
           this.hpBarsLayer,
           point.x,
@@ -663,7 +647,7 @@ export class TopDownRenderer {
           r * 2.2,
           r * (large ? 0.22 : 0.3),
           enemy.hp / Math.max(1, enemy.max_hp),
-          color ?? COLOR_HP_ENEMY,
+          preset.hpColor,
         );
       }
     }
@@ -721,7 +705,7 @@ export class TopDownRenderer {
       const point = this.posScratch;
       const friendly = fall.side === "adventurer";
       const r = this.figureRadius(fall.side === "enemy" ? fall.figure : fall.side);
-      if (friendly || (fall.side === "enemy" && !FIXED_ENEMIES.has(fall.figure))) {
+      if (friendly || (fall.side === "enemy" && !enemyPresentation(fall.figure).fixed)) {
         this.figurePoint(fall.side, fall.id, fall.pos, interpolator, 1, point);
       } else {
         point.x = fall.pos.x;

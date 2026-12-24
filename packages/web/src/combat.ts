@@ -1,5 +1,8 @@
 import type { AdventurerView, EnemyView, Vec, View } from "@g-iolite/core";
 import type { SessionEvent } from "@g-iolite/session";
+import { enemyPresentation, jobPresentation } from "./contentPresentation.js";
+import type { AttackStyle } from "./presentationRows.js";
+export type { AttackStyle } from "./presentationRows.js";
 
 /** Event kind constants matching @g-iolite/core result.ts (presentation only). */
 export const EV_DOWN_KIND = 9;
@@ -21,7 +24,6 @@ export const MAX_NUMBERS = 24;
 
 /** The guild has no id of its own; it goes by 0. */
 export type Side = "adventurer" | "enemy" | "nest" | "guild";
-export type AttackStyle = "melee" | "ranged" | "area";
 
 /** One blow, from the one that strikes to the one it hits. */
 export interface Attack {
@@ -56,7 +58,7 @@ export interface DamageNumber {
 }
 
 export function attackStyle(job: string): AttackStyle {
-  return job === "archer" ? "ranged" : job === "mage" ? "area" : "melee";
+  return jobPresentation(job)?.attack ?? "melee";
 }
 
 /** What `CombatEffects` looks up in the Views before and after a tick. */
@@ -140,7 +142,7 @@ export class CombatEffects {
           this.addAttack({
             side: "enemy",
             attacker: enemy.id,
-            style: "melee",
+            style: enemyPresentation(enemy.kind).attack,
             targetSide: "adventurer",
             target: adv.id,
             from: enemy.pos,
