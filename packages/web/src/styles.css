@@ -365,7 +365,7 @@ body,
   background: #3f3a24;
 }
 
-/* Only with ?debug (debugPanel.ts). It turns clear under the mouse to show the map. */
+/* Only in debug mode with ?debug (debugPanel.ts). It turns clear under the mouse to show the map. */
 #debug-panel {
   position: fixed;
   top: 84px;
@@ -953,4 +953,42 @@ body,
   .modal-actions .hud-button {
     min-height: 40px;
   }
+}
+
+/* #397: one secondary choice in the normal formation, a separate trial form. */
+.mode-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+}
+.debug-mode-badge {
+  color: #fde68a;
+  border: 1px solid #d97706;
+}
+.debug-launch form {
+  display: grid;
+  gap: 8px;
+}
+.debug-launch select,
+.debug-launch input[type="text"] {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  color: var(--text-main);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  background: #1e293b;
+}
+.debug-launch .debug-details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.debug-launch .hud-button {
+  min-height: 40px;
 }

@@ -34,7 +34,7 @@ test("a phone held sideways draws the announced 灯喰い outside the news and c
   expect(current.events.some((event) => event.kind === EV_APEX_FORECAST)).toBe(true);
   const apex = current.view.apexes[0]!;
   expect(apex.present).toBe(false);
-  await startRender(page, `/?seed=${SEED}&setup=squads_4`);
+  await startRender(page, `/?mode=debug&seed=${SEED}&setup=squads_4`);
 
   await drawAt(page, 2000, tickMessage(previous, true));
   const before = await drawAt(page, 3200);

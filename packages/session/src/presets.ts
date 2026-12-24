@@ -45,7 +45,7 @@ function jobTierTrial(jobs: readonly [string, string, string, string]): Setup {
 
 /**
  * The built-in setups by name, and the only list of them in code: a row here is
- * enough to start a run with `?setup=<name>` in the browser (#206). Names are
+ * enough to start a debug run with `?mode=debug&setup=<name>` (#206, #397). Names are
  * lowercase, since the URL is read without regard to case. README.md describes
  * them for people.
  */

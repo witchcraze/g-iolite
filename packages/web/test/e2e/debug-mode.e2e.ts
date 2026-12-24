@@ -1,0 +1,247 @@
+import {
+  replaySession,
+  resolveSetupPreset,
+  runFromProfile,
+  type SavedProfile,
+  type SessionConfig,
+  type WorkerRequest,
+  type WorkerResponse,
+} from "@g-iolite/session";
+import { expect, test, type Page } from "@playwright/test";
+
+const PROFILE_KEY = "g-iolite.profile";
+const SAVE: SavedProfile = {
+  schema_version: 2,
+  stars: 37,
+  opened: ["squads_2"],
+  formation: { squad_jobs: ["warrior", "warrior"], abilities: [], goddess_squads: [2] },
+};
+const TERMINATIONS = "__397-terminations";
+type Started = Extract<WorkerResponse, { type: "started" }>;
+type Ended = Extract<WorkerResponse, { type: "ended" }>;
+
+declare global {
+  interface Window {
+    e2eMode: {
+      profileAccesses: string[];
+      starts: SessionConfig[];
+      started: Started[];
+      ended: Ended[];
+      saved: () => string | null;
+      advance?: () => void;
+    };
+  }
+}
+
+/** Observe the real app/Worker/storage boundary across full page navigation. */
+function hookMode({
+  key,
+  save,
+  termKey,
+}: {
+  key: string;
+  save: SavedProfile;
+  termKey: string;
+}): void {
+  const get = Storage.prototype.getItem;
+  const set = Storage.prototype.setItem;
+  const remove = Storage.prototype.removeItem;
+  if (get.call(localStorage, key) === null) set.call(localStorage, key, JSON.stringify(save));
+  const trace: Window["e2eMode"] = (window.e2eMode = {
+    profileAccesses: [],
+    starts: [],
+    started: [],
+    ended: [],
+    saved: () => get.call(localStorage, key),
+  });
+  const track = (storage: Storage, op: string, k: string) => {
+    if (storage === localStorage && (k === key || k.startsWith(key + "."))) {
+      trace.profileAccesses.push(op + ":" + k);
+    }
+  };
+  Storage.prototype.getItem = function (this: Storage, k: string): string | null {
+    track(this, "read", k);
+    return get.call(this, k);
+  };
+  Storage.prototype.setItem = function (this: Storage, k: string, v: string): void {
+    track(this, "write", k);
+    set.call(this, k, v);
+  };
+  Storage.prototype.removeItem = function (this: Storage, k: string): void {
+    track(this, "remove", k);
+    remove.call(this, k);
+  };
+  const post = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+    if (message.type === "start") {
+      trace.starts.push(structuredClone(message.config));
+      this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+        if (event.data.type === "started") trace.started.push(event.data);
+        if (event.data.type === "ended") trace.ended.push(event.data);
+      });
+      trace.advance = () => post.call(this, { type: "set_speed", speed: 60 });
+      post.call(this, { ...message, config: { ...message.config, speed: 0.001 } });
+    } else {
+      post.call(this, message);
+    }
+  };
+  const terminate = Worker.prototype.terminate;
+  Worker.prototype.terminate = function (this: Worker): void {
+    set.call(sessionStorage, termKey, String(Number(get.call(sessionStorage, termKey) ?? 0) + 1));
+    terminate.call(this);
+  };
+}
+
+const formation = (page: Page) => page.getByRole("dialog", { name: "編成画面" });
+const chooser = (page: Page) => page.getByRole("dialog", { name: "デバッグモード" });
+const result = (page: Page) => page.getByRole("dialog", { name: "ラン結果の内訳" });
+const menu = (page: Page) => page.getByRole("button", { name: "メニュー" });
+const terminations = (page: Page) =>
+  page.evaluate((key) => Number(sessionStorage.getItem(key) ?? 0), TERMINATIONS);
+const starts = (page: Page) => page.evaluate(() => window.e2eMode.starts);
+async function assertIsolated(page: Page): Promise<void> {
+  expect(await page.evaluate(() => window.e2eMode.profileAccesses)).toEqual([]);
+  expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
+  await expect(page.locator(".formation-screen")).toHaveCount(0);
+  await expect(page.locator(".account-line")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "セーブデータ" })).toHaveCount(0);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(hookMode, { key: PROFILE_KEY, save: SAVE, termKey: TERMINATIONS });
+});
+
+test("normal startup ignores test settings; explicit trial selection is isolated through result and back", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let accountReads = 0;
+  await page.route("**/api/me", async (route) => {
+    accountReads++;
+    await route.fulfill({ json: { status: "member", providers: ["google"] } });
+  });
+  await page.goto("/?seed=123&setup=jobs_gold&debug");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page)).toContainText("通常プレイ");
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await expect(formation(page).getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
+    "MP：37",
+  );
+  expect(await starts(page)).toEqual([]);
+  await expect.poll(() => accountReads).toBe(1);
+
+  // Explicit entry is a secondary action; no ordinary profile write or reconfiguration.
+  const beforeChooser = await terminations(page);
+  await formation(page).getByRole("button", { name: "デバッグモードへ" }).click();
+  await expect(chooser(page)).toBeVisible();
+  expect(await terminations(page)).toBe(beforeChooser + 1);
+  expect(new URL(page.url()).search).toBe("?mode=debug");
+  expect(await starts(page)).toEqual([]);
+  await assertIsolated(page);
+  expect(accountReads).toBe(1);
+
+  await chooser(page).getByLabel("試遊する準備").selectOption("jobs_gold");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("9007199254740992");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  await expect(chooser(page).getByRole("status")).toContainText("整数");
+  expect(await starts(page)).toEqual([]);
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("101");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ seed: 101, setup: resolveSetupPreset("jobs_gold"), playMode: "debug" }]);
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.started))
+    .toMatchObject([
+      { setup: resolveSetupPreset("jobs_gold"), view: { squads: [{}, {}, {}, {}] } },
+    ]);
+  await expect(page.locator("#debug-panel")).toBeVisible();
+  await assertIsolated(page);
+  await menu(page).click();
+  await expect(page.getByRole("button", { name: "試遊の設定へ" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ログアウト" })).toHaveCount(0);
+  await expect(page.locator(".control-menu .resource-help")).not.toContainText(
+    "メガミックポイント",
+  );
+  expect(accountReads).toBe(1);
+  await menu(page).click();
+
+  await page.evaluate(() => window.e2eMode.advance!());
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
+  await expect(result(page).getByRole("button", { name: "編成画面へ" })).toHaveCount(0);
+  const [ended] = await page.evaluate(() => window.e2eMode.ended);
+  expect(ended!.replay.play_mode).toBe("debug");
+  expect(replaySession(ended!.replay).result).toEqual(ended!.result);
+  await assertIsolated(page);
+  expect(accountReads).toBe(1);
+
+  const beforeNormal = await terminations(page);
+  await result(page).getByRole("button", { name: "通常プレイへ" }).click();
+  await expect(formation(page)).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+  expect(await terminations(page)).toBe(beforeNormal + 1);
+  expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
+  await expect(formation(page).getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
+    "MP：37",
+  );
+  await expect.poll(() => accountReads).toBe(2);
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([
+      {
+        setup: runFromProfile(SAVE).setup,
+        adjutants: runFromProfile(SAVE).adjutants,
+        playMode: "normal",
+      },
+    ]);
+  await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
+  await expect(page.locator("#debug-panel")).toBeHidden();
+  expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
+  expect(errors).toEqual([]);
+});
+
+test("direct debug URL and reload preserve mode; live switches dispose the old worker", async ({
+  page,
+}) => {
+  let accountReads = 0;
+  await page.route("**/api/me", async (route) => {
+    accountReads++;
+    await route.fulfill({ json: { status: "guest", providers: ["google"] } });
+  });
+  await page.goto("/?mode=debug&seed=2&setup=jobs_silver");
+  await expect(page.locator(".debug-mode-badge")).toBeVisible();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ playMode: "debug", seed: 2, setup: resolveSetupPreset("jobs_silver") }]);
+  await expect(page.locator("#debug-panel")).toBeHidden();
+  await assertIsolated(page);
+  expect(accountReads).toBe(0);
+
+  await page.reload();
+  await expect(page.locator(".debug-mode-badge")).toBeVisible();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ playMode: "debug", seed: 2, setup: resolveSetupPreset("jobs_silver") }]);
+  await assertIsolated(page);
+  const beforeSwitch = await terminations(page);
+  await menu(page).click();
+  await page.getByRole("button", { name: "試遊の設定へ" }).click();
+  await expect(chooser(page)).toBeVisible();
+  expect(await terminations(page)).toBe(beforeSwitch + 1);
+  expect(await starts(page)).toEqual([]);
+  await assertIsolated(page);
+  expect(accountReads).toBe(0);
+
+  await chooser(page).getByRole("button", { name: "通常プレイへ" }).click();
+  await expect(formation(page)).toBeVisible();
+  expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
+  await expect.poll(() => accountReads).toBe(1);
+});

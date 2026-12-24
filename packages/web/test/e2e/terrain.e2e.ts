@@ -18,7 +18,7 @@ const rgba = (rgb: number): number => ((rgb << 8) | 0xff) >>> 0;
 test("first_state: all four grounds are in the actual ground texture, with darkness and correct layering (#152)", async ({
   page,
 }) => {
-  await startRender(page, `/?seed=${SEED}&setup=first_state&debug`);
+  await startRender(page, `/?mode=debug&seed=${SEED}&setup=first_state&debug`);
   const frame = await drawAt(page, 2000);
   // The terrain matches the independent seed-1 Node Session, not a mocked
   // groundPicture function or a layer containing test-defined colors.

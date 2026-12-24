@@ -1,5 +1,5 @@
 import type { Result } from "@g-iolite/core";
-import type { RunStars, SessionReplay } from "@g-iolite/session";
+import type { PlayMode, RunStars, SessionReplay } from "@g-iolite/session";
 import { button, resourceHelp } from "./dom.js";
 import {
   apexKindLabel,
@@ -13,7 +13,10 @@ import {
 
 export interface ResultModalCallbacks {
   readonly onRestart: () => void;
-  readonly onOpenSave: () => void;
+  readonly onOpenSave?: () => void;
+  readonly onDebugSettings?: () => void;
+  readonly onNormalMode?: () => void;
+  readonly playMode?: PlayMode;
   /** Left out where there is no formation screen. */
   readonly onOpenFormation?: () => void;
 }
@@ -56,7 +59,9 @@ export class ResultModalController {
     }
     this.currentResult = result;
     this.currentReplay = replay;
-    this.currentStars = stars;
+    // Debug provenance never presents a normal-profile award.
+    this.currentStars =
+      this.callbacks.playMode === "debug" || replay?.play_mode === "debug" ? null : stars;
     this.open = true;
     this.render();
     this.backdropEl.hidden = false;
@@ -155,7 +160,26 @@ export class ResultModalController {
       this.hide();
       this.callbacks.onRestart();
     });
-    actionRow.append(button("セーブデータ", () => this.callbacks.onOpenSave()));
+    const { onOpenSave, onDebugSettings, onNormalMode } = this.callbacks;
+    if (onOpenSave !== undefined) {
+      actionRow.append(button("セーブデータ", onOpenSave));
+    }
+    if (onDebugSettings !== undefined) {
+      actionRow.append(
+        button("試遊の設定へ", () => {
+          this.hide();
+          onDebugSettings();
+        }),
+      );
+    }
+    if (onNormalMode !== undefined) {
+      actionRow.append(
+        button("通常プレイへ", () => {
+          this.hide();
+          onNormalMode();
+        }),
+      );
+    }
     const { onOpenFormation } = this.callbacks;
     if (onOpenFormation !== undefined) {
       actionRow.append(
@@ -210,6 +234,9 @@ export class ResultModalController {
 
     // Summary
     this.summaryGridEl.innerHTML = "";
+    if (this.callbacks.playMode === "debug" || this.currentReplay?.play_mode === "debug") {
+      this.addKeyValue(this.summaryGridEl, "ランの種別", "デバッグ（MP・保存なし）");
+    }
     this.addKeyValue(this.summaryGridEl, "終了時刻", formatGameTime(res.end_tick));
     this.addKeyValue(
       this.summaryGridEl,

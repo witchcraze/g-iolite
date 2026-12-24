@@ -35,6 +35,7 @@ import {
   type CommandSource,
   type EnqueueReceipt,
   type ExternalCommandSource,
+  type PlayMode,
   type SessionConfig,
   type SessionEvent,
   type SessionRejection,
@@ -199,6 +200,7 @@ function buildSquadAdjutant(kind: BotKindValue, setup: Setup, squad: number, bot
 export class Session {
   private readonly sim: Sim;
   private readonly setup: Setup;
+  private readonly playMode: PlayMode | undefined;
   private readonly viewBuf: ViewBuffer = createViewBuffer();
   private readonly maxCatchUpTicks: number;
   private speed: number;
@@ -221,6 +223,10 @@ export class Session {
     const maxCatchUpTicks = cfg.maxCatchUpTicks ?? DEFAULT_MAX_CATCH_UP_TICKS;
     assertValidSpeed(speed);
     assertValidMaxCatchUpTicks(maxCatchUpTicks);
+    if (cfg.playMode !== undefined && cfg.playMode !== "normal" && cfg.playMode !== "debug") {
+      throw new RangeError("session: invalid play mode");
+    }
+    this.playMode = cfg.playMode;
 
     this.speed = speed;
     this.maxCatchUpTicks = maxCatchUpTicks;
@@ -322,6 +328,7 @@ export class Session {
     const base = this.sim.replay();
     return {
       ...base,
+      ...(this.playMode !== undefined ? { play_mode: this.playMode } : {}),
       command_sources: [...this.commandSources],
       adjutant_log: this.adjutantLog.map((entry) => ({ ...entry })),
     };
@@ -729,7 +736,11 @@ export function replaySession(replay: SessionReplay): {
       `session: replay rules version ${replay.rules_version}, expected ${RULES_VERSION}`,
     );
   }
-  const session = new Session({ seed: replay.seed, setup: replay.setup });
+  const session = new Session({
+    seed: replay.seed,
+    setup: replay.setup,
+    ...(replay.play_mode !== undefined ? { playMode: replay.play_mode } : {}),
+  });
   let cmdIdx = 0;
   let logIdx = 0;
 

@@ -16,6 +16,8 @@ export interface ControlCallbacks {
   readonly onWholeMap: () => void;
   readonly onToggleSquadAdjutant: (squad: SquadNumber) => void;
   readonly onToggleAllAdjutants: () => void;
+  readonly onDebugSettings?: () => void;
+  readonly onNormalMode?: () => void;
 }
 
 export interface ControlUiState {
@@ -219,8 +221,14 @@ export class ControlPanel {
         callbacks.onRestart();
       }),
       groundLegend(),
-      resourceHelp("loot", "stars"),
+      callbacks.onNormalMode === undefined ? resourceHelp("loot", "stars") : resourceHelp("loot"),
     );
+    if (callbacks.onDebugSettings !== undefined) {
+      this.menuEl.append(button("試遊の設定へ", callbacks.onDebugSettings));
+    }
+    if (callbacks.onNormalMode !== undefined) {
+      this.menuEl.append(button("通常プレイへ", callbacks.onNormalMode));
+    }
     // Only after a run, when the result was closed to look at the map.
     this.resultBtn = button("結果内訳", callbacks.onOpenResultModal, "hud-button primary");
     this.resultBtn.hidden = true;

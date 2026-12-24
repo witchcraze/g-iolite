@@ -27,9 +27,41 @@ import {
   replaySession,
   resolveSetupPreset,
   type CommandInput,
+  type PlayMode,
+  type SessionReplay,
 } from "../src/index.js";
 
 describe("Session determinism and core parity", () => {
+  it("keeps normal/debug provenance outside the deterministic core and preserves unclassified replay", () => {
+    const results = ([undefined, "normal", "debug"] as const).map((playMode) => {
+      const session = createSession({
+        seed: 2,
+        setup: firstStateSetup(),
+        ...(playMode ? { playMode } : {}),
+      });
+      while (!session.over()) session.advanceBy(60_000);
+      const replay = session.replay();
+      expect(Object.hasOwn(replay, "play_mode")).toBe(playMode !== undefined);
+      expect(replay.play_mode).toBe(playMode);
+      const rebuilt = replaySession(JSON.parse(JSON.stringify(replay)) as SessionReplay);
+      expect(rebuilt.result).toEqual(session.result());
+      expect(rebuilt.replay).toEqual(replay);
+      return session.result();
+    });
+    expect(results[1]).toEqual(results[0]);
+    expect(results[2]).toEqual(results[0]);
+  });
+
+  it("rejects malformed replay provenance rather than treating it as normal", () => {
+    expect(() =>
+      createSession({ seed: 2, setup: firstStateSetup(), playMode: "invalid" as PlayMode }),
+    ).toThrow();
+    const session = createSession({ seed: 2, setup: firstStateSetup() });
+    expect(() =>
+      replaySession({ ...session.replay(), play_mode: "invalid" as PlayMode }),
+    ).toThrow();
+  });
+
   it("matches direct runSim hash for the same setup, seed, and command sequence", () => {
     const setup = defaultSetup();
     const seed = 42;

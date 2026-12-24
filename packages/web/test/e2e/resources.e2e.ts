@@ -146,7 +146,12 @@ for (const viewport of [
 
       // Replay the exact same seed/setup/input independently of the browser UI.
       const run = runFromProfile(opened);
-      const session = new Session({ seed: SEED, setup: run.setup, adjutants: run.adjutants });
+      const session = new Session({
+        seed: SEED,
+        setup: run.setup,
+        adjutants: run.adjutants,
+        playMode: "normal",
+      });
       expect(session.enqueue(command)).toEqual({ queued: true, scheduledTick: 0 });
       while (!session.over()) session.advanceBy(60_000);
       const expected = session.result();
@@ -212,7 +217,7 @@ test("a real rejected purchase names TP and exposes no old resource name (#365)"
       } else post.call(this, message);
     };
   });
-  await page.goto("/?seed=1&setup=first_state");
+  await page.goto("/?mode=debug&seed=1&setup=first_state");
   const info = page.getByLabel("状況");
   await expect(info.getByRole("group", { name: "TP（灯火）" }).locator(".info-value")).toHaveText(
     "0",

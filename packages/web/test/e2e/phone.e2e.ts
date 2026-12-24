@@ -73,7 +73,7 @@ for (const viewport of [
       page,
     }) => {
       await page.addInitScript(recordCommands);
-      await page.goto(`/?seed=${SEED}&setup=squads_4`);
+      await page.goto(`/?mode=debug&seed=${SEED}&setup=squads_4`);
       const stage = page.locator("#stage-root");
       await expect(stage.locator("canvas")).toBeVisible();
 
@@ -203,7 +203,7 @@ for (const viewport of [
       page,
     }) => {
       await page.addInitScript(recordCommands);
-      await page.goto(`/?seed=${SEED}&setup=squads_4`);
+      await page.goto(`/?mode=debug&seed=${SEED}&setup=squads_4`);
       const box = (await button(page, /^強化/).boundingBox())!;
       const touchPoints = [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }];
       const cdp = await page.context().newCDPSession(page);
@@ -230,8 +230,9 @@ test.describe("a phone with a server that has a login", () => {
       route.fulfill({ json: { status: "guest", providers: ["google", "microsoft"] } }),
     );
     const answered = page.waitForResponse("**/api/me");
-    await page.goto("/?setup=squads_4");
+    await page.goto("/");
     await answered;
+    await page.getByRole("button", { name: "ランを始める" }).tap();
     const login = page.getByRole("button", { name: "ログイン" });
     await expect(login).toBeHidden();
     await button(page, /^メニュー/).tap();
@@ -251,7 +252,7 @@ test.describe("a phone with a server that has a login", () => {
 test("says for a while why an order did nothing, where the other news is (#258)", async ({
   page,
 }) => {
-  await page.goto("/?seed=1&setup=squads_4");
+  await page.goto("/?mode=debug&seed=1&setup=squads_4");
   await button(page, /^アイオライト: OFF/).click();
   await expect(button(page, /^アイオライト: ON/)).toBeVisible();
   await page.mouse.click(500, 200);
@@ -265,7 +266,7 @@ test("says for a while why an order did nothing, where the other news is (#258)"
 test("a slow press on the all-squad goddess control works while the numbers change (#258)", async ({
   page,
 }) => {
-  await page.goto("/?setup=squads_4&debug");
+  await page.goto("/?mode=debug&setup=squads_4&debug");
   await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
   await button(page, /^メニュー/).click();
   await button(page, /^アイオライト 全部隊 ON/).click({ delay: 500 });
@@ -276,11 +277,13 @@ test("?debug shows the exact numbers and the log, and a normal page does not (#1
   page,
 }) => {
   const kills = page.getByText("撃破数");
-  await page.goto("/?setup=squads_4&debug");
+  await page.goto("/?mode=debug&setup=squads_4&debug");
   await expect(kills).toBeVisible();
   await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
   await expect(page.getByText(/^敵の出現予告/).first()).toBeVisible();
-  await page.goto("/?setup=squads_4");
+  // Test parameters cannot activate debug details in normal mode.
+  await page.goto("/?mode=normal&setup=squads_4&debug");
+  await page.getByRole("button", { name: "ランを始める" }).click();
   await expect(button(page, /^部隊1・/)).toBeVisible();
   await expect(kills).toBeHidden();
   await expect(page.getByText(/^敵の出現予告/)).toHaveCount(0);

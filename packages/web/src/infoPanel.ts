@@ -1,3 +1,4 @@
+import type { PlayMode } from "@g-iolite/session";
 import type { View } from "@g-iolite/core";
 import type { RunClientState } from "./client.js";
 import { element, icon } from "./dom.js";
@@ -43,7 +44,7 @@ export class InfoPanel {
   private noticeId = 0;
   private noticeUntil = 0;
 
-  constructor(root: HTMLElement) {
+  constructor(root: HTMLElement, mode: PlayMode = "normal") {
     const item = (label: string, name: Parameters<typeof icon>[0], ...rest: HTMLElement[]) => {
       const el = element("div", `info-item info-${name}`, [icon(name), ...rest]);
       el.setAttribute("role", "group");
@@ -65,6 +66,9 @@ export class InfoPanel {
         lootItem,
         item("夜の深さ", "depth", this.depthEl, element("span", "info-gauge", [this.gaugeEl])),
         item("経過時間", "time", this.timeEl),
+        ...(mode === "debug"
+          ? [element("span", "info-item debug-mode-badge", "デバッグ・MPなし")]
+          : []),
       ]),
       this.alertsEl,
     ]);

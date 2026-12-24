@@ -401,6 +401,7 @@ test("Iolite's named assignment is saved and replays with the original bot kind 
   await expect(assignment).toHaveAttribute("aria-pressed", "true");
 
   const session = new Session({
+    playMode: "normal",
     seed: 2,
     setup: resolveSetupPreset("first_state"),
     adjutants: { 1: { kind: "apprentice_goddess" } },
