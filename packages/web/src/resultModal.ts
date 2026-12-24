@@ -1,6 +1,6 @@
 import type { Result } from "@g-iolite/core";
 import type { RunStars, SessionReplay } from "@g-iolite/session";
-import { button } from "./dom.js";
+import { button, resourceHelp } from "./dom.js";
 import {
   apexKindLabel,
   escalationLabel,
@@ -8,6 +8,7 @@ import {
   formatGameTime,
   nodeLabel,
   rejectReasonInfo,
+  RESOURCE_LABELS,
 } from "./labels.js";
 
 export interface ResultModalCallbacks {
@@ -118,14 +119,14 @@ export class ResultModalController {
     this.summaryGridEl.className = "breakdown-grid";
     summaryCard.append(this.summaryGridEl);
 
-    this.starsSectionEl = this.createSection("星章");
+    this.starsSectionEl = this.createSection(RESOURCE_LABELS.stars.short);
 
     const scoreCard = this.createSection("スコア内訳");
     this.scoreGridEl = document.createElement("div");
     this.scoreGridEl.className = "breakdown-grid";
     scoreCard.append(this.scoreGridEl);
 
-    this.lootSectionEl = this.createSection("ともしびの内訳");
+    this.lootSectionEl = this.createSection(`${RESOURCE_LABELS.loot.short}の内訳`);
     this.nestsSectionEl = this.createSection("闇だまりの破壊履歴");
     this.apexSectionEl = this.createSection("灯喰いの記録");
     this.commandSectionEl = this.createSection("命令・戦闘記録");
@@ -220,7 +221,7 @@ export class ResultModalController {
     this.addKeyValue(this.summaryGridEl, "破壊した闇だまり", String(res.nests_destroyed));
     this.addKeyValue(this.summaryGridEl, "倒した灯喰い", String(res.apex_kills));
     this.addKeyValue(this.summaryGridEl, "最終冒険者数", String(res.adventurers));
-    this.addKeyValue(this.summaryGridEl, "残りともしび", String(res.loot));
+    this.addKeyValue(this.summaryGridEl, `残り${RESOURCE_LABELS.loot.short}`, String(res.loot));
 
     // Stars earned, by source
     this.resetSectionContent(this.starsSectionEl);
@@ -229,11 +230,11 @@ export class ResultModalController {
       const { total, kills, nests, apexes } = this.currentStars;
       const starsGrid = document.createElement("div");
       starsGrid.className = "breakdown-grid";
-      this.addKeyValue(starsGrid, "もらった星章", `+${total}`);
+      this.addKeyValue(starsGrid, `もらった${RESOURCE_LABELS.stars.short}`, `+${total}`);
       this.addKeyValue(starsGrid, "敵の撃破", `+${kills}`);
       this.addKeyValue(starsGrid, "闇だまりの破壊", `+${nests}`);
       this.addKeyValue(starsGrid, "灯喰いの撃破", `+${apexes}`);
-      this.starsSectionEl.append(starsGrid);
+      this.starsSectionEl.append(resourceHelp("stars"), starsGrid);
     }
 
     // Score breakdown
@@ -247,7 +248,11 @@ export class ResultModalController {
     this.resetSectionContent(this.lootSectionEl);
     const lootGrid = document.createElement("div");
     lootGrid.className = "breakdown-grid";
-    this.addKeyValue(lootGrid, "最初のともしび", formatCentiLoot(res.record.loot_start_centi));
+    this.addKeyValue(
+      lootGrid,
+      `初期${RESOURCE_LABELS.loot.short}`,
+      formatCentiLoot(res.record.loot_start_centi),
+    );
     this.addKeyValue(lootGrid, "撃破獲得", formatCentiLoot(res.record.loot_kills_centi));
     for (const sp of res.record.loot_spent) {
       this.addKeyValue(
@@ -256,7 +261,7 @@ export class ResultModalController {
         `${formatCentiLoot(sp.loot_centi)} 消費`,
       );
     }
-    this.lootSectionEl.append(lootGrid);
+    this.lootSectionEl.append(resourceHelp("loot"), lootGrid);
 
     // Nests destroyed history
     this.resetSectionContent(this.nestsSectionEl);

@@ -35,7 +35,7 @@ test("the mouse on a picture says what it is, also on one that cannot be pressed
   };
   await expect(hint).toBeHidden();
   await over(/^強化/);
-  await expect(hint).toHaveText(/^強化：部隊1の全員を1Lv強化/);
+  await expect(hint).toHaveText(/^強化：部隊1の全員を1Lv強化.*費用 \d+ TP（灯火）$/);
   await over(/^その場の復活/);
   await expect(hint).toHaveText("その場の復活：倒れている冒険者がいません");
   await expect(hint).toBeInViewport({ ratio: 1 });

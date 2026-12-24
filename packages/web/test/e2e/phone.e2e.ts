@@ -87,9 +87,15 @@ for (const viewport of [
       const top = Math.min(...boxes.map((b) => b.y));
       expect(top).toBeGreaterThan(viewport.height * 0.75);
       const info = page.getByLabel("状況");
-      for (const label of ["ともしび", "夜の深さ", "経過時間"]) {
+      for (const label of ["TP（灯火）", "夜の深さ", "経過時間"]) {
         await expect(info.getByLabel(label)).toBeInViewport({ ratio: 1 });
       }
+
+      await expect(info.getByLabel("TP（灯火）")).toHaveAccessibleDescription(
+        "ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+      );
+      await expect(info.getByLabel("TP（灯火）").locator(".info-unit")).toHaveText("TP");
+      await expect(button(page, /^強化/)).toHaveAccessibleName(/TP（灯火）/);
 
       // Select squad 2, recruit into it, and send it to the middle of the free map.
       await button(page, /^部隊2・/).tap();
@@ -124,7 +130,7 @@ for (const viewport of [
       const cdp = await page.context().newCDPSession(page);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints });
       const hint = page.getByRole("tooltip");
-      await expect(hint).toHaveText(/^強化：部隊1の全員を1Lv強化/);
+      await expect(hint).toHaveText(/^強化：部隊1の全員を1Lv強化.*費用 \d+ TP（灯火）$/);
       await expect(hint).toBeInViewport({ ratio: 1 });
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await expect(hint).toBeHidden();

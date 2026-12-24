@@ -2,7 +2,7 @@ import type { View } from "@g-iolite/core";
 import type { RunClientState } from "./client.js";
 import { element, icon } from "./dom.js";
 import { extractForecasts } from "./forecasts.js";
-import { formatGameTime } from "./labels.js";
+import { formatGameTime, RESOURCE_LABELS, resourceName } from "./labels.js";
 import type { NoticeLog } from "./log.js";
 
 /** Below this share of its full durability the guild is said to be in danger. */
@@ -50,12 +50,19 @@ export class InfoPanel {
       el.setAttribute("aria-label", label);
       return el;
     };
+    const lootItem = item(
+      resourceName("loot"),
+      "loot",
+      element("span", "info-unit", RESOURCE_LABELS.loot.short),
+      this.lootEl,
+    );
+    lootItem.setAttribute("aria-description", RESOURCE_LABELS.loot.use);
     this.errorEl.hidden = true;
     this.alertsEl.setAttribute("role", "status");
     this.noticeEl.setAttribute("role", "status");
     this.lasting = element("div", "info-lasting", [
       element("div", "info-row", [
-        item("ともしび", "loot", this.lootEl),
+        lootItem,
         item("夜の深さ", "depth", this.depthEl, element("span", "info-gauge", [this.gaugeEl])),
         item("経過時間", "time", this.timeEl),
       ]),

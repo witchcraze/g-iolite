@@ -15,8 +15,8 @@ import {
   type ChartGroup,
   type ChartRow,
 } from "./chartRows.js";
-import { button } from "./dom.js";
-import { abilityLabel, jobLabel } from "./labels.js";
+import { button, resourceHelp } from "./dom.js";
+import { abilityLabel, jobLabel, RESOURCE_LABELS, resourceName } from "./labels.js";
 import { SAVE_PROBLEM_LABELS, type ProfileStore } from "./save.js";
 
 /**
@@ -58,6 +58,9 @@ export class FormationScreen {
     const titleEl = document.createElement("h2");
     titleEl.id = "formation-title";
     titleEl.textContent = "編成画面";
+    this.starsEl.setAttribute("role", "group");
+    this.starsEl.setAttribute("aria-label", resourceName("stars"));
+    this.starsEl.setAttribute("aria-description", RESOURCE_LABELS.stars.use);
     this.noteEl.setAttribute("role", "status");
     const chartTitleEl = document.createElement("h3");
     chartTitleEl.textContent = "開放チャート";
@@ -80,6 +83,7 @@ export class FormationScreen {
     this.dialogEl.append(
       titleEl,
       this.starsEl,
+      resourceHelp("stars", "loot"),
       this.noteEl,
       chartTitleEl,
       this.chartEl,
@@ -107,7 +111,7 @@ export class FormationScreen {
   private render(): void {
     const profile = this.store.profile();
     const problem = this.store.problem();
-    this.starsEl.textContent = `星章：${profile.stars}`;
+    this.starsEl.textContent = `${RESOURCE_LABELS.stars.short}：${profile.stars}`;
     this.noteEl.textContent = problem === null ? "" : SAVE_PROBLEM_LABELS[problem];
 
     const groups = chartGroups(profile);
@@ -270,6 +274,7 @@ export class FormationScreen {
 
     const stateEl = document.createElement("span");
     stateEl.className = "formation-state";
+    stateEl.id = `chart-state-${row.id}`;
     stateEl.textContent = chartStateText(row);
     textEl.append(stateEl);
     itemEl.append(textEl);
@@ -287,6 +292,7 @@ export class FormationScreen {
         row.status === "available" ? "hud-button primary" : "hud-button",
       );
       openBtn.setAttribute("aria-label", `${row.name} を開ける`);
+      openBtn.setAttribute("aria-describedby", stateEl.id);
       openBtn.disabled = row.refusal !== null;
       itemEl.append(openBtn);
     }

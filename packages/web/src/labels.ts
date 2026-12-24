@@ -4,6 +4,32 @@ import type { LogLevel } from "./log.js";
 
 export const TICKS_PER_SECOND = 1000 / MS_PER_TICK;
 
+/** The two player-facing resources (#97, #365); their code and save keys stay unchanged. */
+export const RESOURCE_LABELS = {
+  loot: {
+    short: "TP",
+    full: "灯火",
+    use: "ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+  },
+  stars: {
+    short: "MP",
+    full: "メガミックポイント",
+    use: "ランの結果で獲得し、編成画面で恒久開放に使う。",
+  },
+} as const;
+
+export type ResourceName = keyof typeof RESOURCE_LABELS;
+
+/** Keep the visible abbreviation in accessible names, followed by the full name. */
+export function resourceName(resource: ResourceName): string {
+  const { short, full } = RESOURCE_LABELS[resource];
+  return `${short}（${full}）`;
+}
+
+export function resourceExplanation(resource: ResourceName): string {
+  return `${resourceName(resource)}：${RESOURCE_LABELS[resource].use}`;
+}
+
 /** Provisional display names for jobs (0002 §6.3; unified table tracked in #42). */
 const JOB_LABELS: Readonly<Record<string, string>> = {
   warrior: "戦士",
@@ -58,7 +84,7 @@ const REJECT_REASON_META: Readonly<
     level: "error",
   },
   not_enough_loot: {
-    label: "ともしびが足りません",
+    label: `${RESOURCE_LABELS.loot.short}が足りません`,
     level: "warn",
   },
   empty_squad: {

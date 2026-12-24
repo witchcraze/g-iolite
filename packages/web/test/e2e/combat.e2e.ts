@@ -465,7 +465,7 @@ test("hidden single ticks advance the View and streetlights without replaying co
   );
   // Both single-tick messages must reach RunClient and update the HUD despite
   // no rendering. Restore before even the original flash/fall/number expires.
-  await expect(page.getByRole("group", { name: "ともしび" })).toHaveText(
+  await expect(page.getByRole("group", { name: "TP（灯火）" }).locator(".info-value")).toHaveText(
     String(after!.current.view.loot),
   );
   await expect(page.locator("#debug-panel .hud-value").first()).toHaveText("00:48.8");

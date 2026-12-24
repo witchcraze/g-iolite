@@ -1,3 +1,5 @@
+import { resourceExplanation, type ResourceName } from "./labels.js";
+
 export function button(
   label: string,
   onClick: () => void,
@@ -50,4 +52,13 @@ export function icon(name: IconName): HTMLElement {
   const el = element("span", `icon icon-${name}`);
   el.setAttribute("aria-hidden", "true");
   return el;
+}
+
+/** Compact, readable explanation shared by the formation, menu and result screens. */
+export function resourceHelp(...resources: ResourceName[]): HTMLElement {
+  return element(
+    "div",
+    "resource-help",
+    resources.map((resource) => element("span", "", resourceExplanation(resource))),
+  );
 }

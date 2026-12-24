@@ -107,7 +107,7 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     const after = tuning(["squads_2"]);
     expect(rows[0]!.changes).toEqual([
       "敵の数 1.2倍",
-      `最初のともしび ${before.start_loot}→${after.start_loot}`,
+      `初期TP ${before.start_loot}→${after.start_loot}`,
     ]);
     // The third and the fourth squad slow the rise of upgrade prices (#135).
     const growth = [
@@ -121,12 +121,12 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     ]);
   });
 
-  it("tells the starting ともしび and the income of step 3 (#145)", () => {
+  it("tells the starting TP and the income of step 3 (#145)", () => {
     const changes = (id: string) => chartRows(firstProfile()).find((r) => r.id === id)!.changes;
-    expect(changes("start_loot_up_1")).toEqual(["最初のともしび 300→600"]);
-    expect(changes("start_loot_up_2")).toEqual(["最初のともしび 600→1000"]);
-    expect(changes("income_up_1")).toEqual(["毎秒の収入 0→5"]);
-    expect(changes("income_up_2")).toEqual(["毎秒の収入 5→10"]);
+    expect(changes("start_loot_up_1")).toEqual(["初期TP 300→600"]);
+    expect(changes("start_loot_up_2")).toEqual(["初期TP 600→1000"]);
+    expect(changes("income_up_1")).toEqual(["毎秒のTP収入 0→5"]);
+    expect(changes("income_up_2")).toEqual(["毎秒のTP収入 5→10"]);
   });
 
   it("has readable names and words for every value that a shown item changes", () => {
@@ -140,14 +140,14 @@ describe("the unlock chart on the screen (#168, #317)", () => {
 
   it("distinguishes the four item states and shows job prices once 3 per squad is open", () => {
     expect(texts({ stars: 2 }).slice(0, 3)).toEqual([
-      "星章 3・星章が足りない",
-      "星章 150・先に「部隊の数：2つ」が要る",
-      "星章 300・先に「部隊の数：3つ」が要る",
+      "MP 3・MPが足りない",
+      "MP 150・先に「部隊の数：2つ」が要る",
+      "MP 300・先に「部隊の数：3つ」が要る",
     ]);
     expect(texts({ stars: 150, opened: ["squads_2"] }).slice(0, 3)).toEqual([
       "開いている",
-      "星章 150 で開けられる",
-      "星章 300・先に「部隊の数：3つ」が要る",
+      "MP 150 で開けられる",
+      "MP 300・先に「部隊の数：3つ」が要る",
     ]);
 
     const upToThree = ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"];
@@ -155,8 +155,8 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     for (const jobId of ["job_archer", "job_mage", "job_priest"]) {
       const row = shortRows.find((r) => r.id === jobId)!;
       expect(row.status).toBe("short");
-      expect(chartStatusLabel(row.status)).toBe("星章が足りない");
-      expect(chartStateText(row)).toBe(`星章 ${row.price}・星章が足りない`);
+      expect(chartStatusLabel(row.status)).toBe("MPが足りない");
+      expect(chartStateText(row)).toBe(`MP ${row.price}・MPが足りない`);
     }
 
     const readyRows = chartRows({ ...firstProfile(), stars: 2000, opened: upToThree });
@@ -164,7 +164,7 @@ describe("the unlock chart on the screen (#168, #317)", () => {
       const row = readyRows.find((r) => r.id === jobId)!;
       expect(row.status).toBe("available");
       expect(chartStatusLabel(row.status)).toBe("開けられる");
-      expect(chartStateText(row)).toBe(`星章 ${row.price} で開けられる`);
+      expect(chartStateText(row)).toBe(`MP ${row.price} で開けられる`);
     }
 
     // Opening in order from squads_2 reaches the first new job.
