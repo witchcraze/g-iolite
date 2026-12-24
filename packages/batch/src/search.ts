@@ -107,6 +107,12 @@ export function validateSearchConfig(cfg: SearchConfig): void {
   if (errors.length > 0) {
     throw new Error(`batch: search: ${errors.join("; ")}`);
   }
+  if (
+    cfg.setup?.ability_slots !== undefined &&
+    Object.values(cfg.setup.ability_slots).some((cap) => cap > 1)
+  ) {
+    throw new Error("batch: search: multi-slot setups are not supported by the one-slot search");
+  }
 }
 
 function cloneScript(s: FixedScript): FixedScript {

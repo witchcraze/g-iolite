@@ -638,6 +638,41 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(isSetupPresetName("unknown")).toBe(false);
   });
 
+  it("keeps the multi-slot trial loadout, adjutant seed and replay deterministic (#184)", () => {
+    const setup = resolveSetupPreset("ability_slots_trial");
+    expect(setup.ability_slots).toEqual({ ranger: 2, archmage: 3, saint: 3 });
+    expect(
+      setup.squad_jobs.map((job) => setup.abilities.filter((a) => a.job === job).length),
+    ).toEqual([1, 2, 3, 3]);
+    const reordered = {
+      ...setup,
+      abilities: [...setup.abilities].reverse(),
+      ability_slots: { saint: 3, ranger: 2, archmage: 3 },
+    };
+    expect(deriveAdjutantSeed(setup, 2)).toBe(deriveAdjutantSeed(reordered, 2));
+    expect(deriveAdjutantSeed(setup, 2)).not.toBe(
+      deriveAdjutantSeed({ ...setup, ability_slots: { ranger: 3, archmage: 3, saint: 3 } }, 2),
+    );
+    const old = defaultSetup();
+    expect(deriveAdjutantSeed(old, 1)).toBe(
+      deriveAdjutantSeed({ ...old, ability_slots: { warrior: 1 } }, 1),
+    );
+    const sessions = [setup, reordered].map((s) => {
+      const session = createSession({
+        seed: 1,
+        setup: s,
+        playMode: "debug",
+        adjutants: { 1: { kind: BotKind.ApprenticeGoddess } },
+      });
+      while (!session.over()) session.advanceBy(60_000);
+      expect(session.replay().setup).toEqual(s);
+      expect(replaySession(session.replay()).result).toEqual(session.result());
+      return session;
+    });
+    expect(sessions[0]!.result()).toEqual(sessions[1]!.result());
+    expect(sessions[0]!.replay().commands).toEqual(sessions[1]!.replay().commands);
+  }, 20_000);
+
   it.each([
     { name: "jobs_bronze", jobs: ["warrior", "archer", "mage", "priest"] },
     { name: "jobs_silver", jobs: ["knight", "ranger", "sorcerer", "bishop"] },

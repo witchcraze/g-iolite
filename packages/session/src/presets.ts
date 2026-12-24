@@ -72,6 +72,24 @@ const SETUP_PRESETS = {
     setup: () => jobTierTrial(["paladin", "bowmaster", "archmage", "saint"]),
     goddess: DEFAULT_ADJUTANT_KIND,
   },
+  ability_slots_trial: {
+    setup: () => ({
+      ...jobTierTrial(["warrior", "ranger", "archmage", "saint"]),
+      ability_slots: { ranger: 2, archmage: 3, saint: 3 },
+      abilities: [
+        { job: "warrior", ability: "brace" },
+        { job: "ranger", ability: "snipe" },
+        { job: "ranger", ability: "pin" },
+        { job: "archmage", ability: "fireball" },
+        { job: "archmage", ability: "burst" },
+        { job: "archmage", ability: "quick_cast" },
+        { job: "saint", ability: "blessing" },
+        { job: "saint", ability: "high_ground" },
+        { job: "saint", ability: "retreat" },
+      ],
+    }),
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
   // Unlock steps (prototype-spec §4.4). Names and values are 【仮】. The apprentice
   // goddess plays until stronger goddesses open at step 7 (#153, #143).
   // The state before any unlock (#121).

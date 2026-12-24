@@ -120,6 +120,60 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(hookMode, { key: PROFILE_KEY, save: SAVE, termKey: TERMINATIONS });
 });
 
+test("multi-slot trial lists actual equipment and starts the isolated debug setup (#184)", async ({
+  page,
+}) => {
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "member", providers: ["google"] } }),
+  );
+  await page.goto("/?mode=debug");
+  const launch = chooser(page);
+  const setup = launch.getByLabel("試遊する準備");
+  const listed = launch.getByRole("listitem");
+  await setup.selectOption("ability_slots_trial");
+  await expect(listed).toHaveCount(4);
+  await expect(listed.nth(0)).toContainText("1枠");
+  await expect(listed.nth(1)).toContainText("2枠");
+  await expect(listed.nth(2)).toContainText("3枠");
+  await expect(listed.nth(3)).toContainText("3枠");
+  await expect(listed.nth(0)).toContainText("踏ん張り");
+  await expect(listed.nth(1)).toContainText("狙い撃ち、牽制");
+  await expect(listed.nth(2)).toContainText("火球、爆散、詠唱短縮");
+  await expect(listed.nth(3)).toContainText("加護、高所、離脱");
+  await setup.selectOption("jobs_bronze");
+  await expect(listed).toHaveCount(0);
+  await setup.selectOption("ability_slots_trial");
+  await launch.getByLabel(/シード/).fill("101");
+  await launch.getByRole("button", { name: "試遊を始める" }).click();
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([
+      { seed: 101, setup: resolveSetupPreset("ability_slots_trial"), playMode: "debug" },
+    ]);
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.started))
+    .toMatchObject([
+      { setup: resolveSetupPreset("ability_slots_trial"), view: { squads: [{}, {}, {}, {}] } },
+    ]);
+  await assertIsolated(page);
+
+  // Explicit debug opt-in is required even for the new valid preparation name.
+  await page.goto("/?seed=101&setup=ability_slots_trial&debug");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await expect(formation(page).getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
+    "MP：37",
+  );
+  await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  expect((await starts(page))[0]!.setup?.ability_slots).toBeUndefined();
+  expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
+});
+
 test("normal startup ignores test settings; explicit trial selection is isolated through result and back", async ({
   page,
 }) => {

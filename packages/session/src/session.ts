@@ -74,8 +74,18 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
     const m = setup.start[i]!;
     h = fnv1aUpdate(h, `start:${m.squad}:${m.job}|`);
   }
-  for (let i = 0; i < setup.abilities.length; i++) {
-    const a = setup.abilities[i]!;
+  const slots = Object.entries(setup.ability_slots ?? {}).filter(([, cap]) => cap > 1);
+  // Preserve the original seed for legacy one-slot setups.
+  const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+  for (const [job, cap] of slots.sort((a, b) => compare(a[0], b[0]))) {
+    h = fnv1aUpdate(h, `slots:${job}:${cap}|`);
+  }
+  const equipment =
+    slots.length > 0
+      ? [...setup.abilities].sort((a, b) => compare(a.job, b.job) || compare(a.ability, b.ability))
+      : setup.abilities;
+  for (let i = 0; i < equipment.length; i++) {
+    const a = equipment[i]!;
     h = fnv1aUpdate(h, `ab:${a.job}:${a.ability}|`);
   }
   // Sorted, since the order of a list does not change the run (#160).
@@ -129,6 +139,16 @@ function cloneSetup(s: Setup): Setup {
     ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
+    ...(s.ability_slots !== undefined
+      ? {
+          ability_slots:
+            typeof s.ability_slots === "object" &&
+            s.ability_slots !== null &&
+            !Array.isArray(s.ability_slots)
+              ? { ...s.ability_slots }
+              : s.ability_slots,
+        }
+      : {}),
     // A non-list is kept as it is, so the core's setup check reports it.
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: copyList(s.enemy_kinds) } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),

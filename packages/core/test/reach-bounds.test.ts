@@ -214,6 +214,32 @@ describe("reachable adventurer bounds (#391)", () => {
     });
   });
 
+  it("adds several unlocked positive contributions and retains the largest secondary radius", () => {
+    withContent([longJob], [extraAbility], () => {
+      const setup: Setup = {
+        ...narrowSetup(["charge", "high_ground", "burst", extraAbility.name]),
+        squad_jobs: ["warrior", longJob.name],
+        ability_slots: { [longJob.name]: 3 },
+      };
+      // 360+100+600+100 range, maximum 300 radius; 100+100+200+100% speed.
+      expect(bounds(newSim({ seed: 1, setup }))).toEqual({ range: 1460, speed: 200 });
+      const equipped = {
+        ...setup,
+        abilities: ["charge", "high_ground", extraAbility.name].map((ability) => ({
+          job: longJob.name,
+          ability,
+        })),
+      };
+      expect(bounds(newSim({ seed: 1, setup: equipped }))).toEqual(
+        bounds(newSim({ seed: 1, setup })),
+      );
+      // The unused long job does not affect the bounds.
+      expect(bounds(newSim({ seed: 1, setup: { ...setup, squad_jobs: ["warrior"] } }))).toEqual(
+        bounds(newSim({ seed: 1, setup: narrowSetup(setup.unlocked.abilities) })),
+      );
+    });
+  });
+
   it("far walkers leave their stride before a long-range/fast deployed or mixed-start job can reach them", () => {
     withContent([longJob], [], () => {
       const base = narrowSetup(["high_ground", "charge", "burst", "pin"]);

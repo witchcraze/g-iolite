@@ -32,6 +32,7 @@ import {
   runMemorization,
   searchFixed,
   validateBatchConfig,
+  validateSearchConfig,
   type BatchConfig,
   type Run,
 } from "../src/index.js";
@@ -62,6 +63,28 @@ describe("@g-iolite/batch", () => {
     const { run } = play(BotKind.GatherMix, setup, 1, 1);
     expect(run.result.end_tick).toBeGreaterThan(0);
     expect(run.result.hash).not.toBe(play(BotKind.GatherMix, defaultSetup(), 1, 1).run.result.hash);
+  });
+
+  it("allows general batch play with multiple slots and rejects it in the one-slot search (#184)", () => {
+    const setup = {
+      ...defaultSetup(),
+      ability_slots: { warrior: 2 },
+      abilities: [...defaultSetup().abilities, { job: "warrior", ability: "pin" }],
+    };
+    const config = { bots: [BotKind.GatherMix], seed_start: 1, seed_count: 1, bot_seed: 1, setup };
+    expect(parseConfigJson(JSON.stringify(config)).setup).toEqual(setup);
+    expect(play(BotKind.GatherMix, setup, 1, 1)).toEqual(
+      play(BotKind.GatherMix, { ...setup, abilities: [...setup.abilities].reverse() }, 1, 1),
+    );
+    expect(() =>
+      validateSearchConfig({
+        setup,
+        train_seed_start: 1,
+        train_seed_count: 1,
+        search_seed: 1,
+        budget: 1,
+      }),
+    ).toThrow(/one-slot search/);
   });
 
   it("counts early falls and enemies at each minute, and sums them apart from the bot summary (#122)", () => {

@@ -45,7 +45,7 @@ describe("nest-composition trial through Session (#413)", () => {
     );
   });
 
-  it("preserves the actual #413 old-kind replay on the current rule, not a relabeled old rule", () => {
+  it("generates the actual #413 old-kind run anew under the current rule (#184)", () => {
     const legacy = JSON.parse(
       readFileSync(
         new URL("./fixtures/nest-composition-legacy-replay.json", import.meta.url),
@@ -77,15 +77,33 @@ describe("nest-composition trial through Session (#413)", () => {
     expect(current.replay.adjutant_log).toEqual(legacy.replay.adjutant_log);
     expect(current.replay.commands).toEqual(legacy.replay.commands);
     expect(current.replay.hash).toBe(legacy.replay.hash);
-    const rebuilt = replaySession(current.replay);
-    expect(rebuilt.result).toEqual(current.result);
-    expect(rebuilt.replay).toEqual(current.replay);
+    expect(() => replaySession(current.replay)).toThrow(/rules version/);
+
+    // Re-run from the original inputs and real old-kind decisions; preserve
+    // both historical files instead of relabeling their replay headers.
+    const fresh = new Session({
+      seed: current.replay.seed,
+      setup: current.replay.setup,
+      playMode: "debug",
+    });
+    fresh.setAllSquadAdjutants({ kind: BotKind.Goddess });
+    while (!fresh.over()) fresh.advanceBy(60_000);
+    expect(fresh.result()).toEqual(current.result);
+    const replay = fresh.replay();
+    expect(replay.rules_version).toBe(RULES_VERSION);
+    const { rules_version: version, ...oldFields } = current.replay;
+    expect(version).toBe(19);
+    const { rules_version: freshVersion, ...freshFields } = replay;
+    expect(freshVersion).toBe(20);
+    expect(freshFields).toEqual(oldFields);
+    expect(replaySession(replay)).toEqual({ result: fresh.result(), replay });
   });
 
   it("selects the new kind only in the explicit trial and replays new actual goddess commands", () => {
     const kind = adjutantKindForPreset("nest_composition_trial");
     expect(kind).toBe(BotKind.CompositionGoddess);
     expect(adjutantKindForPreset("default")).toBe(BotKind.Goddess);
+    expect(adjutantKindForPreset("ability_slots_trial")).toBe(BotKind.Goddess);
     expect(runFromProfile(firstProfile()).goddess).toBe(BotKind.ApprenticeGoddess);
     const old = new Session({ seed: 1, setup: resolveSetupPreset("jobs_bronze") });
     expect(() => old.setSquadAdjutant(2, { kind })).toThrow(/requires nest_composition/);

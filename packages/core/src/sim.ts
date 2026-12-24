@@ -651,6 +651,21 @@ export class Sim {
     if (this.setup.squadLimit > 0) {
       fnvInt(h, this.setup.squadLimit);
     }
+    // Opt-in multi-slot preparation is part of the state identity. Keep the
+    // legacy one-slot hashes untouched, and use resolved table order.
+    if (this.setup.abilitySlots.some((cap) => cap > 1)) {
+      fnvString(h, "ability_slots");
+      for (let j = 0; j < this.setup.abilitySlots.length; j++) {
+        const cap = this.setup.abilitySlots[j]!;
+        const equipment = this.setup.abilityOf[j]!;
+        if (cap === 1 && equipment.length === 0) continue;
+        fnvInt(h, j);
+        fnvInt(h, cap);
+        fnvInt(h, equipment.length);
+        for (const a of equipment) fnvInt(h, a);
+      }
+      fnvInt(h, -1);
+    }
     // The enemy and Hikui kinds (#160) likewise, only when the setup lists them.
     if (this.setup.kindsSet) {
       fnvInt(h, this.setup.strongAllowed ? 1 : 0);
@@ -1249,8 +1264,7 @@ export class Sim {
       if (e.kind === EffectKind.Range) rng += e.amount;
       else if (e.kind === EffectKind.QuickCast) quick += e.amount;
     }
-    const ab = this.setup.abilityOf[a.job]!;
-    if (ab >= 0) {
+    for (const ab of this.setup.abilityOf[a.job]!) {
       const abEffs = tables.abilities[ab]!.effects;
       for (let i = 0; i < abEffs.length; i++) {
         const e = abEffs[i]!;
@@ -2099,8 +2113,7 @@ export class Sim {
     for (let i = 0; i < j.effects.length; i++) {
       fn(j.effects[i]!);
     }
-    const ab = this.setup.abilityOf[a.job]!;
-    if (ab >= 0) {
+    for (const ab of this.setup.abilityOf[a.job]!) {
       const effs = tables.abilities[ab]!.effects;
       for (let i = 0; i < effs.length; i++) {
         fn(effs[i]!);
@@ -2162,8 +2175,7 @@ export class Sim {
         applyEffectToStats(st, e, this.speedPctRef);
       }
     }
-    const ab = this.setup.abilityOf[a.job]!;
-    if (ab >= 0) {
+    for (const ab of this.setup.abilityOf[a.job]!) {
       const abEffs = tables.abilities[ab]!.effects;
       for (let i = 0; i < abEffs.length; i++) {
         const e = abEffs[i]!;
@@ -2583,6 +2595,42 @@ export class Sim {
     for (let i = 0; i < tables.jobs.length; i++) {
       if (!reachable[i]) continue;
       const j = tables.jobs[i]!;
+      const slots = this.setup.abilitySlots[i]!;
+      if (slots > 1) {
+        // Upper bounds over all allowable sets (including unequipped abilities).
+        // Sum the largest positive contributions independently for range and speed;
+        // the maximum secondary radius may come from another ability.
+        let hit = j.range;
+        let pct = 100;
+        let around = 0;
+        let taunt = 0;
+        const scan = (effects: readonly Effect[]): { hit: number; pct: number } => {
+          let extraHit = 0;
+          let extraPct = 0;
+          for (const e of effects) {
+            if (e.kind === EffectKind.Range) extraHit += Math.max(e.amount, 0);
+            else if (e.kind === EffectKind.Speed) extraPct += Math.max(e.amount, 0);
+            else if (e.kind === EffectKind.Taunt) taunt = Math.max(taunt, e.radius);
+            else if (e.kind === EffectKind.Splash || e.kind === EffectKind.KillBurst)
+              around = Math.max(around, e.radius);
+          }
+          return { hit: extraHit, pct: extraPct };
+        };
+        const base = scan(j.effects);
+        hit += base.hit;
+        pct += base.pct;
+        const extra = this.setup.unlockedAbilities.map((k) => scan(tables.abilities[k]!.effects));
+        const biggest = (values: number[]): number =>
+          values
+            .sort((a, b) => b - a)
+            .slice(0, slots)
+            .reduce((sum, n) => sum + n, 0);
+        hit += biggest(extra.map((e) => e.hit));
+        pct += biggest(extra.map((e) => e.pct));
+        range = Math.max(range, this.scaled(hit + around), this.scaled(taunt));
+        speed = Math.max(speed, Math.trunc((j.speed * t.adventurer_speed_percent * pct) / 10000));
+        continue;
+      }
       for (const k of abilities) {
         let hit = j.range;
         let around = 0;
@@ -3429,6 +3477,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.squad_limit !== undefined ? { squad_limit: s.squad_limit } : {}),
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
+    ...(s.ability_slots !== undefined ? { ability_slots: { ...s.ability_slots } } : {}),
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: [...s.apex_kinds] } : {}),
