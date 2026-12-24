@@ -12,7 +12,6 @@ import {
   strictUpgrades,
   validateSetup,
 } from "@g-iolite/core";
-import { resolveSetupPreset } from "@g-iolite/session";
 import { botSeed, distOf, formatRunsJsonl, play } from "../dist/index.js";
 import { buildBalanceReport, parseBalanceRuns } from "../dist/balance.js";
 import { hostCommand, sourceObjects, sha } from "./base-pressure.mjs";
@@ -46,7 +45,18 @@ const json = (p) => JSON.parse(txt(p));
 const write = (p, v) => writeFileSync(p, JSON.stringify(v, null, 2) + "\n");
 const preset = ["jobs_bronze", "jobs_silver", "jobs_gold"];
 const roleNames = ["warrior", "archer", "mage", "priest"];
-const setups = preset.map((name) => ({ name, setup: resolveSetupPreset(name), replaced: null }));
+// Export the named setups at the repository root (outside the batch package).
+// The batch package receives ordinary serialized Setup inputs, not session code.
+const exportCommand =
+  "docker compose run --rm node node --input-type=module -e " +
+  '\'import {resolveSetupPreset} from "@g-iolite/session"; console.log(JSON.stringify(Object.fromEntries(' +
+  JSON.stringify(preset) +
+  ".map(name => [name, resolveSetupPreset(name)]))))' > " +
+  out +
+  "/trial-setups.json";
+const exported = json(join(out, "trial-setups.json"));
+assert.deepEqual(Object.keys(exported).sort(), [...preset].sort());
+const setups = preset.map((name) => ({ name, setup: exported[name], replaced: null }));
 const gold = setups[2].setup;
 for (const [lower, tier] of [
   [setups[0].setup, "bronze"],
@@ -158,7 +168,7 @@ function observeRole(c, kind, seed) {
 }
 
 function runAll(tag) {
-  const count = tag === "pilot" ? 1 : 10;
+  const count = tag === "pilot" || tag === "boundary-pilot" ? 1 : 10;
   const base = provenance();
   const measured_at = new Date().toISOString();
   const lines = [];
@@ -270,9 +280,10 @@ function record() {
   assert.equal(first.meta.count, 10);
   assert.deepEqual(first.meta.source, provenance());
   const aggregationSha = sha(txt(scriptPath));
-  // The pilot and both complete runs were made before the conclusion text was
-  // revised. Only record() changed; the recorded measurement script remains
-  // available at its exact checkpoint. A fresh reproduction can use this file.
+  // The original measurement used the actual session resolver directly.
+  // The workspace boundary checker requires the explicit Setup input instead.
+  // Keep its exact checkpoint and prove the input/observations are identical.
+  // Fresh reproduction uses the same exported Setup and this script.
   const measurementCheckpoint = "cb03c74c7af742ddc512aee031c68b2df11afa5b";
   assert(
     [aggregationSha, "35879bd7593438c697b18ba4cfb99f6a33005706551ca72d2f61f5730d0a8367"].includes(
@@ -281,6 +292,22 @@ function record() {
     "unrecognized measurement script",
   );
   assert.deepEqual(first.meta.setups, setups);
+  assert.deepEqual(repeat.meta.setups, setups);
+  assert.deepEqual(pilot.meta.setups, setups);
+  let boundaryVerification;
+  if (first.meta.script_sha256 !== aggregationSha) {
+    const boundaryPilot = readRun("boundary-pilot");
+    assert.equal(boundaryPilot.meta.script_sha256, aggregationSha);
+    assert.deepEqual(boundaryPilot.meta.source, first.meta.source);
+    assert.deepEqual(boundaryPilot.meta.setups, setups);
+    assert.equal(boundaryPilot.meta.count, 1);
+    assert.equal(boundaryPilot.raw, pilot.raw, "serialized Setup boundary pilot differs");
+    boundaryVerification = {
+      rows: boundaryPilot.meta.rows,
+      raw_sha256: boundaryPilot.meta.raw_sha256,
+      matches_original_pilot: true,
+    };
+  }
   assert.equal(first.raw, repeat.raw, "repeat raw differs");
   assert.deepEqual(first.meta.source, repeat.meta.source);
   assert.deepEqual(first.meta.source, pilot.meta.source);
@@ -486,10 +513,11 @@ function record() {
     analysis: {
       measurement_script_sha256: first.meta.script_sha256,
       aggregation_script_sha256: aggregationSha,
+      exported_setup_sha256: sha(JSON.stringify(exported)),
       ...(aggregationSha !== first.meta.script_sha256 && {
         measurement_script_ref: measurementCheckpoint,
         difference_from_measurement_script:
-          "record()の結論・測定/集計SHA表記のみ。rawの生成・数値集計は同じ。",
+          "初回計測はsessionの実presetから直接取得。CIのworkspace境界に従い、rootから同SetupをJSONに出してbatchに渡す形へ修正。全11実効Setupとboundary-pilotの66行raw完全一致。record()の結論・出所表記も整備。660行×2の数値自体は初回checkpointの実測。",
       }),
     },
     reproduction: {
@@ -497,13 +525,14 @@ function record() {
       commands: [
         "docker compose run --rm node npm ci",
         "docker compose run --rm node npx tsc -b",
+        exportCommand,
         "docker compose run --rm node node " + scriptPath + " pilot",
         "docker compose run --rm node node " + scriptPath + " first",
         "docker compose run --rm node node " + scriptPath + " repeat",
         "docker compose run --rm node node " + scriptPath + " record",
       ],
       notes:
-        "base.commitのfresh checkoutと同版実験スクリプト。raw・reportは.cache/53配下（上書きあり）。実行時のNode版・Git出所を照合。測定後の結論文修正により、当初の測定スクリプトと最新の集計スクリプトのSHAは区別する。最新スクリプトで再現して同じraw・数値を照合できる。",
+        "base.commitのfresh checkoutと同版実験スクリプト。raw・reportは.cache/53配下（上書きあり）。実行時のNode版・Git出所を照合。測定後のworkspace境界・結論文修正により、当初の測定スクリプトと最新の再現・集計スクリプトのSHAは区別する。同名presetからexportした実効Setupを入力し、最新スクリプトで再現して同じraw・数値を照合する。当初rawを集計する場合は現行スクリプトでboundary-pilotを実行し照合する。",
     },
     verification: {
       rows: first.meta.rows,
@@ -514,6 +543,7 @@ function record() {
       pilot_rows: pilot.meta.rows,
       pilot_raw_sha256: pilot.meta.raw_sha256,
       pilot_match_full_subset: true,
+      ...(boundaryVerification && { boundary_pilot: boundaryVerification }),
       content_checks: [],
       same_tier_strict_upgrades: [],
     },
@@ -555,6 +585,9 @@ function record() {
 }
 
 const mode = process.argv[2];
-assert(["pilot", "first", "repeat", "record"].includes(mode), "pilot | first | repeat | record");
+assert(
+  ["pilot", "boundary-pilot", "first", "repeat", "record"].includes(mode),
+  "pilot | boundary-pilot | first | repeat | record",
+);
 if (mode === "record") record();
 else runAll(mode);

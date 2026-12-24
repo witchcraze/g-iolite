@@ -36,21 +36,23 @@
   },
   "analysis": {
     "measurement_script_sha256": "35879bd7593438c697b18ba4cfb99f6a33005706551ca72d2f61f5730d0a8367",
-    "aggregation_script_sha256": "a928a13381fd775b3483c32868e99264602c177e0db6b0368f134f754f8fc75e",
+    "aggregation_script_sha256": "18ecd817632421a4f1afa40be4346d1e277b439118e2588e7ebfd9b5d6a44dd1",
+    "exported_setup_sha256": "dcb6e369e705fb4b34ed09f03412a0a3f7bcac2d27bd6a011ed23720172ff3ab",
     "measurement_script_ref": "cb03c74c7af742ddc512aee031c68b2df11afa5b",
-    "difference_from_measurement_script": "record()の結論・測定/集計SHA表記のみ。rawの生成・数値集計は同じ。"
+    "difference_from_measurement_script": "初回計測はsessionの実presetから直接取得。CIのworkspace境界に従い、rootから同SetupをJSONに出してbatchに渡す形へ修正。全11実効Setupとboundary-pilotの66行raw完全一致。record()の結論・出所表記も整備。660行×2の数値自体は初回checkpointの実測。"
   },
   "reproduction": {
     "host": "test -z \"$(git status --porcelain -- packages/core/src packages/bots/src packages/batch/src packages/batch/configs package-lock.json package.json tsconfig.json tsconfig.base.json packages/core/package.json packages/core/tsconfig.json packages/bots/package.json packages/bots/tsconfig.json packages/batch/package.json packages/batch/tsconfig.json)\" && mkdir -p .cache/357 && git rev-parse HEAD HEAD^{tree} HEAD:packages/core/src HEAD:packages/bots/src HEAD:packages/batch/src HEAD:packages/batch/configs HEAD:package-lock.json HEAD:package.json HEAD:tsconfig.json HEAD:tsconfig.base.json HEAD:packages/core/package.json HEAD:packages/core/tsconfig.json HEAD:packages/bots/package.json HEAD:packages/bots/tsconfig.json HEAD:packages/batch/package.json HEAD:packages/batch/tsconfig.json > .cache/357/source-objects.txt && mkdir -p .cache/53 && test -z \"$(git status --porcelain -- packages/session/src/presets.ts packages/session/src/index.ts packages/session/src/session.ts packages/session/package.json packages/session/tsconfig.json)\" && git rev-parse HEAD:packages/session/src/presets.ts HEAD:packages/session/src/index.ts HEAD:packages/session/src/session.ts HEAD:packages/session/package.json HEAD:packages/session/tsconfig.json > .cache/53/session-objects.txt",
     "commands": [
       "docker compose run --rm node npm ci",
       "docker compose run --rm node npx tsc -b",
+      "docker compose run --rm node node --input-type=module -e 'import {resolveSetupPreset} from \"@g-iolite/session\"; console.log(JSON.stringify(Object.fromEntries([\"jobs_bronze\",\"jobs_silver\",\"jobs_gold\"].map(name => [name, resolveSetupPreset(name)]))))' > .cache/53/trial-setups.json",
       "docker compose run --rm node node packages/batch/experiments/job-tier-progression.mjs pilot",
       "docker compose run --rm node node packages/batch/experiments/job-tier-progression.mjs first",
       "docker compose run --rm node node packages/batch/experiments/job-tier-progression.mjs repeat",
       "docker compose run --rm node node packages/batch/experiments/job-tier-progression.mjs record"
     ],
-    "notes": "base.commitのfresh checkoutと同版実験スクリプト。raw・reportは.cache/53配下（上書きあり）。実行時のNode版・Git出所を照合。測定後の結論文修正により、当初の測定スクリプトと最新の集計スクリプトのSHAは区別する。最新スクリプトで再現して同じraw・数値を照合できる。"
+    "notes": "base.commitのfresh checkoutと同版実験スクリプト。raw・reportは.cache/53配下（上書きあり）。実行時のNode版・Git出所を照合。測定後のworkspace境界・結論文修正により、当初の測定スクリプトと最新の再現・集計スクリプトのSHAは区別する。同名presetからexportした実効Setupを入力し、最新スクリプトで再現して同じraw・数値を照合する。当初rawを集計する場合は現行スクリプトでboundary-pilotを実行し照合する。"
   },
   "verification": {
     "rows": 660,
@@ -61,6 +63,11 @@
     "pilot_rows": 66,
     "pilot_raw_sha256": "b66972d92bfa9812fe49f1f3f4f4490c490102a302d2b76dcc6685b06f294c33",
     "pilot_match_full_subset": true,
+    "boundary_pilot": {
+      "rows": 66,
+      "raw_sha256": "b66972d92bfa9812fe49f1f3f4f4490c490102a302d2b76dcc6685b06f294c33",
+      "matches_original_pilot": true
+    },
     "content_checks": [],
     "same_tier_strict_upgrades": []
   },
