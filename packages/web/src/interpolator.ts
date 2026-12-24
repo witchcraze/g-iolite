@@ -28,6 +28,7 @@ export class SnapshotInterpolator {
   private currView: View | null = null;
   private snapshotTimeMs = 0;
   private snapCurrentTick = true;
+  private visible = true;
 
   private readonly prevAdvById = new Map<number, AdventurerView>();
   private readonly prevEnemyById = new Map<number, EnemyView>();
@@ -62,6 +63,16 @@ export class SnapshotInterpolator {
     this.tickDurationMs = this.normalTickMs / speed;
   }
 
+  /** A hidden map retains its latest View and cumulative lights, not transient combat. */
+  setVisible(visible: boolean): void {
+    if (visible === this.visible) return;
+    this.visible = visible;
+    if (!visible) {
+      this.snapCurrentTick = true;
+      this.combat.clear();
+    }
+  }
+
   reset(): void {
     this.prevView = null;
     this.currView = null;
@@ -90,7 +101,7 @@ export class SnapshotInterpolator {
     this.prevView = this.currView;
     this.currView = view;
     this.snapshotTimeMs = nowMs;
-    this.snapCurrentTick = this.prevView === null || ticksAdvanced !== 1;
+    this.snapCurrentTick = !this.visible || this.prevView === null || ticksAdvanced !== 1;
 
     this.prevAdvById.clear();
     if (this.prevView !== null && !this.snapCurrentTick) {
@@ -122,13 +133,15 @@ export class SnapshotInterpolator {
       }
     }
     this.nestById.clear();
+    this.revivedAdvIds.clear();
+    if (!this.visible) return;
+
     for (const nests of [this.prevView?.nests ?? [], view.nests]) {
       for (const nest of nests) {
         this.nestById.set(nest.id, nest.pos);
       }
     }
 
-    this.revivedAdvIds.clear();
     for (const ev of events) {
       if (ev.kind === EV_REVIVE_KIND) {
         this.revivedAdvIds.add(ev.v1);

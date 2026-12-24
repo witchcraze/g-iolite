@@ -69,7 +69,7 @@ interface GroundSample {
 interface RenderProbe {
   nowMs: number;
   frames: number;
-  step(): Promise<void>;
+  step(expectDraw?: boolean): Promise<void>;
   worker: Worker | null;
   started: Started | null;
   read(): DrawnFrame;
@@ -215,13 +215,17 @@ export function installRenderProbe(): void {
   const probe: RenderProbe = (window.e2eRender = {
     nowMs: 1000,
     frames: 0,
-    step: () =>
+    step: (expectDraw = true) =>
       new Promise<void>((resolve, reject) => {
         nativeFrame(() => {
           try {
             const before = probe.frames;
             flush();
-            if (probe.frames === before) throw new Error("the app did not draw a frame");
+            if (probe.frames > before !== expectDraw) {
+              throw new Error(
+                expectDraw ? "the app did not draw a frame" : "the hidden app drew a frame",
+              );
+            }
             resolve();
           } catch (error) {
             reject(error);

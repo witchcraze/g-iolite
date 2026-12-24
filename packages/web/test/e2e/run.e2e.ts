@@ -19,6 +19,8 @@ declare global {
     e2eResults: Result[];
     /** The setup of each run, in order, as the page sent it to the Worker. */
     e2eSetups: (Setup | undefined)[];
+    /** First actual Worker tick received while hidden at or past the restore boundary. */
+    e2eRestoredAt: number | null;
   }
 }
 
@@ -28,15 +30,37 @@ declare global {
  * so the client needs no code for the tests. The speed changes only how fast
  * ticks follow each other, not what happens in them.
  */
-function hookSessionWorker(speed: number): void {
+function hookSessionWorker({
+  speed,
+  restoreAtTick,
+}: {
+  speed: number;
+  restoreAtTick?: number;
+}): void {
   window.e2eResults = [];
   window.e2eSetups = [];
+  window.e2eRestoredAt = null;
+  if (restoreAtTick !== undefined) {
+    // Fixed visibility signals, not host-window focus or the browser's
+    // throttling policy. The Worker and all its messages remain real.
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+  }
   const hooked = new WeakSet<Worker>();
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
     if (!hooked.has(this)) {
       hooked.add(this);
       this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+        if (
+          event.data.type === "tick" &&
+          document.hidden &&
+          restoreAtTick !== undefined &&
+          event.data.tick >= restoreAtTick
+        ) {
+          window.e2eRestoredAt = event.data.tick;
+          Object.defineProperty(document, "hidden", { configurable: true, value: false });
+          document.dispatchEvent(new Event("visibilitychange"));
+        }
         if (event.data.type === "ended") {
           window.e2eResults.push(event.data.result);
         }
@@ -88,7 +112,7 @@ for (const { setup, squads } of PRESETS) {
     page,
   }) => {
     const errors = collectErrors(page);
-    await page.addInitScript(hookSessionWorker, SPEED);
+    await page.addInitScript(hookSessionWorker, { speed: SPEED });
     await page.goto(`/?seed=${SEED}&setup=${setup}&debug`);
 
     // The page is up with the squads of the chosen setup, and the draw loop runs.
@@ -121,7 +145,7 @@ for (const { setup, squads } of PRESETS) {
 for (const setup of SETUP_PRESET_NAMES) {
   test(`?setup=${setup} starts a run with that setup`, async ({ page }) => {
     const errors = collectErrors(page);
-    await page.addInitScript(hookSessionWorker, SPEED);
+    await page.addInitScript(hookSessionWorker, { speed: SPEED });
     await page.goto(`/?setup=${setup}`);
     const expected = resolveSetupPreset(setup);
     await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
@@ -135,7 +159,7 @@ for (const setup of SETUP_PRESET_NAMES) {
 test("an unknown ?seed= or ?setup= starts a run with the default setup, and the log says so", async ({
   page,
 }) => {
-  await page.addInitScript(hookSessionWorker, SPEED);
+  await page.addInitScript(hookSessionWorker, { speed: SPEED });
   await page.goto("/?seed=abc&setup=unknown&debug");
   const expected = resolveSetupPreset("default");
   await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
@@ -145,4 +169,41 @@ test("an unknown ?seed= or ?setup= starts a run with the default setup, and the 
   const log = page.locator("#debug-panel");
   await expect(log.getByText(/seed 指定が不正/)).toBeVisible();
   await expect(log.getByText(/setup 指定が不正/)).toBeVisible();
+});
+
+test("the real Worker progresses while hidden and produces the same result after restoring (#351)", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(hookSessionWorker, { speed: SPEED, restoreAtTick: 100 });
+  await page.goto(`/?seed=${SEED}&setup=default&debug`);
+  const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+  await expect(result).toBeVisible({ timeout: 30_000 });
+  const expected = runInNode("default");
+  const restoredAt = await page.evaluate(() => window.e2eRestoredAt);
+  expect(restoredAt).not.toBeNull();
+  expect(restoredAt!).toBeGreaterThanOrEqual(100);
+  expect(restoredAt!).toBeLessThan(expected.end_tick);
+  expect(await page.evaluate(() => window.e2eResults)).toEqual([expected]);
+  expect(errors).toEqual([]);
+});
+
+test("a run ending while hidden retains its result on restoration (#351)", async ({ page }) => {
+  const errors = collectErrors(page);
+  const expected = runInNode("first_state");
+  await page.addInitScript(hookSessionWorker, {
+    speed: SPEED,
+    restoreAtTick: expected.end_tick + 1,
+  });
+  await page.goto(`/?seed=${SEED}&setup=first_state`);
+  await page.waitForFunction(() => window.e2eResults.length === 1, null, { polling: 50 });
+  expect(await page.evaluate(() => document.hidden)).toBe(true);
+  expect(await page.evaluate(() => window.e2eRestoredAt)).toBeNull();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.getByRole("dialog", { name: "ラン結果の内訳" })).toBeVisible();
+  expect(await page.evaluate(() => window.e2eResults)).toEqual([expected]);
+  expect(errors).toEqual([]);
 });

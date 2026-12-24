@@ -254,6 +254,8 @@ async function bootstrap(): Promise<void> {
         renderer.startRun(terrain, guildMax, mapScale(setup?.tuning));
       },
       onSnapshot: (view, events, ticksAdvanced) => {
+        // Read the current state even if the visibility event has not run yet.
+        interpolator.setVisible(!document.hidden);
         interpolator.pushSnapshot(view, events, performance.now(), ticksAdvanced);
         for (const ev of events) {
           if (ev.kind === EV_APEX_FORECAST) {
@@ -433,6 +435,7 @@ async function bootstrap(): Promise<void> {
   };
 
   document.addEventListener("visibilitychange", () => {
+    interpolator.setVisible(!document.hidden);
     if (document.hidden) {
       stopLoop();
     } else {
