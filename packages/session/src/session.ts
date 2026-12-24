@@ -261,6 +261,13 @@ export class Session {
     this.speed = speed;
     this.maxCatchUpTicks = maxCatchUpTicks;
     this.setup = cloneSetup(configSetup({ seed: cfg.seed, setup: cfg.setup }));
+    if (
+      this.playMode === "normal" &&
+      Array.isArray(this.setup.enemy_kinds) &&
+      this.setup.enemy_kinds.includes("ranged")
+    ) {
+      throw new RangeError("session: ranged enemy requires debug play mode");
+    }
     const n = squadCount(this.setup);
     this.adjutants = Array.from({ length: n }, () => null);
     this.adjutantKinds = Array.from({ length: n }, () => null);

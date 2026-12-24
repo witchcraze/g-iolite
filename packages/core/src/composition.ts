@@ -90,21 +90,22 @@ export function advancePhase(
   depth: number,
   objectives: number,
   rangedAllowed = false,
+  exposedRangedPhase: CompositionPhase = 0,
 ): CompositionPhase {
   if (current === 0 && depth >= 4 && objectives >= 1) return 1;
   if (current === 1 && depth >= 7 && objectives >= 2) return 2;
   if (current === 2 && depth >= 10 && objectives >= 3) return 3;
   if (rangedAllowed) {
     if (current === 3 && depth >= 13 && objectives >= 4) return 4;
-    if (current === 4 && depth >= 16 && objectives >= 5) return 5;
-    if (current === 5 && depth >= 19 && objectives >= 6) return 6;
+    if (current === 4 && depth >= 16 && objectives >= 5 && exposedRangedPhase >= 4) return 5;
+    if (current === 5 && depth >= 19 && objectives >= 6 && exposedRangedPhase >= 5) return 6;
   }
   return current;
 }
 
 /** New phases retain the three fixed tendencies and replace only normal weight. */
 function rangedRate(phase: CompositionPhase, allowed: boolean): number {
-  return allowed ? phase === 4 ? 5 : phase === 5 ? 10 : phase === 6 ? 20 : 0 : 0;
+  return allowed ? (phase === 4 ? 5 : phase === 5 ? 10 : phase === 6 ? 20 : 0) : 0;
 }
 
 export function writeComposition(

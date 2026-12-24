@@ -278,6 +278,8 @@ interface Spawn {
   weight: number;
   /** A summary of the frozen kinds, for trial forecasts. */
   kindCounts?: EnemyKindAmounts;
+  /** Decision phase of an actually planned ranged enemy, not its due-time phase. */
+  rangedPhase?: CompositionPhase;
 }
 
 interface Burst {
@@ -308,6 +310,7 @@ export class Sim {
   private readonly rngProfile?: Rng;
   private readonly rngMix?: Rng;
   private compositionPhase: CompositionPhase = 0;
+  private exposedRangedPhase: CompositionPhase = 0;
 
   private readonly guild: Vec;
   private guildHP: number;
@@ -738,6 +741,7 @@ export class Sim {
     if (this.setup.nestComposition) {
       fnvString(h, "nest_composition");
       fnvInt(h, this.compositionPhase);
+      if (this.setup.rangedAllowed) fnvInt(h, this.exposedRangedPhase);
       fnvInt(h, this.pending.length);
       for (const sp of this.pending) {
         fnvInt(h, sp.tick);
@@ -748,6 +752,7 @@ export class Sim {
         fnvInt(h, sp.position.x);
         fnvInt(h, sp.position.y);
         fnvInt(h, sp.kinds.length);
+        if (this.setup.rangedAllowed) fnvInt(h, sp.rangedPhase ?? 0);
         for (const kind of sp.kinds) fnvInt(h, kind);
       }
     }
@@ -1908,6 +1913,7 @@ export class Sim {
         this.depth,
         this.destroyed + this.apexKills,
         this.setup.rangedAllowed,
+        this.exposedRangedPhase,
       );
       const cumulative = new Int32Array(open.length);
       let sum = 0;
@@ -1997,7 +2003,12 @@ export class Sim {
     const kinds = new Array<number>(size);
     let kindCounts: EnemyKindAmounts | undefined;
     if (this.rngMix !== undefined) {
-      kindCounts = { normal: 0, strong: 0, fast: 0, ...(this.setup.rangedAllowed ? { ranged: 0 } : {}) };
+      kindCounts = {
+        normal: 0,
+        strong: 0,
+        fast: 0,
+        ...(this.setup.rangedAllowed ? { ranged: 0 } : {}),
+      };
       for (let i = 0; i < size; i++) {
         const kind = pickKind(
           this.rngMix,
@@ -2031,6 +2042,7 @@ export class Sim {
       position: { x: n.pos.x, y: n.pos.y },
       weight,
       ...(kindCounts !== undefined ? { kindCounts } : {}),
+      ...((kindCounts?.ranged ?? 0) > 0 ? { rangedPhase: this.compositionPhase } : {}),
     };
   }
 
@@ -2046,6 +2058,13 @@ export class Sim {
       const nn = this.nestByID(sp.nest)!;
       for (let j = 0; j < sp.kinds.length; j++) {
         const idx = this.addEnemy(sp.kinds[j]!, stage, sp.position, sp.weight);
+        if (
+          sp.kinds[j] === ENEMY_RANGED &&
+          sp.rangedPhase !== undefined &&
+          sp.rangedPhase > this.exposedRangedPhase
+        ) {
+          this.exposedRangedPhase = sp.rangedPhase;
+        }
         const e = this.enemies[idx]!;
         e.nest = sp.nest;
         if (sp.detour !== 0) {

@@ -54,7 +54,8 @@ export function nextNestWaves(view: View): ReadonlyMap<number, NextNestWave> {
       kinds.normal += marker.kind_counts!.normal;
       kinds.strong += marker.kind_counts!.strong;
       kinds.fast += marker.kind_counts!.fast;
-      if (marker.kind_counts!.ranged !== undefined) kinds.ranged = (kinds.ranged ?? 0) + marker.kind_counts!.ranged;
+      if (marker.kind_counts!.ranged !== undefined)
+        kinds.ranged = (kinds.ranged ?? 0) + marker.kind_counts!.ranged;
       if (marker.weight === undefined) unknownWeight = true;
       else weights.add(marker.weight);
     }

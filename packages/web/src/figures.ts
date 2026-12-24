@@ -94,7 +94,8 @@ function rangedShape(color: number, rim: number): GraphicsContext {
     .poly([0, -135, 82, -40, 58, 92, -58, 92, -82, -40], true)
     .fill({ color })
     .stroke({ color: rim, width: 14 })
-    .moveTo(-110, 12).quadraticCurveTo(0, -70, 110, 12)
+    .moveTo(-110, 12)
+    .quadraticCurveTo(0, -70, 110, 12)
     .stroke({ color: LIGHT, width: 18 });
 }
 

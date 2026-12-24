@@ -437,7 +437,12 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     }
     return on;
   };
-  const enemyOn = kindList("enemy_kinds", st.enemy_kinds, [ENEMY_NORMAL, ENEMY_STRONG, ENEMY_FAST, ENEMY_RANGED]);
+  const enemyOn = kindList("enemy_kinds", st.enemy_kinds, [
+    ENEMY_NORMAL,
+    ENEMY_STRONG,
+    ENEMY_FAST,
+    ENEMY_RANGED,
+  ]);
   const rangedAllowed = enemyOn?.[ENEMY_RANGED] === true;
   if (rangedAllowed && st.nest_composition !== true) {
     add('enemy_kinds "ranged" requires nest_composition trial');

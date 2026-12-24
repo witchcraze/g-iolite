@@ -53,15 +53,23 @@ function affinity(v: View, squad: number): Affinity | undefined {
       );
     // Longer reach reduces the time a squad spends under unanswered fire;
     // movement makes short-range members less vulnerable while closing in.
-    ranged += dps * Math.trunc(
-      (3 * Math.min(100, Math.trunc(a.range * 100 / 170)) +
-        Math.min(100, Math.trunc(jobSpeed(a.job) * 100 / 18))) / 4
-    );
+    ranged +=
+      dps *
+      Math.trunc(
+        (3 * Math.min(100, Math.trunc((a.range * 100) / 170)) +
+          Math.min(100, Math.trunc((jobSpeed(a.job) * 100) / 18))) /
+          4,
+      );
     power += dps;
   }
   if (power <= 0) return undefined;
   const crowd = Math.min(100, Math.trunc(group / power));
-  return { group: crowd, single: 100 - crowd, fast: Math.trunc(fast / power), ranged: Math.trunc(ranged / power) };
+  return {
+    group: crowd,
+    single: 100 - crowd,
+    fast: Math.trunc(fast / power),
+    ranged: Math.trunc(ranged / power),
+  };
 }
 
 /**
@@ -94,11 +102,12 @@ function mismatch(v: View, n: NestView, a: Affinity): number {
   const crowdDemand = observed ? Math.trunc((crowd * 100) / total) : c.swarm_percent;
   const strongDemand = observed ? Math.trunc((strong * 100) / total) : c.kind_percent.strong;
   const fastDemand = observed ? Math.trunc((fast * 100) / total) : c.kind_percent.fast;
-  const rangedDemand = observed ? Math.trunc(ranged * 100 / total) : (c.kind_percent.ranged ?? 0);
+  const rangedDemand = observed ? Math.trunc((ranged * 100) / total) : (c.kind_percent.ranged ?? 0);
   const risk = Math.trunc(
     (crowdDemand * (100 - a.group) +
       strongDemand * (100 - a.single) +
-      fastDemand * (100 - a.fast) + rangedDemand * (100 - a.ranged)) /
+      fastDemand * (100 - a.fast) +
+      rangedDemand * (100 - a.ranged)) /
       Math.max(100, crowdDemand + strongDemand + fastDemand + rangedDemand),
   );
   return observed ? risk : Math.trunc(risk / 2);

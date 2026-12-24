@@ -1,7 +1,7 @@
 import type { EnemyKindAmounts, MarkerView, NestView, View } from "@g-iolite/core";
 import { Session, resolveSetupPreset } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
-import { extractForecasts, nextNestWaves, waveWeight } from "../src/forecasts.js";
+import { extractForecasts, nestTendency, nextNestWaves, waveWeight } from "../src/forecasts.js";
 
 const seed = 101;
 const trial = (): View =>
@@ -18,7 +18,7 @@ function marker(
     pos: nest.pos,
     tick,
     swarm: false,
-    count: kinds.normal + kinds.strong + kinds.fast,
+    count: kinds.normal + kinds.strong + kinds.fast + (kinds.ranged ?? 0),
     kind_counts: kinds,
     ...(weight === undefined ? {} : { weight }),
   };
@@ -95,4 +95,22 @@ describe("nest composition forecasts (#414)", () => {
     );
     expect(nextNestWaves(view).size).toBe(0);
   });
+});
+
+it("groups fourth-kind heads at the nearest actual tick without changing old labels (#416)", () => {
+  const base = new Session({ seed, setup: resolveSetupPreset("ranged_enemy_trial") }).view();
+  const nest = base.nests[0]!;
+  const view: View = {
+    ...base,
+    tick: 100,
+    markers: [
+      marker(nest, 101, { normal: 1, strong: 0, fast: 0, ranged: 2 }, 1000),
+      marker(nest, 101, { normal: 0, strong: 1, fast: 0, ranged: 3 }, 2000),
+      marker(nest, 102, { normal: 0, strong: 0, fast: 0, ranged: 99 }, 1000),
+    ],
+  };
+  const wave = nextNestWaves(view).get(nest.id)!;
+  expect(wave.kinds).toEqual({ normal: 1, strong: 1, fast: 0, ranged: 5 });
+  expect(extractForecasts(view).find((x) => x.kind === "spawn")!.detail).toContain("遠2");
+  expect(nestTendency(nest)).toContain("遠0%");
 });

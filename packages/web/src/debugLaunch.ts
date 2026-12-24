@@ -99,7 +99,9 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     detailsChosen = true;
   });
   setup.addEventListener("change", () => {
-    if (!detailsChosen) details.checked = setup.value !== "nest_composition_trial" && setup.value !== "ranged_enemy_trial";
+    if (!detailsChosen)
+      details.checked =
+        setup.value !== "nest_composition_trial" && setup.value !== "ranged_enemy_trial";
   });
   detailsLabel.append(details, "詳細デバッグ表示（数値・ログ・敵の道筋）");
   const problem = document.createElement("p");
