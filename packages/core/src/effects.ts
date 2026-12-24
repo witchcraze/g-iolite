@@ -14,9 +14,13 @@ export interface AdvStats {
   tauntR: number;
   healPct: number;
   healR: number;
+  // Strongest active candidate (the usual one-aura fast path).
   auraPct: number;
   auraR: number;
   auraTag: TagBits;
+  auraPrimary: Effect | undefined;
+  auraFallbacks: Effect[] | undefined;
+  auraFallbackCount: number;
   vsTag0: Effect | undefined;
   vsTag1: Effect | undefined;
   vsTagCount: number;
@@ -41,6 +45,9 @@ export function createEmptyAdvStats(): AdvStats {
     auraPct: 0,
     auraR: 0,
     auraTag: Tag.None,
+    auraPrimary: undefined,
+    auraFallbacks: undefined,
+    auraFallbackCount: 0,
     vsTag0: undefined,
     vsTag1: undefined,
     vsTagCount: 0,
@@ -105,10 +112,19 @@ export function applyEffectToStats(st: AdvStats, e: Effect, speedPctRef: { v: nu
       }
       break;
     case EffectKind.GuardAura:
+      // Keep weaker/equal effects as fallbacks, since their tag and radius
+      // may differ. Allocate only when an emitter first needs a fallback and
+      // reuse the buffer across stats passes.
       if (amt > st.auraPct) {
+        if (st.auraPrimary !== undefined) {
+          (st.auraFallbacks ??= [])[st.auraFallbackCount++] = st.auraPrimary;
+        }
+        st.auraPrimary = e;
         st.auraPct = amt;
         st.auraR = e.radius;
         st.auraTag = e.tag;
+      } else {
+        (st.auraFallbacks ??= [])[st.auraFallbackCount++] = e;
       }
       break;
   }
