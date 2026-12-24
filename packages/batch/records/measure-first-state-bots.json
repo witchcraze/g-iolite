@@ -2547,7 +2547,7 @@
   "analysis": {
     "origin": "この記録と同じ変更で導入した sim balance。測定用の本番中核・bot・batch実行はsources.base、集計だけ次のコード。",
     "input_objects": {
-      "packages/batch/src/balance.ts": "0ce5eabee9b22b1562a11bbf76e1918e1a4ad6ee",
+      "packages/batch/src/balance.ts": "911925568804489304994b29c27fe1648496d389",
       "packages/batch/src/cli.ts": "7149bdd1b973eec5d6740317370476d591813c2e",
       "packages/batch/src/batch.ts": "18a694637f5190b3f7329ebd18ee38cdfa314253",
       "packages/batch/src/summary.ts": "6f22401193081d399581dfeb757adcdcb778b3ca"

@@ -49,6 +49,7 @@ export function parseBalanceRuns(raw: string): BalanceInput {
     fail("incomplete or extra batch rows");
   }
   const indexed = new Map<string, Run>();
+  const contentBySetup = new Map<"setup" | "fixed_setup", string | null>();
   for (const [index, line] of lines.slice(1).entries()) {
     const row = object(JSON.parse(line));
     const r = object(row.result);
@@ -67,7 +68,8 @@ export function parseBalanceRuns(raw: string): BalanceInput {
       (r.won ? r.end_tick !== RUN_TICKS || r.fell_tick !== -1 : r.fell_tick !== r.end_tick) ||
       typeof r.hash !== "string" ||
       !/^[a-f0-9]{16}$/.test(r.hash) ||
-      (r.content_hash !== undefined && typeof r.content_hash !== "string")
+      (r.content_hash !== undefined &&
+        (typeof r.content_hash !== "string" || !/^[a-f0-9]{16}$/.test(r.content_hash)))
     ) {
       invalid();
     }
@@ -113,6 +115,16 @@ export function parseBalanceRuns(raw: string): BalanceInput {
     ) {
       invalid();
     }
+    // The ordinary bots share runSetup(config); only an explicitly different
+    // fixed_setup may have a separate content hash. The optional hash may be
+    // absent throughout an old cohort, but cannot be mixed with present hashes.
+    // This detects mixed rows, not a wholly mislabeled file or forged hash.
+    const group = bot === "fixed" && config.fixed_setup !== undefined ? "fixed_setup" : "setup";
+    const content = run.result.content_hash ?? null;
+    if (contentBySetup.has(group) && contentBySetup.get(group) !== content) {
+      fail(`mixed content hash in ${group} on line ${index + 2}`);
+    }
+    contentBySetup.set(group, content);
     const key = `${row.seed}:${bot}`;
     if (indexed.has(key)) {
       fail(`duplicate run ${key}`);

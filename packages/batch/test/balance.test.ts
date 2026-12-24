@@ -2,10 +2,17 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FORMAT_VERSION, RUN_TICKS, TICKS_PER_MINUTE, firstStateSetup } from "@g-iolite/core";
+import {
+  FORMAT_VERSION,
+  RUN_TICKS,
+  TICKS_PER_MINUTE,
+  firstStateSetup,
+  moreSquadsSetup,
+} from "@g-iolite/core";
 import { BotKind, type BotKindValue } from "@g-iolite/bots";
 import {
   botSeedStr,
+  executeSync,
   formatRunsJsonl,
   runCli,
   type BatchConfig,
@@ -192,6 +199,78 @@ describe("balance review", () => {
         }),
       ).toThrow(/identical seed range/);
     }
+  });
+
+  it("rejects real rows mixed from different preparations even when seed and bot match", () => {
+    const selected = {
+      ...config,
+      seed_start: 84,
+      seed_count: 2,
+      bots: [BotKind.Gather, BotKind.ApprenticeAll],
+    };
+    const original = executeSync(selected);
+    const foreign = executeSync({ ...selected, setup: moreSquadsSetup(2) });
+    const h = { code_version: code, config: selected };
+    expect(original[1]!.result.content_hash).toBeDefined();
+    expect(original[1]!.result.content_hash).not.toBe(foreign[1]!.result.content_hash);
+    expect(original[1]!.result.score).not.toBe(foreign[1]!.result.score);
+    expect(parseBalanceRuns(formatRunsJsonl(h, original)).runs).toHaveLength(4);
+    // One wrong row, and all rows of one bot, are both invalid in a shared setup.
+    expect(() =>
+      parseBalanceRuns(
+        formatRunsJsonl(
+          h,
+          original.map((r, i) => (i === 1 ? foreign[i]! : r)),
+        ),
+      ),
+    ).toThrow(/mixed content hash/);
+    expect(() =>
+      parseBalanceRuns(
+        formatRunsJsonl(
+          h,
+          original.map((r, i) => (r.bot === BotKind.ApprenticeAll ? foreign[i]! : r)),
+        ),
+      ),
+    ).toThrow(/mixed content hash/);
+    const withoutHash = { ...original[1]!.result };
+    delete withoutHash.content_hash;
+    expect(() =>
+      parseBalanceRuns(
+        formatRunsJsonl(
+          h,
+          original.map((r, i) => (i === 1 ? { ...r, result: withoutHash } : r)),
+        ),
+      ),
+    ).toThrow(/mixed content hash/);
+    // Legacy rows may all lack the optional hash; do not synthesize one.
+    const legacy = original.map((r) => {
+      const result = { ...r.result };
+      delete result.content_hash;
+      return { ...r, result };
+    });
+    expect(
+      buildBalanceReport(parseBalanceRuns(formatRunsJsonl(h, legacy)), BotKind.Gather).baseline
+        .content_hashes,
+    ).toEqual([null]);
+  });
+
+  it("permits an explicit fixed setup as a separate content group, but not mixed hashes within it", () => {
+    const selected = {
+      ...config,
+      seed_count: 2,
+      bots: [BotKind.Gather, BotKind.Fixed],
+      fixed_setup: moreSquadsSetup(2),
+    };
+    const h = { code_version: code, config: selected };
+    const real = executeSync(selected);
+    expect(real[0]!.result.content_hash).toBeDefined();
+    expect(real[1]!.result.content_hash).toBeDefined();
+    expect(real[0]!.result.content_hash).not.toBe(real[1]!.result.content_hash);
+    expect(parseBalanceRuns(formatRunsJsonl(h, real)).runs).toHaveLength(4);
+    const mixed = real.map((r, i) =>
+      i === 3 ? { ...r, result: { ...r.result, content_hash: real[0]!.result.content_hash } } : r,
+    );
+    expect(() => parseBalanceRuns(formatRunsJsonl(h, mixed))).toThrow(/mixed content hash/);
   });
 
   it("runs through the ordinary batch and balance CLI, replays a real representative, and does not overwrite raw data", async () => {
