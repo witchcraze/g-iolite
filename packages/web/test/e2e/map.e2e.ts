@@ -13,17 +13,33 @@ declare global {
   interface Window {
     /** The commands the page sent to the session Worker, in order. */
     e2eCommands: CommandInput[];
+    e2eMapScale: () => number;
   }
 }
 
 function recordCommands(): void {
   window.e2eCommands = [];
+  // Observe the actual world transform through Pixi's application init hook.
+  // The wheel test can wait for its real scale to change instead of sleeping.
+  window.e2eMapScale = () => 0;
+  globalThis.__PIXI_APP_INIT__ = (candidate) => {
+    if ("stage" in candidate) {
+      window.e2eMapScale = () => candidate.stage.children[0]?.scale.x ?? 0;
+    }
+  };
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
     if (message.type === "command") {
       window.e2eCommands.push(message.command);
     }
-    post.call(this, message);
+    // The test uses the initial map and observes outbound commands, so keep
+    // that View over the test's real scheduling delays.
+    post.call(
+      this,
+      message.type === "start"
+        ? { ...message, config: { ...message.config, speed: 0.001 } }
+        : message,
+    );
   };
 }
 
@@ -61,8 +77,9 @@ test("a drag moves the map without an order, and a click orders to the place sho
   expect(await commands(page)).toEqual([]);
 
   // The guild went along. Zooming in there keeps it under the cursor.
+  const beforeZoom = await page.evaluate(() => window.e2eMapScale());
   await page.mouse.wheel(0, -200);
-  await page.waitForTimeout(300);
+  await expect.poll(() => page.evaluate(() => window.e2eMapScale())).toBeGreaterThan(beforeZoom);
   await page.mouse.down();
   expect(await commands(page)).toEqual([]);
   await page.mouse.up();

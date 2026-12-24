@@ -1,4 +1,4 @@
-import type { WorkerRequest } from "@g-iolite/session";
+import type { WorkerRequest, WorkerResponse } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 import { availableChartItems } from "../../src/chartRows.js";
 
@@ -9,6 +9,9 @@ declare global {
   interface Window {
     /** The types of the messages the page sent to its Worker, in order. */
     e2eSent: string[];
+    e2ePressAt: number;
+    e2ePressStarted: boolean;
+    e2ePointerTimes: { time: number; trusted: boolean }[];
   }
 }
 
@@ -176,7 +179,7 @@ for (const viewport of [
   });
 }
 
-test("the second of two quick presses does nothing on what the first brought up (#289)", async ({
+test("the second press is blocked at 499ms, and a new one is accepted at 500ms (#289)", async ({
   page,
 }) => {
   // Tall, so that the map and not the panel at the bottom lies behind the button of the long list.
@@ -186,37 +189,79 @@ test("the second of two quick presses does nothing on what the first brought up 
     const save = { schema_version: 2, stars: 1000, opened: [], formation };
     localStorage.setItem("g-iolite.profile", JSON.stringify(save));
     window.e2eSent = [];
+    window.e2ePressAt = 1000;
+    window.e2ePressStarted = false;
+    window.e2ePointerTimes = [];
+    // Both clocks read by PressGuard use one logical timebase. The pointer and
+    // key events themselves remain real, trusted Playwright browser inputs.
+    Object.defineProperty(performance, "now", { value: () => window.e2ePressAt });
+    const eventTime = Object.getOwnPropertyDescriptor(Event.prototype, "timeStamp")!.get!;
+    Object.defineProperty(Event.prototype, "timeStamp", {
+      configurable: true,
+      get(this: Event): number {
+        return this.type === "pointerdown" || this.type === "click"
+          ? window.e2ePressAt
+          : eventTime.call(this);
+      },
+    });
+    window.addEventListener(
+      "pointerdown",
+      (event) => window.e2ePointerTimes.push({ time: event.timeStamp, trusted: event.isTrusted }),
+      true,
+    );
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
       window.e2eSent.push(message.type);
-      post.call(this, message);
+      if (message.type === "start") {
+        this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+          if (event.data.type === "started") window.e2ePressStarted = true;
+        });
+        // Keep the real worker alive at its first View however long the
+        // browser is busy. This only changes the test run's wall-clock speed.
+        post.call(this, { ...message, config: { ...message.config, seed: 1, speed: 0.001 } });
+      } else {
+        post.call(this, message);
+      }
     };
   });
   await page.goto("/");
   const sent = () => page.evaluate(() => window.e2eSent);
+  const atTime = (time: number) => page.evaluate((ms) => (window.e2ePressAt = ms), time);
 
-  // Neither right away nor later does the key that opened an item start a run.
+  // Neither a key repeated within the guard nor a later one starts a run
+  // after unlocking an item. The new screen must not focus its start button.
   await openSquads2(page).press("Enter");
   await expect(screen(page).getByRole("listitem").first()).toContainText("開いている");
+  await atTime(1499);
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(600);
+  await atTime(1500);
   await page.keyboard.press("Enter");
   await expect(screen(page)).toBeVisible();
   expect(await sent()).toEqual([]);
 
-  // The map lies behind the button that starts a run.
   const start = (await screen(page).getByRole("button", { name: "ランを始める" }).boundingBox())!;
   const at = [start.x + start.width / 2, start.y + start.height / 2] as const;
+  await atTime(2000);
   await page.mouse.click(...at);
-  await page.waitForTimeout(250);
-  const behind = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, at);
-  expect(behind).toBe("CANVAS");
-  await page.mouse.click(...at);
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => window.e2ePressStarted);
   expect(await sent()).toEqual(["start"]);
-  // A press of its own gives the order.
+  await expect
+    .poll(() => page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, at))
+    .toBe("CANVAS");
+
+  // The identical place is now the real map, but it must not receive a move
+  // from a second press at 499ms. Exactly 500ms is outside the guard.
+  await atTime(2499);
+  await page.mouse.click(...at);
+  expect(await sent()).toEqual(["start"]);
+  await atTime(2500);
   await page.mouse.click(...at);
   await expect.poll(sent).toEqual(["start", "command"]);
+  expect(await page.evaluate(() => window.e2ePointerTimes.slice(-3))).toEqual([
+    { time: 2000, trusted: true },
+    { time: 2499, trusted: true },
+    { time: 2500, trusted: true },
+  ]);
 });
 
 test("chooses unlocked jobs and shared abilities, then starts two runs with the saved picks (#270)", async ({

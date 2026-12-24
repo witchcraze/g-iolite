@@ -1,75 +1,87 @@
-import type { Vec } from "@g-iolite/core";
-import type { CommandInput, WorkerRequest, WorkerResponse } from "@g-iolite/session";
-import { expect, test, type Page } from "@playwright/test";
+import { EV_APEX_FORECAST } from "@g-iolite/core";
+import { Session, resolveSetupPreset, type SessionStepReport } from "@g-iolite/session";
+import { expect, test } from "@playwright/test";
+import { drawAt, onScreen, startRender, tickMessage } from "./renderProbe.js";
 
-declare global {
-  interface Window {
-    /** Where the first 灯喰い is announced, once it is. */
-    e2eApex: Vec | null;
-    e2ePoints: Vec[];
+const SEED = 17;
+const FORECAST_TICK = 521;
+/** The home camera keeps 600 world units of room around a forecast (mapScale.ts). */
+const MARK_ROOM = 600;
+const GODDESS = { kind: "apprentice_goddess" } as const;
+
+function forecast(): { previous: SessionStepReport; current: SessionStepReport } {
+  const session = new Session({
+    seed: SEED,
+    setup: resolveSetupPreset("squads_4"),
+    adjutants: { 1: GODDESS, 2: GODDESS, 3: GODDESS, 4: GODDESS },
+  });
+  let previous = session.stepOnce();
+  while (previous.tick < FORECAST_TICK) {
+    const current = session.stepOnce();
+    if (current.tick === FORECAST_TICK) return { previous, current };
+    previous = current;
   }
-}
-
-/** Runs fast up to the first announced 灯喰い, and notes where the page sends its orders. */
-function runToApex(): void {
-  window.e2eApex = null;
-  window.e2ePoints = [];
-  const post = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
-    if (message.type === "command") {
-      const { point } = message.command as CommandInput;
-      if (point !== undefined) {
-        window.e2ePoints.push(point);
-      }
-      return;
-    }
-    if (message.type !== "start") {
-      post.call(this, message);
-      return;
-    }
-    const goddess = { kind: "apprentice_goddess" } as const;
-    const adjutants = { 1: goddess, 2: goddess, 3: goddess, 4: goddess };
-    post.call(this, { type: "start", config: { ...message.config, speed: 20, adjutants } });
-    this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
-      const { data } = event;
-      const apex = data.type === "tick" ? data.view.apexes[0] : undefined;
-      if (apex !== undefined && window.e2eApex === null) {
-        window.e2eApex = { x: apex.pos.x, y: apex.pos.y };
-        post.call(this, { type: "set_speed", speed: 1 });
-      }
-    });
-  };
-}
-
-/** Where a place of the map is on the screen, from two clicks on it. */
-async function onScreen(page: Page, place: Vec): Promise<Vec> {
-  const { width, height } = page.viewportSize()!;
-  const a = { x: width - 200, y: height * 0.3 };
-  const b = { x: width - 60, y: height * 0.6 };
-  // The squads take orders once their goddesses are off.
-  await page.keyboard.press("Shift+A");
-  await page.mouse.click(a.x, a.y);
-  await page.mouse.click(b.x, b.y);
-  await expect.poll(() => page.evaluate(() => window.e2ePoints.length)).toBe(2);
-  const [worldA, worldB] = await page.evaluate(() => window.e2ePoints);
-  const scale = (b.x - a.x) / (worldB!.x - worldA!.x);
-  return { x: a.x + (place.x - worldA!.x) * scale, y: a.y + (place.y - worldA!.y) * scale };
+  throw new Error("forecast fixture did not reach its tick");
 }
 
 test.use({ viewport: { width: 780, height: 360 } });
 
-// This run announces its first 灯喰い in the upper left, where the news lies.
-test("a phone held sideways shows a 灯喰い beside the news (#297)", async ({ page }) => {
-  await page.addInitScript(runToApex);
-  await page.goto("/?seed=4&setup=squads_4");
-  await page.waitForFunction(() => window.e2eApex !== null);
-  // The view has moved by then.
-  await page.waitForTimeout(2000);
-  const at = await onScreen(page, (await page.evaluate(() => window.e2eApex))!);
-  const news = (await page.locator("#info-panel").boundingBox())!;
-  expect(at.x > news.x + news.width || at.y > news.y + news.height).toBe(true);
+test("a phone held sideways draws the announced 灯喰い outside the news and control panels (#297)", async ({
+  page,
+}) => {
+  const { previous, current } = forecast();
+  expect(previous.view.apexes).toEqual([]);
+  expect(current.events.some((event) => event.kind === EV_APEX_FORECAST)).toBe(true);
+  const apex = current.view.apexes[0]!;
+  expect(apex.present).toBe(false);
+  await startRender(page, `/?seed=${SEED}&setup=squads_4`);
+
+  await drawAt(page, 2000, tickMessage(previous, true));
+  const before = await drawAt(page, 3200);
+  const beforeNews = (await page.locator(".info-lasting").boundingBox())!;
+  const beforeAt = onScreen(before, apex.pos);
+  // With the wider map the old seed-4 fixture no longer puts the forecast
+  // above the guild. Seed 17 makes the unadjusted camera hide it under the top
+  // of the screen/news, so the test exercises a real camera adjustment.
+  expect(beforeAt.y - MARK_ROOM * before.world.scale).toBeLessThan(
+    beforeNews.y + beforeNews.height + 12,
+  );
+
+  await drawAt(page, 3300, tickMessage(current));
+  // The forecast also changes the HTML news. Give its ResizeObserver a fixed
+  // frame before advancing the 1,200ms camera transition.
+  await drawAt(page, 3300);
+  const frame = await drawAt(page, 4500);
+  const marks = frame.layers[6]!;
+  expect(marks.kind).toBe("graphics");
+  expect(marks.visible && marks.renderable).toBe(true);
+  const forecastFill = marks.paint.find(
+    (paint) => paint.action === "fill" && paint.color === 0xfef08a,
+  );
+  const circle = forecastFill?.paths.find((path) => path.action === "circle");
+  expect(circle?.data).toEqual([apex.pos.x, apex.pos.y, 680, null]);
+  expect(marks.paint.some((paint) => paint.action === "stroke" && paint.color === 0xfacc15)).toBe(
+    true,
+  );
+
+  // Project the center actually supplied to the renderer, not a value inferred
+  // by sending commands and waiting an arbitrary two real seconds.
+  const at = onScreen(frame, { x: circle!.data[0] as number, y: circle!.data[1] as number });
+  const afterNews = (await page.locator("#info-panel").boundingBox())!;
+  const control = (await page.locator("#control-panel").boundingBox())!;
+  const lasting = (await page.locator(".info-lasting").boundingBox())!;
+  const freeTop = Math.min(lasting.y + lasting.height + 12, control.y / 2);
+  const margin = MARK_ROOM * frame.world.scale;
+  // A center alone could still be visible to the right of the news even if
+  // the home camera forgot to include the apex's box. Require the reserved
+  // space around the mark to fit as well, within half a CSS pixel of rounding.
+  expect(at.y - margin).toBeGreaterThanOrEqual(freeTop - 0.5);
+  expect(at.y + margin).toBeLessThanOrEqual(control.y + 0.5);
+  expect(at.x - margin).toBeGreaterThanOrEqual(-0.5);
+  expect(at.x + margin).toBeLessThanOrEqual(frame.screen.width + 0.5);
+  expect(at.x > afterNews.x + afterNews.width || at.y > afterNews.y + afterNews.height).toBe(true);
   expect(at.x).toBeGreaterThan(0);
+  expect(at.x).toBeLessThan(frame.screen.width);
   expect(at.y).toBeGreaterThan(0);
-  expect(at.y).toBeLessThan((await page.locator("#control-panel").boundingBox())!.y);
-  await page.screenshot({ path: test.info().outputPath("news.png") });
+  expect(at.y).toBeLessThan(control.y);
 });

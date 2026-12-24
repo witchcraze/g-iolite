@@ -246,6 +246,31 @@ describe("SessionWorkerHost", () => {
     host.dispose();
   });
 
+  it("advances exactly 1, 2, 4, then 1 tick for equal clock intervals at the UI's speeds (#132, #347)", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+    port.receive({ type: "start", config: { seed: 1, speed: 1 } } satisfies WorkerRequest);
+
+    let total = 0;
+    for (const [index, speed] of [1, 2, 4, 1].entries()) {
+      if (index !== 0) port.receive({ type: "set_speed", speed } satisfies WorkerRequest);
+      expect(clock.intervals.size).toBe(1);
+      expect([...clock.intervals.values()][0]!.ms).toBe(MS_PER_TICK / speed);
+      clock.nowMs += MS_PER_TICK;
+      clock.fireIntervals();
+      total += speed;
+      expect(port.sent.at(-1)).toMatchObject({
+        type: "tick",
+        tick: total,
+        ticksAdvanced: speed,
+        view: { tick: total },
+      });
+    }
+    expect(port.sent.filter((message) => message.type === "error")).toEqual([]);
+    host.dispose();
+  });
+
   it("reports errors cleanly on invalid requests and stops timers on stop", () => {
     const port = new FakeWorkerPort();
     const clock = new FakeClock();
