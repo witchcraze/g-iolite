@@ -1,4 +1,11 @@
-import { EV_ADV_HIT, EV_DOWN, EV_ENEMY_HIT, EV_KILL } from "@g-iolite/core";
+import {
+  EV_ADV_HIT,
+  EV_ADV_HIT_NEST,
+  EV_DOWN,
+  EV_ENEMY_HIT,
+  EV_KILL,
+  EV_NEST_DESTROY,
+} from "@g-iolite/core";
 import { Session, resolveSetupPreset, type SessionStepReport } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -411,4 +418,105 @@ test("a selected squad's drawn destination mark disappears when its real move ar
   expect(Math.hypot(adventurer.pos.x - target.x, adventurer.pos.y - target.y)).toBeLessThan(340);
   const noMark = await drawAt(page, 3000, tickMessage(arrived, true));
   expect(noMark.layers[5]!.paint).toEqual([]);
+});
+
+test("hidden single ticks advance the View and streetlights without replaying combat (#351)", async ({
+  page,
+}) => {
+  const errors = pageErrors(page);
+  await startRender(page, "/?seed=1&setup=default&debug");
+  const session = new Session({
+    seed: SEED,
+    setup: FULL,
+    adjutants: { 1: GODDESS, 2: GODDESS, 3: GODDESS, 4: GODDESS },
+  });
+  const [hit, destroyed, after, nextHit, delayedEvent] = pairsAt(
+    session,
+    [486, 487, 488, 525, 535],
+  );
+  const nest = destroyed!.previous.view.nests.find((n) =>
+    destroyed!.current.events.some((ev) => ev.kind === EV_NEST_DESTROY && ev.v1 === n.id),
+  )!;
+  expect(nest).toBeDefined();
+  expect(hit!.current.events.some((ev) => ev.kind === EV_ADV_HIT_NEST && ev.v2 === nest.id)).toBe(
+    true,
+  );
+  expect(destroyed!.current.view.nests_destroyed).toBe(1);
+  expect(nextHit!.current.events.some((ev) => ev.kind === EV_ADV_HIT)).toBe(true);
+  await drawAt(page, 3000, tickMessage(hit!.previous, true));
+  const before = await drawAt(page, 4000, tickMessage(hit!.current));
+  expect(shown(before.layers[10]!).length).toBeGreaterThan(0);
+  expect(shown(before.layers[12]!).length).toBeGreaterThan(0);
+
+  // Headless browser focus is implementation-dependent. Drive the real
+  // visibility handler and RunClient using a controlled document state.
+  await page.evaluate(
+    async (ticks) => {
+      const probe = window.e2eRender;
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      for (const tick of ticks) {
+        probe.nowMs += 100;
+        probe.worker!.dispatchEvent(new MessageEvent("message", { data: tick }));
+        await probe.step(false);
+      }
+    },
+    [tickMessage(destroyed!.current), tickMessage(after!.current)],
+  );
+  // Both single-tick messages must reach RunClient and update the HUD despite
+  // no rendering. Restore before even the original flash/fall/number expires.
+  await expect(page.getByRole("group", { name: "ともしび" })).toHaveText(
+    String(after!.current.view.loot),
+  );
+  await expect(page.locator("#debug-panel .hud-value").first()).toHaveText("00:48.8");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const resumed = await drawAt(page, 4200);
+  for (const layer of [7, 10, 12]) expect(shown(resumed.layers[layer]!)).toEqual([]);
+  expect(shown(resumed.layers[8]!)).toHaveLength(after!.current.view.enemies.length);
+  // The destroyed nest instead leaves its permanent light in the actual mask.
+  const light = await page.evaluate(() => window.e2eRender.ground([]).light);
+  const terrain = await page.evaluate(() => window.e2eRender.started!.terrain);
+  const rate = light.size / (terrain.size * terrain.cell);
+  const site = light.holes.at(-1)!;
+  expect(site[0]! + site[2]! / 2).toBeCloseTo((nest.pos.x - terrain.origin) * rate);
+  expect(site[1]! + site[3]! / 2).toBeCloseTo((nest.pos.y - terrain.origin) * rate);
+  expect(site[2]).toBeCloseTo(1600 * rate);
+
+  // Normal visible attacks still appear on the next real single-tick hit.
+  await drawAt(page, 5000, tickMessage(nextHit!.previous, true));
+  const next = await drawAt(page, 6000, tickMessage(nextHit!.current));
+  expect(shown(next.layers[10]!).length).toBeGreaterThan(0);
+  expect(shown(next.layers[12]!).length).toBeGreaterThan(0);
+
+  // A short hide/show without any intervening Worker message must still
+  // discard already visible combat; the visibility handler itself does that.
+  await page.evaluate(() => {
+    for (const value of [true, false]) {
+      Object.defineProperty(document, "hidden", { configurable: true, value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  });
+  const noTick = await drawAt(page, 6020);
+  for (const layer of [7, 10, 12]) expect(shown(noTick.layers[layer]!)).toEqual([]);
+
+  // The document can already be hidden when a Worker message is handled,
+  // before the visibility listener executes. The snapshot path must check too.
+  await drawAt(page, 7000, tickMessage(delayedEvent!.previous, true));
+  expect(delayedEvent!.current.events.some((ev) => ev.kind === EV_KILL)).toBe(true);
+  await page.evaluate(async (tick) => {
+    const probe = window.e2eRender;
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    probe.nowMs = 7100;
+    probe.worker!.dispatchEvent(new MessageEvent("message", { data: tick }));
+    await probe.step(false);
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, tickMessage(delayedEvent!.current));
+  const delayed = await drawAt(page, 7100);
+  for (const layer of [7, 10, 12]) expect(shown(delayed.layers[layer]!)).toEqual([]);
+  expect(shown(delayed.layers[8]!)).toHaveLength(delayedEvent!.current.view.enemies.length);
+  expect(errors).toEqual([]);
 });

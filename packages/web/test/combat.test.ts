@@ -10,7 +10,7 @@ import {
   type View,
 } from "@g-iolite/core";
 import { Session, resolveSetupPreset, type SessionEvent } from "@g-iolite/session";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ATTACK_MS,
   EV_ADV_HIT_KIND,
@@ -201,6 +201,104 @@ describe("CombatEffects (#131)", () => {
     }
     expect(blows).toBeGreaterThan(100);
     expect(fallen).toBeGreaterThan(20);
+  });
+
+  it("discards visible effects on hide and does not record any hidden single-tick combat (#351)", () => {
+    const interp = new SnapshotInterpolator();
+    const record = vi.spyOn(interp.combat, "record");
+    const nest = base.nests[0]!;
+    const adv = adventurer(1);
+    const before = { ...viewOf(0, [adv], [enemy(10, 200)]), guild_durability: 4000 };
+    const hit = { ...viewOf(1, [adv], [enemy(10, 100)]), guild_durability: 3900 };
+    const after = {
+      ...viewOf(2, [{ ...adv, pos: { x: 30, y: 0 } }], []),
+      guild_durability: 3800,
+      nests: base.nests.slice(1),
+      nests_destroyed: 1,
+    };
+    interp.pushSnapshot(before, [], 900, 0);
+    interp.pushSnapshot(
+      hit,
+      [
+        event(EV_ADV_HIT, 1, 10, 100),
+        event(EV_ADV_HIT_NEST, 1, nest.id, 30),
+        event(EV_ENEMY_HIT, 10, 1, 25),
+        event(EV_DOWN, 1),
+      ],
+      1000,
+      1,
+    );
+    const combat = interp.combat;
+    const hits = () => [
+      combat.isHit("adventurer", 1),
+      combat.isHit("enemy", 10),
+      combat.isHit("nest", nest.id),
+      combat.isHit("guild", 0),
+    ];
+    const emptyEffects = () => {
+      expect(combat.attacks).toEqual([]);
+      expect(combat.falls).toEqual([]);
+      expect(combat.numbers).toEqual([]);
+      expect(hits()).toEqual([false, false, false, false]);
+    };
+    expect(hits()).toEqual([true, true, true, true]);
+    expect(combat.attacks).toHaveLength(3);
+    expect(combat.falls).toHaveLength(1);
+    expect(combat.numbers).toHaveLength(4);
+    interp.setVisible(false);
+    emptyEffects();
+    expect(interp.alphaAt(1000)).toBe(1);
+    const recorded = record.mock.calls.length;
+    interp.pushSnapshot(
+      after,
+      [
+        event(EV_ADV_HIT, 1, 10, 100),
+        event(EV_KILL, 10),
+        event(EV_ADV_HIT_NEST, 1, nest.id, 30),
+        event(EV_NEST_DESTROY, nest.id),
+      ],
+      1100,
+      1,
+    );
+    // This must not call record even if a later visibility change would clear its result.
+    expect(record).toHaveBeenCalledTimes(recorded);
+    emptyEffects();
+    expect(interp.streetlights).toEqual([nest.pos]);
+    expect(interp.getCurrentView()).toBe(after);
+    interp.setVisible(true);
+    expect(interp.alphaAt(1100)).toBe(1);
+    const point = { x: 0, y: 0 };
+    interp.adventurerPosition(after.adventurers[0]!, 0, point);
+    expect(point).toEqual(after.adventurers[0]!.pos);
+    emptyEffects();
+
+    // The first visible tick takes HP differences from the latest (hidden) View.
+    const next = { ...after, tick: 3, guild_durability: 3770 };
+    interp.pushSnapshot(next, [], 1200, 1);
+    expect(record).toHaveBeenCalledTimes(recorded + 1);
+    expect(combat.numbers.map((n) => [n.side, n.amount])).toEqual([["guild", 30]]);
+    expect(combat.isHit("guild", 0)).toBe(true);
+    expect(interp.alphaAt(1200)).toBe(0);
+    expect(interp.streetlights).toEqual([nest.pos]);
+  });
+
+  it("stays hidden across reset and a catch-up until explicitly shown (#351)", () => {
+    const interp = new SnapshotInterpolator();
+    const record = vi.spyOn(interp.combat, "record");
+    const nest = base.nests[0]!;
+    interp.setVisible(false);
+    interp.reset();
+    interp.pushSnapshot(base, [], 1000, 0);
+    const next = { ...base, tick: 5, nests: base.nests.slice(1), nests_destroyed: 1 };
+    interp.pushSnapshot(next, [event(EV_NEST_DESTROY, nest.id)], 1500, 5);
+    expect(record).not.toHaveBeenCalled();
+    expect(interp.streetlights).toEqual([nest.pos]);
+    expect(interp.getCurrentView()).toBe(next);
+    interp.setVisible(true);
+    expect(interp.alphaAt(1500)).toBe(1);
+    expect(interp.combat.falls).toEqual([]);
+    interp.reset();
+    expect(interp.streetlights).toEqual([]);
   });
 
   it("knows the attack of each job, and the event kinds of the core", () => {

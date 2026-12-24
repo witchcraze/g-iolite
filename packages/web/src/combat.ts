@@ -104,6 +104,7 @@ export class CombatEffects {
     this.enemyHitAt.clear();
     this.nestHitAt.clear();
     this.guildHitAt.clear();
+    for (const damage of Object.values(this.damage)) damage.clear();
   }
 
   record(view: View, events: readonly SessionEvent[], scene: CombatScene, nowMs: number): void {
