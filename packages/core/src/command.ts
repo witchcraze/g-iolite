@@ -15,6 +15,7 @@ export type CommandTypeValue = (typeof CommandType)[keyof typeof CommandType] | 
 
 export const NodeName = {
   Recruit: "recruit",
+  Deploy: "deploy",
   Upgrade: "upgrade",
   Revive: "revive",
 } as const;
@@ -31,6 +32,9 @@ export const RejectReason = {
   UnknownType: "unknown_type",
   UnknownSquad: "unknown_squad",
   EmptySquad: "empty_squad",
+  Undeployed: "not_deployed",
+  AlreadyDeployed: "already_deployed",
+  DeployOrder: "deploy_order",
   MissingPoint: "missing_point",
   OutsideMap: "outside_map",
   NoLoot: "not_enough_loot",
