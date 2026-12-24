@@ -48,14 +48,19 @@ describe("content tables and strict-upgrade checks", () => {
     expect(checkContent(s).length).toBeGreaterThan(0);
   });
 
-  it("keeps all existing jobs in the bronze comparison group", () => {
-    expect(defaultContent().jobs.every((job) => job.tier === JobTier.Bronze)).toBe(true);
+  it("keeps the original four jobs in the bronze comparison group", () => {
+    const jobs = defaultContent().jobs;
+    for (const id of ["warrior", "archer", "mage", "priest"]) {
+      expect(jobs.find((job) => job.name === id)?.tier, id).toBe(JobTier.Bronze);
+    }
   });
 
   it("permits a stronger job in another tier, but excludes no same-tier pair", () => {
     const s = cloneContent(defaultContent());
-    const higher = { ...s.jobs[0]!, name: "future_job", tier: JobTier.Gold, hp: 1000 };
-    s.jobs.push(higher);
+    // The comparison group is synthetic, not the evolving production Gold tier.
+    const bronze = s.jobs.find((job) => job.name === "warrior")!;
+    const higher = { ...bronze, name: "future_job", tier: JobTier.Gold, hp: 1000 };
+    s.jobs = [bronze, higher];
     expect(checkContent(s)).toEqual([]);
     s.jobs.push({ ...higher, name: "joke_job", hp: 1100 });
     expect(strictUpgrades(s)).toEqual(['job "joke_job" is as good as "future_job" in every value']);
@@ -64,10 +69,13 @@ describe("content tables and strict-upgrade checks", () => {
 
   it("accepts future positive integral tiers, rejects invalid or missing tiers", () => {
     const s = cloneContent(defaultContent());
-    s.jobs.push({ ...s.jobs[0]!, name: "future_job", tier: 4 });
+    const bronze = s.jobs.find((job) => job.name === "warrior")!;
+    const future = { ...bronze, name: "future_job", tier: 4 };
+    s.jobs = [bronze, future];
     expect(checkContent(s)).toEqual([]);
+    const futureIndex = s.jobs.findIndex((job) => job.name === future.name);
     for (const tier of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, undefined]) {
-      s.jobs[4] = { ...s.jobs[4]!, tier: tier as number };
+      s.jobs[futureIndex] = { ...future, tier: tier as number };
       expect(checkContent(s).some((msg) => msg.includes('job "future_job": invalid tier'))).toBe(
         true,
       );

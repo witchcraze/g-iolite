@@ -4,6 +4,7 @@ import {
   EV_START,
   NodeName,
   RUN_TICKS,
+  defaultContent,
   defaultSetup,
   firstPlaySetup,
   firstStateSetup,
@@ -561,7 +562,9 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
   });
 
   it("reports per-step core rejections without duplicating prior rejections and resolves setup presets", () => {
-    expect(resolveSetupPreset("default").unlocked.jobs).toHaveLength(4);
+    expect(resolveSetupPreset("default").unlocked.jobs).toEqual(
+      defaultContent().jobs.map((job) => job.name),
+    );
     expect(resolveSetupPreset("first_play").unlocked.jobs).toEqual(["warrior", "archer"]);
 
     const session = createSession({ seed: 1, setup: resolveSetupPreset("default") });

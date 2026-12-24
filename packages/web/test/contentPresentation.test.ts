@@ -11,7 +11,7 @@ import {
 import { abilityLabel, apexKindLabel, jobLabel, nodeLabel } from "../src/labels.js";
 import { attackStyle } from "../src/combat.js";
 import type { JobPresentation } from "../src/presentationRows.js";
-import { EXTRA_JOB, EXTRA_JOB_PRESENTATION } from "./fixtures/extraContentRows.js";
+import { EXTRA_JOB, extraRows } from "./fixtures/extraContentRows.js";
 
 describe("content presentation completeness (#42)", () => {
   const content = defaultContent();
@@ -102,7 +102,8 @@ describe("content presentation completeness (#42)", () => {
   });
 
   it("accepts the additional data-only job, but detects missing correspondence", () => {
-    const extended = { ...content, jobs: [...content.jobs, EXTRA_JOB] };
+    const { job, presentation } = extraRows(content);
+    const extended = { ...content, jobs: [...content.jobs, job] };
     expect(checkContent(extended)).toEqual([]);
     expect(strictUpgrades(extended)).toEqual([]);
     expect(checkPresentation(extended, contentPresentation)).toEqual([
@@ -111,24 +112,22 @@ describe("content presentation completeness (#42)", () => {
     expect(
       checkPresentation(extended, {
         ...contentPresentation,
-        jobs: [...contentPresentation.jobs, EXTRA_JOB_PRESENTATION],
+        jobs: [...contentPresentation.jobs, presentation],
       }),
     ).toEqual([]);
   });
 
+  it("keeps the additional test row isolated when new production tiers are populated", () => {
+    const hypotheticalJobs = [1, 2, 3].map((tier) => ({ ...EXTRA_JOB, tier }));
+    const extra = extraRows({ jobs: hypotheticalJobs });
+    expect(extra.job.tier).toBe(4);
+    expect(extra.presentation.rankMarks).toBe(3);
+  });
+
   it("maintains the old labels, attack styles and safe unknown-ID fallbacks", () => {
-    expect(content.jobs.map((job) => jobLabel(job.name))).toEqual([
-      "戦士",
-      "弓使い",
-      "魔法使い",
-      "僧侶",
-    ]);
-    expect(content.jobs.map((job) => attackStyle(job.name))).toEqual([
-      "melee",
-      "ranged",
-      "area",
-      "melee",
-    ]);
+    const originals = ["warrior", "archer", "mage", "priest"];
+    expect(originals.map(jobLabel)).toEqual(["戦士", "弓使い", "魔法使い", "僧侶"]);
+    expect(originals.map(attackStyle)).toEqual(["melee", "ranged", "area", "melee"]);
     expect(abilityLabel("fireball")).toBe("火球");
     expect(nodeLabel("revive")).toBe("その場の復活");
     expect(apexKindLabel("boss")).toBe("灯喰い（主）");

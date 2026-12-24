@@ -1,7 +1,7 @@
-import type { Job } from "@g-iolite/core/content";
+import type { ContentSet, Job } from "@g-iolite/core/content";
 import type { JobPresentation } from "../../src/presentationRows.js";
 
-// Test-only rows. A modest trade-off against archer, not a strict upgrade.
+// Test-only row templates, with a modest trade-off against archer.
 // No effect, condition, drawing function, command or gameplay rule is added.
 export const EXTRA_JOB: Job = {
   name: "fixture_bow",
@@ -24,3 +24,19 @@ export const EXTRA_JOB_PRESENTATION: JobPresentation = {
   icon: "archer",
   attack: "ranged",
 };
+
+/** Give the test row its own comparison group, even as production tiers grow.
+ * Same-tier upgrades are tested separately with small synthetic groups.
+ */
+export function extraRows(content: Pick<ContentSet, "jobs">): {
+  readonly job: Job;
+  readonly presentation: JobPresentation;
+} {
+  const used = new Set(content.jobs.map((job) => job.tier));
+  let tier = 1;
+  while (used.has(tier)) tier++;
+  return {
+    job: { ...EXTRA_JOB, tier },
+    presentation: { ...EXTRA_JOB_PRESENTATION, rankMarks: Math.min(3, tier - 1) },
+  };
+}
