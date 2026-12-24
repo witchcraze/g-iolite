@@ -17,6 +17,38 @@ const trialUrl = (seed: number) => `/?mode=debug&seed=${seed}&setup=nest_composi
 const profileName = { group: "群れ", strong: "強敵", fast: "速敵" } as const;
 const cards = (page: Page) => page.locator(".nest-composition-card");
 
+async function assertCardLayout(page: Page, width: number) {
+  const news = (await page.locator(".info-lasting").boundingBox())!;
+  const control = (await page.locator("#control-panel").boundingBox())!;
+  const boxes = [];
+  for (const card of await cards(page).all()) {
+    await expect(card).toBeVisible();
+    // Chromium's transformed intersection ratio can be just under 1 by
+    // floating-point epsilon; the exact bounding boxes below still prove
+    // the complete card is inside the screen and clear of the panels.
+    await expect(card).toBeInViewport({ ratio: 0.99999 });
+    const box = (await card.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 0.1);
+    expect(box.y).toBeGreaterThanOrEqual(news.y + news.height);
+    expect(box.y + box.height).toBeLessThanOrEqual(control.y + 0.1);
+    expect(
+      await card.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
+    ).toBeGreaterThanOrEqual(11);
+    for (const previous of boxes) {
+      expect(
+        box.x + box.width <= previous.x ||
+          previous.x + previous.width <= box.x ||
+          box.y + box.height <= previous.y ||
+          previous.y + previous.height <= box.y,
+        `overlapping cards: ${JSON.stringify({ box, previous })}`,
+      ).toBe(true);
+    }
+    boxes.push(box);
+  }
+  return boxes;
+}
+
 declare global {
   interface Window {
     nestCompositionCommands: CommandInput[];
@@ -91,7 +123,9 @@ async function assertPresentation(page: Page, frame: DrawnFrame, view: View): Pr
     );
     // Exact shapes and positions on the real drawing layer, not just an
     // attribute naming the intended icon or a color in a screenshot.
-    const paths = marks[i]!.paths;
+    // Pixi may carry a path cursor from the preceding filled badge background.
+    // Compare the actual shape primitives (the cursor alone draws nothing).
+    const paths = marks[i]!.paths.filter((p) => p.action !== "moveTo");
     const u = 7 / frame.world.scale;
     const { x, y } = nest.pos;
     if (c.profile === "group") {
@@ -259,7 +293,8 @@ for (const { seed, width, height, touch, stages } of viewports) {
     }) => {
       await startRender(page, trialUrl(seed), { forecast: true });
       await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
-      await page.waitForFunction(() => window.e2eRender.liveHit !== null);
+      // The test probe pauses page RAF; poll the Worker message without RAF.
+      await page.waitForFunction(() => window.e2eRender.liveHit !== null, null, { polling: 50 });
       const { started, liveHit } = await page.evaluate(() => ({
         started: window.e2eRender.started!,
         liveHit: window.e2eRender.liveHit!,
@@ -277,37 +312,19 @@ for (const { seed, width, height, touch, stages } of viewports) {
       expect(liveHit.view.markers.length).toBeGreaterThan(0);
       const frame = await drawAt(page, 1300);
       await assertPresentation(page, frame, liveHit.view);
-      // At the initial three-nest scene every card fits and is readable.
-      const news = (await page.locator(".info-lasting").boundingBox())!;
-      const control = (await page.locator("#control-panel").boundingBox())!;
-      const boxes = [];
-      for (const card of await cards(page).all()) {
-        await expect(card).toBeVisible();
-        await expect(card).toBeInViewport({ ratio: 1 });
-        const box = (await card.boundingBox())!;
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(width + 0.1);
-        expect(box.y).toBeGreaterThanOrEqual(news.y + news.height);
-        expect(box.y + box.height).toBeLessThanOrEqual(control.y + 0.1);
-        expect(
-          await card.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
-        ).toBeGreaterThanOrEqual(11);
-        for (const previous of boxes) {
-          expect(
-            box.x + box.width <= previous.x ||
-              previous.x + previous.width <= box.x ||
-              box.y + box.height <= previous.y ||
-              previous.y + previous.height <= box.y,
-          ).toBe(true);
-        }
-        boxes.push(box);
-      }
+      // At the home camera every card fits and is readable.
+      const boxes = await assertCardLayout(page, width);
       await page.evaluate(() => {
         window.nestCompositionCommands = [];
         const worker = window.e2eRender.worker!;
         const post = worker.postMessage.bind(worker);
         worker.postMessage = (message: WorkerRequest) => {
-          if (message.type === "command") window.nestCompositionCommands.push(message.command);
+          if (message.type === "command") {
+            // The real Worker was stopped at the observed forecast. Record the
+            // actual client command, without sending it to that stopped session.
+            window.nestCompositionCommands.push(message.command);
+            return;
+          }
           post(message);
         };
       });
@@ -323,14 +340,12 @@ for (const { seed, width, height, touch, stages } of viewports) {
       await expect.poll(() => page.evaluate(() => window.nestCompositionCommands)).toHaveLength(1);
       const [command] = await page.evaluate(() => window.nestCompositionCommands);
       expect(command).toMatchObject({ type: "move", squad: 1 });
-      expect(command!.point!.x).toBeCloseTo(
-        Math.round((x - frame.world.x) / frame.world.scale),
-        -1,
-      );
-      expect(command!.point!.y).toBeCloseTo(
-        Math.round((y - frame.world.y) / frame.world.scale),
-        -1,
-      );
+      expect(
+        Math.abs(command!.point!.x - (x - frame.world.x) / frame.world.scale),
+      ).toBeLessThanOrEqual(1 / frame.world.scale);
+      expect(
+        Math.abs(command!.point!.y - (y - frame.world.y) / frame.world.scale),
+      ).toBeLessThanOrEqual(1 / frame.world.scale);
       if (!touch) {
         await page.keyboard.press("g");
         await expect
@@ -355,6 +370,7 @@ for (const { seed, width, height, touch, stages } of viewports) {
           await drawAt(page, now, tickMessage(report, true));
           const settled = await drawAt(page, now + 1200);
           await assertPresentation(page, settled, report.view);
+          await assertCardLayout(page, width);
           now += 1500;
         }
       }
@@ -384,7 +400,7 @@ test("legacy preparations do not create any composition graphics or HTML", async
   const formation = page.getByRole("dialog", { name: "編成画面" });
   await expect(formation).toContainText("試遊URLの指定を使用しません");
   await formation.getByRole("button", { name: "ランを始める" }).click();
-  await page.waitForFunction(() => window.e2eRender.started !== null);
+  await page.waitForFunction(() => window.e2eRender.started !== null, null, { polling: 50 });
   const normal = await drawAt(page, 1300);
   await expect(page.locator(".nest-composition-labels")).toHaveCount(0);
   expect(normal.layers[4]!.paint.some((p) => p.color === PROFILE_MARK)).toBe(false);
