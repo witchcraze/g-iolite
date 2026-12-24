@@ -37,6 +37,13 @@ export type WorkerRequest =
   | { readonly type: "set_speed"; readonly speed: number }
   | { readonly type: "stop" };
 
+/** Inputs that change an active run, ordered by their receipt on the Worker clock. */
+type TimedRequest = Exclude<WorkerRequest, { type: "start" } | { type: "stop" }>;
+interface PendingRequest {
+  readonly request: TimedRequest;
+  readonly receivedAt: number;
+}
+
 /** Messages posted from the session Web Worker back to the main thread. */
 export type WorkerResponse =
   | {
@@ -53,6 +60,7 @@ export type WorkerResponse =
       readonly type: "tick";
       readonly ticksAdvanced: number;
       readonly tick: number;
+      /** Whole accounted ticks left; with a queued input this stops at its receipt boundary. */
       readonly remainingTicks: number;
       readonly view: View;
       readonly events: readonly SessionEvent[];
@@ -167,6 +175,7 @@ export class SessionWorkerHost {
   private session: Session | null = null;
   private intervalId: unknown = null;
   private catchUpTimeoutId: unknown = null;
+  private readonly pendingRequests: PendingRequest[] = [];
   private readonly onMessage: (event: { readonly data: unknown }) => void;
 
   constructor(port: WorkerMessagePort, clock: WorkerClock = defaultWorkerClock()) {
@@ -216,62 +225,71 @@ export class SessionWorkerHost {
         this.startTimer();
         break;
       }
-      case "command": {
-        if (this.session === null) {
-          this.postError("session worker: no active session");
-          return;
-        }
-        const receipt = this.session.enqueue(req.command, req.source ?? "player");
-        this.port.postMessage({
-          type: "command_ack",
-          ...(req.requestId !== undefined ? { requestId: req.requestId } : {}),
-          queued: receipt.queued,
-          scheduledTick: receipt.scheduledTick,
-          ...(receipt.rejectedReason !== undefined
-            ? { rejectedReason: receipt.rejectedReason }
-            : {}),
-        });
-        break;
-      }
-      case "set_squad_adjutant": {
-        if (this.session === null) {
-          this.postError("session worker: no active session");
-          return;
-        }
-        this.session.setSquadAdjutant(req.squad, req.adjutant);
-        this.port.postMessage({
-          type: "adjutant_state",
-          adjutantSquads: this.session.getAdjutantSquads(),
-        });
-        break;
-      }
-      case "set_all_adjutants": {
-        if (this.session === null) {
-          this.postError("session worker: no active session");
-          return;
-        }
-        this.session.setAllSquadAdjutants(req.adjutant);
-        this.port.postMessage({
-          type: "adjutant_state",
-          adjutantSquads: this.session.getAdjutantSquads(),
-        });
-        break;
-      }
-      case "set_speed": {
-        if (this.session === null) {
-          this.postError("session worker: no active session");
-          return;
-        }
-        this.session.setSpeed(req.speed);
-        if (!this.session.over()) {
-          this.restartTimer();
-        }
-        break;
-      }
       case "stop": {
         this.stopSession();
         break;
       }
+      default: {
+        if (this.session === null) {
+          this.postError("session worker: no active session");
+          return;
+        }
+        const receivedAt = this.clock.now();
+        if (!Number.isFinite(receivedAt)) {
+          throw new RangeError(`session: nowMs must be finite (got ${receivedAt})`);
+        }
+        this.pendingRequests.push({ request: req, receivedAt });
+        this.poll();
+        break;
+      }
+    }
+  }
+
+  /** Applied only after the fixed ticks due at this request's receipt time have run. */
+  private applyRequest(session: Session, req: TimedRequest): void {
+    // Deferred requests can fail while a continuation timer is running, not just
+    // in handleRawMessage(). Keep the same error response without losing later requests.
+    try {
+      switch (req.type) {
+        case "command": {
+          const receipt = session.enqueue(req.command, req.source ?? "player");
+          this.port.postMessage({
+            type: "command_ack",
+            ...(req.requestId !== undefined ? { requestId: req.requestId } : {}),
+            queued: receipt.queued,
+            scheduledTick: receipt.scheduledTick,
+            ...(receipt.rejectedReason !== undefined
+              ? { rejectedReason: receipt.rejectedReason }
+              : {}),
+          });
+          break;
+        }
+        case "set_squad_adjutant": {
+          session.setSquadAdjutant(req.squad, req.adjutant);
+          this.port.postMessage({
+            type: "adjutant_state",
+            adjutantSquads: session.getAdjutantSquads(),
+          });
+          break;
+        }
+        case "set_all_adjutants": {
+          session.setAllSquadAdjutants(req.adjutant);
+          this.port.postMessage({
+            type: "adjutant_state",
+            adjutantSquads: session.getAdjutantSquads(),
+          });
+          break;
+        }
+        case "set_speed": {
+          session.setSpeed(req.speed);
+          if (!session.over()) {
+            this.restartTimer();
+          }
+          break;
+        }
+      }
+    } catch (err) {
+      this.postError(err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -306,6 +324,7 @@ export class SessionWorkerHost {
 
   private stopSession(): void {
     this.clearTimers();
+    this.pendingRequests.length = 0;
     this.session = null;
   }
 
@@ -320,36 +339,61 @@ export class SessionWorkerHost {
   }
 
   private poll(): void {
-    if (this.session === null) {
+    const session = this.session;
+    if (session === null) {
       return;
     }
-    const report = this.session.advanceTo(this.clock.now());
-    if (report.ticksAdvanced === 0 && !report.over) {
-      return;
+    const pending = this.pendingRequests[0];
+    if (!session.over()) {
+      // Do not count any time past the oldest queued input using the old speed,
+      // or run a tick past its boundary before applying the input.
+      session.accrueTo(pending?.receivedAt ?? this.clock.now());
+      if (session.pendingCatchUpTicks() > 0) {
+        // At most one chunk per callback. Accruing time separately also leaves
+        // buffered rejections/events intact if there is no whole tick to run.
+        const report = session.advanceBy(0);
+        if (report.over) {
+          this.clearTimers();
+          this.port.postMessage({
+            type: "ended",
+            tick: report.tick,
+            view: report.view,
+            events: report.events,
+            ...(report.rejections.length > 0 ? { rejections: report.rejections } : {}),
+            result: report.result!,
+            replay: report.replay!,
+          });
+        } else {
+          this.port.postMessage({
+            type: "tick",
+            ticksAdvanced: report.ticksAdvanced,
+            tick: report.tick,
+            remainingTicks: report.remainingTicks,
+            view: report.view,
+            events: report.events,
+            ...(report.rejections.length > 0 ? { rejections: report.rejections } : {}),
+          });
+          if (report.remainingTicks > 0) {
+            this.scheduleCatchUp();
+            return;
+          }
+        }
+      }
     }
-    if (report.over) {
-      this.clearTimers();
-      this.port.postMessage({
-        type: "ended",
-        tick: report.tick,
-        view: report.view,
-        events: report.events,
-        ...(report.rejections.length > 0 ? { rejections: report.rejections } : {}),
-        result: report.result!,
-        replay: report.replay!,
-      });
-      return;
+
+    if (pending !== undefined) {
+      this.pendingRequests.shift();
+      this.applyRequest(session, pending.request);
     }
-    this.port.postMessage({
-      type: "tick",
-      ticksAdvanced: report.ticksAdvanced,
-      tick: report.tick,
-      remainingTicks: report.remainingTicks,
-      view: report.view,
-      events: report.events,
-      ...(report.rejections.length > 0 ? { rejections: report.rejections } : {}),
-    });
-    if (report.remainingTicks > 0) {
+
+    if (session.over()) {
+      // A run may end before the receipt boundary. Resolve the remaining
+      // requests against that ended run (without advancing or posting ended again).
+      for (const item of this.pendingRequests) {
+        this.applyRequest(session, item.request);
+      }
+      this.pendingRequests.length = 0;
+    } else if (this.pendingRequests.length > 0) {
       this.scheduleCatchUp();
     }
   }

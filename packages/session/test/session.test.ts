@@ -490,6 +490,25 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(session.tick()).toBe(3);
   });
 
+  it("accounts clock time without advancing or draining events, then executes capped chunks (#350)", () => {
+    const session = new Session({ seed: 2, maxCatchUpTicks: 2 });
+    session.syncClock(0);
+    session.accrueTo(250);
+    expect(session.tick()).toBe(0);
+    expect(session.pendingCatchUpTicks()).toBe(2);
+    session.setSpeed(2);
+    session.accrueTo(275);
+    expect(session.tick()).toBe(0);
+    expect(session.pendingCatchUpTicks()).toBe(3);
+    const first = session.advanceBy(0);
+    expect(first).toMatchObject({ tick: 2, ticksAdvanced: 2, remainingTicks: 1 });
+    // Constructor events were not drained while only accounting for time.
+    expect(first.events.some((e) => e.kind === EV_START)).toBe(true);
+    const second = session.advanceBy(0);
+    expect(second).toMatchObject({ tick: 3, ticksAdvanced: 1, remainingTicks: 0 });
+    expect(second.events.some((e) => e.kind === EV_START)).toBe(false);
+  });
+
   it("validates invalid speed, maxCatchUpTicks, elapsedMs, squad, and bot_seed", () => {
     expect(() => createSession({ seed: 1, speed: 0 })).toThrow(RangeError);
     expect(() => createSession({ seed: 1, speed: -1 })).toThrow(RangeError);
@@ -500,6 +519,9 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     const session = createSession({ seed: 1 });
     expect(() => session.advanceBy(-1)).toThrow(RangeError);
     expect(() => session.advanceTo(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+    expect(() => session.accrueTo(Number.NaN)).toThrow(RangeError);
+    session.syncClock(-Number.MAX_VALUE);
+    expect(() => session.advanceTo(Number.MAX_VALUE)).toThrow(RangeError);
     expect(() => session.setSpeed(0)).toThrow(RangeError);
     expect(() => session.setSquadAdjutant(0, { kind: BotKind.Goddess })).toThrow(RangeError);
     expect(() => session.setSquadAdjutant(5, { kind: BotKind.Goddess })).toThrow(RangeError);

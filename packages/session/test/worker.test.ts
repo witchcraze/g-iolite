@@ -5,6 +5,7 @@ import {
   DEFAULT_MAX_CATCH_UP_TICKS,
   MS_PER_TICK,
   SESSION_REJECT_ADJUTANT_ACTIVE,
+  Session,
   attachSessionWorker,
   deriveAdjutantSeed,
   replaySession,
@@ -83,6 +84,22 @@ class FakeClock implements WorkerClock {
       entry.cb();
     }
   }
+}
+
+function drainCatchUp(clock: FakeClock): void {
+  let guard = 0;
+  while (clock.timeouts.size > 0 && guard++ < RUN_TICKS + 1) {
+    clock.fireTimeouts();
+  }
+  expect(clock.timeouts.size).toBe(0);
+}
+
+function ack(port: FakeWorkerPort, requestId: number) {
+  return port.sent.find((m) => m.type === "command_ack" && m.requestId === requestId);
+}
+
+function latestTick(port: FakeWorkerPort) {
+  return port.sent.findLast((m) => m.type === "tick");
 }
 
 describe("SessionWorkerHost", () => {
@@ -350,6 +367,364 @@ describe("SessionWorkerHost", () => {
     }
 
     host.dispose();
+  });
+
+  it.each([false, true])(
+    "keeps a delayed command out of previously elapsed chunks (timer already ran: %s) and carries the fractional tick (#350)",
+    (timerFirst) => {
+      const port = new FakeWorkerPort();
+      const clock = new FakeClock();
+      const host = attachSessionWorker(port, clock);
+      const setup = defaultSetup();
+      const initial = { type: CommandType.Move, squad: 1, point: { x: 100, y: 100 } };
+      const late = { type: CommandType.Run, squad: 2, point: { x: -100, y: -100 } };
+      port.receive({
+        type: "start",
+        config: { seed: 19, setup, maxCatchUpTicks: 2 },
+      } satisfies WorkerRequest);
+      port.receive({ type: "command", command: initial, requestId: 1 } satisfies WorkerRequest);
+      expect(ack(port, 1)).toMatchObject({ queued: true, scheduledTick: 0 });
+
+      // The worker has 5.5 ticks of elapsed time. Cover both a message before
+      // the delayed timer and a message arriving after the timer ran one chunk.
+      clock.nowMs = 5.5 * MS_PER_TICK;
+      if (timerFirst) {
+        clock.fireIntervals();
+        expect(latestTick(port)).toMatchObject({ ticksAdvanced: 2, tick: 2, remainingTicks: 3 });
+      }
+      port.receive({
+        type: "command",
+        command: late,
+        source: "agent",
+        requestId: 2,
+      } satisfies WorkerRequest);
+      expect(ack(port, 2)).toBeUndefined();
+      expect(latestTick(port)).toMatchObject({
+        ticksAdvanced: 2,
+        tick: timerFirst ? 4 : 2,
+        remainingTicks: timerFirst ? 1 : 3,
+      });
+      expect(clock.timeouts.size).toBe(1);
+      if (!timerFirst) {
+        clock.fireTimeouts();
+        expect(ack(port, 2)).toBeUndefined();
+        expect(latestTick(port)).toMatchObject({ ticksAdvanced: 2, tick: 4, remainingTicks: 1 });
+      }
+      drainCatchUp(clock);
+      expect(ack(port, 2)).toMatchObject({ queued: true, scheduledTick: 5 });
+
+      const ref = new Session({ seed: 19, setup });
+      ref.enqueue(initial);
+      ref.advanceBy(5 * MS_PER_TICK);
+      expect(latestTick(port)).toMatchObject({ tick: 5, view: ref.view() });
+      ref.enqueue(late, "agent");
+      ref.stepOnce();
+
+      // The half tick from before receipt remains; another half tick runs tick 5.
+      clock.nowMs += 0.5 * MS_PER_TICK;
+      clock.fireIntervals();
+      expect(latestTick(port)).toMatchObject({ ticksAdvanced: 1, tick: 6, view: ref.view() });
+      expect(port.sent.filter((m) => m.type === "error")).toEqual([]);
+      host.dispose();
+    },
+  );
+
+  it("accounts each queued speed change at its receipt time, including fractional carry-over (#350)", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+    port.receive({
+      type: "start",
+      config: { seed: 1, speed: 1, maxCatchUpTicks: 2 },
+    } satisfies WorkerRequest);
+
+    // At 550ms, 5 ticks and 50ms belong to the old 1x speed.
+    clock.nowMs = 550;
+    port.receive({ type: "set_speed", speed: 2 } satisfies WorkerRequest);
+    expect(latestTick(port)).toMatchObject({ tick: 2, ticksAdvanced: 2, remainingTicks: 3 });
+    expect([...clock.intervals.values()][0]!.ms).toBe(MS_PER_TICK);
+    // Arrives while the first speed change is still waiting for its boundary.
+    clock.nowMs = 625;
+    port.receive({ type: "set_speed", speed: 4 } satisfies WorkerRequest);
+    clock.nowMs = 650;
+    port.receive({
+      type: "command",
+      requestId: 3,
+      command: { type: CommandType.Move, squad: 1, point: { x: 100, y: 0 } },
+    } satisfies WorkerRequest);
+    expect(ack(port, 3)).toBeUndefined();
+    // A real interval callback arrives at a later time, before the continuation.
+    // It must still stop at the oldest pending receipt (625ms), not at 675ms.
+    clock.nowMs = 675;
+    clock.fireIntervals();
+    expect(latestTick(port)).toMatchObject({ tick: 7, ticksAdvanced: 2 });
+    expect(ack(port, 3)).toBeUndefined();
+    drainCatchUp(clock);
+
+    // 550*1 + 75*2 + 25*4 = 800ms of game time, not 650*4.
+    expect(ack(port, 3)).toMatchObject({ queued: true, scheduledTick: 8 });
+    expect(latestTick(port)).toMatchObject({ tick: 8 });
+    expect(clock.intervals.size).toBe(1);
+    expect([...clock.intervals.values()][0]!.ms).toBe(25);
+    expect(port.sent.filter((m) => m.type === "tick").every((m) => m.ticksAdvanced <= 2)).toBe(
+      true,
+    );
+    // The last 25ms after the command receipt belongs to the new 4x speed.
+    clock.fireIntervals();
+    expect(latestTick(port)).toMatchObject({ tick: 9, ticksAdvanced: 1 });
+    port.receive({ type: "set_speed", speed: 1 } satisfies WorkerRequest);
+    clock.nowMs += 100;
+    clock.fireIntervals();
+    expect(latestTick(port)).toMatchObject({ tick: 10, ticksAdvanced: 1 });
+    host.dispose();
+  });
+
+  it("applies delayed squad/all adjutant changes and ownership checks in receipt order, matching a fixed-tick replay (#350)", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+    const setup = defaultSetup();
+    const config = { seed: 19, setup, adjutants: { 1: { kind: BotKind.Goddess } } };
+    const playerMove = { type: CommandType.Move, squad: 1, point: { x: 100, y: 100 } };
+    const blocked = { type: CommandType.Move, squad: 2, point: { x: 0, y: 0 } };
+    const agentMove = { type: CommandType.Run, squad: 2, point: { x: -100, y: 50 } };
+    port.receive({
+      type: "start",
+      config: { ...config, maxCatchUpTicks: 40 },
+    } satisfies WorkerRequest);
+
+    clock.nowMs = 100 * MS_PER_TICK;
+    port.receive({ type: "set_squad_adjutant", squad: 1, adjutant: null } satisfies WorkerRequest);
+    expect(latestTick(port)).toMatchObject({ tick: 40, remainingTicks: 60 });
+    expect(port.sent.some((m) => m.type === "adjutant_state")).toBe(false);
+
+    // These messages arrive in the middle of catching up to earlier boundaries.
+    clock.nowMs = 110 * MS_PER_TICK;
+    port.receive({ type: "command", requestId: 11, command: playerMove } satisfies WorkerRequest);
+    clock.nowMs = 120 * MS_PER_TICK;
+    port.receive({
+      type: "set_all_adjutants",
+      adjutant: { kind: BotKind.ApprenticeGoddess },
+    } satisfies WorkerRequest);
+    clock.nowMs = 130 * MS_PER_TICK;
+    port.receive({ type: "command", requestId: 12, command: blocked } satisfies WorkerRequest);
+    clock.nowMs = 140 * MS_PER_TICK;
+    port.receive({ type: "set_all_adjutants", adjutant: null } satisfies WorkerRequest);
+    clock.nowMs = 145 * MS_PER_TICK;
+    port.receive({
+      type: "command",
+      requestId: 13,
+      command: agentMove,
+      source: "agent",
+    } satisfies WorkerRequest);
+    drainCatchUp(clock);
+    expect(ack(port, 11)).toMatchObject({ queued: true, scheduledTick: 110 });
+    expect(ack(port, 12)).toMatchObject({
+      queued: false,
+      scheduledTick: 130,
+      rejectedReason: SESSION_REJECT_ADJUTANT_ACTIVE,
+    });
+    expect(ack(port, 13)).toMatchObject({ queued: true, scheduledTick: 145 });
+    expect(port.sent.filter((m) => m.type === "adjutant_state")).toEqual([
+      { type: "adjutant_state", adjutantSquads: [false, false, false, false] },
+      { type: "adjutant_state", adjutantSquads: [true, true, true, true] },
+      { type: "adjutant_state", adjutantSquads: [false, false, false, false] },
+    ]);
+
+    // Expected game state is specified independently by advancing to each fixed tick
+    // and applying exactly the same operations, with no worker clock.
+    const ref = new Session(config);
+    ref.advanceBy(100 * MS_PER_TICK);
+    ref.setSquadAdjutant(1, null);
+    ref.advanceBy(10 * MS_PER_TICK);
+    ref.enqueue(playerMove);
+    ref.advanceBy(10 * MS_PER_TICK);
+    ref.setAllSquadAdjutants({ kind: BotKind.ApprenticeGoddess });
+    ref.advanceBy(10 * MS_PER_TICK);
+    expect(ref.enqueue(blocked).queued).toBe(false);
+    ref.advanceBy(10 * MS_PER_TICK);
+    ref.setAllSquadAdjutants(null);
+    ref.advanceBy(5 * MS_PER_TICK);
+    ref.enqueue(agentMove, "agent");
+    expect(latestTick(port)).toMatchObject({ tick: 145, view: ref.view() });
+
+    // A catch-up to the actual end must preserve the entire replay and hash.
+    clock.nowMs += RUN_TICKS * MS_PER_TICK;
+    clock.fireIntervals();
+    drainCatchUp(clock);
+    while (!ref.over()) ref.advanceBy(DEFAULT_MAX_CATCH_UP_TICKS * MS_PER_TICK);
+    const ended = port.sent.findLast((m) => m.type === "ended");
+    expect(ended?.type).toBe("ended");
+    if (ended?.type === "ended") {
+      expect(ended.replay).toEqual(ref.replay());
+      expect(ended.result.hash).toBe(ref.result().hash);
+      expect(replaySession(ended.replay).result.hash).toBe(ended.result.hash);
+      expect(runSim({ seed: config.seed, setup }, ended.replay.commands).hash).toBe(
+        ended.result.hash,
+      );
+    }
+    expect(clock.intervals.size).toBe(0);
+    expect(port.sent.filter((m) => m.type === "ended")).toHaveLength(1);
+    host.dispose();
+  });
+
+  it("rejects late commands when the elapsed time already ended the run (#350)", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+    const setup = {
+      ...defaultSetup(),
+      tuning: { guild_durability: 15, apex_start_count: 1, apex_drain_per_second: 10 },
+    };
+    port.receive({
+      type: "start",
+      config: { seed: 1, setup, maxCatchUpTicks: 2 },
+    } satisfies WorkerRequest);
+    clock.nowMs = 100 * MS_PER_TICK;
+    port.receive({
+      type: "command",
+      requestId: 21,
+      command: { type: CommandType.Move, squad: 1, point: { x: 0, y: 0 } },
+    } satisfies WorkerRequest);
+    expect(ack(port, 21)).toBeUndefined();
+    // The run is still catching up, so queue more requests before it falls.
+    port.receive({
+      type: "set_all_adjutants",
+      adjutant: { kind: BotKind.Goddess },
+    } satisfies WorkerRequest);
+    port.receive({
+      type: "command",
+      source: "agent",
+      requestId: 22,
+      command: { type: CommandType.Run, squad: 2, point: { x: 100, y: 100 } },
+    } satisfies WorkerRequest);
+    expect(ack(port, 22)).toBeUndefined();
+    drainCatchUp(clock);
+    const ended = port.sent.findLast((m) => m.type === "ended");
+    expect(ended?.type).toBe("ended");
+    if (ended?.type === "ended") {
+      expect(ack(port, 21)).toMatchObject({ queued: false, scheduledTick: ended.tick });
+      expect(ack(port, 22)).toMatchObject({ queued: false, scheduledTick: ended.tick });
+      expect(ended.replay.commands).toEqual([]);
+      expect(ended.replay.adjutant_log).toEqual([]);
+      expect(port.sent.findIndex((m) => m.type === "ended")).toBeLessThan(
+        port.sent.indexOf(ack(port, 21)!),
+      );
+    }
+    expect(port.sent.filter((m) => m.type === "adjutant_state")).toEqual([
+      { type: "adjutant_state", adjutantSquads: [false, false, false, false] },
+    ]);
+    port.receive({ type: "set_speed", speed: 2 } satisfies WorkerRequest);
+    port.receive({
+      type: "set_all_adjutants",
+      adjutant: { kind: BotKind.Goddess },
+    } satisfies WorkerRequest);
+    expect(port.sent.filter((m) => m.type === "ended")).toHaveLength(1);
+    expect(clock.intervals.size).toBe(0);
+    expect(clock.timeouts.size).toBe(0);
+    host.dispose();
+  });
+
+  it("does not drain an ownership rejection when another input arrives before a whole tick (#350)", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+    port.receive({
+      type: "start",
+      config: { seed: 1, adjutants: { 1: { kind: BotKind.Goddess } } },
+    } satisfies WorkerRequest);
+    clock.nowMs = 20;
+    port.receive({
+      type: "command",
+      requestId: 41,
+      command: { type: CommandType.Move, squad: 1, point: { x: 0, y: 0 } },
+    } satisfies WorkerRequest);
+    expect(ack(port, 41)).toMatchObject({
+      queued: false,
+      scheduledTick: 0,
+      rejectedReason: SESSION_REJECT_ADJUTANT_ACTIVE,
+    });
+    clock.nowMs = 40;
+    port.receive({
+      type: "command",
+      source: "agent",
+      requestId: 42,
+      command: { type: CommandType.Move, squad: 2, point: { x: 0, y: 0 } },
+    } satisfies WorkerRequest);
+    expect(ack(port, 42)).toMatchObject({ queued: true, scheduledTick: 0 });
+    clock.fireIntervals();
+    expect(latestTick(port)).toBeUndefined();
+    clock.nowMs = 100;
+    clock.fireIntervals();
+    expect(latestTick(port)).toMatchObject({
+      tick: 1,
+      ticksAdvanced: 1,
+      rejections: [
+        { tick: 0, type: CommandType.Move, squad: 1, reason: SESSION_REJECT_ADJUTANT_ACTIVE },
+      ],
+    });
+    host.dispose();
+  });
+
+  it("reports a deferred invalid speed and continues later timed requests at the prior speed (#350)", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+    port.receive({
+      type: "start",
+      config: { seed: 1, maxCatchUpTicks: 2 },
+    } satisfies WorkerRequest);
+    clock.nowMs = 550;
+    port.receive({ type: "set_speed", speed: 0 } satisfies WorkerRequest);
+    expect(port.sent.some((m) => m.type === "error")).toBe(false);
+    clock.nowMs = 600;
+    port.receive({ type: "set_speed", speed: 2 } satisfies WorkerRequest);
+    clock.nowMs = 650;
+    port.receive({
+      type: "command",
+      requestId: 43,
+      command: { type: CommandType.Move, squad: 1, point: { x: 0, y: 0 } },
+    } satisfies WorkerRequest);
+    drainCatchUp(clock);
+    expect(port.sent.filter((m) => m.type === "error")).toEqual([
+      { type: "error", message: "session: speed must be a finite positive number (got 0)" },
+    ]);
+    // 600ms at 1x + 50ms at 2x, exactly seven ticks.
+    expect(ack(port, 43)).toMatchObject({ queued: true, scheduledTick: 7 });
+    expect(latestTick(port)).toMatchObject({ tick: 7 });
+    expect([...clock.intervals.values()][0]!.ms).toBe(50);
+    host.dispose();
+  });
+
+  it("discards an old pending request on stop or replacement start (#350)", () => {
+    for (const replace of [false, true]) {
+      const port = new FakeWorkerPort();
+      const clock = new FakeClock();
+      const host = attachSessionWorker(port, clock);
+      port.receive({
+        type: "start",
+        config: { seed: 1, maxCatchUpTicks: 2 },
+      } satisfies WorkerRequest);
+      clock.nowMs = 10 * MS_PER_TICK;
+      port.receive({
+        type: "command",
+        requestId: 31,
+        command: { type: CommandType.Move, squad: 1, point: { x: 0, y: 0 } },
+      } satisfies WorkerRequest);
+      expect(ack(port, 31)).toBeUndefined();
+      expect(clock.timeouts.size).toBe(1);
+      if (!replace) port.receive({ type: "stop" } satisfies WorkerRequest);
+      port.receive({
+        type: "start",
+        config: { seed: 2, maxCatchUpTicks: 2 },
+      } satisfies WorkerRequest);
+      expect(clock.timeouts.size).toBe(0);
+      clock.nowMs += MS_PER_TICK;
+      clock.fireIntervals();
+      expect(latestTick(port)).toMatchObject({ tick: 1 });
+      expect(ack(port, 31)).toBeUndefined();
+      host.dispose();
+    }
   });
 
   it("does not re-arm timers or emit duplicate ended events on post-end set_speed / set_squad_adjutant", () => {
