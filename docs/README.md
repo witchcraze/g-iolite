@@ -10,6 +10,8 @@
 2. [design/prototype-spec.md](design/prototype-spec.md)：試作仕様。実装の基準
 3. [design/concept.md](design/concept.md)：企画書第4版の要約。狙い・長期の到達像・コンセプトイメージ（画風と全体構造の基準）を知るための背景
 
+試作仕様 §6.3・§7 の測定と実プレイの反復手順は [design/balance-review.md](design/balance-review.md) にあります。これは既存の合格条件・仮の目安を変更するものではありません。
+
 構成の決定は [architecture/](architecture/) に番号つきで置きます。
 
 - [architecture/0001-language-and-software.md](architecture/0001-language-and-software.md)：言語・構成・使うソフトウェア・ライセンスの方針
