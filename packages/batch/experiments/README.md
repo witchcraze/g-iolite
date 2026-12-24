@@ -136,3 +136,28 @@
 - `stage-two-smoke.mjs` は実際の名前付き準備をsessionの公開resolverから書き出し、既存batch設定・diversityの設定と一致を確認する。named 4条件、部隊2の調整値を固定して枠だけ1/3/4にした隔離3条件、7ボット、2×10seedで980ラン。現行の `batch.play`、公開View観察、#358 の `parseBalanceRuns` / `buildBalanceReport`、#117 の縮小diversityを再利用する。入力列・結果・観測の再現と意図入力の契約（出撃、1人上限、拒否・支出、全滅と未出撃の区別）を確認し、性能値やbotを変更しない。
 - 記録の `sources.base.commit` で fresh checkout、計測スクリプトの入ったコミットから同一の `analysis.script_sha256` のファイルを取得する。依存導入・ビルド後、記録の `reproduction.host` と `export_presets` で出所と準備を記録し、`pilot` → `first` → `repeat` → `diversity` → `record` を実行する。生JSONL及び全詳細レポートは Git 管理外の `.cache/134`（上書きあり）。記録の `verification.raw_sha256`・`diversity_sha256`・各caseの `raw_batch_sha256`/ `balance_sha256` と照合する。枠の観察と差の集計は列名が記録の `slot_columns`・`example_columns`・`paired_metric_columns`・`enemy_minute_columns` に対応する。
 - 実ゲームの操作の確認は `packages/web/test/e2e/deploy.e2e.ts` の #134 ケース（TP300と1人上限の実Worker・人/女神の順次出撃、拒否・同版リプレイ）。通常のCIと同じPlaywright入口を使う。人による試遊の観察や正式バランス合格はこの計測ではない。
+
+## 新しい計測の出所確認（#409）
+
+次の段別点検では、`measurement-source.mjs` の小さなhelperを使える。従来の `base-pressure.mjs` のGit object/HEAD照合と同じ形式を保ちつつ、計測目的ごとに対象パスとGit管理外のmanifestを指定する。例（名前付き準備を使う点検）：
+
+```js
+import {
+  measurementSource,
+  SESSION_PRESET_INPUT_PATHS,
+  SIMULATION_INPUT_PATHS,
+} from "./measurement-source.mjs";
+
+const provenance = measurementSource({
+  inputPaths: [...SIMULATION_INPUT_PATHS, ...SESSION_PRESET_INPUT_PATHS],
+  manifest: ".cache/135/source-objects.txt",
+});
+// 記録の reproduction.host に provenance.hostCommand を残す。
+// git のあるホストでそのコマンドを checkout root から実行する。
+// 通常の依存導入・ビルドを行い、リポジトリrootでの計測時に照合：
+const sourceObjects = provenance.sourceObjects();
+```
+
+この例の入力は従来の #53/#134 と同じ19パス。他の設定・集計コードなど、実際の測定が依存する入力は呼び出し側で追加する。計測/集計script・helper自身の版とハッシュも記録に残す。実ファイルのSHAと照合しても古いdistを検出する保証にはならないので、fresh checkoutとビルドを省かない。上の `hostCommand` はDockerのNodeから生成し、Gitがあるホストで実行できる。Gitありではstatus、commit/tree/各objectの照合、実ファイル/treeも検査する。Gitなしではmanifest必須でcheckoutのHEADと選んだ入力objectの実体を照合する（全checkoutのtree SHAはホスト取得値であり、全treeを独立に再計算した証明ではない）。Gitなしでmanifestが欠落した場合、または異なる版/パス・dirtyな入力の場合は成功として扱わない。
+
+軽量fixture：`docker compose run --rm node npx vitest run packages/batch/test/measurement-source.test.mjs`。過去の実験script・計測記録と再取得の手順は変更しない。新しい用途にだけ適用し、生ログの全量移行・再計測は不要。
