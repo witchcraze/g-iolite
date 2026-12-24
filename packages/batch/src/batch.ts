@@ -110,6 +110,7 @@ const SETUP_KEYS: Readonly<Record<keyof Setup, true>> = {
   start: true,
   abilities: true,
   enemy_kinds: true,
+  nest_composition: true,
   apex_kinds: true,
   no_boss: true,
   tuning: true,

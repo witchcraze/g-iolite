@@ -7,6 +7,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   default: "標準（従来4職）",
   first_play: "初回の状態（比較用）",
   jobs_bronze: "ブロンズ4職の試遊",
+  nest_composition_trial: "闇だまり別の敵構成（試遊）",
   jobs_silver: "シルバー4職の試遊",
   jobs_gold: "ゴールド4職の試遊",
   first_state: "開放前（戦士1人）",

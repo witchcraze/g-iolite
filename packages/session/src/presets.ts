@@ -57,6 +57,13 @@ const SETUP_PRESETS = {
     setup: () => jobTierTrial(["warrior", "archer", "mage", "priest"]),
     goddess: DEFAULT_ADJUTANT_KIND,
   },
+  nest_composition_trial: {
+    setup: () => {
+      const base = jobTierTrial(["warrior", "archer", "mage", "priest"]);
+      return { ...base, nest_composition: true, tuning: { ...base.tuning, strong_max_percent: 0 } };
+    },
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
   jobs_silver: {
     setup: () => jobTierTrial(["knight", "ranger", "sorcerer", "bishop"]),
     goddess: DEFAULT_ADJUTANT_KIND,

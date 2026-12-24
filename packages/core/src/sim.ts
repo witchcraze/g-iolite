@@ -35,12 +35,27 @@ import {
   openNests,
   ringSteps,
 } from "./depth.js";
+import {
+  advancePhase,
+  chooseProfile,
+  emptyComposition,
+  pickKind,
+  profileSwarm,
+  profileWeight,
+  writeComposition,
+  type CompositionPhase,
+  type EnemyKindAmounts,
+  type NestProfile,
+  type NestComposition,
+} from "./composition.js";
 import { applyEffectToStats, createEmptyAdvStats, hitDamage, type AdvStats } from "./effects.js";
 import {
   Rng,
   STREAM_BOSS,
   STREAM_ESCALATION,
   STREAM_MID_BOSS,
+  STREAM_NEST_PROFILE,
+  STREAM_NEST_MIX,
   STREAM_PLACEMENT,
   STREAM_SPAWN,
   STREAM_TERRAIN,
@@ -247,6 +262,8 @@ interface Nest {
   detourWay: (Vec | null)[];
   /** Their route fields (null on a map without terrain, §3.5). */
   detourField: (Field | null)[];
+  /** Fixed at announcement, opt-in trial only. */
+  profile?: NestProfile;
 }
 
 interface Spawn {
@@ -258,6 +275,8 @@ interface Spawn {
   position: Vec;
   /** Per-mille weight of each enemy of this spawn (#116); 1000 unless the window hit max_enemies. */
   weight: number;
+  /** A summary of the frozen kinds, for trial forecasts. */
+  kindCounts?: EnemyKindAmounts;
 }
 
 interface Burst {
@@ -285,6 +304,9 @@ export class Sim {
   private readonly rngEsc: Rng;
   private readonly rngMid: Rng;
   private readonly rngBoss: Rng;
+  private readonly rngProfile?: Rng;
+  private readonly rngMix?: Rng;
+  private compositionPhase: CompositionPhase = 0;
 
   private readonly guild: Vec;
   private guildHP: number;
@@ -441,6 +463,10 @@ export class Sim {
     this.rngEsc = new Rng(seedU64, STREAM_ESCALATION);
     this.rngMid = new Rng(seedU64, STREAM_MID_BOSS);
     this.rngBoss = new Rng(seedU64, STREAM_BOSS);
+    if (this.setup.nestComposition) {
+      this.rngProfile = new Rng(seedU64, STREAM_NEST_PROFILE);
+      this.rngMix = new Rng(seedU64, STREAM_NEST_MIX);
+    }
 
     const lootSpent: NodeSpend[] = tables.nodes.map((n) => ({
       node: n.name,
@@ -475,7 +501,7 @@ export class Sim {
 
     this.newNest(true);
     while (this.nests.length < openNests(this.ringSteps(), this.tuning)) {
-      this.newNest(false);
+      this.newNest(false, true);
     }
     for (let i = 0; i < this.nests.length; i++) {
       this.openNest(this.nests[i]!);
@@ -687,6 +713,25 @@ export class Sim {
       const n = this.nests[i]!;
       fnvInt(h, n.id);
       fnvInt(h, n.hp);
+      if (n.profile !== undefined) fnvString(h, n.profile);
+    }
+    // Hash the opt-in phase and the outstanding decisions, including choices
+    // not yet in the visible forecast horizon. Old setups keep their bytes.
+    if (this.setup.nestComposition) {
+      fnvString(h, "nest_composition");
+      fnvInt(h, this.compositionPhase);
+      fnvInt(h, this.pending.length);
+      for (const sp of this.pending) {
+        fnvInt(h, sp.tick);
+        fnvInt(h, sp.nest);
+        fnvInt(h, sp.swarm ? 1 : 0);
+        fnvInt(h, sp.detour);
+        fnvInt(h, sp.weight);
+        fnvInt(h, sp.position.x);
+        fnvInt(h, sp.position.y);
+        fnvInt(h, sp.kinds.length);
+        for (const kind of sp.kinds) fnvInt(h, kind);
+      }
     }
     return h;
   }
@@ -747,6 +792,22 @@ export class Sim {
     return this.terrain.view(this.guild);
   }
 
+  private writeNestComposition(out: NestComposition, profile: NestProfile): void {
+    writeComposition(
+      out,
+      profile,
+      this.compositionPhase,
+      this.setup.strongAllowed,
+      this.setup.fastAllowed,
+    );
+  }
+
+  private nestComposition(profile: NestProfile): NestComposition {
+    const out = emptyComposition();
+    this.writeNestComposition(out, profile);
+    return out;
+  }
+
   view(): View {
     const nests: NestView[] = [];
     for (let i = 0; i < this.nests.length; i++) {
@@ -760,6 +821,7 @@ export class Sim {
         opens_at: n.opensAt,
         hp: n.hp,
         max_hp: n.maxHP,
+        ...(n.profile !== undefined ? { composition: this.nestComposition(n.profile) } : {}),
       });
     }
 
@@ -773,6 +835,9 @@ export class Sim {
         pos: { x: sp.position.x, y: sp.position.y },
         swarm: sp.swarm,
         count: sp.kinds.length,
+        ...(sp.kindCounts !== undefined
+          ? { kind_counts: { ...sp.kindCounts }, weight: sp.weight }
+          : {}),
       });
     }
 
@@ -942,6 +1007,12 @@ export class Sim {
       nv.opens_at = n.opensAt;
       nv.hp = n.hp;
       nv.max_hp = n.maxHP;
+      if (n.profile !== undefined) {
+        nv.composition ??= emptyComposition();
+        this.writeNestComposition(nv.composition, n.profile);
+      } else if (nv.composition !== undefined) {
+        delete nv.composition;
+      }
       nests[nestCount++] = nv;
     }
     nests.length = nestCount;
@@ -962,6 +1033,16 @@ export class Sim {
       mv.pos.y = sp.position.y;
       mv.swarm = sp.swarm;
       mv.count = sp.kinds.length;
+      if (sp.kindCounts !== undefined) {
+        mv.kind_counts ??= { normal: 0, strong: 0, fast: 0 };
+        mv.kind_counts.normal = sp.kindCounts.normal;
+        mv.kind_counts.strong = sp.kindCounts.strong;
+        mv.kind_counts.fast = sp.kindCounts.fast;
+        mv.weight = sp.weight;
+      } else if (mv.kind_counts !== undefined) {
+        delete mv.kind_counts;
+        delete mv.weight;
+      }
       markers[markerCount++] = mv;
     }
     markers.length = markerCount;
@@ -1513,7 +1594,7 @@ export class Sim {
     return this.nests[id - 1];
   }
 
-  private newNest(small: boolean): Nest {
+  private newNest(small: boolean, initial = false): Nest {
     const ring = this.ring();
     const r = small ? this.tuning.small_nest_radius : ring;
     const others = this.nests.filter((o) => !o.destroyed).map((o) => o.pos);
@@ -1535,6 +1616,17 @@ export class Sim {
       detourWay: [null, null],
       detourField: [null, null],
     };
+    if (this.rngProfile !== undefined) {
+      nn.profile = chooseProfile(
+        this.rngProfile,
+        nn.id,
+        small,
+        initial,
+        this.nests[1]?.profile,
+        this.setup.strongAllowed,
+        this.setup.fastAllowed,
+      );
+    }
     this.nests.push(nn);
     this.event2(EV_NEST_FORECAST, nn.id, angle);
     return nn;
@@ -1790,9 +1882,29 @@ export class Sim {
     this.event2(EV_WINDOW, start, total);
 
     const counts = new Int32Array(open.length);
-    for (let i = 0; i < total; i++) {
-      const idx = this.rngSpawn.intn(open.length);
-      counts[idx] = counts[idx]! + 1;
+    if (this.rngMix !== undefined && total > 0) {
+      this.compositionPhase = advancePhase(
+        this.compositionPhase,
+        this.depth,
+        this.destroyed + this.apexKills,
+      );
+      const cumulative = new Int32Array(open.length);
+      let sum = 0;
+      for (let i = 0; i < open.length; i++) {
+        sum += profileWeight(this.nestByID(open[i]!)!.profile!);
+        cumulative[i] = sum;
+      }
+      for (let i = 0; i < total; i++) {
+        const draw = this.rngMix.intn(sum);
+        let idx = 0;
+        while (draw >= cumulative[idx]!) idx++;
+        counts[idx] = counts[idx]! + 1;
+      }
+    } else {
+      for (let i = 0; i < total; i++) {
+        const idx = this.rngSpawn.intn(open.length);
+        counts[idx] = counts[idx]! + 1;
+      }
     }
     const swarmPct = bandPercent(start, 20, 40, 60);
     const detourPct = bandPercent(start, 10, 25, 25);
@@ -1801,7 +1913,10 @@ export class Sim {
       const k = counts[i]!;
       if (k === 0) continue;
       const nn = this.nestByID(open[i]!)!;
-      const swarm = this.rngSpawn.percent(swarmPct) && k >= this.tuning.swarm_min;
+      const swarm =
+        (this.rngMix !== undefined
+          ? this.rngMix.percent(profileSwarm(nn.profile!))
+          : this.rngSpawn.percent(swarmPct)) && k >= this.tuning.swarm_min;
       if (swarm) {
         const groups = Math.trunc((k + this.tuning.swarm_max - 1) / this.tuning.swarm_max);
         for (let g = 0; g < groups; g++) {
@@ -1859,12 +1974,30 @@ export class Sim {
     }
     const fastPct = this.setup.fastAllowed ? this.ringSteps() * this.tuning.fast_step_percent : 0;
     const kinds = new Array<number>(size);
-    for (let i = 0; i < size; i++) {
-      kinds[i] = this.rngSpawn.percent(this.strongPct)
-        ? ENEMY_STRONG
-        : fastPct > 0 && this.rngSpawn.percent(fastPct)
-          ? ENEMY_FAST
-          : ENEMY_NORMAL;
+    let kindCounts: EnemyKindAmounts | undefined;
+    if (this.rngMix !== undefined) {
+      kindCounts = { normal: 0, strong: 0, fast: 0 };
+      for (let i = 0; i < size; i++) {
+        const kind = pickKind(
+          this.rngMix,
+          n.profile!,
+          this.compositionPhase,
+          this.setup.strongAllowed,
+          this.setup.fastAllowed,
+        );
+        kinds[i] = kind;
+        if (kind === ENEMY_STRONG) kindCounts.strong++;
+        else if (kind === ENEMY_FAST) kindCounts.fast++;
+        else kindCounts.normal++;
+      }
+    } else {
+      for (let i = 0; i < size; i++) {
+        kinds[i] = this.rngSpawn.percent(this.strongPct)
+          ? ENEMY_STRONG
+          : fastPct > 0 && this.rngSpawn.percent(fastPct)
+            ? ENEMY_FAST
+            : ENEMY_NORMAL;
+      }
     }
     return {
       tick,
@@ -1874,6 +2007,7 @@ export class Sim {
       kinds,
       position: { x: n.pos.x, y: n.pos.y },
       weight,
+      ...(kindCounts !== undefined ? { kindCounts } : {}),
     };
   }
 
@@ -3191,6 +3325,7 @@ export class Sim {
       choices.push(Escalation.Interval);
     }
     if (
+      !this.setup.nestComposition &&
       this.setup.strongAllowed &&
       this.tickNum >= 5 * TICKS_PER_MINUTE &&
       this.strongPct < this.tuning.strong_max_percent
@@ -3290,6 +3425,7 @@ function cloneSetup(s: Setup): Setup {
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
+    ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: [...s.apex_kinds] } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),

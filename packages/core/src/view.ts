@@ -1,4 +1,9 @@
 import type { OrderKindName, Vec } from "./command.js";
+import type { EnemyKindAmounts, NestComposition } from "./composition.js";
+
+export type NestCompositionView = Readonly<Omit<NestComposition, "kind_percent">> & {
+  readonly kind_percent: Readonly<EnemyKindAmounts>;
+};
 
 export interface NestView {
   readonly id: number;
@@ -8,6 +13,8 @@ export interface NestView {
   readonly opens_at: number;
   readonly hp: number;
   readonly max_hp: number;
+  /** Opt-in only; rates for the next decision, not a promise for an already planned spawn. */
+  readonly composition?: NestCompositionView;
 }
 
 export interface MarkerView {
@@ -16,6 +23,10 @@ export interface MarkerView {
   readonly pos: Vec;
   readonly swarm: boolean;
   readonly count: number;
+  /** Opt-in only; actual scheduled enemy counts, not the current nest mixture. */
+  readonly kind_counts?: Readonly<EnemyKindAmounts>;
+  /** Per-enemy weight in thousandths, independent of the head count. */
+  readonly weight?: number;
 }
 
 export interface EnemyView {
@@ -116,6 +127,7 @@ export interface MutableNestView {
   opens_at: number;
   hp: number;
   max_hp: number;
+  composition?: NestComposition;
 }
 
 export interface MutableMarkerView {
@@ -124,6 +136,8 @@ export interface MutableMarkerView {
   pos: MutableVec;
   swarm: boolean;
   count: number;
+  kind_counts?: EnemyKindAmounts;
+  weight?: number;
 }
 
 export interface MutableEnemyView {

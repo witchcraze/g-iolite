@@ -175,6 +175,7 @@ export function conditionDiff(a: Setup, b: Setup): string[] {
     enemy_kinds: sorted(st.enemy_kinds),
     apex_kinds: sorted(st.apex_kinds),
     no_boss: st.no_boss === true,
+    nest_composition: st.nest_composition === true,
     tuning: resolveTuning(st.tuning).contentHash,
   });
   const ca = conditions(a);

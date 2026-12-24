@@ -52,6 +52,18 @@ describe("@g-iolite/batch", () => {
     }
   });
 
+  it("parses the explicit nest composition opt-in and uses the real batch game (#413)", () => {
+    const setup = { ...defaultSetup(), nest_composition: true };
+    const config = { bots: [BotKind.GatherMix], seed_start: 1, seed_count: 1, bot_seed: 1, setup };
+    expect(parseConfigJson(JSON.stringify(config)).setup).toEqual(setup);
+    expect(() =>
+      parseConfigJson(JSON.stringify({ ...config, setup: { ...setup, nest_composition: "true" } })),
+    ).toThrow(/nest_composition/);
+    const { run } = play(BotKind.GatherMix, setup, 1, 1);
+    expect(run.result.end_tick).toBeGreaterThan(0);
+    expect(run.result.hash).not.toBe(play(BotKind.GatherMix, defaultSetup(), 1, 1).run.result.hash);
+  });
+
   it("counts early falls and enemies at each minute, and sums them apart from the bot summary (#122)", () => {
     const { run } = play(BotKind.ApprenticeAll, firstStateSetup(), 4, 1);
     expect(run.downs_first_3min).toBeGreaterThan(0);

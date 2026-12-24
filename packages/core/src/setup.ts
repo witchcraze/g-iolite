@@ -47,6 +47,8 @@ export interface Setup {
    * escalation out. "normal" is required.
    */
   readonly enemy_kinds?: readonly string[];
+  /** Opt-in nest-composition playtest (#413); omitted/false keeps the legacy schedule. */
+  readonly nest_composition?: boolean;
   /**
    * The kinds a Hikui (灯喰い) may take (#160): "fortress", "heavy", "boss".
    * Omitted means all three, drawn as before.
@@ -259,6 +261,7 @@ export interface ResolvedSetup {
   readonly unlockedAbilities: readonly number[];
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
   readonly strongAllowed: boolean;
+  readonly nestComposition: boolean;
   /** Whether fast enemies mix in as the ring widens (enemy_kinds, #312). */
   readonly fastAllowed: boolean;
   /** Enemy rows a Hikui may take, in APEX_KINDS order; all of them when apex_kinds is omitted. */
@@ -404,6 +407,10 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   const apexOn = kindList("apex_kinds", st.apex_kinds, APEX_KINDS);
   const apexKinds = apexOn === undefined ? [...APEX_KINDS] : APEX_KINDS.filter((k) => apexOn[k]);
 
+  if (st.nest_composition !== undefined && typeof st.nest_composition !== "boolean") {
+    add("nest_composition must be true or false");
+  }
+
   const resolvedTuning = resolveTuning(st.tuning);
   for (const err of resolvedTuning.errors) {
     errs.push(err);
@@ -417,6 +424,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       abilityOf,
       unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
+      nestComposition: st.nest_composition === true,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
       apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],
       kindsSet: st.enemy_kinds !== undefined || st.apex_kinds !== undefined,
