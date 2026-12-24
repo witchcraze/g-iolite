@@ -213,7 +213,8 @@ describe("URL parsing and run seed generation", () => {
     const clock = new FakeWorkerClock();
     const host = new SessionWorkerHost(workerPort, clock);
     const client = new RunClient(clientPort, {}, adjutantKindForPreset(parsed.setupPreset));
-    client.start({ seed: 1, setup });
+    // Same explicit mode as main.ts; ranged candidate may never omit debug provenance.
+    client.start({ seed: 1, setup, playMode: parsed.mode });
     client.setAllAdjutants(true);
     for (let i = 0; i < 100; i++) {
       clock.step(100);
