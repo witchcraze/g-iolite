@@ -145,6 +145,17 @@ docker compose up server
 docker compose run --rm node npm run build:web
 ```
 
+#### デバッグモードですぐ試遊する
+
+開発サーバまたはプレビューを起動したら、通常の編成画面で「デバッグモードへ」を選ぶか、開いているゲームのURL末尾に `?mode=debug` を付けます。たとえば `docker compose up web-preview` の場合は次のURLです。
+
+- [デバッグ設定画面](http://localhost:4173/?mode=debug)：準備・シード・詳細表示を選んで開始。
+- [敵拠点別の構成・相性女神](http://localhost:4173/?mode=debug&setup=nest_composition_trial)：群れ・強敵・速敵の構成、出現予告と派遣先の判断を試す。
+- [複数アビリティ枠](http://localhost:4173/?mode=debug&setup=ability_slots_trial)：1〜3枠の固定装備を試す。
+- [遠距離の新敵](http://localhost:4173/?mode=debug&setup=ranged_enemy_trial)：新種確認用の進行早送り準備。通常のバランス値ではない。
+
+開発サーバならポートを `5173`、API付きサーバなら `8080` に読み替えてください。`&seed=1` で同じシードを、`&debug` で詳細表示を指定できます。デバッグランは通常のMP・編成・保存に影響しません。全準備とパラメータの詳細は[テスト用の URL パラメータ](#テスト用の-url-パラメータ)を参照してください。
+
 #### ログインの設定（任意）
 
 設定しなければ画面にログインは出ず、全員がゲストとして今までどおり遊べます。使うには、自分で提供元にアプリを登録し、もらった値を `.env`（git の対象外）に書いて `server` を起こし直します。片方の提供元だけでも動きます。
