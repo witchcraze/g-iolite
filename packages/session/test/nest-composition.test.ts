@@ -161,6 +161,10 @@ it("exposes the ranged candidate only in the explicit accelerated debug trial an
   expect(adjutantKindForPreset("ranged_enemy_trial")).toBe(BotKind.CompositionGoddess);
   expect(runFromProfile(firstProfile()).setup.enemy_kinds ?? []).not.toContain("ranged");
   expect(() => new Session({ seed: 1, setup, playMode: "normal" })).toThrow(/debug play mode/);
+  expect(() => new Session({ seed: 1, setup })).toThrow(/debug play mode/);
+  expect(
+    () => new Session({ seed: 1, setup: resolveSetupPreset("nest_composition_trial") }),
+  ).not.toThrow();
   for (const seed of [1, 101]) {
     const s = new Session({ seed, setup, playMode: "debug" });
     s.setAllSquadAdjutants({ kind: BotKind.CompositionGoddess });
@@ -178,5 +182,8 @@ it("exposes the ranged candidate only in the explicit accelerated debug trial an
     expect(replay.rules_version).toBe(RULES_VERSION);
     expect(replaySession(replay)).toEqual({ result: s.result(), replay });
     expect(() => replaySession({ ...replay, play_mode: "normal" })).toThrow(/debug play mode/);
+    const { play_mode: mode, ...withoutMode } = replay;
+    expect(mode).toBe("debug");
+    expect(() => replaySession(withoutMode)).toThrow(/debug play mode/);
   }
 });

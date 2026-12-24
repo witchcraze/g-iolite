@@ -140,3 +140,10 @@ describe("content presentation completeness (#42)", () => {
     expect(enemyPresentation("missing")).toBe(enemyPresentation("normal"));
   });
 });
+
+it("presents the new ranged candidate with its distinct shape and existing ranged effect (#416)", () => {
+  const ranged = enemyPresentation("ranged");
+  expect(ranged.shape).not.toBe(enemyPresentation("strong").shape);
+  expect(ranged.attack).toBe("ranged");
+  expect(ranged.label).toContain("遠距離");
+});

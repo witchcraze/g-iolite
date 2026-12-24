@@ -262,7 +262,7 @@ export class Session {
     this.maxCatchUpTicks = maxCatchUpTicks;
     this.setup = cloneSetup(configSetup({ seed: cfg.seed, setup: cfg.setup }));
     if (
-      this.playMode === "normal" &&
+      this.playMode !== "debug" &&
       Array.isArray(this.setup.enemy_kinds) &&
       this.setup.enemy_kinds.includes("ranged")
     ) {

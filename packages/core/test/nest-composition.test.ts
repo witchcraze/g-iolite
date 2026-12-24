@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createViewBuffer,
   defaultSetup,
+  defaultContent,
   firstStateSetup,
   newSim,
   runSim,
@@ -419,6 +420,19 @@ describe("ranged enemy candidate (#416)", () => {
   };
 
   it("allows ranged only when explicitly listed in a composition trial and preserves old bounds", () => {
+    const enemies = defaultContent().enemies;
+    expect(enemies.map((e) => e.name)).toEqual([
+      "normal",
+      "strong",
+      "fast",
+      "fortress",
+      "heavy",
+      "boss",
+      "ranged",
+    ]);
+    const candidate = enemies[ENEMY_RANGED]!;
+    expect(candidate).toEqual({ ...enemies[ENEMY_STRONG], name: "ranged", range: 170 });
+
     expect(validateSetup({ ...BASE, enemy_kinds: ["normal", "ranged"] })).toContain(
       'core: setup: enemy_kinds "ranged" requires nest_composition trial',
     );

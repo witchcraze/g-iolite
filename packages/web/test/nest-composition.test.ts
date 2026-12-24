@@ -98,7 +98,11 @@ describe("nest composition forecasts (#414)", () => {
 });
 
 it("groups fourth-kind heads at the nearest actual tick without changing old labels (#416)", () => {
-  const base = new Session({ seed, setup: resolveSetupPreset("ranged_enemy_trial") }).view();
+  const base = new Session({
+    seed,
+    setup: resolveSetupPreset("ranged_enemy_trial"),
+    playMode: "debug",
+  }).view();
   const nest = base.nests[0]!;
   const view: View = {
     ...base,
