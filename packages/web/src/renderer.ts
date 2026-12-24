@@ -10,7 +10,7 @@ import { HomeView, MapCamera, clampToWorld } from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 import { mapScale, type MapScale } from "./mapScale.js";
 import { drawGuild, drawNest, drawNestProfile, drawSpawnLight, houseSize } from "./mapArt.js";
-import { NestCompositionLabels } from "./nestCompositionLabels.js";
+import { NestCompositionLabels, type CompositionRect } from "./nestCompositionLabels.js";
 import { darknessAt, groundPicture, type GroundColors } from "./terrain.js";
 
 const COLOR_GRID = 0x1e293b;
@@ -250,6 +250,11 @@ export class TopDownRenderer {
   /** Sets the bottom edge of the news at the top of the map. */
   setNews(bottom: number): void {
     this.newsBottom = bottom;
+  }
+
+  /** An explicitly enabled diagnostic panel also takes space over the map. */
+  setDetailsPanel(bounds: CompositionRect | null): void {
+    this.compositionLabels.setDetailsPanel(bounds);
   }
 
   render(interpolator: SnapshotInterpolator, nowMs: number): void {

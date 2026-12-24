@@ -18,7 +18,7 @@ interface Entry {
   nextTick: number;
 }
 
-interface Rect {
+export interface CompositionRect {
   x: number;
   y: number;
   w: number;
@@ -28,7 +28,7 @@ interface Rect {
 const INSET = 4;
 const BADGE_RADIUS = 10;
 
-function overlap(a: Rect, b: Rect): number {
+function overlap(a: CompositionRect, b: CompositionRect): number {
   return (
     Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
     Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
@@ -42,9 +42,9 @@ function placeCard(
   y: number,
   w: number,
   h: number,
-  room: Rect,
-  occupied: readonly Rect[],
-): Rect | null {
+  room: CompositionRect,
+  occupied: readonly CompositionRect[],
+): CompositionRect | null {
   const gap = BADGE_RADIUS + INSET;
   const positions: readonly (readonly [number, number])[] = [
     [x - w / 2, y + gap],
@@ -52,7 +52,7 @@ function placeCard(
     [x + gap, y - h / 2],
     [x - w - gap, y - h / 2],
   ];
-  let best: Rect | undefined;
+  let best: CompositionRect | undefined;
   let bestCost = Infinity;
   let bestDistance = Infinity;
   const consider = (left: number, top: number) => {
@@ -140,9 +140,15 @@ export class NestCompositionLabels {
   private root: HTMLElement | null = null;
   private view: View | null = null;
   private lastLayout: readonly number[] | null = null;
+  private detailsPanel: CompositionRect | null = null;
   private readonly entries = new Map<number, Entry>();
 
   constructor(private readonly host: HTMLElement) {}
+
+  /** Already measured by the page's ResizeObserver, in map CSS pixels. */
+  setDetailsPanel(bounds: CompositionRect | null): void {
+    this.detailsPanel = bounds;
+  }
 
   clear(): void {
     this.root?.remove();
@@ -211,7 +217,20 @@ export class NestCompositionLabels {
   ): void {
     const changed = this.sync(view);
     if (this.root === null) return;
-    const layout = [camera.x, camera.y, camera.scale, width, height, newsBottom, controlHeight];
+    const d = this.detailsPanel;
+    const layout = [
+      camera.x,
+      camera.y,
+      camera.scale,
+      width,
+      height,
+      newsBottom,
+      controlHeight,
+      d?.x ?? 0,
+      d?.y ?? 0,
+      d?.w ?? 0,
+      d?.h ?? 0,
+    ];
     if (!changed && this.lastLayout?.every((value, i) => value === layout[i])) return;
     this.lastLayout = layout;
     const room = {
@@ -235,12 +254,17 @@ export class NestCompositionLabels {
           h: Math.ceil(box.height),
         };
       });
-    const occupied: Rect[] = cards.map(({ at }) => ({
+    const occupied: CompositionRect[] = cards.map(({ at }) => ({
       x: at.x - BADGE_RADIUS,
       y: at.y - BADGE_RADIUS,
       w: BADGE_RADIUS * 2,
       h: BADGE_RADIUS * 2,
     }));
+    // Detailed mode is a user choice, but should not make the annotations
+    // themselves unreadable. Its existing panel stays above the map.
+    if (d !== null && d.w > 0 && d.h > 0) {
+      occupied.push({ x: d.x - INSET, y: d.y - INSET, w: d.w + 2 * INSET, h: d.h + 2 * INSET });
+    }
     for (const {
       entry: { card, leader },
       at,

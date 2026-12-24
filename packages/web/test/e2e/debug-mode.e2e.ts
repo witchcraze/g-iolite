@@ -304,15 +304,47 @@ test("nest composition trial is opt-in, announces the real Worker plans and repl
   await page.goto("/?mode=debug");
   await expect(chooser(page)).toBeVisible();
   const setup = chooser(page).getByLabel("試遊する準備");
+  const details = chooser(page).getByRole("checkbox", { name: /詳細デバッグ表示/ });
   await expect(setup.locator('option[value="nest_composition_trial"]')).toContainText(
     "闇だまり別の敵構成",
   );
+  await expect(details).toBeChecked();
   await setup.selectOption("nest_composition_trial");
+  await expect(details).not.toBeChecked();
+  // An explicit choice (either direction) wins over subsequent preset defaults.
+  await details.check();
+  await setup.selectOption("jobs_bronze");
+  await expect(details).toBeChecked();
+  await setup.selectOption("nest_composition_trial");
+  await expect(details).toBeChecked();
+  await details.uncheck();
+  await setup.selectOption("jobs_bronze");
+  await expect(details).not.toBeChecked();
+  await details.check();
+  await setup.selectOption("nest_composition_trial");
+  await expect(details).toBeChecked();
   await chooser(page)
     .getByLabel(/シード/)
     .fill("101");
   await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
   await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  expect(new URL(page.url()).searchParams.has("debug")).toBe(true);
+  const panel = page.locator("#debug-panel");
+  await expect(panel).toBeVisible();
+  const overlapCount = () =>
+    page.evaluate(() => {
+      const panel = document.querySelector("#debug-panel")!.getBoundingClientRect();
+      return [...document.querySelectorAll(".nest-composition-card")].filter((card) => {
+        if (getComputedStyle(card).visibility === "hidden") return false;
+        const box = card.getBoundingClientRect();
+        return (
+          box.left < panel.right &&
+          panel.left < box.right &&
+          box.top < panel.bottom &&
+          panel.top < box.bottom
+        );
+      }).length;
+    });
   const trial = resolveSetupPreset("nest_composition_trial");
   await expect
     .poll(() => starts(page))
@@ -324,6 +356,8 @@ test("nest composition trial is opt-in, announces the real Worker plans and repl
     "group",
     "strong",
   ]);
+  await expect(page.locator(".nest-composition-card")).toHaveCount(3);
+  await expect.poll(overlapCount).toBe(0);
   await assertIsolated(page);
   await page.evaluate(() => window.e2eMode.advance!(1));
   await expect
@@ -332,11 +366,23 @@ test("nest composition trial is opt-in, announces the real Worker plans and repl
     })
     .toBeGreaterThan(0);
   const forecast = (await page.evaluate(() => window.e2eMode.firstForecast))!;
+  await page.evaluate(() => window.e2eMode.advance!(0.001));
   for (const marker of forecast.view.markers) {
     expect(marker.kind_counts?.normal).toBeDefined();
     expect(Object.values(marker.kind_counts!).reduce((sum, n) => sum + n, 0)).toBe(marker.count);
     expect(marker.weight).toBeGreaterThanOrEqual(1000);
   }
+  const marker = forecast.view.markers[0]!;
+  const kinds = marker.kind_counts!;
+  await expect(
+    panel
+      .locator(".forecast-spawn")
+      .filter({
+        hasText: `#${marker.nest} 予定 普${kinds.normal} 強${kinds.strong} 速${kinds.fast}・1体重み×${marker.weight! / 1000}`,
+      })
+      .first(),
+  ).toBeVisible();
+  await expect.poll(overlapCount).toBe(0);
   await page.evaluate(() => window.e2eMode.advance!());
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   await expect(result(page)).toContainText("デバッグ（MP・保存なし）");

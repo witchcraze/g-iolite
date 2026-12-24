@@ -417,6 +417,11 @@ export async function startRender(
 ): Promise<void> {
   await page.addInitScript(installRenderProbe, live);
   await page.goto(url);
+  await waitForRender(page);
+}
+
+/** The chooser can also start the real renderer through a navigation. */
+export async function waitForRender(page: Page): Promise<void> {
   await expect(page.locator("#stage-root canvas")).toBeVisible();
   await page.waitForFunction(
     () => window.e2eRender?.started !== null && window.e2eRender?.worker,

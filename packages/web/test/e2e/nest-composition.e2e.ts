@@ -8,7 +8,15 @@ import {
   type WorkerRequest,
 } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
-import { drawAt, onScreen, startRender, tickMessage, type DrawnFrame } from "./renderProbe.js";
+import {
+  drawAt,
+  installRenderProbe,
+  onScreen,
+  startRender,
+  tickMessage,
+  waitForRender,
+  type DrawnFrame,
+} from "./renderProbe.js";
 
 const PROFILE_MARK = 0xffefd1;
 const PROFILE = { ...firstProfile(), stars: 37 };
@@ -291,7 +299,29 @@ for (const { seed, width, height, touch, stages } of viewports) {
     test("the real Worker forecast, map marks, labels, and input stay in agreement", async ({
       page,
     }) => {
-      await startRender(page, trialUrl(seed), { forecast: true });
+      if (touch) {
+        // The usual entry from the chooser must not default to a full-size
+        // diagnostic overlay on a small screen. Do not touch its checkbox.
+        await page.addInitScript(installRenderProbe, { forecast: true } as const);
+        await page.goto("/?mode=debug");
+        const chooser = page.getByRole("dialog", { name: "デバッグモード" });
+        const setup = chooser.getByLabel("試遊する準備");
+        const details = chooser.getByRole("checkbox", { name: /詳細デバッグ表示/ });
+        await expect(details).toBeChecked();
+        await setup.selectOption("nest_composition_trial");
+        await expect(details).not.toBeChecked();
+        await setup.selectOption("jobs_bronze");
+        await expect(details).toBeChecked();
+        await setup.selectOption("nest_composition_trial");
+        await expect(details).not.toBeChecked();
+        await chooser.getByLabel(/シード/).fill(String(seed));
+        await chooser.getByRole("button", { name: "試遊を始める" }).click();
+        await waitForRender(page);
+        expect(new URL(page.url()).searchParams.has("debug")).toBe(false);
+      } else {
+        await startRender(page, trialUrl(seed), { forecast: true });
+      }
+      await expect(page.locator("#debug-panel")).toBeHidden();
       await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
       // The test probe pauses page RAF; poll the Worker message without RAF.
       await page.waitForFunction(() => window.e2eRender.liveHit !== null, null, { polling: 50 });
