@@ -28,12 +28,12 @@
 
 ### 実測例：最初の状態
 
-[measure-first-state-bots.json](measure-first-state-bots.json) は、その時点の main の `first-state.json` を5ボット×100シードで回した集計。規則版14、ラン seed 1〜100、bot seed の基準値1で、陥落時刻・得点・到達段・灯喰い撃破数の p10/p50/p90 と件数を残す。特定の合格条件を判定したものではない。
+[measure-first-state-bots.json](measure-first-state-bots.json) は、#348 の最初の状態の比較を #358 で更新した記録。同じ main の既存 first-state・squads-2 に対し、各5ボット×100シード×2群（1〜100、101〜200）、規則版14、bot seed base 1で計2,000ランを回した。並列数を変えた全再実行でも生JSONL・集計・共通比較が一致。特定の合格条件を判定したものではない。
 
-記録の `sources.base.commit` を checkout し、case の `reproduction` の各コマンドを順に実行する。`-summary` に出た JSON の `header.config` が case の `config` と一致し、`bots` の `runs`、`won`、選んだ分布の `n/p10/p50/p90` が `metrics` と一致することを見る。また、同じコード版と設定なら、未加工の集計の SHA-256 も照合できる。
+記録の `sources.base.commit` の checkout で各 case の `reproduction` を実行し、生JSONLと既存 summary のハッシュを照合する。次に記録の `analysis.input_objects` に一致する共通比較コードで、両群それぞれ `comparisons[].reproduction` を実行し、全レポートの SHA-256 と保存した指標・件数・代表例が一致することを確かめる。人が試遊するときの観察の問いも添えてあるが、試遊済みとはしていない。
 
 ```sh
-docker compose run --rm node sha256sum .cache/348/first-state-summary.json
+docker compose run --rm node sha256sum .cache/358/first-state-explore-1.jsonl .cache/358/explore-report-1.json
 ```
 
 同じ条件で2回測定しても上書きするのはこの同じ記録ファイルだけでよい。実際の測定環境やコード版を変更したなら、その情報も更新する。ハッシュは JSON の code_version を含む全バイトのものなので、別 commit で比較するときはハッシュだけでなく集計値を比較する。
@@ -41,6 +41,12 @@ docker compose run --rm node sha256sum .cache/348/first-state-summary.json
 ### 実測例：攻撃処理能力
 
 [#346 の測定記録](measure-attack-bottleneck.json) は、攻撃間隔・余剰ダメージ配分・範囲攻撃を同じシードで切り分けた比較検証。[実験の説明と再現方法](../experiments/README.md) の隔離スクリプトを使い、本番の規則・値は変えない。
+
+## 共通比較と実プレイ
+
+[体験から始めるバランス調整](../../../docs/design/balance-review.md) に従い、既存の `batch -runs` 出力を `sim balance` で比較できる（#358）。共通の観察値は `metrics` に、同seedの差は `comparisons` 等に残し、基準/候補のsourceとcaseを明示する。生JSONLや毎回の全レポートは保存せず、再生成コマンド・ハッシュ・判断に必要な値を残す。通常の `-summary` や既存の隔離実験の詳細診断も利用できる。
+
+測定コードと集計コードの版が異なるときはその両方の出所を記録する。人が実際の画面を試した結果は同じ目的の記録に `playtest` として添え、誰が・いつ・版・準備・seed・局面・選択と結果・採否理由を記録する。未試遊の場合は `status: "not_run"`、観察なし、採否未判定とする。自動の点や指標は人の感想ではない。
 
 ## 以前の測定を使えるか
 

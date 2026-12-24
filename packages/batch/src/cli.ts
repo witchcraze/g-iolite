@@ -26,6 +26,7 @@ import {
   type Header,
 } from "./batch.js";
 import { breakdownFromResult, buildBreakdown, formatBreakdown } from "./breakdown.js";
+import { buildBalanceReport, formatBalanceReport, parseBalanceRuns } from "./balance.js";
 import {
   parseDiversityConfig,
   runDiversity,
@@ -285,6 +286,60 @@ async function runBatchCli(args: readonly string[], io: CliStreams): Promise<num
     return 0;
   } catch (err) {
     io.stderr(`sim batch: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 1;
+  }
+}
+
+/** Read complete raw batch cohorts, rather than rerunning or changing the simulation. */
+async function runBalanceCli(args: readonly string[], io: CliStreams): Promise<number> {
+  const allowed = new Set(["runs", "against", "reference", "out"]);
+  let flags: ParsedFlags;
+  try {
+    flags = parseFlags(args, new Set());
+    for (const k of flags.values.keys()) {
+      if (!allowed.has(k)) {
+        throw new Error(`unknown flag: -${k}`);
+      }
+    }
+    if (
+      flags.positional.length > 0 ||
+      !flags.values.has("runs") ||
+      !flags.values.has("reference")
+    ) {
+      throw new Error(
+        "give -runs <batch JSONL> and -reference <bot>, optionally -against <batch JSONL> -out <JSON>",
+      );
+    }
+    const out = flags.values.get("out");
+    if (out !== undefined) {
+      // Do not overwrite either raw input, even via another relative path or symlink.
+      const path = existsSync(out) ? realpathSync(out) : resolvePath(out);
+      for (const flag of ["runs", "against"]) {
+        const input = flags.values.get(flag);
+        if (input !== undefined && existsSync(input) && realpathSync(input) === path) {
+          throw new Error("-out must not be a raw input file");
+        }
+      }
+    }
+  } catch (err) {
+    io.stderr(`sim balance: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+  try {
+    const read = (flag: string) => parseBalanceRuns(readFileSync(flags.values.get(flag)!, "utf8"));
+    const report = buildBalanceReport(
+      read("runs"),
+      flags.values.get("reference") as BotKindValue,
+      flags.values.has("against") ? read("against") : undefined,
+    );
+    const out = flags.values.get("out");
+    if (out !== undefined) {
+      writeFileSync(out, JSON.stringify(report, null, 2) + "\n", "utf8");
+    }
+    io.stdout(formatBalanceReport(report));
+    return 0;
+  } catch (err) {
+    io.stderr(`sim balance: ${err instanceof Error ? err.message : String(err)}\n`);
     return 1;
   }
 }
@@ -583,6 +638,8 @@ export async function runCli(
     switch (args[0]) {
       case "batch":
         return runBatchCli(args.slice(1), io);
+      case "balance":
+        return runBalanceCli(args.slice(1), io);
       case "search":
         return runSearchCli(args.slice(1), io);
       case "stage1":

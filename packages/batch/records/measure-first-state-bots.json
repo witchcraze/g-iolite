@@ -1,29 +1,33 @@
 {
   "measurement_format": 1,
-  "purpose": "最初の状態におけるボット別の点・陥落・到達段・灯喰い撃破数",
-  "measured_at": "2026-12-24T00:31:57Z",
+  "purpose": "最初の状態のボット比較と部隊2つへの開放の共通観察（#348の最新記録を更新）",
+  "measured_at": "2026-12-24T02:54:47Z",
   "sources": {
     "base": {
       "kind": "main",
-      "commit": "b4f073057ae3fae58afad708501dee50be00a220",
-      "tree": "f47af99d3bfd867927c3b58d74db5f8e8a9a3fc1",
+      "commit": "a73a66b73b9a78c9d48ca13bb163d108a85152f7",
+      "tree": "f751cad5e05fc1550927db0c4f01280d87e09a8b",
       "rules": 14,
       "tables": "36ab0f9c5021674d",
+      "runtime": "v26.15.1",
       "input_objects": {
         "packages/core/src": "fc30eb1c129e404b2ee442120298a040c4f79756",
         "packages/bots/src": "cb6185051d1bc7f0ae44db386875a427517ee827",
         "packages/batch/src": "c54619f8fa568f3673eb1aaa63d904aaa0ae641b",
         "packages/batch/configs/first-state.json": "086a0fd62528ebd581b4d078f559bd50d0d7cac4",
-        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd"
-      },
-      "runtime": "v26.15.1"
+        "packages/batch/configs/squads-2.json": "8ffe3e36cd4166df05824fbc6c8cca92581e5ea8",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903"
+      }
     }
   },
   "cases": [
     {
-      "name": "first-state",
+      "name": "first-state-explore",
       "role": "baseline",
       "source": "base",
+      "cohort": "explore",
       "config": {
         "bots": [
           "gather",
@@ -96,25 +100,30 @@
         "skilled_mix": "5489442320087851690"
       },
       "sample_count": 500,
+      "content_hashes": [
+        "f394e9cdc187cc6f"
+      ],
       "reproduction": [
         "docker compose run --rm node npm ci",
         "docker compose run --rm node npm run typecheck",
-        "mkdir -p .cache/348",
-        "docker compose run --rm node npm run sim -- batch -config packages/batch/configs/first-state.json -summary .cache/348/first-state-summary.json -code-version b4f073057ae3fae58afad708501dee50be00a220 -workers 4"
+        "mkdir -p .cache/358",
+        "docker compose run --rm node npm run sim -- batch -config packages/batch/configs/first-state.json -code-version a73a66b73b9a78c9d48ca13bb163d108a85152f7 -workers 4 -runs .cache/358/first-state-explore-1.jsonl -summary .cache/358/first-state-explore-1-summary.json"
       ],
-      "summary_sha256": "f7fe7700eab6f6c1a4013efc0d5559efd7b910c4fba3e9d365f9bcd86867b10a",
+      "raw_sha256": "0c57e4d05558bd74f451128b68aa22c2d7daa9a747d2a028297b5a037ed1e01e",
+      "summary_sha256": "e52f56de1b42519b06b256339822d3bf1d4ee6e5f0e11ecb25dc22e3c11190d0",
       "metrics": [
         {
           "bot": "gather",
           "runs": 100,
           "won": 0,
+          "fell": 100,
           "score": {
             "n": 100,
             "p10": 185,
             "p50": 192,
             "p90": 239
           },
-          "fell_tick": {
+          "length_tick": {
             "n": 100,
             "p10": 1606,
             "p50": 1676,
@@ -126,24 +135,52 @@
             "p50": 8,
             "p90": 9
           },
-          "apex_kills": {
+          "hikui_kills": {
             "n": 100,
             "p10": 0,
             "p50": 0,
             "p90": 0
-          }
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 176,
+            "p50": 199,
+            "p90": 219
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 6,
+            "p50": 6,
+            "p90": 7
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              100,
+              39
+            ],
+            "p50": [
+              90,
+              1025,
+              5188,
+              11674
+            ]
+          },
+          "cap_rejections": 0
         },
         {
           "bot": "reactive",
           "runs": 100,
           "won": 0,
+          "fell": 100,
           "score": {
             "n": 100,
             "p10": 151,
             "p50": 191,
             "p90": 196
           },
-          "fell_tick": {
+          "length_tick": {
             "n": 100,
             "p10": 1465,
             "p50": 1663,
@@ -155,24 +192,52 @@
             "p50": 8,
             "p90": 8
           },
-          "apex_kills": {
+          "hikui_kills": {
             "n": 100,
             "p10": 0,
             "p50": 0,
             "p90": 0
-          }
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 168,
+            "p50": 192,
+            "p90": 221
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 6,
+            "p50": 6,
+            "p90": 7
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              100,
+              10
+            ],
+            "p50": [
+              90,
+              1025,
+              5188,
+              11674
+            ]
+          },
+          "cap_rejections": 0
         },
         {
           "bot": "apprentice_all",
           "runs": 100,
           "won": 0,
+          "fell": 100,
           "score": {
             "n": 100,
             "p10": 85,
             "p50": 178,
             "p90": 322
           },
-          "fell_tick": {
+          "length_tick": {
             "n": 100,
             "p10": 849,
             "p50": 1430,
@@ -184,24 +249,52 @@
             "p50": 7,
             "p90": 9
           },
-          "apex_kills": {
+          "hikui_kills": {
             "n": 100,
             "p10": 0,
             "p50": 0,
             "p90": 0
-          }
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 128,
+            "p50": 180,
+            "p90": 238
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 7,
+            "p50": 8,
+            "p90": 9
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              99,
+              56,
+              26
+            ],
+            "p50": [
+              90,
+              683,
+              5188,
+              17512
+            ]
+          },
+          "cap_rejections": 0
         },
         {
           "bot": "goddess_all",
           "runs": 100,
           "won": 0,
+          "fell": 100,
           "score": {
             "n": 100,
             "p10": 7,
             "p50": 10,
             "p90": 14
           },
-          "fell_tick": {
+          "length_tick": {
             "n": 100,
             "p10": 539,
             "p50": 590,
@@ -213,24 +306,48 @@
             "p50": 3,
             "p90": 4
           },
-          "apex_kills": {
+          "hikui_kills": {
             "n": 100,
             "p10": 0,
             "p50": 0,
             "p90": 0
-          }
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 193,
+            "p50": 193,
+            "p90": 200
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 2,
+            "p50": 2,
+            "p90": 2
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              39
+            ],
+            "p50": [
+              90,
+              202
+            ]
+          },
+          "cap_rejections": 0
         },
         {
           "bot": "skilled_mix",
           "runs": 100,
           "won": 0,
+          "fell": 100,
           "score": {
             "n": 100,
             "p10": 152,
             "p50": 192,
             "p90": 196
           },
-          "fell_tick": {
+          "length_tick": {
             "n": 100,
             "p10": 1465,
             "p50": 1665,
@@ -242,25 +359,2280 @@
             "p50": 8,
             "p90": 8
           },
-          "apex_kills": {
+          "hikui_kills": {
             "n": 100,
             "p10": 0,
             "p50": 0,
             "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 168,
+            "p50": 191,
+            "p90": 222
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 6,
+            "p50": 6,
+            "p90": 7
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              100,
+              8
+            ],
+            "p50": [
+              90,
+              1025,
+              5188,
+              11674
+            ]
+          },
+          "cap_rejections": 0
+        }
+      ],
+      "strategy_comparison": {
+        "reference_bot": "gather",
+        "pairs": [
+          {
+            "left_bot": "gather",
+            "right_bot": "reactive",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -44,
+                  "p50": 0,
+                  "p90": 0
+                },
+                "up": 1,
+                "equal": 52,
+                "down": 47
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -229,
+                  "p50": 0,
+                  "p90": 0
+                },
+                "up": 3,
+                "equal": 49,
+                "down": 48
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "apprentice_all",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -142,
+                  "p50": -37,
+                  "p90": 130
+                },
+                "up": 38,
+                "equal": 0,
+                "down": 62
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -936,
+                  "p50": -419,
+                  "p90": 332
+                },
+                "up": 28,
+                "equal": 0,
+                "down": 72
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "goddess_all",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -229,
+                  "p50": -183,
+                  "p90": -174
+                },
+                "up": 0,
+                "equal": 0,
+                "down": 100
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -1332,
+                  "p50": -1111,
+                  "p90": -994
+                },
+                "up": 0,
+                "equal": 0,
+                "down": 100
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "skilled_mix",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -44,
+                  "p50": 0,
+                  "p90": 0
+                },
+                "up": 1,
+                "equal": 51,
+                "down": 48
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -224,
+                  "p50": -1,
+                  "p90": 0
+                },
+                "up": 2,
+                "equal": 47,
+                "down": 51
+              }
+            }
+          }
+        ]
+      },
+      "representative_example": {
+        "bot": "apprentice_all",
+        "score_examples": {
+          "low": {
+            "seed": 28,
+            "score": 8,
+            "end_tick": 578,
+            "won": false,
+            "depth": 3,
+            "hash": "73a836d94dff18c3"
+          },
+          "median": {
+            "seed": 21,
+            "score": 178,
+            "end_tick": 1468,
+            "won": false,
+            "depth": 7,
+            "hash": "51896e383138fc40"
+          },
+          "high": {
+            "seed": 96,
+            "score": 394,
+            "end_tick": 2189,
+            "won": false,
+            "depth": 10,
+            "hash": "f339e12dfdab0c39"
           }
         }
-      ]
+      }
+    },
+    {
+      "name": "squads-2-explore",
+      "role": "candidate",
+      "source": "base",
+      "cohort": "explore",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "apprentice_all",
+          "goddess_all",
+          "skilled_mix"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior"
+            ],
+            "abilities": []
+          },
+          "squad_jobs": [
+            "warrior",
+            "warrior"
+          ],
+          "squad_limit": 1,
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            }
+          ],
+          "abilities": [],
+          "apex_kinds": [
+            "fortress"
+          ],
+          "tuning": {
+            "upgrade_step_percent": 0,
+            "upgrade_growth_percent": 50,
+            "upgrade_cost_growth_percent": 20,
+            "upgrade_member_cost_percent": 25,
+            "recruit_stage_percent": 100,
+            "start_loot": 300,
+            "kill_loot_percent": 1000,
+            "carry_max_targets": 8,
+            "spawn_per_window": 12000,
+            "spawn_growth_percent": 50,
+            "stat_step_percent": 40,
+            "depth_need": 600,
+            "depth_need_step_percent": 5,
+            "depth_per_kill": 1,
+            "apex_depth_interval": 3,
+            "apex_drain_per_second": 4,
+            "guild_durability": 4000,
+            "adventurer_hp_percent": 40,
+            "revive_ticks": 80,
+            "adventurer_speed_percent": 200,
+            "small_nest_hp": 3000,
+            "nest_base_hp": 9000,
+            "nest_score": 50,
+            "nest_loot_bonus": 30,
+            "range_percent": 400,
+            "aggro_range": 600,
+            "nest_attack_range": 250,
+            "guild_reach_range": 80
+          }
+        }
+      },
+      "bot_seeds": {
+        "gather": "8046752694641394246",
+        "reactive": "16371180224515968467",
+        "apprentice_all": "12455949182121006634",
+        "goddess_all": "13628427907109306407",
+        "skilled_mix": "5489442320087851690"
+      },
+      "sample_count": 500,
+      "content_hashes": [
+        "a468d3ca6384be09"
+      ],
+      "reproduction": [
+        "docker compose run --rm node npm ci",
+        "docker compose run --rm node npm run typecheck",
+        "mkdir -p .cache/358",
+        "docker compose run --rm node npm run sim -- batch -config packages/batch/configs/squads-2.json -code-version a73a66b73b9a78c9d48ca13bb163d108a85152f7 -workers 4 -runs .cache/358/squads-2-explore-1.jsonl -summary .cache/358/squads-2-explore-1-summary.json"
+      ],
+      "raw_sha256": "f27f5c82266bb3c8797feb4b5940532dc496bb0798d36827c0f8709e2cb67002",
+      "summary_sha256": "52591a443f863c3232adca479e4ad0ba3fe3dd38c44ff86c279a9cd0eb1ebe5f",
+      "metrics": [
+        {
+          "bot": "gather",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 308,
+            "p50": 315,
+            "p90": 319
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 1949,
+            "p50": 1988,
+            "p90": 2023
+          },
+          "depth": {
+            "n": 100,
+            "p10": 9,
+            "p50": 9,
+            "p90": 9
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 195,
+            "p50": 197,
+            "p90": 220
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 8,
+            "p50": 8,
+            "p90": 8
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              100,
+              98
+            ],
+            "p50": [
+              90,
+              2306,
+              5188,
+              17512
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "reactive",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 430,
+            "p50": 1010,
+            "p90": 1599
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 1384,
+            "p50": 2812,
+            "p90": 3280
+          },
+          "depth": {
+            "n": 100,
+            "p10": 9,
+            "p50": 11,
+            "p90": 13
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 1,
+            "p90": 1
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 136,
+            "p50": 164,
+            "p90": 189
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 17,
+            "p50": 18,
+            "p90": 20
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              97,
+              86,
+              73,
+              32
+            ],
+            "p50": [
+              90,
+              3074,
+              10376,
+              43780,
+              118206,
+              332458
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "apprentice_all",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 287,
+            "p50": 814,
+            "p90": 869
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 1374,
+            "p50": 2820,
+            "p90": 2930
+          },
+          "depth": {
+            "n": 100,
+            "p10": 8,
+            "p50": 10,
+            "p90": 10
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 1
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 131,
+            "p50": 161,
+            "p90": 189
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 14,
+            "p50": 14,
+            "p90": 14
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              97,
+              84,
+              70,
+              6
+            ],
+            "p50": [
+              90,
+              1708,
+              6918,
+              19457,
+              52536,
+              78804
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "goddess_all",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 13,
+            "p50": 18,
+            "p90": 22
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 518,
+            "p50": 589,
+            "p90": 659
+          },
+          "depth": {
+            "n": 100,
+            "p10": 3,
+            "p50": 3,
+            "p90": 4
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 137,
+            "p50": 193,
+            "p90": 193
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 4,
+            "p50": 4,
+            "p90": 5
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              42
+            ],
+            "p50": [
+              90,
+              337
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "skilled_mix",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 888,
+            "p50": 1500,
+            "p90": 1621
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 2730,
+            "p50": 3090,
+            "p90": 3290
+          },
+          "depth": {
+            "n": 100,
+            "p10": 10,
+            "p50": 13,
+            "p90": 13
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 1,
+            "p90": 1
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 154,
+            "p50": 174,
+            "p90": 204
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 18,
+            "p50": 19,
+            "p90": 20
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              100,
+              96,
+              94,
+              56
+            ],
+            "p50": [
+              90,
+              3074,
+              12971,
+              43780,
+              147758,
+              332458
+            ]
+          },
+          "cap_rejections": 0
+        }
+      ],
+      "strategy_comparison": {
+        "reference_bot": "gather",
+        "pairs": [
+          {
+            "left_bot": "gather",
+            "right_bot": "reactive",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": 112,
+                  "p50": 705,
+                  "p90": 1284
+                },
+                "up": 95,
+                "equal": 0,
+                "down": 5
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -571,
+                  "p50": 829,
+                  "p90": 1301
+                },
+                "up": 80,
+                "equal": 0,
+                "down": 20
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "apprentice_all",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -30,
+                  "p50": 497,
+                  "p90": 560
+                },
+                "up": 89,
+                "equal": 0,
+                "down": 11
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -622,
+                  "p50": 844,
+                  "p90": 960
+                },
+                "up": 83,
+                "equal": 0,
+                "down": 17
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "goddess_all",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -302,
+                  "p50": -297,
+                  "p90": -288
+                },
+                "up": 0,
+                "equal": 0,
+                "down": 100
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -1475,
+                  "p50": -1405,
+                  "p90": -1328
+                },
+                "up": 0,
+                "equal": 0,
+                "down": 100
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "skilled_mix",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": 574,
+                  "p50": 1183,
+                  "p90": 1325
+                },
+                "up": 100,
+                "equal": 0,
+                "down": 0
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": 734,
+                  "p50": 1102,
+                  "p90": 1321
+                },
+                "up": 95,
+                "equal": 0,
+                "down": 5
+              }
+            }
+          }
+        ]
+      },
+      "representative_example": {
+        "bot": "apprentice_all",
+        "score_examples": {
+          "low": {
+            "seed": 71,
+            "score": 150,
+            "end_tick": 1097,
+            "won": false,
+            "depth": 6,
+            "hash": "e2c82206a6b00c2a"
+          },
+          "median": {
+            "seed": 6,
+            "score": 814,
+            "end_tick": 3030,
+            "won": false,
+            "depth": 10,
+            "hash": "7d031b2dd5ab0924"
+          },
+          "high": {
+            "seed": 84,
+            "score": 1353,
+            "end_tick": 3250,
+            "won": false,
+            "depth": 13,
+            "hash": "81ff81a83fa69bed"
+          }
+        }
+      }
+    },
+    {
+      "name": "first-state-confirm",
+      "role": "baseline",
+      "source": "base",
+      "cohort": "confirm",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "apprentice_all",
+          "goddess_all",
+          "skilled_mix"
+        ],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior"
+            ],
+            "abilities": []
+          },
+          "squad_jobs": [
+            "warrior"
+          ],
+          "squad_limit": 1,
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            }
+          ],
+          "abilities": [],
+          "apex_kinds": [
+            "fortress"
+          ],
+          "tuning": {
+            "upgrade_step_percent": 0,
+            "upgrade_growth_percent": 50,
+            "upgrade_cost_growth_percent": 20,
+            "upgrade_member_cost_percent": 25,
+            "recruit_stage_percent": 100,
+            "start_loot": 10,
+            "kill_loot_percent": 1000,
+            "carry_max_targets": 8,
+            "spawn_per_window": 10000,
+            "spawn_growth_percent": 50,
+            "stat_step_percent": 40,
+            "depth_need": 600,
+            "depth_need_step_percent": 5,
+            "depth_per_kill": 1,
+            "apex_depth_interval": 3,
+            "apex_drain_per_second": 4,
+            "guild_durability": 4000,
+            "adventurer_hp_percent": 40,
+            "revive_ticks": 80,
+            "adventurer_speed_percent": 200,
+            "small_nest_hp": 3000,
+            "nest_base_hp": 9000,
+            "nest_score": 50,
+            "nest_loot_bonus": 30,
+            "range_percent": 400,
+            "aggro_range": 600,
+            "nest_attack_range": 250,
+            "guild_reach_range": 80
+          }
+        }
+      },
+      "bot_seeds": {
+        "gather": "8046752694641394246",
+        "reactive": "16371180224515968467",
+        "apprentice_all": "12455949182121006634",
+        "goddess_all": "13628427907109306407",
+        "skilled_mix": "5489442320087851690"
+      },
+      "sample_count": 500,
+      "content_hashes": [
+        "f394e9cdc187cc6f"
+      ],
+      "reproduction": [
+        "docker compose run --rm node npm ci",
+        "docker compose run --rm node npm run typecheck",
+        "mkdir -p .cache/358",
+        "docker compose run --rm node node -e 'const fs=require(\"node:fs\"); const c=JSON.parse(fs.readFileSync(\"packages/batch/configs/first-state.json\")); c.seed_start=101; fs.writeFileSync(\".cache/358/first-state-confirm.json\",JSON.stringify(c,null,2)+\"\\n\")'",
+        "docker compose run --rm node npm run sim -- batch -config .cache/358/first-state-confirm.json -code-version a73a66b73b9a78c9d48ca13bb163d108a85152f7 -workers 4 -runs .cache/358/first-state-confirm-1.jsonl -summary .cache/358/first-state-confirm-1-summary.json"
+      ],
+      "raw_sha256": "c5fe06c2fbd6cb02761232c9feef7afe7a306bbb716ff8eb8f0a7b2e820da534",
+      "summary_sha256": "e141db2025459659a99a429838e0ab79baa11837082bc2e476b645695c33021a",
+      "metrics": [
+        {
+          "bot": "gather",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 187,
+            "p50": 193,
+            "p90": 239
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 1630,
+            "p50": 1685,
+            "p90": 1900
+          },
+          "depth": {
+            "n": 100,
+            "p10": 8,
+            "p50": 8,
+            "p90": 9
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 174,
+            "p50": 199,
+            "p90": 217
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 6,
+            "p50": 6,
+            "p90": 7
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              100,
+              45
+            ],
+            "p50": [
+              90,
+              1025,
+              5188,
+              11674
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "reactive",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 151,
+            "p50": 192,
+            "p90": 197
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 1476,
+            "p50": 1665,
+            "p90": 1715
+          },
+          "depth": {
+            "n": 100,
+            "p10": 7,
+            "p50": 8,
+            "p90": 8
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 167,
+            "p50": 193,
+            "p90": 221
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 6,
+            "p50": 6,
+            "p90": 7
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              100,
+              8
+            ],
+            "p50": [
+              90,
+              1025,
+              5188,
+              11674
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "apprentice_all",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 83,
+            "p50": 154,
+            "p90": 323
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 866,
+            "p50": 1272,
+            "p90": 2006
+          },
+          "depth": {
+            "n": 100,
+            "p10": 5,
+            "p50": 7,
+            "p90": 9
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 134,
+            "p50": 182,
+            "p90": 240
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 7,
+            "p50": 8,
+            "p90": 9
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              53,
+              30
+            ],
+            "p50": [
+              90,
+              1025,
+              3459,
+              17512
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "goddess_all",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 7,
+            "p50": 9,
+            "p90": 14
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 534,
+            "p50": 576,
+            "p90": 653
+          },
+          "depth": {
+            "n": 100,
+            "p10": 3,
+            "p50": 3,
+            "p90": 4
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 193,
+            "p50": 193,
+            "p90": 200
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 2,
+            "p50": 2,
+            "p90": 2
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              30
+            ],
+            "p50": [
+              90,
+              202
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "skilled_mix",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 153,
+            "p50": 192,
+            "p90": 197
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 1480,
+            "p50": 1667,
+            "p90": 1715
+          },
+          "depth": {
+            "n": 100,
+            "p10": 7,
+            "p50": 8,
+            "p90": 8
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 166,
+            "p50": 192,
+            "p90": 221
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 6,
+            "p50": 6,
+            "p90": 7
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              100,
+              8
+            ],
+            "p50": [
+              90,
+              1025,
+              5188,
+              11674
+            ]
+          },
+          "cap_rejections": 0
+        }
+      ],
+      "strategy_comparison": {
+        "reference_bot": "gather",
+        "pairs": [
+          {
+            "left_bot": "gather",
+            "right_bot": "reactive",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -45,
+                  "p50": -2,
+                  "p90": 0
+                },
+                "up": 1,
+                "equal": 48,
+                "down": 51
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -229,
+                  "p50": 0,
+                  "p90": 0
+                },
+                "up": 2,
+                "equal": 49,
+                "down": 49
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "apprentice_all",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -137,
+                  "p50": -40,
+                  "p90": 129
+                },
+                "up": 39,
+                "equal": 1,
+                "down": 60
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -948,
+                  "p50": -428,
+                  "p90": 299
+                },
+                "up": 28,
+                "equal": 0,
+                "down": 72
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "goddess_all",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -230,
+                  "p50": -185,
+                  "p90": -176
+                },
+                "up": 0,
+                "equal": 0,
+                "down": 100
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -1337,
+                  "p50": -1133,
+                  "p90": -1024
+                },
+                "up": 0,
+                "equal": 0,
+                "down": 100
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "skilled_mix",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -45,
+                  "p50": -1,
+                  "p90": 0
+                },
+                "up": 1,
+                "equal": 49,
+                "down": 50
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -229,
+                  "p50": 0,
+                  "p90": 0
+                },
+                "up": 3,
+                "equal": 49,
+                "down": 48
+              }
+            }
+          }
+        ]
+      },
+      "representative_example": {
+        "bot": "apprentice_all",
+        "score_examples": {
+          "low": {
+            "seed": 187,
+            "score": 42,
+            "end_tick": 795,
+            "won": false,
+            "depth": 4,
+            "hash": "66637a256e49d3c9"
+          },
+          "median": {
+            "seed": 126,
+            "score": 154,
+            "end_tick": 1312,
+            "won": false,
+            "depth": 7,
+            "hash": "a23c4a091a38bf7f"
+          },
+          "high": {
+            "seed": 104,
+            "score": 386,
+            "end_tick": 2180,
+            "won": false,
+            "depth": 10,
+            "hash": "4f2e0e48673d466e"
+          }
+        }
+      }
+    },
+    {
+      "name": "squads-2-confirm",
+      "role": "candidate",
+      "source": "base",
+      "cohort": "confirm",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "apprentice_all",
+          "goddess_all",
+          "skilled_mix"
+        ],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior"
+            ],
+            "abilities": []
+          },
+          "squad_jobs": [
+            "warrior",
+            "warrior"
+          ],
+          "squad_limit": 1,
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            }
+          ],
+          "abilities": [],
+          "apex_kinds": [
+            "fortress"
+          ],
+          "tuning": {
+            "upgrade_step_percent": 0,
+            "upgrade_growth_percent": 50,
+            "upgrade_cost_growth_percent": 20,
+            "upgrade_member_cost_percent": 25,
+            "recruit_stage_percent": 100,
+            "start_loot": 300,
+            "kill_loot_percent": 1000,
+            "carry_max_targets": 8,
+            "spawn_per_window": 12000,
+            "spawn_growth_percent": 50,
+            "stat_step_percent": 40,
+            "depth_need": 600,
+            "depth_need_step_percent": 5,
+            "depth_per_kill": 1,
+            "apex_depth_interval": 3,
+            "apex_drain_per_second": 4,
+            "guild_durability": 4000,
+            "adventurer_hp_percent": 40,
+            "revive_ticks": 80,
+            "adventurer_speed_percent": 200,
+            "small_nest_hp": 3000,
+            "nest_base_hp": 9000,
+            "nest_score": 50,
+            "nest_loot_bonus": 30,
+            "range_percent": 400,
+            "aggro_range": 600,
+            "nest_attack_range": 250,
+            "guild_reach_range": 80
+          }
+        }
+      },
+      "bot_seeds": {
+        "gather": "8046752694641394246",
+        "reactive": "16371180224515968467",
+        "apprentice_all": "12455949182121006634",
+        "goddess_all": "13628427907109306407",
+        "skilled_mix": "5489442320087851690"
+      },
+      "sample_count": 500,
+      "content_hashes": [
+        "a468d3ca6384be09"
+      ],
+      "reproduction": [
+        "docker compose run --rm node npm ci",
+        "docker compose run --rm node npm run typecheck",
+        "mkdir -p .cache/358",
+        "docker compose run --rm node node -e 'const fs=require(\"node:fs\"); const c=JSON.parse(fs.readFileSync(\"packages/batch/configs/squads-2.json\")); c.seed_start=101; fs.writeFileSync(\".cache/358/squads-2-confirm.json\",JSON.stringify(c,null,2)+\"\\n\")'",
+        "docker compose run --rm node npm run sim -- batch -config .cache/358/squads-2-confirm.json -code-version a73a66b73b9a78c9d48ca13bb163d108a85152f7 -workers 4 -runs .cache/358/squads-2-confirm-1.jsonl -summary .cache/358/squads-2-confirm-1-summary.json"
+      ],
+      "raw_sha256": "210783617ba35e7c262079b979d0886a0e7ed2bc01a26fd0637ab1246ccaba18",
+      "summary_sha256": "17299ed913f17f8221e1be1f66c90a1a3f2cfda7af4c49d4988b9e62a8d910b5",
+      "metrics": [
+        {
+          "bot": "gather",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 311,
+            "p50": 315,
+            "p90": 319
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 1952,
+            "p50": 1990,
+            "p90": 2016
+          },
+          "depth": {
+            "n": 100,
+            "p10": 9,
+            "p50": 9,
+            "p90": 9
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 195,
+            "p50": 200,
+            "p90": 224
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 8,
+            "p50": 8,
+            "p90": 8
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              100,
+              100
+            ],
+            "p50": [
+              90,
+              2306,
+              5188,
+              17512
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "reactive",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 391,
+            "p50": 1212,
+            "p90": 1612
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 1408,
+            "p50": 2840,
+            "p90": 3280
+          },
+          "depth": {
+            "n": 100,
+            "p10": 8,
+            "p50": 13,
+            "p90": 13
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 1,
+            "p90": 1
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 138,
+            "p50": 161,
+            "p90": 193
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 17,
+            "p50": 18,
+            "p90": 20
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              98,
+              88,
+              76,
+              45
+            ],
+            "p50": [
+              90,
+              3074,
+              12971,
+              43780,
+              147758,
+              332458
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "apprentice_all",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 289,
+            "p50": 838,
+            "p90": 885
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 1563,
+            "p50": 2920,
+            "p90": 2930
+          },
+          "depth": {
+            "n": 100,
+            "p10": 8,
+            "p50": 10,
+            "p90": 11
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 1
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 135,
+            "p50": 161,
+            "p90": 185
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 14,
+            "p50": 14,
+            "p90": 14
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              98,
+              87,
+              82,
+              4
+            ],
+            "p50": [
+              90,
+              1708,
+              6918,
+              19457,
+              52536,
+              78804
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "goddess_all",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 14,
+            "p50": 18,
+            "p90": 23
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 536,
+            "p50": 592,
+            "p90": 675
+          },
+          "depth": {
+            "n": 100,
+            "p10": 3,
+            "p50": 3,
+            "p90": 4
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 162,
+            "p50": 193,
+            "p90": 193
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 4,
+            "p50": 4,
+            "p90": 5
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              40
+            ],
+            "p50": [
+              90,
+              337
+            ]
+          },
+          "cap_rejections": 0
+        },
+        {
+          "bot": "skilled_mix",
+          "runs": 100,
+          "won": 0,
+          "fell": 100,
+          "score": {
+            "n": 100,
+            "p10": 907,
+            "p50": 1520,
+            "p90": 1637
+          },
+          "length_tick": {
+            "n": 100,
+            "p10": 2648,
+            "p50": 3160,
+            "p90": 3290
+          },
+          "depth": {
+            "n": 100,
+            "p10": 10,
+            "p50": 13,
+            "p90": 13
+          },
+          "hikui_kills": {
+            "n": 100,
+            "p10": 0,
+            "p50": 1,
+            "p90": 1
+          },
+          "quiet_tick": {
+            "n": 100,
+            "p10": 154,
+            "p50": 174,
+            "p90": 200
+          },
+          "max_commands_per_minute": {
+            "n": 100,
+            "p10": 18,
+            "p50": 19,
+            "p90": 21
+          },
+          "attack_per_minute": {
+            "n": [
+              100,
+              100,
+              97,
+              95,
+              93,
+              61
+            ],
+            "p50": [
+              90,
+              3074,
+              12971,
+              43780,
+              147758,
+              398950
+            ]
+          },
+          "cap_rejections": 0
+        }
+      ],
+      "strategy_comparison": {
+        "reference_bot": "gather",
+        "pairs": [
+          {
+            "left_bot": "gather",
+            "right_bot": "reactive",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": 77,
+                  "p50": 900,
+                  "p90": 1298
+                },
+                "up": 94,
+                "equal": 0,
+                "down": 6
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -543,
+                  "p50": 897,
+                  "p90": 1292
+                },
+                "up": 84,
+                "equal": 0,
+                "down": 16
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "apprentice_all",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -24,
+                  "p50": 526,
+                  "p90": 568
+                },
+                "up": 89,
+                "equal": 0,
+                "down": 11
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -397,
+                  "p50": 922,
+                  "p90": 976
+                },
+                "up": 86,
+                "equal": 0,
+                "down": 14
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "goddess_all",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": -303,
+                  "p50": -298,
+                  "p90": -289
+                },
+                "up": 0,
+                "equal": 0,
+                "down": 100
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": -1451,
+                  "p50": -1389,
+                  "p90": -1319
+                },
+                "up": 0,
+                "equal": 0,
+                "down": 100
+              }
+            }
+          },
+          {
+            "left_bot": "gather",
+            "right_bot": "skilled_mix",
+            "pairs": 100,
+            "differences": {
+              "score": {
+                "delta": {
+                  "n": 100,
+                  "p10": 590,
+                  "p50": 1202,
+                  "p90": 1317
+                },
+                "up": 97,
+                "equal": 0,
+                "down": 3
+              },
+              "length_tick": {
+                "delta": {
+                  "n": 100,
+                  "p10": 684,
+                  "p50": 1176,
+                  "p90": 1331
+                },
+                "up": 93,
+                "equal": 0,
+                "down": 7
+              }
+            }
+          }
+        ]
+      },
+      "representative_example": {
+        "bot": "apprentice_all",
+        "score_examples": {
+          "low": {
+            "seed": 184,
+            "score": 146,
+            "end_tick": 1289,
+            "won": false,
+            "depth": 6,
+            "hash": "432cb72b0648386a"
+          },
+          "median": {
+            "seed": 189,
+            "score": 838,
+            "end_tick": 2930,
+            "won": false,
+            "depth": 10,
+            "hash": "921df992db05c04f"
+          },
+          "high": {
+            "seed": 158,
+            "score": 1445,
+            "end_tick": 3370,
+            "won": false,
+            "depth": 13,
+            "hash": "b95948bd51aa161c"
+          }
+        }
+      }
     }
   ],
-  "metric_notes": [
-    "score・fell_tick・depth・apex_kills は batch 集計の n/p10/p50/p90（最近順位法）。fell_tick は陥落したランのみ、10 tick = 1秒。",
-    "各ボットに同じランseed 1〜100。bot_seed は共通の基準値1、bot_seeds は batch の botSeedStr で導出された64bit値（10進文字列）。"
+  "comparisons": [
+    {
+      "cohort": "explore",
+      "baseline": "first-state-explore",
+      "candidate": "squads-2-explore",
+      "changed_conditions": [
+        "header.config.setup.squad_jobs",
+        "header.config.setup.tuning.spawn_per_window",
+        "header.config.setup.tuning.start_loot"
+      ],
+      "source": "base",
+      "pairs": [
+        {
+          "left_bot": "gather",
+          "right_bot": "gather",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 73,
+                "p50": 120,
+                "p90": 129
+              },
+              "up": 100,
+              "equal": 0,
+              "down": 0
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": 77,
+                "p50": 300,
+                "p90": 395
+              },
+              "up": 100,
+              "equal": 0,
+              "down": 0
+            }
+          }
+        },
+        {
+          "left_bot": "reactive",
+          "right_bot": "reactive",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 206,
+                "p50": 819,
+                "p90": 1419
+              },
+              "up": 100,
+              "equal": 0,
+              "down": 0
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": -290,
+                "p50": 1164,
+                "p90": 1645
+              },
+              "up": 89,
+              "equal": 0,
+              "down": 11
+            }
+          }
+        },
+        {
+          "left_bot": "apprentice_all",
+          "right_bot": "apprentice_all",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 83,
+                "p50": 563,
+                "p90": 769
+              },
+              "up": 95,
+              "equal": 0,
+              "down": 5
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": 100,
+                "p50": 1306,
+                "p90": 1974
+              },
+              "up": 91,
+              "equal": 0,
+              "down": 9
+            }
+          }
+        },
+        {
+          "left_bot": "goddess_all",
+          "right_bot": "goddess_all",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 1,
+                "p50": 8,
+                "p90": 14
+              },
+              "up": 94,
+              "equal": 2,
+              "down": 4
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": -87,
+                "p50": 4,
+                "p90": 85
+              },
+              "up": 51,
+              "equal": 2,
+              "down": 47
+            }
+          }
+        },
+        {
+          "left_bot": "skilled_mix",
+          "right_bot": "skilled_mix",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 723,
+                "p50": 1308,
+                "p90": 1442
+              },
+              "up": 100,
+              "equal": 0,
+              "down": 0
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": 944,
+                "p50": 1409,
+                "p90": 1712
+              },
+              "up": 97,
+              "equal": 0,
+              "down": 3
+            }
+          }
+        }
+      ],
+      "representative_pair": {
+        "bot": "apprentice_all",
+        "score_delta_examples": {
+          "lowest_delta": {
+            "left": {
+              "seed": 71,
+              "score": 317,
+              "end_tick": 1981,
+              "won": false,
+              "depth": 9,
+              "hash": "c6f00a85100e83e0"
+            },
+            "right": {
+              "seed": 71,
+              "score": 150,
+              "end_tick": 1097,
+              "won": false,
+              "depth": 6,
+              "hash": "e2c82206a6b00c2a"
+            }
+          },
+          "highest_delta": {
+            "left": {
+              "seed": 84,
+              "score": 109,
+              "end_tick": 878,
+              "won": false,
+              "depth": 5,
+              "hash": "ba0efdd268e7c5ad"
+            },
+            "right": {
+              "seed": 84,
+              "score": 1353,
+              "end_tick": 3250,
+              "won": false,
+              "depth": 13,
+              "hash": "81ff81a83fa69bed"
+            }
+          }
+        }
+      },
+      "report_sha256": "8e1f4c437509d98e458d57c5097ee01019c64cb8e42cb392670037efc52e5236",
+      "reproduction": "docker compose run --rm node npm run sim -- balance -runs .cache/358/first-state-explore-1.jsonl -against .cache/358/squads-2-explore-1.jsonl -reference gather -out .cache/358/explore-report-1.json"
+    },
+    {
+      "cohort": "confirm",
+      "baseline": "first-state-confirm",
+      "candidate": "squads-2-confirm",
+      "changed_conditions": [
+        "header.config.setup.squad_jobs",
+        "header.config.setup.tuning.spawn_per_window",
+        "header.config.setup.tuning.start_loot"
+      ],
+      "source": "base",
+      "pairs": [
+        {
+          "left_bot": "gather",
+          "right_bot": "gather",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 74,
+                "p50": 119,
+                "p90": 130
+              },
+              "up": 100,
+              "equal": 0,
+              "down": 0
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": 77,
+                "p50": 289,
+                "p90": 361
+              },
+              "up": 100,
+              "equal": 0,
+              "down": 0
+            }
+          }
+        },
+        {
+          "left_bot": "reactive",
+          "right_bot": "reactive",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 196,
+                "p50": 1025,
+                "p90": 1446
+              },
+              "up": 100,
+              "equal": 0,
+              "down": 0
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": -228,
+                "p50": 1229,
+                "p90": 1633
+              },
+              "up": 88,
+              "equal": 0,
+              "down": 12
+            }
+          }
+        },
+        {
+          "left_bot": "apprentice_all",
+          "right_bot": "apprentice_all",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 113,
+                "p50": 612,
+                "p90": 785
+              },
+              "up": 97,
+              "equal": 0,
+              "down": 3
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": 243,
+                "p50": 1311,
+                "p90": 2020
+              },
+              "up": 92,
+              "equal": 0,
+              "down": 8
+            }
+          }
+        },
+        {
+          "left_bot": "goddess_all",
+          "right_bot": "goddess_all",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 3,
+                "p50": 8,
+                "p90": 15
+              },
+              "up": 98,
+              "equal": 1,
+              "down": 1
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": -63,
+                "p50": 1,
+                "p90": 111
+              },
+              "up": 51,
+              "equal": 0,
+              "down": 49
+            }
+          }
+        },
+        {
+          "left_bot": "skilled_mix",
+          "right_bot": "skilled_mix",
+          "pairs": 100,
+          "differences": {
+            "score": {
+              "delta": {
+                "n": 100,
+                "p10": 707,
+                "p50": 1336,
+                "p90": 1454
+              },
+              "up": 99,
+              "equal": 0,
+              "down": 1
+            },
+            "length_tick": {
+              "delta": {
+                "n": 100,
+                "p10": 892,
+                "p50": 1490,
+                "p90": 1672
+              },
+              "up": 96,
+              "equal": 0,
+              "down": 4
+            }
+          }
+        }
+      ],
+      "representative_pair": {
+        "bot": "apprentice_all",
+        "score_delta_examples": {
+          "lowest_delta": {
+            "left": {
+              "seed": 195,
+              "score": 325,
+              "end_tick": 2027,
+              "won": false,
+              "depth": 10,
+              "hash": "bb8bcb2a2abc8159"
+            },
+            "right": {
+              "seed": 195,
+              "score": 271,
+              "end_tick": 1292,
+              "won": false,
+              "depth": 7,
+              "hash": "ea5e034cd5202a26"
+            }
+          },
+          "highest_delta": {
+            "left": {
+              "seed": 158,
+              "score": 106,
+              "end_tick": 914,
+              "won": false,
+              "depth": 5,
+              "hash": "6be04553d2ff0c93"
+            },
+            "right": {
+              "seed": 158,
+              "score": 1445,
+              "end_tick": 3370,
+              "won": false,
+              "depth": 13,
+              "hash": "b95948bd51aa161c"
+            }
+          }
+        }
+      },
+      "report_sha256": "0bb73ffaac5d9dfd8a2e7ddd21960ecec6addb50e460f79d9c244955c4da6907",
+      "reproduction": "docker compose run --rm node npm run sim -- balance -runs .cache/358/first-state-confirm-1.jsonl -against .cache/358/squads-2-confirm-1.jsonl -reference gather -out .cache/358/confirm-report-1.json"
+    }
   ],
-  "conclusion": "5ボットの各100ランで勝利・灯喰い撃破は0。点の中央値は gather 192、reactive 191、apprentice_all 178、goddess_all 10、skilled_mix 192。初期状態の比較であり、女神の一般性能の判定ではない。",
+  "analysis": {
+    "origin": "この記録と同じ変更で導入した sim balance。測定用の本番中核・bot・batch実行はsources.base、集計だけ次のコード。",
+    "input_objects": {
+      "packages/batch/src/balance.ts": "0ce5eabee9b22b1562a11bbf76e1918e1a4ad6ee",
+      "packages/batch/src/cli.ts": "7149bdd1b973eec5d6740317370476d591813c2e",
+      "packages/batch/src/batch.ts": "18a694637f5190b3f7329ebd18ee38cdfa314253",
+      "packages/batch/src/summary.ts": "6f22401193081d399581dfeb757adcdcb778b3ca"
+    },
+    "reproduction": [
+      "sources.base.commit のcleanなcheckoutで各caseのreproductionを実行して生JSONL・summaryを取得する。",
+      "集計にはgit log -- packages/batch/records/measure-first-state-bots.json でこの記録の#358更新を特定し、同じ版の集計コードを含むcheckoutを用意して、analysis.input_objectsの4ファイルを照合する（git hash-object <path>）。生JSONLをそのcheckoutの同じ .cache/358 下へ配置して npm ci / npm run typecheck を行い、comparisonsのreproductionを実行する。現在のcheckoutで元の版と集計の入力ファイルを照合できる場合は別checkout不要。"
+    ]
+  },
+  "verification": {
+    "repetitions": 2,
+    "total_distinct_runs": 2000,
+    "total_runs_with_repetition": 4000,
+    "workers": [
+      4,
+      2
+    ],
+    "raw_and_summary_equality": "各4ケースで同一コード版と設定のJSONL・summaryの全バイト一致",
+    "balance_equality": "両群のbalanceレポートも全バイト一致",
+    "representative_replay": {
+      "seeds": [
+        71,
+        84,
+        195,
+        158
+      ],
+      "preparations": [
+        "first-state",
+        "squads-2"
+      ],
+      "bots": 5,
+      "exact_full_run_rows": 40,
+      "method": "元のcase configをコピーしてseed_startを代表seed、seed_countを1、workers=1でbatch -runsを実行。元の生JSONLの同seed・botの全行と一致。"
+    },
+    "previous_record": "b4f073057ae3fae58afad708501dee50be00a220のfirst-state seed1..100の既存summaryとheader.config・bots・growthが完全一致。code_versionを含む全バイトは別。core/bots/batch/src・first-state config・lockfileのGit objectも同一。"
+  },
+  "playtest": {
+    "status": "not_run",
+    "observations": [],
+    "decision": "未判定。人間による実プレイはボット比較とは別に行う。",
+    "suggested_examples": [
+      {
+        "case_pair": [
+          "first-state-explore",
+          "squads-2-explore"
+        ],
+        "seed": 71,
+        "question": "見習い女神の点が減る局面で、危機は予告から読めるか、守り直せるか。",
+        "urls": [
+          "/?seed=71&setup=first_state&debug",
+          "/?seed=71&setup=squads_2&debug"
+        ]
+      },
+      {
+        "case_pair": [
+          "first-state-explore",
+          "squads-2-explore"
+        ],
+        "seed": 84,
+        "question": "点が大きく伸びる局面で強化の手応えと操作余裕があるか。",
+        "urls": [
+          "/?seed=84&setup=first_state&debug",
+          "/?seed=84&setup=squads_2&debug"
+        ]
+      }
+    ]
+  },
+  "metric_notes": [
+    "全ランを対象（n=100/準備・bot・seed群）。score・length_tick・depth・hikui_kills・quiet_tick・max_commands_per_minute は最近順位法のp10/p50/p90。length_tickは15分残ったランを終了上限として含みwonは別件数。実際の陥落だけの分布ではない。10tick=1秒。",
+    "quiet_tick は報酬の最長空白。max_commands_per_minute はbotが出し受理された命令の暦分ごとの最大数。人の操作余裕そのものではない。",
+    "attack_per_minute は開始0:00から毎分の名目攻撃/sの中央値と観測件数n、実効DPSではない。分境界で陥落する直前のViewを含み、勝利終了時15:00は含まない。途中陥落で後の観測母数が変化する。",
+    "strategy_comparison と comparisons の差は同じseedの右−左（戦略はreference=gather、準備はfirst-state→squads-2）。deltaのp10/p50/p90と正/同/負の件数; 増加が改善とは限らない。記録はscore・length_tickのみ抜粋、全6指標・全分布・全botの代表例は元のsim balance JSONを再生成する。",
+    "記録のcases[].metricsは対応するレポートのbots[].metricsからn/p10/p50/p90を抽出し、won/fell/runs/attack_per_minute/cap_rejectionsを添えたもの。代表例はapprentice_allの3 score_examplesおよび準備間の最低/最高点差；再現に使う完全なbot_seedsはcaseにある。",
+    "2群は別々に集計し、確認群を結果から選んでいない。設定・コード版を揃え、同じ条件を2並列数で再実行した。サンプルとして既存準備を使っただけで、新しい採用条件や最適化を行う測定ではない。"
+  ],
+  "conclusion": [
+    "初期状態のgather点中央値192/193、apprentice_all 178/154に対し、部隊2つのgather315/315、apprentice_all814/838。apprentice_allの同seed点増加は95/97件、長さ増加は91/92件。逆に一部seedの悪化がある（seed71の点317→150、seed84は109→1353）。",
+    "skilled_mixは点192/192→1500/1520、長さ中央値1665/1667→3090/3160tick、最大命令数/分の中央値6/6→19/19。伸びと手数の増加を一緒に観察する。goddess_allの点10/9→18/18でも長さ中央値590/576→589/592tickとほぼ変わらない。",
+    "全2000ランで15分到達は0。点だけでなく、報酬空白、到達、撃破、手数、毎分の母数・代表例を比較して試遊の問いを選ぶ。実際の感想と採用条件は未判定。"
+  ],
   "limitations": [
-    "現行mainの first-state.json（1部隊・1人、戦士、砦のみ）だけの測定。seed 101以降、開放後、プレイヤーの操作、別の調整・bot_seedは未検証。",
-    "比較用の観測値で合否未判定。仕様やIssueの受入条件の代わりにはしない。",
-    "実測はDockerが使えない環境のNode v26.15.1で同じ npm run sim を使用。Composeでの再実行は未確認。",
-    "測定時の入力が変わった場合は再検証が必要。基準main以外の候補は測っていない。"
+    "既存のfirst-stateとsquads-2のみ。1→2部隊のほかstart_loot 10→300、spawn_per_window 10000→12000も異なる。部隊数だけの因果効果としない。単数部隊のreactive等は攻める部隊がない。skilled_mixは実人間ではなく既存の代理ボット。",
+    "1〜100・101〜200は以前の調整でも使ったことのあるseed群。今回は事前に分けた2群での記述的確認であり、過去の本番値調整に対する未知のholdoutを主張しない。",
+    "この段・群・bot seedだけの確認。正式な§7.3の2,000シード判定、全開放・その他の組み合わせ、#357の接触圧力や接敵後の攻略・人の試遊は未検証。人間の面白さや調整採否を自動で決めない。",
+    "実行環境はDockerが使えないcloudのNode v26.15.1。同じnpm run simを直接使用。Composeでの再実行は未検証。",
+    "測定コードのcore/bots・batchの実行・設定・依存に差が生じたら再検証する。分析コードだけを変更した場合も、同じ生データの集計を再実行して変更理由を確認する。"
   ]
 }
