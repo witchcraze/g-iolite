@@ -40,6 +40,7 @@ export class FormationScreen {
     private readonly callbacks: {
       readonly onStart: () => void;
       readonly onOpenSave: () => void;
+      readonly onOpenDebug: () => void;
       /** An item has opened, and the list was made anew under the pointer. */
       readonly onOpened: () => void;
     },
@@ -58,6 +59,11 @@ export class FormationScreen {
     const titleEl = document.createElement("h2");
     titleEl.id = "formation-title";
     titleEl.textContent = "編成画面";
+    const modeChoice = document.createElement("div");
+    modeChoice.className = "mode-choice";
+    const normalLabel = document.createElement("span");
+    normalLabel.textContent = "通常プレイ";
+    modeChoice.append(normalLabel, button("デバッグモードへ", callbacks.onOpenDebug));
     this.starsEl.setAttribute("role", "group");
     this.starsEl.setAttribute("aria-label", resourceName("stars"));
     this.starsEl.setAttribute("aria-description", RESOURCE_LABELS.stars.use);
@@ -82,6 +88,7 @@ export class FormationScreen {
     actionsEl.append(button("セーブデータ", callbacks.onOpenSave), this.startBtn);
     this.dialogEl.append(
       titleEl,
+      modeChoice,
       this.starsEl,
       resourceHelp("stars", "loot"),
       this.noteEl,

@@ -65,6 +65,7 @@ export {
   type CommandSource,
   type EnqueueReceipt,
   type ExternalCommandSource,
+  type PlayMode,
   type SessionConfig,
   type SessionEvent,
   type SessionRejectReason,

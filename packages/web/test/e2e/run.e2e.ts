@@ -125,7 +125,7 @@ for (const { setup, squads } of PRESETS) {
   }) => {
     const errors = collectErrors(page);
     await page.addInitScript(hookSessionWorker, { speed: SPEED, waitForDraw: true });
-    await page.goto(`/?seed=${SEED}&setup=${setup}&debug`);
+    await page.goto(`/?mode=debug&seed=${SEED}&setup=${setup}&debug`);
 
     // The page is up with the squads of the chosen setup, and the draw loop runs.
     await expect(page.locator("#stage-root canvas")).toBeVisible();
@@ -159,7 +159,7 @@ for (const setup of SETUP_PRESET_NAMES) {
   test(`?setup=${setup} starts a run with that setup`, async ({ page }) => {
     const errors = collectErrors(page);
     await page.addInitScript(hookSessionWorker, { speed: SPEED });
-    await page.goto(`/?setup=${setup}`);
+    await page.goto(`/?mode=debug&setup=${setup}`);
     const expected = resolveSetupPreset(setup);
     await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
       expected.squad_jobs.length,
@@ -173,7 +173,7 @@ test("an unknown ?seed= or ?setup= starts a run with the default setup, and the 
   page,
 }) => {
   await page.addInitScript(hookSessionWorker, { speed: SPEED });
-  await page.goto("/?seed=abc&setup=unknown&debug");
+  await page.goto("/?mode=debug&seed=abc&setup=unknown&debug");
   const expected = resolveSetupPreset("default");
   await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
     expected.squad_jobs.length,
@@ -189,7 +189,7 @@ test("the real Worker progresses while hidden and produces the same result after
 }) => {
   const errors = collectErrors(page);
   await page.addInitScript(hookSessionWorker, { speed: SPEED, restoreAtTick: 100 });
-  await page.goto(`/?seed=${SEED}&setup=default&debug`);
+  await page.goto(`/?mode=debug&seed=${SEED}&setup=default&debug`);
   const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
   await expect(result).toBeVisible({ timeout: 30_000 });
   const expected = runInNode("default");
@@ -208,7 +208,7 @@ test("a run ending while hidden retains its result on restoration (#351)", async
     speed: SPEED,
     restoreAtTick: expected.end_tick + 1,
   });
-  await page.goto(`/?seed=${SEED}&setup=first_state`);
+  await page.goto(`/?mode=debug&seed=${SEED}&setup=first_state`);
   await page.waitForFunction(() => window.e2eResults.length === 1, null, { polling: 50 });
   expect(await page.evaluate(() => document.hidden)).toBe(true);
   expect(await page.evaluate(() => window.e2eRestoredAt)).toBeNull();

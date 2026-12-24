@@ -36,7 +36,7 @@ import {
 import { InfoPanel, alertsOf } from "../src/infoPanel.js";
 import { NoticeLog } from "../src/log.js";
 import { ResultModalController } from "../src/resultModal.js";
-import { generateRunSeed, parseRunUrl } from "../src/url.js";
+import { debugRunSearch, generateRunSeed, parseRunUrl } from "../src/url.js";
 
 const HERE_UI = dirname(fileURLToPath(import.meta.url));
 
@@ -126,37 +126,67 @@ class FakeWorkerClock implements WorkerClock {
 }
 
 describe("URL parsing and run seed generation", () => {
-  it("omits explicit seed by default and parses test ?seed= and ?setup= parameters", () => {
-    expect(parseRunUrl("")).toEqual({
+  it("defaults to normal and ignores test query fields unless debug mode is explicit", () => {
+    const normal = {
+      mode: "normal",
+      autoStart: false,
+      ignoredDebugParams: false,
       explicitSeed: null,
       setupPreset: "default",
       seedWasInvalid: false,
       setupWasInvalid: false,
       debug: false,
-    });
-
-    expect(parseRunUrl("?seed=42&setup=first_play")).toEqual({
+    };
+    expect(parseRunUrl("")).toEqual(normal);
+    for (const mode of [
+      "",
+      "mode=normal&",
+      "mode=other&",
+      "mode=debug&mode=normal&",
+      "mode=DEBUG&",
+    ]) {
+      expect(parseRunUrl(`?${mode}seed=42&setup=jobs_gold&debug`)).toEqual({
+        ...normal,
+        ignoredDebugParams: true,
+      });
+    }
+    const debug = {
+      ...normal,
+      mode: "debug",
+    };
+    expect(parseRunUrl("?mode=debug")).toEqual(debug);
+    expect(parseRunUrl("?mode=debug&seed=42&setup=first_play")).toEqual({
+      ...debug,
+      autoStart: true,
       explicitSeed: 42,
       setupPreset: "first_play",
-      seedWasInvalid: false,
-      setupWasInvalid: false,
-      debug: false,
     });
-
-    expect(parseRunUrl("?setup=first_state")).toEqual({
-      explicitSeed: null,
+    expect(parseRunUrl("?mode=debug&setup=first_state")).toEqual({
+      ...debug,
+      autoStart: true,
       setupPreset: "first_state",
-      seedWasInvalid: false,
-      setupWasInvalid: false,
-      debug: false,
     });
-
-    expect(parseRunUrl("?seed=abc&setup=unknown")).toEqual({
-      explicitSeed: null,
-      setupPreset: "default",
+    expect(parseRunUrl("?mode=debug&seed=abc&setup=unknown")).toEqual({
+      ...debug,
+      autoStart: true,
       seedWasInvalid: true,
       setupWasInvalid: true,
-      debug: false,
+    });
+    expect(parseRunUrl("?mode=debug&debug")).toEqual({
+      ...debug,
+      autoStart: true,
+      debug: true,
+    });
+    expect(parseRunUrl(debugRunSearch("jobs_gold", " 42 ", true))).toEqual({
+      ...debug,
+      autoStart: true,
+      explicitSeed: 42,
+      setupPreset: "jobs_gold",
+      debug: true,
+    });
+    expect(parseRunUrl(debugRunSearch("default", "", false))).toEqual({
+      ...debug,
+      autoStart: true,
     });
 
     const generated = generateRunSeed();
@@ -164,16 +194,19 @@ describe("URL parsing and run seed generation", () => {
     expect(generated).toBeGreaterThan(0);
   });
 
-  it.each(SETUP_PRESET_NAMES)("starts a run from ?setup=%s (#206)", (preset) => {
-    const parsed = parseRunUrl(`?setup=${preset}`);
+  it.each(SETUP_PRESET_NAMES)("starts a run from ?mode=debug&setup=%s (#206)", (preset) => {
+    const parsed = parseRunUrl(`?mode=debug&setup=${preset}`);
     expect(parsed).toEqual({
+      mode: "debug",
+      autoStart: true,
+      ignoredDebugParams: false,
       explicitSeed: null,
       setupPreset: preset,
       seedWasInvalid: false,
       setupWasInvalid: false,
       debug: false,
     });
-    expect(parseRunUrl(`?setup=${preset.toUpperCase()}`).setupPreset).toBe(preset);
+    expect(parseRunUrl(`?mode=debug&setup=${preset.toUpperCase()}`).setupPreset).toBe(preset);
 
     const setup = resolveSetupPreset(parsed.setupPreset);
     const { clientPort, workerPort } = createStructuredClonePortPair();
@@ -199,7 +232,7 @@ describe("URL parsing and run seed generation", () => {
 
   it("does not take the name of an object's built-in property for a setup (#206)", () => {
     for (const name of ["constructor", "tostring", "__proto__"]) {
-      expect(parseRunUrl(`?setup=${name}`)).toMatchObject({
+      expect(parseRunUrl(`?mode=debug&setup=${name}`)).toMatchObject({
         setupPreset: "default",
         setupWasInvalid: true,
         debug: false,
@@ -247,7 +280,7 @@ describe("configurable keyboard controls and leveled notice log", () => {
 
 describe("RunClient playable commands, rejections, forecasts, and replay determinism", () => {
   it("records move, run, and buy commands from the same ?seed= URL and reproduces identical hashes on replay", () => {
-    const parsed = parseRunUrl("?seed=42&setup=default");
+    const parsed = parseRunUrl("?mode=debug&seed=42&setup=default");
     expect(parsed.explicitSeed).toBe(42);
     const setup = resolveSetupPreset(parsed.setupPreset);
 
@@ -257,7 +290,7 @@ describe("RunClient playable commands, rejections, forecasts, and replay determi
       const host = new SessionWorkerHost(workerPort, clock);
       const client = new RunClient(clientPort);
 
-      client.start({ seed: parsed.explicitSeed!, setup });
+      client.start({ seed: parsed.explicitSeed!, setup, playMode: parsed.mode });
       expect(client.getState().setup).not.toBeNull();
 
       // Tick 0: combat move (戦闘あり移動) toward small nest
@@ -295,7 +328,7 @@ describe("RunClient playable commands, rejections, forecasts, and replay determi
 
     expect(run1.status).toBe("ended");
     expect(run1.result).not.toBeNull();
-    expect(run1.replay).not.toBeNull();
+    expect(run1.replay!.play_mode).toBe("debug");
     expect(run1.replay!.commands.map((c) => c.type)).toEqual(["move", "run", "buy", "buy"]);
     expect(run1.replay!.command_sources).toEqual(["player", "player", "player", "player"]);
 

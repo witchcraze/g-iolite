@@ -1,6 +1,12 @@
-import { isSetupPresetName, type SetupPresetName } from "@g-iolite/session";
+import { isSetupPresetName, type PlayMode, type SetupPresetName } from "@g-iolite/session";
 
 export interface ParsedRunUrl {
+  /** Only an explicit, unique mode=debug opts into test play (#397). */
+  readonly mode: PlayMode;
+  /** A debug URL with settings starts immediately, otherwise opens the trial chooser. */
+  readonly autoStart: boolean;
+  /** Test query fields were present but ignored in normal play. */
+  readonly ignoredDebugParams: boolean;
   /** Explicitly pinned seed from ?seed=<int> (for testing), or null when omitted/invalid. */
   readonly explicitSeed: number | null;
   readonly setupPreset: SetupPresetName;
@@ -25,21 +31,24 @@ export function generateRunSeed(): number {
   return Math.max(1, Math.floor(Math.random() * 0x7fffffff));
 }
 
-/**
- * Whether the address picks the seed or the setup. Such a run is for tests and
- * reproduction, so it neither starts from the saved profile nor adds to it.
- */
-export function isPickedRun(search: string): boolean {
-  const params = new URLSearchParams(search);
-  return params.has("seed") || params.has("setup");
-}
-
-/**
- * Parses URL query parameters (?seed=<int>&setup=<a SetupPresetName>) for testing/reproduction.
- * Normal play omits ?seed= so each run starts with a freshly generated seed.
- */
+/** Normal mode always ignores test query parameters, even malformed ones. */
 export function parseRunUrl(search: string): ParsedRunUrl {
   const params = new URLSearchParams(search);
+  const modes = params.getAll("mode");
+  const mode = modes.length === 1 && modes[0] === "debug" ? "debug" : "normal";
+  const hasSettings = params.has("seed") || params.has("setup") || params.has("debug");
+  if (mode === "normal") {
+    return {
+      mode,
+      autoStart: false,
+      ignoredDebugParams: hasSettings,
+      explicitSeed: null,
+      setupPreset: "default",
+      seedWasInvalid: false,
+      setupWasInvalid: false,
+      debug: false,
+    };
+  }
   const rawSeed = params.get("seed");
   let explicitSeed: number | null = null;
   let seedWasInvalid = false;
@@ -72,10 +81,25 @@ export function parseRunUrl(search: string): ParsedRunUrl {
   }
 
   return {
+    mode,
+    autoStart: hasSettings,
+    ignoredDebugParams: false,
     explicitSeed,
     setupPreset,
     seedWasInvalid,
     setupWasInvalid,
     debug: params.has("debug"),
   };
+}
+
+/** The settings screen uses the same explicit launch URL as test scripts. */
+export function debugRunSearch(setup: SetupPresetName, seed: string, showDetails: boolean): string {
+  const params = new URLSearchParams({ mode: "debug", setup });
+  if (seed.trim() !== "") {
+    params.set("seed", seed.trim());
+  }
+  if (showDetails) {
+    params.set("debug", "");
+  }
+  return "?" + params.toString();
 }

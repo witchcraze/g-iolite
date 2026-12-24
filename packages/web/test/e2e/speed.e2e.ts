@@ -48,7 +48,7 @@ for (const [name, viewport] of [
     await page.addInitScript(recordSpeed);
     await page.setViewportSize(viewport);
     // A run that lasts: the first steps' guild falls in under a minute if nobody guards it (#133).
-    await page.goto("/?seed=1&setup=default&debug");
+    await page.goto("/?mode=debug&seed=1&setup=default&debug");
     await expect(page.locator("#stage-root canvas")).toBeVisible();
     await page.waitForFunction(() => window.e2eSpeedStarted);
     await expect(speedButton(page)).toHaveAccessibleName(/^速さ 1倍/);

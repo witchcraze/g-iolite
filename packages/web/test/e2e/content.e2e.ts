@@ -61,7 +61,11 @@ async function assertUnusedJobParity(page: Page, url: string) {
   const ended = await page.evaluate(() => window.e2eUnusedJobEnded!);
   // This independently simulated Node session uses the original default table.
   // No test row is loaded or used here; the browser's Worker has the extra row.
-  const session = new Session({ seed: 1, setup: resolveSetupPreset("first_state") });
+  const session = new Session({
+    seed: 1,
+    setup: resolveSetupPreset("first_state"),
+    playMode: "debug",
+  });
   while (!session.over()) session.advanceBy(60_000);
   expect(ended.result).toEqual(session.result());
   expect(ended.replay).toEqual(session.replay());
@@ -93,7 +97,10 @@ test("a data-only new job leaves unused runs unchanged and runs through the actu
     });
     const unusedPage = await page.context().newPage();
     try {
-      await assertUnusedJobParity(unusedPage, "http://127.0.0.1:4175/?seed=1&setup=first_state");
+      await assertUnusedJobParity(
+        unusedPage,
+        "http://127.0.0.1:4175/?mode=debug&seed=1&setup=first_state",
+      );
     } finally {
       await unusedPage.close();
     }
@@ -111,6 +118,10 @@ test("a data-only new job leaves unused runs unchanged and runs through the actu
             config: {
               ...message.config,
               speed: 10,
+              // The renderer intentionally omits effects from multi-tick
+              // catch-up reports. Use real one-tick reports for this attack
+              // observation, independent of the test machine's scheduling.
+              maxCatchUpTicks: 1,
               setup: {
                 ...setup,
                 unlocked: { jobs: [job], abilities: [] },
@@ -125,7 +136,7 @@ test("a data-only new job leaves unused runs unchanged and runs through the actu
         }
       };
     }, EXTRA_JOB.name);
-    await startRender(page, "http://127.0.0.1:4175/?seed=1&setup=first_state", {
+    await startRender(page, "http://127.0.0.1:4175/?mode=debug&seed=1&setup=first_state", {
       job: EXTRA_JOB.name,
       hitKinds: [EV_ADV_HIT, EV_ADV_HIT_NEST],
     });
@@ -153,6 +164,7 @@ test("a data-only new job leaves unused runs unchanged and runs through the actu
     // Poll with a timer, not Playwright's default RAF polling.
     await page.waitForFunction(() => window.e2eRender.liveHit !== null, null, { polling: 50 });
     const hit = await page.evaluate(() => window.e2eRender.liveHit!);
+    expect(hit.ticksAdvanced).toBe(1);
     const adventurer = hit.view.adventurers.find((adv) => adv.job === EXTRA_JOB.name)!;
     expect(adventurer).toBeDefined();
     expect(

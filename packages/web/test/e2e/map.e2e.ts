@@ -45,7 +45,7 @@ function recordCommands(): void {
 
 async function start(page: Page): Promise<void> {
   await page.addInitScript(recordCommands);
-  await page.goto(`/?seed=${SEED}&setup=first_state&debug`);
+  await page.goto(`/?mode=debug&seed=${SEED}&setup=first_state&debug`);
   await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
 }
 

@@ -171,8 +171,10 @@ for (const viewport of [
     const start = screen(page).getByRole("button", { name: "ランを始める" });
     await expect(start).toBeInViewport({ ratio: 1 });
     const buttons = await screen(page).getByRole("button").all();
-    // Two items are open; the squads have three buttons, and the actions two.
-    expect(buttons).toHaveLength(ITEMS - 2 + 3 + 2);
+    // Two items are open; the squads have three buttons, the actions two,
+    // and the explicit debug-mode entry one. Every button must still fit.
+    await expect(screen(page).getByRole("button", { name: "デバッグモードへ" })).toHaveCount(1);
+    expect(buttons).toHaveLength(ITEMS - 2 + 3 + 2 + 1);
     for (const button of buttons) {
       await button.scrollIntoViewIfNeeded();
       const b = (await button.boundingBox())!;
@@ -401,6 +403,7 @@ test("Iolite's named assignment is saved and replays with the original bot kind 
   await expect(assignment).toHaveAttribute("aria-pressed", "true");
 
   const session = new Session({
+    playMode: "normal",
     seed: 2,
     setup: resolveSetupPreset("first_state"),
     adjutants: { 1: { kind: "apprentice_goddess" } },

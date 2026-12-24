@@ -121,7 +121,7 @@ for (const [name, viewport, minRadius] of [
   }) => {
     const errors = pageErrors(page);
     await page.setViewportSize(viewport);
-    await startRender(page, "/?seed=1&setup=first_state&debug");
+    await startRender(page, "/?mode=debug&seed=1&setup=first_state&debug");
     const session = new Session({ seed: SEED, setup: FIRST });
     const start = await page.evaluate(() => window.e2eRender.started!.view);
     expect(start).toEqual(session.view());
@@ -216,7 +216,7 @@ for (const [name, viewport, minRadius] of [
   }) => {
     const errors = pageErrors(page);
     await page.setViewportSize(viewport);
-    await startRender(page, "/?seed=1&setup=default");
+    await startRender(page, "/?mode=debug&seed=1&setup=default");
     const pairs = battlePairs();
     expect(pairs.map((pair) => pair.current.tick)).toEqual(BATTLE.map((battle) => battle.tick));
     for (const [index, { previous, current }] of pairs.entries()) {
@@ -370,7 +370,7 @@ for (const [name, viewport, minRadius] of [
 test("a selected squad's drawn destination mark disappears when its real move arrives", async ({
   page,
 }) => {
-  await startRender(page, "/?seed=1&setup=first_state");
+  await startRender(page, "/?mode=debug&seed=1&setup=first_state");
   const session = new Session({ seed: SEED, setup: FIRST });
   const { guild } = session.view();
   const target = { x: guild.x + 1200, y: guild.y };
@@ -424,7 +424,7 @@ test("hidden single ticks advance the View and streetlights without replaying co
   page,
 }) => {
   const errors = pageErrors(page);
-  await startRender(page, "/?seed=1&setup=default&debug");
+  await startRender(page, "/?mode=debug&seed=1&setup=default&debug");
   const session = new Session({
     seed: SEED,
     setup: FULL,

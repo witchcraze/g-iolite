@@ -99,7 +99,7 @@ test("one purchase button deploys then recruits; the assigned goddess can deploy
   page,
 }) => {
   await page.addInitScript(traceDeployment);
-  await page.goto("/?seed=2&setup=members_2");
+  await page.goto("/?mode=debug&seed=2&setup=members_2");
   const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
   const purchase = () => page.locator(".buy-btn").first();
   await expect(squad(2)).toHaveAccessibleName(/未出撃.*次に出撃可/);
@@ -192,7 +192,7 @@ for (const { name, labels, jobs } of trialRows) {
     await page.addInitScript(traceDeployment);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(`/?seed=1&setup=${name}`);
+    await page.goto(`/?mode=debug&seed=1&setup=${name}`);
 
     const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
     const purchase = () => page.locator(".buy-btn").first();

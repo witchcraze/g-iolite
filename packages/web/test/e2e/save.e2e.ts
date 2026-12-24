@@ -73,7 +73,7 @@ test("a save put in as text goes on after the page is opened again, with the sta
 
   // A run picked in the address is for tests: it neither uses the save nor adds to it.
   const before = await stored(page);
-  await page.goto("/?seed=1&setup=first_state");
+  await page.goto("/?mode=debug&seed=1&setup=first_state");
   await expect(squads(page)).toHaveCount(1);
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   expect(await stored(page)).toBe(before);
