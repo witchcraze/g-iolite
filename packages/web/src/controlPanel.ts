@@ -1,5 +1,6 @@
 import type { SquadView, View } from "@g-iolite/core";
 import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
+import { jobPresentation, nodePresentation } from "./contentPresentation.js";
 import type { Speed } from "./controls.js";
 import { button, element, icon, resourceHelp, type IconName } from "./dom.js";
 import { jobLabel, nodeLabel, squadPower, RESOURCE_LABELS, resourceName } from "./labels.js";
@@ -151,7 +152,7 @@ export class ControlPanel {
     const buyRow = element("div", "control-group control-buys");
     for (const node of PURCHASES) {
       const part = pictureButton(
-        node,
+        nodePresentation(node)?.icon ?? node,
         "buy-btn",
         () => callbacks.onBuyNode(node),
         RESOURCE_LABELS.loot.short,
@@ -289,13 +290,12 @@ export class ControlPanel {
   }
 }
 
-const JOBS: readonly IconName[] = ["warrior", "archer", "mage", "priest"];
-
 /** Shows the squad's job as its picture; one that has none yet keeps the last. */
 function setJob(btn: HTMLElement, job: string): void {
   const picture = btn.querySelector(".icon");
-  if (picture !== null && JOBS.includes(job as IconName)) {
-    picture.className = `icon icon-${job}`;
+  const preset = jobPresentation(job);
+  if (picture !== null && preset !== undefined) {
+    picture.className = `icon icon-${preset.icon}`;
   }
 }
 

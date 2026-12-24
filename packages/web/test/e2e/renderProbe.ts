@@ -72,6 +72,7 @@ interface RenderProbe {
   step(expectDraw?: boolean): Promise<void>;
   worker: Worker | null;
   started: Started | null;
+  liveHit: Tick | null;
   read(): DrawnFrame;
   ground(points: readonly { col: number; row: number }[]): GroundSample;
 }
@@ -89,7 +90,10 @@ declare global {
  * The worker's real "started" reply supplies the terrain and first View. Only
  * subsequent tick messages are controlled, through the page's real RunClient.
  */
-export function installRenderProbe(): void {
+export function installRenderProbe(live?: {
+  readonly job: string;
+  readonly hitKinds: readonly number[];
+}): void {
   let app: Application | null = null;
   let inFrame = false;
   let paused = false;
@@ -234,6 +238,7 @@ export function installRenderProbe(): void {
       }),
     worker: null,
     started: null,
+    liveHit: null,
     read: () => {
       const w = world();
       return {
@@ -380,7 +385,19 @@ export function installRenderProbe(): void {
         if (event.data.type === "started") {
           probe.started = event.data;
           paused = true;
-          this.postMessage({ type: "stop" });
+          if (live === undefined) this.postMessage({ type: "stop" });
+        } else if (live !== undefined && event.data.type === "tick" && probe.liveHit === null) {
+          // The extra-content test observes real worker ticks until the first
+          // attack by its new job. Let these messages reach the real client.
+          const ids = event.data.view.adventurers
+            .filter((adv) => adv.job === live.job)
+            .map((adv) => adv.id);
+          if (
+            event.data.events.some((ev) => live.hitKinds.includes(ev.kind) && ids.includes(ev.v1))
+          ) {
+            probe.liveHit = event.data;
+            this.postMessage({ type: "stop" });
+          }
         } else if (event.data.type !== "error") {
           event.stopImmediatePropagation();
         }
@@ -389,8 +406,12 @@ export function installRenderProbe(): void {
   };
 }
 
-export async function startRender(page: Page, url: string): Promise<void> {
-  await page.addInitScript(installRenderProbe);
+export async function startRender(
+  page: Page,
+  url: string,
+  live?: Parameters<typeof installRenderProbe>[0],
+): Promise<void> {
+  await page.addInitScript(installRenderProbe, live);
   await page.goto(url);
   await expect(page.locator("#stage-root canvas")).toBeVisible();
   await page.waitForFunction(
