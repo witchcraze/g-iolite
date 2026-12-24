@@ -10,6 +10,9 @@ export const STREAM_MID_BOSS = 4;
 export const STREAM_BOSS = 5;
 /** Terrain of the run (prototype-spec §3.5, #150). */
 export const STREAM_TERRAIN = 6;
+/** Fixed nest profiles and composition draws, separate from the legacy spawn stream. */
+export const STREAM_NEST_PROFILE = 7;
+export const STREAM_NEST_MIX = 8;
 
 const TWO_32 = 4294967296;
 

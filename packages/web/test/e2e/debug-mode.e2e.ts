@@ -19,6 +19,7 @@ const SAVE: SavedProfile = {
 const TERMINATIONS = "__397-terminations";
 type Started = Extract<WorkerResponse, { type: "started" }>;
 type Ended = Extract<WorkerResponse, { type: "ended" }>;
+type Ticked = Extract<WorkerResponse, { type: "tick" }>;
 
 declare global {
   interface Window {
@@ -27,8 +28,9 @@ declare global {
       starts: SessionConfig[];
       started: Started[];
       ended: Ended[];
+      firstForecast?: Ticked;
       saved: () => string | null;
-      advance?: () => void;
+      advance?: (speed?: number) => void;
     };
   }
 }
@@ -78,8 +80,15 @@ function hookMode({
       this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
         if (event.data.type === "started") trace.started.push(event.data);
         if (event.data.type === "ended") trace.ended.push(event.data);
+        if (
+          event.data.type === "tick" &&
+          trace.firstForecast === undefined &&
+          event.data.view.markers.length > 0
+        ) {
+          trace.firstForecast = event.data;
+        }
       });
-      trace.advance = () => post.call(this, { type: "set_speed", speed: 60 });
+      trace.advance = (speed = 60) => post.call(this, { type: "set_speed", speed });
       post.call(this, { ...message, config: { ...message.config, speed: 0.001 } });
     } else {
       post.call(this, message);
@@ -270,4 +279,74 @@ test("normal mode launches the saved preparation even with test URL parameters",
   await expect(page.locator("#debug-panel")).toBeHidden();
   await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
   expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
+});
+
+test("nest composition trial is opt-in, announces the real Worker plans and replays without MP or profile changes (#413)", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/?mode=normal&setup=nest_composition_trial&seed=101");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  expect((await starts(page))[0]!.setup?.nest_composition).toBeUndefined();
+  expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
+
+  // New explicit debug entry; ordinary game was not changed.
+  await page.goto("/?mode=debug");
+  await expect(chooser(page)).toBeVisible();
+  const setup = chooser(page).getByLabel("試遊する準備");
+  await expect(setup.locator('option[value="nest_composition_trial"]')).toContainText(
+    "闇だまり別の敵構成",
+  );
+  await setup.selectOption("nest_composition_trial");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("101");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  const trial = resolveSetupPreset("nest_composition_trial");
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ seed: 101, setup: trial, playMode: "debug" }]);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  const [started] = await page.evaluate(() => window.e2eMode.started);
+  expect(started!.view.nests.map((n) => n.composition?.profile).sort()).toEqual([
+    "fast",
+    "group",
+    "strong",
+  ]);
+  await assertIsolated(page);
+  await page.evaluate(() => window.e2eMode.advance!(1));
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.firstForecast?.view.markers.length ?? 0), {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(0);
+  const forecast = (await page.evaluate(() => window.e2eMode.firstForecast))!;
+  for (const marker of forecast.view.markers) {
+    expect(marker.kind_counts?.normal).toBeDefined();
+    expect(Object.values(marker.kind_counts!).reduce((sum, n) => sum + n, 0)).toBe(marker.count);
+    expect(marker.weight).toBeGreaterThanOrEqual(1000);
+  }
+  await page.evaluate(() => window.e2eMode.advance!());
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
+  const [ended] = await page.evaluate(() => window.e2eMode.ended);
+  expect(ended!.replay.setup.nest_composition).toBe(true);
+  expect(ended!.replay.play_mode).toBe("debug");
+  expect(replaySession(ended!.replay).result).toEqual(ended!.result);
+  await assertIsolated(page);
+  await result(page).getByRole("button", { name: "通常プレイへ" }).click();
+  await expect(formation(page)).toBeVisible();
+  expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
+  expect(errors).toEqual([]);
 });

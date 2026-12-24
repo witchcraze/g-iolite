@@ -1,4 +1,5 @@
 export * from "./content/index.js";
+export type { NestProfile, CompositionPhase, EnemyKindAmounts } from "./composition.js";
 export {
   CommandType,
   NodeName,
@@ -148,6 +149,7 @@ export {
 export {
   createViewBuffer,
   type AdventurerView,
+  type NestCompositionView,
   type ApexView,
   type EnemyView,
   type MarkerView,

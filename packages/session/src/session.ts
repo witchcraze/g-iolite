@@ -82,6 +82,9 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
   if (setup.enemy_kinds !== undefined) {
     h = fnv1aUpdate(h, `enemy_kinds:${listKey(setup.enemy_kinds)}|`);
   }
+  if (setup.nest_composition === true) {
+    h = fnv1aUpdate(h, "nest_composition:1|");
+  }
   if (setup.apex_kinds !== undefined) {
     h = fnv1aUpdate(h, `apex_kinds:${listKey(setup.apex_kinds)}|`);
   }
@@ -128,6 +131,7 @@ function cloneSetup(s: Setup): Setup {
     abilities: s.abilities.map((a) => ({ ...a })),
     // A non-list is kept as it is, so the core's setup check reports it.
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: copyList(s.enemy_kinds) } : {}),
+    ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),

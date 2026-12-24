@@ -1,0 +1,2023 @@
+{
+  "measurement_format": 1,
+  "purpose": "nest-composition-trial (#413)",
+  "measured_at": "2026-12-24T18:28:18.589Z",
+  "sources": {
+    "trial": {
+      "kind": "experiment",
+      "commit": "59af9d58bdc61317b3cd319a1bb7e31432cae568",
+      "tree": "12d973c9942b8af1bbd1b77770eed9d57afe5af0",
+      "input_objects": {
+        "packages/core/src": "284e15f26e07c347d58d0c096a778bd36bfbcc02",
+        "packages/bots/src": "b190f57ce034699f7a1112d7c4b271edaa45bc8c",
+        "packages/batch/src": "7c33372e48dd988cd14ef18b0c24f2ffd2d96b61",
+        "packages/batch/configs": "addfc8ea75b3622e9c424dca45b754d846ba26c4",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/session/src/presets.ts": "f8a22961853eded932125d94306bb94744468b84",
+        "packages/session/src/index.ts": "abdc578f5a436e35b2f68b41374fa5c5005c8668",
+        "packages/session/src/session.ts": "b0e4140fac04dca6dda259d7c25a27cdb5116aa8",
+        "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "packages/session/src": "73c860e8c6c80a93727f2c92eddfb27e9b6bd037",
+        "packages/batch/experiments/nest-composition-trial.mjs": "cc26be1bf082effe131f661e8afb6a2385d259f3",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db"
+      },
+      "rules": 18,
+      "runtime": "v26.15.1"
+    }
+  },
+  "cases": [
+    {
+      "name": "control/gather_mix/1",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          }
+        },
+        "bot": "gather_mix",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 1891,
+          "end_tick": 6999,
+          "depth": 4,
+          "apex_kills": 0,
+          "nests_destroyed": 0,
+          "arrivals": 34,
+          "downs": 18,
+          "loot_kills_centi": 108900,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 165500,
+          "count_credits": 0,
+          "interval_credits": 0,
+          "spawn_decided": 1118,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 225200,
+          "ordinary_base_attack_sum": 45040,
+          "due_heads": 1102,
+          "due_swarm_heads": 422,
+          "max_phase": 0,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 5437,
+          "strong": 0,
+          "fast": 325
+        }
+      }
+    },
+    {
+      "name": "trial/gather_mix/1",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "gather_mix",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 1856,
+          "end_tick": 6972,
+          "depth": 4,
+          "apex_kills": 0,
+          "nests_destroyed": 0,
+          "arrivals": 37,
+          "downs": 17,
+          "loot_kills_centi": 113000,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 165500,
+          "count_credits": 0,
+          "interval_credits": 0,
+          "spawn_decided": 1118,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 237200,
+          "ordinary_base_attack_sum": 45960,
+          "due_heads": 1091,
+          "due_swarm_heads": 393,
+          "max_phase": 0,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 4879,
+          "strong": 137,
+          "fast": 626
+        },
+        "phase_histogram": {
+          "0": 5,
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "due_by_profile": {
+          "group": {
+            "normal": 2380,
+            "strong": 0,
+            "fast": 253,
+            "heads": 2633,
+            "swarm_heads": 1378,
+            "weighted_heads": 2633000
+          },
+          "strong": {
+            "normal": 1487,
+            "strong": 137,
+            "fast": 0,
+            "heads": 1624,
+            "swarm_heads": 285,
+            "weighted_heads": 1624000
+          },
+          "fast": {
+            "normal": 916,
+            "strong": 0,
+            "fast": 373,
+            "heads": 1289,
+            "swarm_heads": 166,
+            "weighted_heads": 1289000
+          }
+        }
+      }
+    },
+    {
+      "name": "control/skilled_human/1",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          }
+        },
+        "bot": "skilled_human",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 7780,
+          "end_tick": 8515,
+          "depth": 5,
+          "apex_kills": 1,
+          "nests_destroyed": 3,
+          "arrivals": 45,
+          "downs": 46,
+          "loot_kills_centi": 1565655,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 1616700,
+          "count_credits": 1,
+          "interval_credits": 2,
+          "spawn_decided": 3356,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 651000,
+          "ordinary_base_attack_sum": 130200,
+          "due_heads": 3219,
+          "due_swarm_heads": 1519,
+          "max_phase": 0,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 13046,
+          "strong": 0,
+          "fast": 1509
+        }
+      }
+    },
+    {
+      "name": "trial/skilled_human/1",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "skilled_human",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 6292,
+          "end_tick": 7970,
+          "depth": 5,
+          "apex_kills": 1,
+          "nests_destroyed": 3,
+          "arrivals": 36,
+          "downs": 48,
+          "loot_kills_centi": 1473710,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 1459600,
+          "count_credits": 1,
+          "interval_credits": 2,
+          "spawn_decided": 2654,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 641600,
+          "ordinary_base_attack_sum": 115480,
+          "due_heads": 2536,
+          "due_swarm_heads": 1039,
+          "max_phase": 1,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 9942,
+          "strong": 1237,
+          "fast": 1326
+        },
+        "phase_histogram": {
+          "0": 0,
+          "1": 5,
+          "2": 0,
+          "3": 0
+        },
+        "due_by_profile": {
+          "group": {
+            "normal": 4902,
+            "strong": 256,
+            "fast": 557,
+            "heads": 5715,
+            "swarm_heads": 3331,
+            "weighted_heads": 5715000
+          },
+          "strong": {
+            "normal": 3691,
+            "strong": 907,
+            "fast": 209,
+            "heads": 4807,
+            "swarm_heads": 692,
+            "weighted_heads": 4807000
+          },
+          "fast": {
+            "normal": 1220,
+            "strong": 74,
+            "fast": 560,
+            "heads": 1854,
+            "swarm_heads": 198,
+            "weighted_heads": 1854000
+          }
+        }
+      }
+    },
+    {
+      "name": "control/apprentice_all/1",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          }
+        },
+        "bot": "apprentice_all",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 7751,
+          "end_tick": 8120,
+          "depth": 5,
+          "apex_kills": 1,
+          "nests_destroyed": 3,
+          "arrivals": 33,
+          "downs": 44,
+          "loot_kills_centi": 1518290,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 1498900,
+          "count_credits": 1,
+          "interval_credits": 2,
+          "spawn_decided": 3167,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 619000,
+          "ordinary_base_attack_sum": 123800,
+          "due_heads": 3065,
+          "due_swarm_heads": 1405,
+          "max_phase": 0,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 11860,
+          "strong": 0,
+          "fast": 1653
+        }
+      }
+    },
+    {
+      "name": "trial/apprentice_all/1",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "apprentice_all",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 6022,
+          "end_tick": 8235,
+          "depth": 4,
+          "apex_kills": 0,
+          "nests_destroyed": 3,
+          "arrivals": 53,
+          "downs": 50,
+          "loot_kills_centi": 1456975,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 1457600,
+          "count_credits": 1,
+          "interval_credits": 2,
+          "spawn_decided": 2865,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 625800,
+          "ordinary_base_attack_sum": 118480,
+          "due_heads": 2768,
+          "due_swarm_heads": 928,
+          "max_phase": 1,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 10542,
+          "strong": 1258,
+          "fast": 1631
+        },
+        "phase_histogram": {
+          "0": 0,
+          "1": 5,
+          "2": 0,
+          "3": 0
+        },
+        "due_by_profile": {
+          "group": {
+            "normal": 4966,
+            "strong": 264,
+            "fast": 597,
+            "heads": 5827,
+            "swarm_heads": 3333,
+            "weighted_heads": 5827000
+          },
+          "strong": {
+            "normal": 3629,
+            "strong": 882,
+            "fast": 217,
+            "heads": 4728,
+            "swarm_heads": 736,
+            "weighted_heads": 4728000
+          },
+          "fast": {
+            "normal": 1836,
+            "strong": 112,
+            "fast": 817,
+            "heads": 2765,
+            "swarm_heads": 420,
+            "weighted_heads": 2765000
+          }
+        }
+      }
+    },
+    {
+      "name": "control/gather_mix/2",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          }
+        },
+        "bot": "gather_mix",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 1967,
+          "end_tick": 7093,
+          "depth": 4,
+          "apex_kills": 0,
+          "nests_destroyed": 0,
+          "arrivals": 35,
+          "downs": 18,
+          "loot_kills_centi": 115700,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 165500,
+          "count_credits": 0,
+          "interval_credits": 0,
+          "spawn_decided": 1166,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 233400,
+          "ordinary_base_attack_sum": 46680,
+          "due_heads": 1155,
+          "due_swarm_heads": 440,
+          "max_phase": 0,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 5361,
+          "strong": 0,
+          "fast": 323
+        }
+      }
+    },
+    {
+      "name": "trial/gather_mix/2",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "gather_mix",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 1868,
+          "end_tick": 6964,
+          "depth": 4,
+          "apex_kills": 0,
+          "nests_destroyed": 0,
+          "arrivals": 36,
+          "downs": 17,
+          "loot_kills_centi": 115000,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 165500,
+          "count_credits": 0,
+          "interval_credits": 0,
+          "spawn_decided": 1118,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 234400,
+          "ordinary_base_attack_sum": 45520,
+          "due_heads": 1092,
+          "due_swarm_heads": 317,
+          "max_phase": 0,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 4649,
+          "strong": 141,
+          "fast": 608
+        },
+        "phase_histogram": {
+          "0": 5,
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "due_by_profile": {
+          "group": {
+            "normal": 2292,
+            "strong": 0,
+            "fast": 264,
+            "heads": 2556,
+            "swarm_heads": 1328,
+            "weighted_heads": 2556000
+          },
+          "strong": {
+            "normal": 1379,
+            "strong": 141,
+            "fast": 0,
+            "heads": 1520,
+            "swarm_heads": 166,
+            "weighted_heads": 1520000
+          },
+          "fast": {
+            "normal": 901,
+            "strong": 0,
+            "fast": 344,
+            "heads": 1245,
+            "swarm_heads": 131,
+            "weighted_heads": 1245000
+          }
+        }
+      }
+    },
+    {
+      "name": "control/skilled_human/2",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          }
+        },
+        "bot": "skilled_human",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 4612,
+          "end_tick": 7053,
+          "depth": 5,
+          "apex_kills": 1,
+          "nests_destroyed": 3,
+          "arrivals": 40,
+          "downs": 50,
+          "loot_kills_centi": 916260,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 962500,
+          "count_credits": 2,
+          "interval_credits": 1,
+          "spawn_decided": 1643,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 326000,
+          "ordinary_base_attack_sum": 65200,
+          "due_heads": 1606,
+          "due_swarm_heads": 671,
+          "max_phase": 0,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 8749,
+          "strong": 0,
+          "fast": 1376
+        }
+      }
+    },
+    {
+      "name": "trial/skilled_human/2",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "skilled_human",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 5541,
+          "end_tick": 7686,
+          "depth": 5,
+          "apex_kills": 1,
+          "nests_destroyed": 3,
+          "arrivals": 53,
+          "downs": 53,
+          "loot_kills_centi": 1255135,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 1247500,
+          "count_credits": 2,
+          "interval_credits": 1,
+          "spawn_decided": 2381,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 534600,
+          "ordinary_base_attack_sum": 99680,
+          "due_heads": 2272,
+          "due_swarm_heads": 806,
+          "max_phase": 1,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 7758,
+          "strong": 930,
+          "fast": 1301
+        },
+        "phase_histogram": {
+          "0": 0,
+          "1": 5,
+          "2": 0,
+          "3": 0
+        },
+        "due_by_profile": {
+          "group": {
+            "normal": 3880,
+            "strong": 206,
+            "fast": 435,
+            "heads": 4521,
+            "swarm_heads": 2768,
+            "weighted_heads": 4521000
+          },
+          "strong": {
+            "normal": 2265,
+            "strong": 595,
+            "fast": 138,
+            "heads": 2998,
+            "swarm_heads": 303,
+            "weighted_heads": 2998000
+          },
+          "fast": {
+            "normal": 1484,
+            "strong": 129,
+            "fast": 728,
+            "heads": 2341,
+            "swarm_heads": 289,
+            "weighted_heads": 2341000
+          }
+        }
+      }
+    },
+    {
+      "name": "control/apprentice_all/2",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          }
+        },
+        "bot": "apprentice_all",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 3573,
+          "end_tick": 6675,
+          "depth": 5,
+          "apex_kills": 1,
+          "nests_destroyed": 3,
+          "arrivals": 53,
+          "downs": 51,
+          "loot_kills_centi": 641950,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 676900,
+          "count_credits": 1,
+          "interval_credits": 1,
+          "spawn_decided": 1507,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 302600,
+          "ordinary_base_attack_sum": 60520,
+          "due_heads": 1483,
+          "due_swarm_heads": 541,
+          "max_phase": 0,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 6979,
+          "strong": 0,
+          "fast": 988
+        }
+      }
+    },
+    {
+      "name": "trial/apprentice_all/2",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "apprentice_all",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base=1; botSeed(base,kind)"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 4831,
+          "end_tick": 7790,
+          "depth": 5,
+          "apex_kills": 1,
+          "nests_destroyed": 3,
+          "arrivals": 22,
+          "downs": 47,
+          "loot_kills_centi": 885565,
+          "loot_time_centi": 0,
+          "loot_spent_centi": 888600,
+          "count_credits": 1,
+          "interval_credits": 1,
+          "spawn_decided": 2183,
+          "spawn_capped": 0,
+          "ordinary_base_hp_sum": 496200,
+          "ordinary_base_attack_sum": 91800,
+          "due_heads": 2064,
+          "due_swarm_heads": 391,
+          "max_phase": 1,
+          "deployed": 4
+        },
+        "ordinary_spawn_events": {
+          "normal": 7629,
+          "strong": 912,
+          "fast": 1252
+        },
+        "phase_histogram": {
+          "0": 0,
+          "1": 5,
+          "2": 0,
+          "3": 0
+        },
+        "due_by_profile": {
+          "group": {
+            "normal": 3240,
+            "strong": 163,
+            "fast": 373,
+            "heads": 3776,
+            "swarm_heads": 2035,
+            "weighted_heads": 3776000
+          },
+          "strong": {
+            "normal": 2664,
+            "strong": 638,
+            "fast": 138,
+            "heads": 3440,
+            "swarm_heads": 431,
+            "weighted_heads": 3440000
+          },
+          "fast": {
+            "normal": 1599,
+            "strong": 111,
+            "fast": 741,
+            "heads": 2451,
+            "swarm_heads": 479,
+            "weighted_heads": 2451000
+          }
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "purpose": "exact paired seed/setup, fixed candidate vs swap",
+      "rows": [
+        {
+          "group": 1,
+          "bot": "fixed_candidate",
+          "seed": 1,
+          "condition": "control",
+          "fixed": [
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 2,
+              "node": "deploy"
+            },
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 3,
+              "node": "deploy"
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 1,
+              "point": {
+                "x": -3300,
+                "y": -900
+              }
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 3,
+              "point": {
+                "x": -2900,
+                "y": 1900
+              }
+            }
+          ],
+          "hash": "576a8df4897a5574",
+          "score": 64,
+          "end_tick": 2503,
+          "depth": 2,
+          "apex_kills": 0,
+          "nests_destroyed": 1,
+          "kills": 38,
+          "downs": 14,
+          "arrivals": 64,
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 4580,
+          "loot_spent_centi": 6300,
+          "deployed": 3,
+          "count_credits": 0,
+          "interval_credits": 1,
+          "spawn_decided": 131,
+          "spawn_capped": 0,
+          "spawn_windows_without_nest": 0,
+          "ordinary_spawn_events": {
+            "normal": 132,
+            "strong": 0,
+            "fast": 0
+          },
+          "ordinary_base_hp_sum": 26400,
+          "ordinary_base_attack_sum": 5280,
+          "due_heads": 123,
+          "due_swarm_heads": 0,
+          "max_phase": 0
+        },
+        {
+          "group": 1,
+          "bot": "fixed_candidate",
+          "seed": 1,
+          "condition": "trial",
+          "fixed": [
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 2,
+              "node": "deploy"
+            },
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 3,
+              "node": "deploy"
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 1,
+              "point": {
+                "x": -3300,
+                "y": -900
+              }
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 3,
+              "point": {
+                "x": -2900,
+                "y": 1900
+              }
+            }
+          ],
+          "hash": "e49b40de2c9a1a02",
+          "score": 69,
+          "end_tick": 2563,
+          "depth": 2,
+          "apex_kills": 0,
+          "nests_destroyed": 1,
+          "kills": 44,
+          "downs": 17,
+          "arrivals": 68,
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 5450,
+          "loot_spent_centi": 6300,
+          "deployed": 3,
+          "count_credits": 0,
+          "interval_credits": 1,
+          "spawn_decided": 140,
+          "spawn_capped": 0,
+          "spawn_windows_without_nest": 0,
+          "ordinary_spawn_events": {
+            "normal": 115,
+            "strong": 3,
+            "fast": 19
+          },
+          "ordinary_base_hp_sum": 28600,
+          "ordinary_base_attack_sum": 5600,
+          "due_heads": 128,
+          "due_swarm_heads": 10,
+          "max_phase": 0,
+          "due_by_profile": {
+            "group": {
+              "normal": 55,
+              "strong": 0,
+              "fast": 7,
+              "heads": 62,
+              "swarm_heads": 10,
+              "weighted_heads": 62000
+            },
+            "strong": {
+              "normal": 28,
+              "strong": 3,
+              "fast": 0,
+              "heads": 31,
+              "swarm_heads": 0,
+              "weighted_heads": 31000
+            },
+            "fast": {
+              "normal": 23,
+              "strong": 0,
+              "fast": 12,
+              "heads": 35,
+              "swarm_heads": 0,
+              "weighted_heads": 35000
+            }
+          }
+        },
+        {
+          "group": 1,
+          "bot": "fixed_swap",
+          "seed": 1,
+          "condition": "control",
+          "fixed": [
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 2,
+              "node": "deploy"
+            },
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 3,
+              "node": "deploy"
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 1,
+              "point": {
+                "x": -2900,
+                "y": 1900
+              }
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 3,
+              "point": {
+                "x": -3300,
+                "y": -900
+              }
+            }
+          ],
+          "hash": "00083652964e3014",
+          "score": 126,
+          "end_tick": 2930,
+          "depth": 2,
+          "apex_kills": 0,
+          "nests_destroyed": 1,
+          "kills": 78,
+          "downs": 24,
+          "arrivals": 62,
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 12285,
+          "loot_spent_centi": 6300,
+          "deployed": 3,
+          "count_credits": 0,
+          "interval_credits": 1,
+          "spawn_decided": 177,
+          "spawn_capped": 0,
+          "spawn_windows_without_nest": 0,
+          "ordinary_spawn_events": {
+            "normal": 176,
+            "strong": 0,
+            "fast": 0
+          },
+          "ordinary_base_hp_sum": 35200,
+          "ordinary_base_attack_sum": 7040,
+          "due_heads": 167,
+          "due_swarm_heads": 0,
+          "max_phase": 0
+        },
+        {
+          "group": 1,
+          "bot": "fixed_swap",
+          "seed": 1,
+          "condition": "trial",
+          "fixed": [
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 2,
+              "node": "deploy"
+            },
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 3,
+              "node": "deploy"
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 1,
+              "point": {
+                "x": -2900,
+                "y": 1900
+              }
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 3,
+              "point": {
+                "x": -3300,
+                "y": -900
+              }
+            }
+          ],
+          "hash": "d9f7bad54c4ee283",
+          "score": 109,
+          "end_tick": 2757,
+          "depth": 2,
+          "apex_kills": 0,
+          "nests_destroyed": 1,
+          "kills": 66,
+          "downs": 26,
+          "arrivals": 58,
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 11100,
+          "loot_spent_centi": 6300,
+          "deployed": 3,
+          "count_credits": 0,
+          "interval_credits": 1,
+          "spawn_decided": 153,
+          "spawn_capped": 0,
+          "spawn_windows_without_nest": 0,
+          "ordinary_spawn_events": {
+            "normal": 130,
+            "strong": 10,
+            "fast": 15
+          },
+          "ordinary_base_hp_sum": 35000,
+          "ordinary_base_attack_sum": 6600,
+          "due_heads": 146,
+          "due_swarm_heads": 0,
+          "max_phase": 0,
+          "due_by_profile": {
+            "group": {
+              "normal": 5,
+              "strong": 0,
+              "fast": 2,
+              "heads": 7,
+              "swarm_heads": 0,
+              "weighted_heads": 7000
+            },
+            "strong": {
+              "normal": 75,
+              "strong": 10,
+              "fast": 0,
+              "heads": 85,
+              "swarm_heads": 0,
+              "weighted_heads": 85000
+            },
+            "fast": {
+              "normal": 41,
+              "strong": 0,
+              "fast": 13,
+              "heads": 54,
+              "swarm_heads": 0,
+              "weighted_heads": 54000
+            }
+          }
+        },
+        {
+          "group": 2,
+          "bot": "fixed_candidate",
+          "seed": 101,
+          "condition": "control",
+          "fixed": [
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 2,
+              "node": "deploy"
+            },
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 3,
+              "node": "deploy"
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 1,
+              "point": {
+                "x": -1500,
+                "y": 1100
+              }
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 3,
+              "point": {
+                "x": -3100,
+                "y": -1100
+              }
+            }
+          ],
+          "hash": "141294a5799cac41",
+          "score": 64,
+          "end_tick": 2410,
+          "depth": 2,
+          "apex_kills": 0,
+          "nests_destroyed": 1,
+          "kills": 37,
+          "downs": 12,
+          "arrivals": 64,
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 4610,
+          "loot_spent_centi": 6300,
+          "deployed": 3,
+          "count_credits": 1,
+          "interval_credits": 0,
+          "spawn_decided": 131,
+          "spawn_capped": 0,
+          "spawn_windows_without_nest": 0,
+          "ordinary_spawn_events": {
+            "normal": 128,
+            "strong": 0,
+            "fast": 0
+          },
+          "ordinary_base_hp_sum": 25600,
+          "ordinary_base_attack_sum": 5120,
+          "due_heads": 116,
+          "due_swarm_heads": 0,
+          "max_phase": 0
+        },
+        {
+          "group": 2,
+          "bot": "fixed_candidate",
+          "seed": 101,
+          "condition": "trial",
+          "fixed": [
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 2,
+              "node": "deploy"
+            },
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 3,
+              "node": "deploy"
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 1,
+              "point": {
+                "x": -1500,
+                "y": 1100
+              }
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 3,
+              "point": {
+                "x": -3100,
+                "y": -1100
+              }
+            }
+          ],
+          "hash": "2ff4fd4a1b244022",
+          "score": 72,
+          "end_tick": 2496,
+          "depth": 2,
+          "apex_kills": 0,
+          "nests_destroyed": 1,
+          "kills": 45,
+          "downs": 15,
+          "arrivals": 66,
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 5675,
+          "loot_spent_centi": 6300,
+          "deployed": 3,
+          "count_credits": 1,
+          "interval_credits": 0,
+          "spawn_decided": 128,
+          "spawn_capped": 0,
+          "spawn_windows_without_nest": 0,
+          "ordinary_spawn_events": {
+            "normal": 114,
+            "strong": 1,
+            "fast": 15
+          },
+          "ordinary_base_hp_sum": 26400,
+          "ordinary_base_attack_sum": 5240,
+          "due_heads": 118,
+          "due_swarm_heads": 5,
+          "max_phase": 0,
+          "due_by_profile": {
+            "group": {
+              "normal": 74,
+              "strong": 0,
+              "fast": 5,
+              "heads": 79,
+              "swarm_heads": 5,
+              "weighted_heads": 79000
+            },
+            "strong": {
+              "normal": 12,
+              "strong": 1,
+              "fast": 0,
+              "heads": 13,
+              "swarm_heads": 0,
+              "weighted_heads": 13000
+            },
+            "fast": {
+              "normal": 16,
+              "strong": 0,
+              "fast": 10,
+              "heads": 26,
+              "swarm_heads": 0,
+              "weighted_heads": 26000
+            }
+          }
+        },
+        {
+          "group": 2,
+          "bot": "fixed_swap",
+          "seed": 101,
+          "condition": "control",
+          "fixed": [
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 2,
+              "node": "deploy"
+            },
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 3,
+              "node": "deploy"
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 1,
+              "point": {
+                "x": -3100,
+                "y": -1100
+              }
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 3,
+              "point": {
+                "x": -1500,
+                "y": 1100
+              }
+            }
+          ],
+          "hash": "9cc1d63b85f3b17a",
+          "score": 55,
+          "end_tick": 2310,
+          "depth": 2,
+          "apex_kills": 0,
+          "nests_destroyed": 1,
+          "kills": 30,
+          "downs": 13,
+          "arrivals": 64,
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 4430,
+          "loot_spent_centi": 6300,
+          "deployed": 3,
+          "count_credits": 1,
+          "interval_credits": 0,
+          "spawn_decided": 124,
+          "spawn_capped": 0,
+          "spawn_windows_without_nest": 0,
+          "ordinary_spawn_events": {
+            "normal": 124,
+            "strong": 0,
+            "fast": 0
+          },
+          "ordinary_base_hp_sum": 24800,
+          "ordinary_base_attack_sum": 4960,
+          "due_heads": 112,
+          "due_swarm_heads": 0,
+          "max_phase": 0
+        },
+        {
+          "group": 2,
+          "bot": "fixed_swap",
+          "seed": 101,
+          "condition": "trial",
+          "fixed": [
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 2,
+              "node": "deploy"
+            },
+            {
+              "tick": 0,
+              "type": "buy",
+              "squad": 3,
+              "node": "deploy"
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 1,
+              "point": {
+                "x": -3100,
+                "y": -1100
+              }
+            },
+            {
+              "tick": 1,
+              "type": "move",
+              "squad": 3,
+              "point": {
+                "x": -1500,
+                "y": 1100
+              }
+            }
+          ],
+          "hash": "ecc2b28a70ace4a0",
+          "score": 53,
+          "end_tick": 2272,
+          "depth": 2,
+          "apex_kills": 0,
+          "nests_destroyed": 1,
+          "kills": 29,
+          "downs": 12,
+          "arrivals": 64,
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 4070,
+          "loot_spent_centi": 6300,
+          "deployed": 3,
+          "count_credits": 1,
+          "interval_credits": 0,
+          "spawn_decided": 117,
+          "spawn_capped": 0,
+          "spawn_windows_without_nest": 0,
+          "ordinary_spawn_events": {
+            "normal": 103,
+            "strong": 3,
+            "fast": 17
+          },
+          "ordinary_base_hp_sum": 25800,
+          "ordinary_base_attack_sum": 5040,
+          "due_heads": 111,
+          "due_swarm_heads": 5,
+          "max_phase": 0,
+          "due_by_profile": {
+            "group": {
+              "normal": 50,
+              "strong": 0,
+              "fast": 6,
+              "heads": 56,
+              "swarm_heads": 0,
+              "weighted_heads": 56000
+            },
+            "strong": {
+              "normal": 21,
+              "strong": 3,
+              "fast": 0,
+              "heads": 24,
+              "swarm_heads": 0,
+              "weighted_heads": 24000
+            },
+            "fast": {
+              "normal": 20,
+              "strong": 0,
+              "fast": 11,
+              "heads": 31,
+              "swarm_heads": 5,
+              "weighted_heads": 31000
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "raw": {
+    "count": 68,
+    "sha256": "758e28cea86448017c013ab3b894bb7f488632a2e7d4d270f0bc22bfd27c1e78",
+    "path": ".cache/413/runs.jsonl",
+    "presets_sha256": "c6ab9ad502d995ff9469651275f0067b9e294aa91e836fbc89f2ab35b19c720f"
+  },
+  "reproduction": [
+    "docker compose run --rm node npm run typecheck",
+    "status=\"$(git status --porcelain -- 'packages/core/src' 'packages/bots/src' 'packages/batch/src' 'packages/batch/configs' 'package-lock.json' 'package.json' 'tsconfig.json' 'tsconfig.base.json' 'packages/core/package.json' 'packages/core/tsconfig.json' 'packages/bots/package.json' 'packages/bots/tsconfig.json' 'packages/batch/package.json' 'packages/batch/tsconfig.json' 'packages/session/src/presets.ts' 'packages/session/src/index.ts' 'packages/session/src/session.ts' 'packages/session/package.json' 'packages/session/tsconfig.json' 'packages/session/src' 'packages/batch/experiments/nest-composition-trial.mjs' 'packages/batch/experiments/measurement-source.mjs')\" && test -z \"$status\" && mkdir -p -- '.cache/413' && git rev-parse 'HEAD' 'HEAD^{tree}' 'HEAD:packages/core/src' 'HEAD:packages/bots/src' 'HEAD:packages/batch/src' 'HEAD:packages/batch/configs' 'HEAD:package-lock.json' 'HEAD:package.json' 'HEAD:tsconfig.json' 'HEAD:tsconfig.base.json' 'HEAD:packages/core/package.json' 'HEAD:packages/core/tsconfig.json' 'HEAD:packages/bots/package.json' 'HEAD:packages/bots/tsconfig.json' 'HEAD:packages/batch/package.json' 'HEAD:packages/batch/tsconfig.json' 'HEAD:packages/session/src/presets.ts' 'HEAD:packages/session/src/index.ts' 'HEAD:packages/session/src/session.ts' 'HEAD:packages/session/package.json' 'HEAD:packages/session/tsconfig.json' 'HEAD:packages/session/src' 'HEAD:packages/batch/experiments/nest-composition-trial.mjs' 'HEAD:packages/batch/experiments/measurement-source.mjs' > '.cache/413/source-objects.txt'",
+    "docker compose run --rm node node --input-type=module -e 'import {resolveSetupPreset} from \"@g-iolite/session\"; console.log(JSON.stringify(Object.fromEntries([\"jobs_bronze\",\"nest_composition_trial\"].map(n=>[n,resolveSetupPreset(n)]))))' > .cache/413/presets.json",
+    "docker compose run --rm node node packages/batch/experiments/nest-composition-trial.mjs"
+  ],
+  "limitations": [
+    "既存3種の試遊・小機能確認。固定戦略・既存botであり相性を判断する新botは未実装、正式採否なし。",
+    "spawn eventsの通常3種には灯喰いの護衛も入る。基礎HP/攻撃の合計はstage/weightを乗せない代理値で、実効被害ではない。",
+    "due_headsは公開予告で当該tickに予定された巣出現。群れ人数は個数、weighted_headsは個数×per-mille重み。旧方式は種類内訳/weight非公開。",
+    "同credit条件でも敵構成により攻略数・深度・count/interval・収入/時間が変化するため純粋な相性効果ではない。旧#372/#390の同総HP局所比較を参照。",
+    "fixedは同じ初期TPで2個出撃＋部隊1/3の派遣先だけを交換し、その後増員・強化なし。仮の配置比較で、最適化・正式採否ではない。"
+  ],
+  "playtest": {
+    "status": "not_run"
+  }
+}
