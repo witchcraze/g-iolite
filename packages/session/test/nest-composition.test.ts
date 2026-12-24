@@ -45,7 +45,7 @@ describe("nest-composition trial through Session (#413)", () => {
     );
   });
 
-  it("keeps the #413 real old goddess replay exactly, with its original rule18 kind and inputs", () => {
+  it("preserves the actual #413 old-kind replay on the current rule, not a relabeled old rule", () => {
     const legacy = JSON.parse(
       readFileSync(
         new URL("./fixtures/nest-composition-legacy-replay.json", import.meta.url),
@@ -64,9 +64,22 @@ describe("nest-composition trial through Session (#413)", () => {
     );
     expect(legacy.replay.hash).toBe("676b4e8f39dc3f5e");
     expect(legacy.replay.commands).toHaveLength(55);
-    const rebuilt = replaySession(legacy.replay);
-    expect(rebuilt.result).toEqual(legacy.result);
-    expect(rebuilt.replay).toEqual(legacy.replay);
+    expect(() => replaySession(legacy.replay)).toThrow(/rules version/);
+    const current = JSON.parse(
+      readFileSync(
+        new URL("./fixtures/nest-composition-legacy-replay-rule19.json", import.meta.url),
+        "utf8",
+      ),
+    ) as typeof legacy;
+    expect(current.source_commit).toBe("d6b60bb4755a3e5d20dff7628e67eb31229bcdf1");
+    expect(current.replay.rules_version).toBe(19);
+    expect(current.replay.setup).toEqual(legacy.replay.setup);
+    expect(current.replay.adjutant_log).toEqual(legacy.replay.adjutant_log);
+    expect(current.replay.commands).toEqual(legacy.replay.commands);
+    expect(current.replay.hash).toBe(legacy.replay.hash);
+    const rebuilt = replaySession(current.replay);
+    expect(rebuilt.result).toEqual(current.result);
+    expect(rebuilt.replay).toEqual(current.replay);
   });
 
   it("selects the new kind only in the explicit trial and replays new actual goddess commands", () => {
@@ -85,7 +98,7 @@ describe("nest-composition trial through Session (#413)", () => {
     s.setAllSquadAdjutants({ kind });
     while (!s.over()) s.advanceBy(60_000);
     const replay = s.replay();
-    expect(replay.rules_version).toBe(18);
+    expect(replay.rules_version).toBe(RULES_VERSION);
     expect(replay.adjutant_log.filter((x) => x.enabled).map((e) => e.kind)).toEqual(
       Array(4).fill(kind),
     );

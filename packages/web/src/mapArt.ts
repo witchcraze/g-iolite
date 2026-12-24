@@ -1,4 +1,4 @@
-import type { Vec } from "@g-iolite/core";
+import type { NestProfile, Vec } from "@g-iolite/core";
 import type { Graphics } from "pixi.js";
 
 /*
@@ -16,6 +16,7 @@ const PIT_WALL = 0x2e1065;
 const PIT_EDGE = 0xc084fc;
 const PIT_HAZE = 0xa855f7;
 const SPAWN_LIGHT = 0xf43f5e;
+const PROFILE_MARK = 0xffefd1;
 
 /** How many times as wide as an adventurer the guild's house is, and its least width on the screen. */
 const HOUSE_FIGURES = 2.2;
@@ -56,6 +57,32 @@ export function drawNest(g: Graphics, at: Vec, radius: number, open: boolean, pu
     .fill({ color: PIT_WALL })
     .stroke({ color: PIT_EDGE, width: 45 });
   g.ellipse(x, y + radius * 0.1, radius * 0.65, radius * 0.4).fill({ color: PIT });
+}
+
+/** The three fixed tendencies use different silhouettes, even in monochrome.
+ * A small badge at the pit's center, not a different terrain or enemy sprite. */
+export function drawNestProfile(g: Graphics, at: Vec, profile: NestProfile, scale: number): void {
+  const { x, y } = at;
+  // Keep the badge legible at the widest zoom, but don't enlarge it with the pit.
+  const u = 7 / scale;
+  g.circle(x, y, u * 1.35).fill({ color: PIT, alpha: 0.9 });
+  switch (profile) {
+    case "group":
+      g.circle(x, y - u * 0.53, u * 0.36)
+        .circle(x - u * 0.53, y + u * 0.35, u * 0.36)
+        .circle(x + u * 0.53, y + u * 0.35, u * 0.36);
+      break;
+    case "strong":
+      g.rect(x - u * 0.7, y - u * 0.7, u * 1.4, u * 1.4);
+      break;
+    case "fast":
+      g.poly(
+        [x - u * 0.78, y - u * 0.7, x + u, y, x - u * 0.78, y + u * 0.7, x - u * 0.2, y],
+        true,
+      );
+      break;
+  }
+  g.fill({ color: PROFILE_MARK });
 }
 
 /** Where enemies come out next (prototype-spec §5.1.7): a glow, larger for a swarm. */

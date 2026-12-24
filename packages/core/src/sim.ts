@@ -2147,6 +2147,8 @@ export class Sim {
     st.auraPct = 0;
     st.auraR = 0;
     st.auraTag = Tag.None;
+    st.auraPrimary = undefined;
+    st.auraFallbackCount = 0;
     st.vsTag0 = undefined;
     st.vsTag1 = undefined;
     st.vsTagCount = 0;
@@ -2223,16 +2225,19 @@ export class Sim {
       for (let k = 0; k < na; k++) {
         const o = this.advs[k]!;
         const ost = this.st[k]!;
-        if (
-          k === i ||
-          o.downed ||
-          ost.auraPct <= best ||
-          !tagAny(jt, ost.auraTag) ||
-          !within(a.pos, o.pos, ost.auraR)
-        ) {
+        if (k === i || o.downed || ost.auraPct <= best) continue;
+        if (tagAny(jt, ost.auraTag) && within(a.pos, o.pos, ost.auraR)) {
+          best = ost.auraPct;
           continue;
         }
-        best = ost.auraPct;
+        // A stronger, narrower effect must not erase another effect from the
+        // same source that actually reaches this receiver.
+        for (let j = 0; j < ost.auraFallbackCount; j++) {
+          const e = ost.auraFallbacks![j]!;
+          if (e.amount <= best || !tagAny(jt, e.tag)) continue;
+          const r = this.tuning.range_percent === 100 ? e.radius : this.scaled(e.radius);
+          if (within(a.pos, o.pos, r)) best = e.amount;
+        }
       }
       this.takenPM[i] = Math.trunc((this.st[i]!.takenPM * (100 - best)) / 100);
     }
