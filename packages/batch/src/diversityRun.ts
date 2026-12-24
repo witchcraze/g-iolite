@@ -45,6 +45,7 @@ function goddessOwns(kind: BotKindValue, squad: number): boolean {
     case BotKind.GatherMixGoddess:
       return squad === 1;
     case BotKind.Goddess:
+    case BotKind.CompositionGoddess:
       return squad === DEFAULT_GODDESS.squad;
     case BotKind.ApprenticeGoddess:
       return squad === APPRENTICE_GODDESS.squad;

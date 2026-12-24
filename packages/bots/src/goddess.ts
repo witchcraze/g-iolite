@@ -11,6 +11,7 @@ import {
   type View,
 } from "@g-iolite/core";
 import { BotRng } from "./rand.js";
+import { compositionPenalty } from "./composition.js";
 import {
   DEFAULT_REACTIVE,
   HOME,
@@ -68,6 +69,8 @@ export interface GoddessParams {
    * to one adventurer only (mayHeadOut).
    */
   readonly leavesHolder?: boolean;
+  /** Explicit #415 trial policy. Existing goddess kinds keep their old judgment. */
+  readonly compositionJudgment?: boolean;
 }
 
 /** DEFAULT_GODDESS is the gentle M2 goddess (#107). Values are provisional. */
@@ -261,6 +264,7 @@ export function createGoddess(
       speed,
       terrain,
       alone?.maxTravel,
+      params.compositionJudgment === true ? compositionPenalty(v, squad) : undefined,
     );
   }
 

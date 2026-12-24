@@ -24,6 +24,8 @@ export const BotKind = {
   ReactiveFull: "reactive_full",
   ReactiveNoNest: "reactive_no_nest",
   Goddess: "goddess",
+  /** Explicit trial-only policy; kept out of the legacy standard judgment lists. */
+  CompositionGoddess: "composition_goddess",
   GatherMixGoddess: "gather_mix_goddess",
   GoddessAll: "goddess_all",
   SkilledMix: "skilled_mix",

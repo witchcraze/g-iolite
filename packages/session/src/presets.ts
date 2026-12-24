@@ -62,7 +62,7 @@ const SETUP_PRESETS = {
       const base = jobTierTrial(["warrior", "archer", "mage", "priest"]);
       return { ...base, nest_composition: true, tuning: { ...base.tuning, strong_max_percent: 0 } };
     },
-    goddess: DEFAULT_ADJUTANT_KIND,
+    goddess: BotKind.CompositionGoddess,
   },
   jobs_silver: {
     setup: () => jobTierTrial(["knight", "ranger", "sorcerer", "bishop"]),

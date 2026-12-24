@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { BotKind } from "@g-iolite/bots";
 import {
   CommandType,
@@ -6,10 +7,13 @@ import {
   createViewBuffer,
   newSim,
   type Setup,
+  type Result,
 } from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
 import {
   Session,
+  adjutantKindForPreset,
+  type SessionReplay,
   deriveAdjutantSeed,
   replaySession,
   resolveSetupPreset,
@@ -39,6 +43,67 @@ describe("nest-composition trial through Session (#413)", () => {
     expect(deriveAdjutantSeed({ ...base, nest_composition: false }, 1)).toBe(
       deriveAdjutantSeed(base, 1),
     );
+  });
+
+  it("preserves the actual #413 old-kind replay on the current rule, not a relabeled old rule", () => {
+    const legacy = JSON.parse(
+      readFileSync(
+        new URL("./fixtures/nest-composition-legacy-replay.json", import.meta.url),
+        "utf8",
+      ),
+    ) as {
+      source_commit: string;
+      replay: SessionReplay;
+      result: Result;
+    };
+    expect(legacy.source_commit).toBe("dbb9aa492bf90ba89f38bc574934bbc23a7412b3");
+    expect(legacy.replay.rules_version).toBe(18);
+    expect(legacy.replay.setup.nest_composition).toBe(true);
+    expect(legacy.replay.adjutant_log.filter((x) => x.enabled).map((e) => e.kind)).toEqual(
+      Array(4).fill(BotKind.Goddess),
+    );
+    expect(legacy.replay.hash).toBe("676b4e8f39dc3f5e");
+    expect(legacy.replay.commands).toHaveLength(55);
+    expect(() => replaySession(legacy.replay)).toThrow(/rules version/);
+    const current = JSON.parse(
+      readFileSync(
+        new URL("./fixtures/nest-composition-legacy-replay-rule19.json", import.meta.url),
+        "utf8",
+      ),
+    ) as typeof legacy;
+    expect(current.source_commit).toBe("d6b60bb4755a3e5d20dff7628e67eb31229bcdf1");
+    expect(current.replay.rules_version).toBe(19);
+    expect(current.replay.setup).toEqual(legacy.replay.setup);
+    expect(current.replay.adjutant_log).toEqual(legacy.replay.adjutant_log);
+    expect(current.replay.commands).toEqual(legacy.replay.commands);
+    expect(current.replay.hash).toBe(legacy.replay.hash);
+    const rebuilt = replaySession(current.replay);
+    expect(rebuilt.result).toEqual(current.result);
+    expect(rebuilt.replay).toEqual(current.replay);
+  });
+
+  it("selects the new kind only in the explicit trial and replays new actual goddess commands", () => {
+    const kind = adjutantKindForPreset("nest_composition_trial");
+    expect(kind).toBe(BotKind.CompositionGoddess);
+    expect(adjutantKindForPreset("default")).toBe(BotKind.Goddess);
+    expect(runFromProfile(firstProfile()).goddess).toBe(BotKind.ApprenticeGoddess);
+    const old = new Session({ seed: 1, setup: resolveSetupPreset("jobs_bronze") });
+    expect(() => old.setSquadAdjutant(2, { kind })).toThrow(/requires nest_composition/);
+    expect(old.getAdjutantSquads()).toEqual([false, false, false, false]);
+    const s = new Session({
+      seed: 101,
+      setup: resolveSetupPreset("nest_composition_trial"),
+      playMode: "debug",
+    });
+    s.setAllSquadAdjutants({ kind });
+    while (!s.over()) s.advanceBy(60_000);
+    const replay = s.replay();
+    expect(replay.rules_version).toBe(RULES_VERSION);
+    expect(replay.adjutant_log.filter((x) => x.enabled).map((e) => e.kind)).toEqual(
+      Array(4).fill(kind),
+    );
+    expect(replay.command_sources).toContain("adjutant");
+    expect(replaySession(replay)).toEqual({ result: s.result(), replay });
   });
 
   it("replays a genuine goddess/agent run, including all composition checkpoints and debug provenance", () => {

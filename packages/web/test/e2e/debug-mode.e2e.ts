@@ -298,6 +298,7 @@ test("nest composition trial is opt-in, announces the real Worker plans and repl
     .poll(() => starts(page))
     .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
   expect((await starts(page))[0]!.setup?.nest_composition).toBeUndefined();
+  expect((await starts(page))[0]!.adjutants?.[2]?.kind).not.toBe("composition_goddess");
   expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
 
   // New explicit debug entry; ordinary game was not changed.
@@ -383,11 +384,20 @@ test("nest composition trial is opt-in, announces the real Worker plans and repl
       .first(),
   ).toBeVisible();
   await expect.poll(overlapCount).toBe(0);
+  // #415: the same ordinary toggle selects the explicit new trial kind.
+  await menu(page).click();
+  await page.getByRole("button", { name: "全女神 ON", exact: true }).click();
+  await expect(page.getByRole("button", { name: "全女神 OFF", exact: true })).toBeVisible();
+  await menu(page).click();
   await page.evaluate(() => window.e2eMode.advance!());
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
   const [ended] = await page.evaluate(() => window.e2eMode.ended);
   expect(ended!.replay.setup.nest_composition).toBe(true);
+  expect(ended!.replay.adjutant_log.filter((e) => e.enabled).map((e) => e.kind)).toEqual(
+    Array(4).fill("composition_goddess"),
+  );
+  expect(ended!.replay.command_sources).toContain("adjutant");
   expect(ended!.replay.play_mode).toBe("debug");
   expect(replaySession(ended!.replay).result).toEqual(ended!.result);
   await assertIsolated(page);

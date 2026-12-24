@@ -1,0 +1,668 @@
+{
+  "source_commit": "d6b60bb4755a3e5d20dff7628e67eb31229bcdf1",
+  "replay": {
+    "format_version": 5,
+    "rules_version": 19,
+    "seed": 101,
+    "setup": {
+      "unlocked": {
+        "jobs": ["warrior", "archer", "mage", "priest"],
+        "abilities": [
+          "taunt",
+          "brace",
+          "charge",
+          "snipe",
+          "pin",
+          "high_ground",
+          "fireball",
+          "burst",
+          "quick_cast",
+          "heal",
+          "blessing",
+          "retreat"
+        ]
+      },
+      "squad_jobs": ["warrior", "archer", "mage", "priest"],
+      "start": [
+        {
+          "squad": 1,
+          "job": "warrior"
+        },
+        {
+          "squad": 1,
+          "job": "archer"
+        }
+      ],
+      "abilities": [],
+      "nest_composition": true,
+      "tuning": {
+        "start_loot": 600,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 5,
+        "strong_max_percent": 0
+      }
+    },
+    "commands": [
+      {
+        "tick": 130,
+        "type": "buy",
+        "squad": 2,
+        "node": "deploy"
+      },
+      {
+        "tick": 191,
+        "type": "buy",
+        "squad": 1,
+        "node": "upgrade"
+      },
+      {
+        "tick": 318,
+        "type": "buy",
+        "squad": 3,
+        "node": "deploy"
+      },
+      {
+        "tick": 351,
+        "type": "buy",
+        "squad": 2,
+        "node": "upgrade"
+      },
+      {
+        "tick": 436,
+        "type": "run",
+        "squad": 1,
+        "point": {
+          "x": -3100,
+          "y": -1100
+        }
+      },
+      {
+        "tick": 455,
+        "type": "buy",
+        "squad": 1,
+        "node": "upgrade"
+      },
+      {
+        "tick": 516,
+        "type": "buy",
+        "squad": 4,
+        "node": "deploy"
+      },
+      {
+        "tick": 589,
+        "type": "buy",
+        "squad": 3,
+        "node": "upgrade"
+      },
+      {
+        "tick": 651,
+        "type": "buy",
+        "squad": 2,
+        "node": "upgrade"
+      },
+      {
+        "tick": 664,
+        "type": "buy",
+        "squad": 1,
+        "node": "upgrade"
+      },
+      {
+        "tick": 754,
+        "type": "buy",
+        "squad": 4,
+        "node": "upgrade"
+      },
+      {
+        "tick": 875,
+        "type": "run",
+        "squad": 1,
+        "point": {
+          "x": -1300,
+          "y": -2100
+        }
+      },
+      {
+        "tick": 882,
+        "type": "buy",
+        "squad": 3,
+        "node": "upgrade"
+      },
+      {
+        "tick": 931,
+        "type": "buy",
+        "squad": 2,
+        "node": "upgrade"
+      },
+      {
+        "tick": 949,
+        "type": "buy",
+        "squad": 1,
+        "node": "recruit"
+      },
+      {
+        "tick": 963,
+        "type": "buy",
+        "squad": 4,
+        "node": "upgrade"
+      },
+      {
+        "tick": 1095,
+        "type": "buy",
+        "squad": 3,
+        "node": "upgrade"
+      },
+      {
+        "tick": 1157,
+        "type": "buy",
+        "squad": 1,
+        "node": "upgrade"
+      },
+      {
+        "tick": 1160,
+        "type": "buy",
+        "squad": 2,
+        "node": "recruit"
+      },
+      {
+        "tick": 1191,
+        "type": "buy",
+        "squad": 4,
+        "node": "upgrade"
+      },
+      {
+        "tick": 1334,
+        "type": "buy",
+        "squad": 3,
+        "node": "recruit"
+      },
+      {
+        "tick": 1409,
+        "type": "buy",
+        "squad": 4,
+        "node": "recruit"
+      },
+      {
+        "tick": 1470,
+        "type": "run",
+        "squad": 1,
+        "point": {
+          "x": -500,
+          "y": -2100
+        }
+      },
+      {
+        "tick": 1728,
+        "type": "run",
+        "squad": 1,
+        "point": {
+          "x": -2673,
+          "y": -577
+        }
+      },
+      {
+        "tick": 1762,
+        "type": "buy",
+        "squad": 2,
+        "node": "upgrade"
+      },
+      {
+        "tick": 1884,
+        "type": "run",
+        "squad": 2,
+        "point": {
+          "x": -500,
+          "y": -2100
+        }
+      },
+      {
+        "tick": 2160,
+        "type": "buy",
+        "squad": 3,
+        "node": "upgrade"
+      },
+      {
+        "tick": 2271,
+        "type": "run",
+        "squad": 2,
+        "point": {
+          "x": -2673,
+          "y": -577
+        }
+      },
+      {
+        "tick": 2379,
+        "type": "buy",
+        "squad": 4,
+        "node": "upgrade"
+      },
+      {
+        "tick": 2415,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -3679,
+          "y": 2649
+        }
+      },
+      {
+        "tick": 2468,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -3925,
+          "y": 2475
+        }
+      },
+      {
+        "tick": 2511,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -4140,
+          "y": 2260
+        }
+      },
+      {
+        "tick": 2554,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -4355,
+          "y": 2045
+        }
+      },
+      {
+        "tick": 2615,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -4340,
+          "y": 1740
+        }
+      },
+      {
+        "tick": 2658,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -4125,
+          "y": 1525
+        }
+      },
+      {
+        "tick": 2702,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -3901,
+          "y": 1320
+        }
+      },
+      {
+        "tick": 2783,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -3510,
+          "y": 1290
+        }
+      },
+      {
+        "tick": 2826,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -3295,
+          "y": 1505
+        }
+      },
+      {
+        "tick": 2857,
+        "type": "buy",
+        "squad": 4,
+        "node": "recruit"
+      },
+      {
+        "tick": 2997,
+        "type": "run",
+        "squad": 3,
+        "point": {
+          "x": -2673,
+          "y": -577
+        }
+      },
+      {
+        "tick": 3175,
+        "type": "buy",
+        "squad": 2,
+        "node": "recruit"
+      },
+      {
+        "tick": 3401,
+        "type": "buy",
+        "squad": 2,
+        "node": "upgrade"
+      },
+      {
+        "tick": 3622,
+        "type": "buy",
+        "squad": 4,
+        "node": "upgrade"
+      },
+      {
+        "tick": 3790,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -3725,
+          "y": 2675
+        }
+      },
+      {
+        "tick": 3833,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -3940,
+          "y": 2460
+        }
+      },
+      {
+        "tick": 3876,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -4155,
+          "y": 2245
+        }
+      },
+      {
+        "tick": 3919,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -4370,
+          "y": 2030
+        }
+      },
+      {
+        "tick": 3928,
+        "type": "buy",
+        "squad": 4,
+        "node": "recruit"
+      },
+      {
+        "tick": 3979,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -4330,
+          "y": 1730
+        }
+      },
+      {
+        "tick": 4022,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -4115,
+          "y": 1515
+        }
+      },
+      {
+        "tick": 4173,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -3600,
+          "y": 1200
+        }
+      },
+      {
+        "tick": 4216,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -3385,
+          "y": 1415
+        }
+      },
+      {
+        "tick": 4265,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -3140,
+          "y": 1595
+        }
+      },
+      {
+        "tick": 4290,
+        "type": "buy",
+        "squad": 2,
+        "node": "recruit"
+      },
+      {
+        "tick": 4471,
+        "type": "run",
+        "squad": 4,
+        "point": {
+          "x": -2673,
+          "y": -577
+        }
+      }
+    ],
+    "hash": "676b4e8f39dc3f5e",
+    "content_hash": "c4a16d7609771909",
+    "checkpoints": [
+      {
+        "tick": 0,
+        "hash": "9c4027a8ba8b18de"
+      },
+      {
+        "tick": 600,
+        "hash": "3579c083a9ace9d1"
+      },
+      {
+        "tick": 1200,
+        "hash": "903ef9e323a43194"
+      },
+      {
+        "tick": 1800,
+        "hash": "e8dab7db9d1682a8"
+      },
+      {
+        "tick": 2400,
+        "hash": "a943f29b4347b635"
+      },
+      {
+        "tick": 3000,
+        "hash": "5ca19def7893f65f"
+      },
+      {
+        "tick": 3600,
+        "hash": "ac3d838c42ba068f"
+      },
+      {
+        "tick": 4200,
+        "hash": "6f162021d44e4e53"
+      },
+      {
+        "tick": 4641,
+        "hash": "676b4e8f39dc3f5e"
+      }
+    ],
+    "play_mode": "debug",
+    "command_sources": [
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant",
+      "adjutant"
+    ],
+    "adjutant_log": [
+      {
+        "tick": 0,
+        "squad": 1,
+        "enabled": true,
+        "kind": "goddess",
+        "bot_seed": 1158127626
+      },
+      {
+        "tick": 0,
+        "squad": 2,
+        "enabled": true,
+        "kind": "goddess",
+        "bot_seed": 429972051
+      },
+      {
+        "tick": 0,
+        "squad": 3,
+        "enabled": true,
+        "kind": "goddess",
+        "bot_seed": 1149393824
+      },
+      {
+        "tick": 0,
+        "squad": 4,
+        "enabled": true,
+        "kind": "goddess",
+        "bot_seed": 1490520569
+      }
+    ]
+  },
+  "result": {
+    "format_version": 5,
+    "seed": 101,
+    "won": false,
+    "fell_tick": 4641,
+    "end_tick": 4641,
+    "depth": 3,
+    "apex_kills": 0,
+    "score": 708,
+    "score_kills": 668,
+    "score_nests": 40,
+    "score_apex": 0,
+    "kills": 360,
+    "nests_destroyed": 2,
+    "adventurers": 13,
+    "loot": 208,
+    "hash": "676b4e8f39dc3f5e",
+    "content_hash": "c4a16d7609771909",
+    "record": {
+      "loot_start_centi": 60000,
+      "loot_time_centi": 0,
+      "loot_kills_centi": 82440,
+      "loot_spent": [
+        {
+          "node": "recruit",
+          "count": 8,
+          "loot_centi": 51500
+        },
+        {
+          "node": "upgrade",
+          "count": 18,
+          "loot_centi": 60100
+        },
+        {
+          "node": "revive",
+          "count": 0,
+          "loot_centi": 0
+        },
+        {
+          "node": "deploy",
+          "count": 3,
+          "loot_centi": 10000
+        }
+      ],
+      "nests_destroyed": [
+        {
+          "nest": 1,
+          "tick": 677,
+          "escalation": "count"
+        },
+        {
+          "nest": 2,
+          "tick": 1285,
+          "escalation": "interval"
+        }
+      ],
+      "guild_fell_tick": 4641,
+      "end_tick": 4641,
+      "depth_ticks": [970, 2120],
+      "apexes": [
+        {
+          "tier": 2,
+          "kind": "boss",
+          "forecast_tick": 970,
+          "appear_tick": 1120,
+          "kill_tick": -1
+        },
+        {
+          "tier": 3,
+          "kind": "heavy",
+          "forecast_tick": 2120,
+          "appear_tick": 2270,
+          "kill_tick": -1
+        }
+      ],
+      "commands_accepted": 55,
+      "rejected": [],
+      "spawned": 494,
+      "spawn_decided": 508,
+      "spawn_windows_without_nest": 0,
+      "arrivals": 43,
+      "downs": 35
+    }
+  }
+}

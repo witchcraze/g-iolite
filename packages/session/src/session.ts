@@ -189,6 +189,12 @@ function buildSquadAdjutant(kind: BotKindValue, setup: Setup, squad: number, bot
   if (kind === BotKind.Goddess) {
     return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad });
   }
+  if (kind === BotKind.CompositionGoddess) {
+    if (setup.nest_composition !== true) {
+      throw new RangeError("session: composition_goddess requires nest_composition trial");
+    }
+    return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad, compositionJudgment: true });
+  }
   if (kind === BotKind.ApprenticeGoddess) {
     return createGoddess(botSeed, { ...APPRENTICE_GODDESS, squad });
   }
