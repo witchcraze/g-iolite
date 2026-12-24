@@ -1,0 +1,2136 @@
+{
+  "measurement_format": 1,
+  "purpose": "#415 composition judgment (trial only)",
+  "measured_at": "2026-12-24T18:54:14.180Z",
+  "sources": {
+    "trial": {
+      "kind": "experiment",
+      "commit": "8de1acd9e31e3b23f6a019cbb45b470a119a8132",
+      "tree": "411b64514bb2964566cc84010bad99250fddc07e",
+      "input_objects": {
+        "packages/core/src": "284e15f26e07c347d58d0c096a778bd36bfbcc02",
+        "packages/bots/src": "8d71487ce55d3a5db836a24316bf9bcc9757bbfa",
+        "packages/batch/src": "a89e7ec21d16d0b7e498d2269952543daa89eeb3",
+        "packages/batch/configs": "addfc8ea75b3622e9c424dca45b754d846ba26c4",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/session/src/presets.ts": "20a7377787cc37ad05d7585e47a63e5b06e9cffa",
+        "packages/session/src/index.ts": "abdc578f5a436e35b2f68b41374fa5c5005c8668",
+        "packages/session/src/session.ts": "cde7617da8fb24d35d97992dcd0671305d977e61",
+        "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "packages/session/src": "adb603f457ac87052e67dd4b8a42b65209b664bf",
+        "packages/batch/experiments/composition-judgment.mjs": "37e728ec1b9747bf5a756086b692c47547848bf5",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db",
+        "packages/batch/records/measure-squad-matchups.json": "1c037b2852b67f592133393d7c15e59d7221d007",
+        "packages/batch/records/measure-job-tier-matchups.json": "397bcf2806d9a88707692d6f889c23260da7f2b1"
+      },
+      "rules": 18,
+      "runtime": "v26.15.1"
+    }
+  },
+  "cases": [
+    {
+      "name": "goddess_all/old/1",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "goddess_all",
+        "condition": "old",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 4383,
+          "end_tick": 7614,
+          "depth": 4,
+          "nests": 2,
+          "apex": 0,
+          "kills": 1673,
+          "arrivals": 38,
+          "downs": 46,
+          "recoveries": 19,
+          "guild_hp": -9168,
+          "tp_income_centi": 873570,
+          "tp_spent_centi": 810800,
+          "accepted": 65,
+          "rejected": 0,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 5,
+          "strong": 2,
+          "fast": 4
+        }
+      }
+    },
+    {
+      "name": "goddess_all/aware/1",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "goddess_all",
+        "condition": "aware",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 4383,
+          "end_tick": 7640,
+          "depth": 4,
+          "nests": 2,
+          "apex": 0,
+          "kills": 1684,
+          "arrivals": 38,
+          "downs": 45,
+          "recoveries": 18,
+          "guild_hp": -9168,
+          "tp_income_centi": 873570,
+          "tp_spent_centi": 822700,
+          "accepted": 65,
+          "rejected": 0,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 5,
+          "strong": 2,
+          "fast": 4
+        }
+      }
+    },
+    {
+      "name": "apprentice_all/old/1",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "apprentice_all",
+        "condition": "old",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 6022,
+          "end_tick": 8235,
+          "depth": 4,
+          "nests": 3,
+          "apex": 0,
+          "kills": 2340,
+          "arrivals": 53,
+          "downs": 50,
+          "recoveries": 19,
+          "guild_hp": -17251,
+          "tp_income_centi": 1456975,
+          "tp_spent_centi": 1457600,
+          "accepted": 97,
+          "rejected": 2,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 6,
+          "strong": 10,
+          "fast": 14
+        }
+      }
+    },
+    {
+      "name": "apprentice_all/aware/1",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "apprentice_all",
+        "condition": "aware",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 6022,
+          "end_tick": 8235,
+          "depth": 4,
+          "nests": 3,
+          "apex": 0,
+          "kills": 2340,
+          "arrivals": 53,
+          "downs": 50,
+          "recoveries": 19,
+          "guild_hp": -17251,
+          "tp_income_centi": 1456975,
+          "tp_spent_centi": 1457600,
+          "accepted": 97,
+          "rejected": 2,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 6,
+          "strong": 10,
+          "fast": 14
+        }
+      }
+    },
+    {
+      "name": "skilled_human/reference/1",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "skilled_human",
+        "condition": "reference",
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 6292,
+          "end_tick": 7970,
+          "depth": 5,
+          "nests": 3,
+          "apex": 1,
+          "kills": 2167,
+          "arrivals": 36,
+          "downs": 48,
+          "recoveries": 17,
+          "guild_hp": -9692,
+          "tp_income_centi": 1473710,
+          "tp_spent_centi": 1459600,
+          "accepted": 91,
+          "rejected": 0,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 6,
+          "strong": 5,
+          "fast": 6
+        }
+      }
+    },
+    {
+      "name": "goddess_all/old/2",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "goddess_all",
+        "condition": "old",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 5108,
+          "end_tick": 8246,
+          "depth": 4,
+          "nests": 2,
+          "apex": 0,
+          "kills": 2130,
+          "arrivals": 37,
+          "downs": 58,
+          "recoveries": 30,
+          "guild_hp": -7829,
+          "tp_income_centi": 1068285,
+          "tp_spent_centi": 1031000,
+          "accepted": 73,
+          "rejected": 0,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 5,
+          "strong": 2,
+          "fast": 3
+        }
+      }
+    },
+    {
+      "name": "goddess_all/aware/2",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "goddess_all",
+        "condition": "aware",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 5108,
+          "end_tick": 8246,
+          "depth": 4,
+          "nests": 2,
+          "apex": 0,
+          "kills": 2130,
+          "arrivals": 37,
+          "downs": 58,
+          "recoveries": 30,
+          "guild_hp": -7829,
+          "tp_income_centi": 1068285,
+          "tp_spent_centi": 1031000,
+          "accepted": 73,
+          "rejected": 0,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 5,
+          "strong": 2,
+          "fast": 3
+        }
+      }
+    },
+    {
+      "name": "apprentice_all/old/2",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "apprentice_all",
+        "condition": "old",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 4831,
+          "end_tick": 7790,
+          "depth": 5,
+          "nests": 3,
+          "apex": 1,
+          "kills": 1742,
+          "arrivals": 22,
+          "downs": 47,
+          "recoveries": 20,
+          "guild_hp": -1295,
+          "tp_income_centi": 885565,
+          "tp_spent_centi": 888600,
+          "accepted": 89,
+          "rejected": 2,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 8,
+          "strong": 8,
+          "fast": 12
+        }
+      }
+    },
+    {
+      "name": "apprentice_all/aware/2",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "apprentice_all",
+        "condition": "aware",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 4831,
+          "end_tick": 7790,
+          "depth": 5,
+          "nests": 3,
+          "apex": 1,
+          "kills": 1742,
+          "arrivals": 22,
+          "downs": 47,
+          "recoveries": 20,
+          "guild_hp": -1295,
+          "tp_income_centi": 885565,
+          "tp_spent_centi": 888600,
+          "accepted": 89,
+          "rejected": 2,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 8,
+          "strong": 8,
+          "fast": 12
+        }
+      }
+    },
+    {
+      "name": "skilled_human/reference/2",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "strong_max_percent": 0
+          },
+          "nest_composition": true
+        },
+        "bot": "skilled_human",
+        "condition": "reference",
+        "seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed": "base 1, identical personality + per-squad derived seed"
+      },
+      "sample_count": 5,
+      "metrics": {
+        "medians": {
+          "score": 5541,
+          "end_tick": 7686,
+          "depth": 5,
+          "nests": 3,
+          "apex": 1,
+          "kills": 1920,
+          "arrivals": 53,
+          "downs": 53,
+          "recoveries": 23,
+          "guild_hp": -17982,
+          "tp_income_centi": 1255135,
+          "tp_spent_centi": 1247500,
+          "accepted": 88,
+          "rejected": 0,
+          "cap_rejected": 0
+        },
+        "dispatch": {
+          "group": 6,
+          "strong": 6,
+          "fast": 6
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "group": 1,
+      "bot": "goddess_all",
+      "seed": 1,
+      "old_hash": "fceed253acf8141f",
+      "new_hash": "fceed253acf8141f",
+      "old_commands": "646a3a112fbaae1585d86e2e148beeacc7676d619662ea3422cfc5a3d7967c64",
+      "new_commands": "646a3a112fbaae1585d86e2e148beeacc7676d619662ea3422cfc5a3d7967c64",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 1,
+      "bot": "goddess_all",
+      "seed": 2,
+      "old_hash": "b2813c6246d79009",
+      "new_hash": "b2813c6246d79009",
+      "old_commands": "1292bf816bb754a0b3ad74b452b09d53927cd03c4deefdd17cc70caebfa90a3e",
+      "new_commands": "1292bf816bb754a0b3ad74b452b09d53927cd03c4deefdd17cc70caebfa90a3e",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 1,
+      "bot": "goddess_all",
+      "seed": 3,
+      "old_hash": "5d391538f14d2447",
+      "new_hash": "5d391538f14d2447",
+      "old_commands": "8b7bd05382bd7b2594bdeff8f9e7959080c80a17b1222079c1284a017f060441",
+      "new_commands": "8b7bd05382bd7b2594bdeff8f9e7959080c80a17b1222079c1284a017f060441",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 1,
+      "bot": "goddess_all",
+      "seed": 4,
+      "old_hash": "ffb0c2de0366b20d",
+      "new_hash": "ffb0c2de0366b20d",
+      "old_commands": "7c24c907098f8ba71dc3f3c672777346c8a71d5c3db804408cf70e1b1da3d7e0",
+      "new_commands": "7c24c907098f8ba71dc3f3c672777346c8a71d5c3db804408cf70e1b1da3d7e0",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 0
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 0
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 1,
+      "bot": "goddess_all",
+      "seed": 5,
+      "old_hash": "ab5db91d927d6dae",
+      "new_hash": "1292112704398268",
+      "old_commands": "5aa3dfbae6e275f6eb1ec0e6091dde5837386d112a38a954c34e06a42273378f",
+      "new_commands": "a9bf400f75bd6edf00f848585da657748f750199bd6abd97d7aebbc9a8744603",
+      "delta": {
+        "score": 32,
+        "end_tick": 26,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 11,
+        "arrivals": 0,
+        "downs": -1,
+        "recoveries": -1,
+        "guild_hp": 274,
+        "tp_income_centi": 5980,
+        "tp_spent_centi": 11900,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 1
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 1
+      },
+      "first_changed_dispatch": {
+        "tick": 2151,
+        "squad": 2,
+        "nest": 2,
+        "profile": "fast"
+      }
+    },
+    {
+      "group": 1,
+      "bot": "apprentice_all",
+      "seed": 1,
+      "old_hash": "e4dbb8c4f5b66df3",
+      "new_hash": "e4dbb8c4f5b66df3",
+      "old_commands": "6842a665907764293b44bd5bcc1c872c9aeda5b62017df68c444f2e42b593b0f",
+      "new_commands": "6842a665907764293b44bd5bcc1c872c9aeda5b62017df68c444f2e42b593b0f",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 3
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 3
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 1,
+      "bot": "apprentice_all",
+      "seed": 2,
+      "old_hash": "23cba4f608d99b1b",
+      "new_hash": "23cba4f608d99b1b",
+      "old_commands": "c3b4445cc2808418d38bc0080d369cb569a146f2d08c9f49d2323247643092af",
+      "new_commands": "c3b4445cc2808418d38bc0080d369cb569a146f2d08c9f49d2323247643092af",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 2,
+        "strong": 0,
+        "fast": 3
+      },
+      "new_dispatch": {
+        "group": 2,
+        "strong": 0,
+        "fast": 3
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 1,
+      "bot": "apprentice_all",
+      "seed": 3,
+      "old_hash": "364e968cb83292fd",
+      "new_hash": "364e968cb83292fd",
+      "old_commands": "b882c08d4f65b4b12b93b348d348030397177870d7582e3a3f31e5895b7eee87",
+      "new_commands": "b882c08d4f65b4b12b93b348d348030397177870d7582e3a3f31e5895b7eee87",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 5
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 5
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 1,
+      "bot": "apprentice_all",
+      "seed": 4,
+      "old_hash": "1aa7b4d41944909f",
+      "new_hash": "1aa7b4d41944909f",
+      "old_commands": "ac531b13202a9ffaf1dece984397eb0f431f1c425eb21fc8e6e6f449ad83000c",
+      "new_commands": "ac531b13202a9ffaf1dece984397eb0f431f1c425eb21fc8e6e6f449ad83000c",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 3,
+        "fast": 2
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 3,
+        "fast": 2
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 1,
+      "bot": "apprentice_all",
+      "seed": 5,
+      "old_hash": "f788f82916e787d8",
+      "new_hash": "f788f82916e787d8",
+      "old_commands": "80fa4c93f57ca88a29ffe5176977e910ce9ff2dd025d1c9e5c89b90a14e26d66",
+      "new_commands": "80fa4c93f57ca88a29ffe5176977e910ce9ff2dd025d1c9e5c89b90a14e26d66",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 6,
+        "fast": 1
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 6,
+        "fast": 1
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "goddess_all",
+      "seed": 101,
+      "old_hash": "0c438ce7b4b09ba8",
+      "new_hash": "0c438ce7b4b09ba8",
+      "old_commands": "0837fd0bbb67ed76ebf1d50a88afcd9178b77a8631c3ba024d629fcdd38569aa",
+      "new_commands": "0837fd0bbb67ed76ebf1d50a88afcd9178b77a8631c3ba024d629fcdd38569aa",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "goddess_all",
+      "seed": 102,
+      "old_hash": "aa2810c90cdf07d5",
+      "new_hash": "aa2810c90cdf07d5",
+      "old_commands": "5cfe4155ca9a7dcb6dd61311ece03aed31fee16f220b3fd03e65e1c7e1f67514",
+      "new_commands": "5cfe4155ca9a7dcb6dd61311ece03aed31fee16f220b3fd03e65e1c7e1f67514",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "goddess_all",
+      "seed": 103,
+      "old_hash": "562e7404e0690dc0",
+      "new_hash": "562e7404e0690dc0",
+      "old_commands": "aa96c84b1e7c961d675df5e13faa0f690124512cde80640f3bd087c330478154",
+      "new_commands": "aa96c84b1e7c961d675df5e13faa0f690124512cde80640f3bd087c330478154",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 0
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 0
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "goddess_all",
+      "seed": 104,
+      "old_hash": "e923ea216b7f8724",
+      "new_hash": "e923ea216b7f8724",
+      "old_commands": "db082059deb3224635a36a0645c5e549b5e467b050721795489edd02676ebbee",
+      "new_commands": "db082059deb3224635a36a0645c5e549b5e467b050721795489edd02676ebbee",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 0
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 0
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "goddess_all",
+      "seed": 105,
+      "old_hash": "841c550167af0e1e",
+      "new_hash": "841c550167af0e1e",
+      "old_commands": "cfe0a56eb5b4774f51954c1915d88337601c5e6d1be9a4ae462e88f4ff1c2bf9",
+      "new_commands": "cfe0a56eb5b4774f51954c1915d88337601c5e6d1be9a4ae462e88f4ff1c2bf9",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 0,
+        "fast": 1
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "apprentice_all",
+      "seed": 101,
+      "old_hash": "dc45a6561013f347",
+      "new_hash": "dc45a6561013f347",
+      "old_commands": "d3bd74f031c2a6ec1af8e0e8d71677fa8fbf6b4f64c172818ff798c479413eee",
+      "new_commands": "d3bd74f031c2a6ec1af8e0e8d71677fa8fbf6b4f64c172818ff798c479413eee",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 4,
+        "strong": 0,
+        "fast": 3
+      },
+      "new_dispatch": {
+        "group": 4,
+        "strong": 0,
+        "fast": 3
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "apprentice_all",
+      "seed": 102,
+      "old_hash": "e09487e714e10155",
+      "new_hash": "e09487e714e10155",
+      "old_commands": "7f82e8f75f0172e74a417faa18ec71274a7b8de2df4e4aa34bde65fd0d49a438",
+      "new_commands": "7f82e8f75f0172e74a417faa18ec71274a7b8de2df4e4aa34bde65fd0d49a438",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 3
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 3
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "apprentice_all",
+      "seed": 103,
+      "old_hash": "48d35472bdec4a7a",
+      "new_hash": "48d35472bdec4a7a",
+      "old_commands": "e02aeab69a0a09d336860e1d5f2932e9fd2d1046c3a8bbcc0be3ee73d31c1188",
+      "new_commands": "e02aeab69a0a09d336860e1d5f2932e9fd2d1046c3a8bbcc0be3ee73d31c1188",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 3,
+        "fast": 2
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 3,
+        "fast": 2
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "apprentice_all",
+      "seed": 104,
+      "old_hash": "46b692b5fd737d46",
+      "new_hash": "46b692b5fd737d46",
+      "old_commands": "90e09a14eb2167ae220d312dca0d36964842a7e3309207c7371b077413a78a65",
+      "new_commands": "90e09a14eb2167ae220d312dca0d36964842a7e3309207c7371b077413a78a65",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 3,
+        "fast": 1
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 3,
+        "fast": 1
+      },
+      "first_changed_dispatch": null
+    },
+    {
+      "group": 2,
+      "bot": "apprentice_all",
+      "seed": 105,
+      "old_hash": "0ce12633f7097b07",
+      "new_hash": "0ce12633f7097b07",
+      "old_commands": "819ba944e6a64259c407cd8eb358da1536bdc442e56e6f022688de2905acede3",
+      "new_commands": "819ba944e6a64259c407cd8eb358da1536bdc442e56e6f022688de2905acede3",
+      "delta": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "apex": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_hp": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "cap_rejected": 0
+      },
+      "old_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 3
+      },
+      "new_dispatch": {
+        "group": 1,
+        "strong": 1,
+        "fast": 3
+      },
+      "first_changed_dispatch": null
+    }
+  ],
+  "fixed": [
+    {
+      "seed": 1,
+      "swapped": false,
+      "horizon": 1200,
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "abilities": [
+            "taunt",
+            "brace",
+            "charge",
+            "snipe",
+            "pin",
+            "high_ground",
+            "fireball",
+            "burst",
+            "quick_cast",
+            "heal",
+            "blessing",
+            "retreat"
+          ]
+        },
+        "squad_jobs": [
+          "warrior",
+          "mage"
+        ],
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          },
+          {
+            "squad": 1,
+            "job": "warrior"
+          },
+          {
+            "squad": 2,
+            "job": "warrior"
+          },
+          {
+            "squad": 2,
+            "job": "mage"
+          }
+        ],
+        "abilities": [],
+        "tuning": {
+          "start_loot": 600,
+          "kill_score_depth_step_percent": 50,
+          "spawn_depth_step_percent": 5,
+          "strong_max_percent": 0,
+          "terrain_land_count": 0,
+          "small_nest_radius": 2000,
+          "small_nest_hp": 1000000,
+          "nest_base_hp": 1000000,
+          "guild_durability": 1000000,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 0,
+          "depth_per_second": 0,
+          "depth_per_kill": 0,
+          "start_open_nests": 3,
+          "max_open_nests": 3
+        },
+        "nest_composition": true,
+        "no_boss": true
+      },
+      "fixed": [
+        {
+          "tick": 0,
+          "type": "move",
+          "squad": 1,
+          "point": {
+            "x": -3178,
+            "y": 154
+          }
+        },
+        {
+          "tick": 0,
+          "type": "move",
+          "squad": 2,
+          "point": {
+            "x": -3378,
+            "y": 2154
+          }
+        }
+      ],
+      "hash": "31d2eacabb666552",
+      "spawned": {
+        "normal": 116,
+        "strong": 7,
+        "fast": 18
+      },
+      "spawn_decided": 144,
+      "kills": 47,
+      "arrivals": 70,
+      "downs": 12,
+      "guild_damage": 8640,
+      "enemy_hp": 6000,
+      "enemy_heads": 24,
+      "loot_kills_centi": 5100
+    },
+    {
+      "seed": 1,
+      "swapped": true,
+      "horizon": 1200,
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "abilities": [
+            "taunt",
+            "brace",
+            "charge",
+            "snipe",
+            "pin",
+            "high_ground",
+            "fireball",
+            "burst",
+            "quick_cast",
+            "heal",
+            "blessing",
+            "retreat"
+          ]
+        },
+        "squad_jobs": [
+          "warrior",
+          "mage"
+        ],
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          },
+          {
+            "squad": 1,
+            "job": "warrior"
+          },
+          {
+            "squad": 2,
+            "job": "warrior"
+          },
+          {
+            "squad": 2,
+            "job": "mage"
+          }
+        ],
+        "abilities": [],
+        "tuning": {
+          "start_loot": 600,
+          "kill_score_depth_step_percent": 50,
+          "spawn_depth_step_percent": 5,
+          "strong_max_percent": 0,
+          "terrain_land_count": 0,
+          "small_nest_radius": 2000,
+          "small_nest_hp": 1000000,
+          "nest_base_hp": 1000000,
+          "guild_durability": 1000000,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 0,
+          "depth_per_second": 0,
+          "depth_per_kill": 0,
+          "start_open_nests": 3,
+          "max_open_nests": 3
+        },
+        "nest_composition": true,
+        "no_boss": true
+      },
+      "fixed": [
+        {
+          "tick": 0,
+          "type": "move",
+          "squad": 1,
+          "point": {
+            "x": -3378,
+            "y": 2154
+          }
+        },
+        {
+          "tick": 0,
+          "type": "move",
+          "squad": 2,
+          "point": {
+            "x": -3178,
+            "y": 154
+          }
+        }
+      ],
+      "hash": "94b8ddcc77ede97e",
+      "spawned": {
+        "normal": 116,
+        "strong": 7,
+        "fast": 18
+      },
+      "spawn_decided": 144,
+      "kills": 38,
+      "arrivals": 79,
+      "downs": 12,
+      "guild_damage": 9720,
+      "enemy_hp": 6000,
+      "enemy_heads": 24,
+      "loot_kills_centi": 4200
+    },
+    {
+      "seed": 101,
+      "swapped": false,
+      "horizon": 1200,
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "abilities": [
+            "taunt",
+            "brace",
+            "charge",
+            "snipe",
+            "pin",
+            "high_ground",
+            "fireball",
+            "burst",
+            "quick_cast",
+            "heal",
+            "blessing",
+            "retreat"
+          ]
+        },
+        "squad_jobs": [
+          "warrior",
+          "mage"
+        ],
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          },
+          {
+            "squad": 1,
+            "job": "warrior"
+          },
+          {
+            "squad": 2,
+            "job": "warrior"
+          },
+          {
+            "squad": 2,
+            "job": "mage"
+          }
+        ],
+        "abilities": [],
+        "tuning": {
+          "start_loot": 600,
+          "kill_score_depth_step_percent": 50,
+          "spawn_depth_step_percent": 5,
+          "strong_max_percent": 0,
+          "terrain_land_count": 0,
+          "small_nest_radius": 2000,
+          "small_nest_hp": 1000000,
+          "nest_base_hp": 1000000,
+          "guild_durability": 1000000,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 0,
+          "depth_per_second": 0,
+          "depth_per_kill": 0,
+          "start_open_nests": 3,
+          "max_open_nests": 3
+        },
+        "nest_composition": true,
+        "no_boss": true
+      },
+      "fixed": [
+        {
+          "tick": 0,
+          "type": "move",
+          "squad": 1,
+          "point": {
+            "x": -3686,
+            "y": -438
+          }
+        },
+        {
+          "tick": 0,
+          "type": "move",
+          "squad": 2,
+          "point": {
+            "x": -3386,
+            "y": -1338
+          }
+        }
+      ],
+      "hash": "8edb2bf2e828864b",
+      "spawned": {
+        "normal": 122,
+        "strong": 6,
+        "fast": 13
+      },
+      "spawn_decided": 144,
+      "kills": 40,
+      "arrivals": 69,
+      "downs": 13,
+      "guild_damage": 8520,
+      "enemy_hp": 6750,
+      "enemy_heads": 32,
+      "loot_kills_centi": 4400
+    },
+    {
+      "seed": 101,
+      "swapped": true,
+      "horizon": 1200,
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "abilities": [
+            "taunt",
+            "brace",
+            "charge",
+            "snipe",
+            "pin",
+            "high_ground",
+            "fireball",
+            "burst",
+            "quick_cast",
+            "heal",
+            "blessing",
+            "retreat"
+          ]
+        },
+        "squad_jobs": [
+          "warrior",
+          "mage"
+        ],
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          },
+          {
+            "squad": 1,
+            "job": "warrior"
+          },
+          {
+            "squad": 2,
+            "job": "warrior"
+          },
+          {
+            "squad": 2,
+            "job": "mage"
+          }
+        ],
+        "abilities": [],
+        "tuning": {
+          "start_loot": 600,
+          "kill_score_depth_step_percent": 50,
+          "spawn_depth_step_percent": 5,
+          "strong_max_percent": 0,
+          "terrain_land_count": 0,
+          "small_nest_radius": 2000,
+          "small_nest_hp": 1000000,
+          "nest_base_hp": 1000000,
+          "guild_durability": 1000000,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 0,
+          "depth_per_second": 0,
+          "depth_per_kill": 0,
+          "start_open_nests": 3,
+          "max_open_nests": 3
+        },
+        "nest_composition": true,
+        "no_boss": true
+      },
+      "fixed": [
+        {
+          "tick": 0,
+          "type": "move",
+          "squad": 1,
+          "point": {
+            "x": -3386,
+            "y": -1338
+          }
+        },
+        {
+          "tick": 0,
+          "type": "move",
+          "squad": 2,
+          "point": {
+            "x": -3686,
+            "y": -438
+          }
+        }
+      ],
+      "hash": "cdf2e03d492d010a",
+      "spawned": {
+        "normal": 122,
+        "strong": 6,
+        "fast": 13
+      },
+      "spawn_decided": 144,
+      "kills": 41,
+      "arrivals": 70,
+      "downs": 14,
+      "guild_damage": 8640,
+      "enemy_hp": 6300,
+      "enemy_heads": 30,
+      "loot_kills_centi": 4500
+    }
+  ],
+  "raw": {
+    "count": 54,
+    "sha256": "a6ec666b4c508e9b5845ba6352132aba1bf54c54b300ed76cc875d72d26f83c6",
+    "presets_sha256": "a404bc545f14f0c145568e95684805329f134fb210d000ba433d8120b8447f49",
+    "masked_equal": 4
+  },
+  "prior_evidence": [
+    "#372 same HP, blade/splash pair appropriate vs inverse 8/8; sequential arrivals all ~10.9s",
+    "#390 localized job-tier differences; not exact present full-run gains"
+  ],
+  "reproduction": [
+    "docker compose run --rm node npm run typecheck",
+    "status=\"$(git status --porcelain -- 'packages/core/src' 'packages/bots/src' 'packages/batch/src' 'packages/batch/configs' 'package-lock.json' 'package.json' 'tsconfig.json' 'tsconfig.base.json' 'packages/core/package.json' 'packages/core/tsconfig.json' 'packages/bots/package.json' 'packages/bots/tsconfig.json' 'packages/batch/package.json' 'packages/batch/tsconfig.json' 'packages/session/src/presets.ts' 'packages/session/src/index.ts' 'packages/session/src/session.ts' 'packages/session/package.json' 'packages/session/tsconfig.json' 'packages/session/src' 'packages/batch/experiments/composition-judgment.mjs' 'packages/batch/experiments/measurement-source.mjs' 'packages/batch/records/measure-squad-matchups.json' 'packages/batch/records/measure-job-tier-matchups.json')\" && test -z \"$status\" && mkdir -p -- '.cache/415' && git rev-parse 'HEAD' 'HEAD^{tree}' 'HEAD:packages/core/src' 'HEAD:packages/bots/src' 'HEAD:packages/batch/src' 'HEAD:packages/batch/configs' 'HEAD:package-lock.json' 'HEAD:package.json' 'HEAD:tsconfig.json' 'HEAD:tsconfig.base.json' 'HEAD:packages/core/package.json' 'HEAD:packages/core/tsconfig.json' 'HEAD:packages/bots/package.json' 'HEAD:packages/bots/tsconfig.json' 'HEAD:packages/batch/package.json' 'HEAD:packages/batch/tsconfig.json' 'HEAD:packages/session/src/presets.ts' 'HEAD:packages/session/src/index.ts' 'HEAD:packages/session/src/session.ts' 'HEAD:packages/session/package.json' 'HEAD:packages/session/tsconfig.json' 'HEAD:packages/session/src' 'HEAD:packages/batch/experiments/composition-judgment.mjs' 'HEAD:packages/batch/experiments/measurement-source.mjs' 'HEAD:packages/batch/records/measure-squad-matchups.json' 'HEAD:packages/batch/records/measure-job-tier-matchups.json' > '.cache/415/source-objects.txt'",
+    "docker compose run --rm node node --input-type=module -e 'import {resolveSetupPreset} from \"@g-iolite/session\"; console.log(JSON.stringify(resolveSetupPreset(\"nest_composition_trial\")))' > .cache/415/preset.json",
+    "docker compose run --rm node node packages/batch/experiments/composition-judgment.mjs"
+  ],
+  "limitations": [
+    "New apprentice policy here is an isolated comparison, not a new product kind. Only composition_goddess is the trial session's new explicit kind.",
+    "Mask uses copies of only the two public arrays; same old/aware parameters and seeds. Full-run differences include timing/loot/pressure feedback.",
+    "Fixed local swap holds the real wave seed/total and phase, no growth/purchases; not matched HP between lanes. #372/#390 are older matched local evidence, not a new measurement of their arena.",
+    "Actual future phase/HP not inferred. No final superiority/tuning claim."
+  ],
+  "playtest": {
+    "status": "not_run"
+  }
+}
