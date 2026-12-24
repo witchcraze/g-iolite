@@ -52,3 +52,16 @@
 - 代表ラン1件だけの再測定は、ビルド・出所確認のあと、例えば `docker compose run --rm node node packages/batch/experiments/base-pressure-replay.mjs members-5 base reactive 69` を実行する。同じ隔離probe・候補で測り、JSONのrowを元の生ログの同seedと照合できる。通常のbatchではゲームの結果・hashを、replayでは観測付きの全行を再現する。
 - 生ログ、候補別の完全な共通比較レポートは .cache/357 に生成する。記録には列定義と集計、母数、代表例、全生ログ群と集計のハッシュ、出所と再現コマンドを保存する。seedを選ぶ順やボットを選ぶ順を変えない。記録の同seed最高点戦略の件数は戦略多様性の代理であり、職・アビリティの組み合わせの多様性検査とは区別する。
 - 実プレイの感想は未試遊なら未試遊のまま。測定の結果から体験上の問いと候補を選ぶ。#111/#356/#140/#162/#321 や職・女神の階級の変更が入ったら再検証し、採用する変更は検証と別のIssue・依存関係で扱う。全実験を通常CIでやり直す必要はない。
+
+## 余剰攻撃ダメージ配分の範囲と上限（#356）
+
+[#346 の攻撃処理](../records/measure-attack-bottleneck.json)で、全開放の比較準備のcarry0→8と初期/段準備のcarry8→0が大きく影響した。今回は攻撃間隔、職の攻撃値、範囲攻撃、敵やTP/女神の規則を一切変えず、現行 `carry_max_targets` の上限と適用準備だけを比べる。全開放のTP150/600/2400は#110の比較用Setupであり、firstStateSetupから開放効果を積む通常の編成チャートや将来の全開放と同一ではない。強くなった打撃が撃破数につながる実感、守るだけと判断する戦略の差、巣/灯喰いの攻略、職の役割、負荷を一緒に考える。点や15分到達の最適化で採否を決めない。検証中の設定は本番未採用で、初期/段の現行8は維持する。
+
+- [最新測定記録](../records/measure-carry-comparison.json)のsource commitで再現する。測定・集計・負荷のスクリプトと既存出所helper（`base-pressure.mjs`）はこの記録を入れた版から取得し、SHA-256を照合する。通常のcore/bots/batch/configs等は変更しない。既存#357と同じGitオブジェクト証明を使うため、Gitのあるホストで記録の `reproduction.host` を実行する（.cache/357/source-objects.txt はホスト出所だけ。古い生ログは保持し、別の基準の測定にはfresh checkoutを用いる）。GitなしコンテナでもホストのHEADと実際の入力オブジェクトを照合する。
+- `carry-comparison.mjs` は通常のビルドのcore・bots・batchを .cache/356 内に1つだけコピーして観測を足す。通常batchの `play`、同じbot・bot seed base 1・View・入力経路を使う。変えるのは実験に渡すSetupのcarry値のみ（基準値は元のSetupそのまま）。主打撃の生成/有効HP減少、余剰で次へ送った分、範囲・burst/巣・灯喰いへのHP減少、敵HP流入、ギルドの到達被害/継続圧を区別する。職別は既存の同一混成部隊での発生量・割合であり、単職比較ではない。新規の攻撃やbotへの情報追加はしない。本番hashとは別の隔離観測を、主打撃と有効HPの会計式・実際のHP減少で照合する。
+- 全準備（first-state、members-5、goddess-loot150/600/2400）×6戦略（gather/gather_mix、reactive、skilled_mix、skilled_human、apprentice_all、goddess_all）。`pilot` は各上限0/1/2/4/8/16のseed1・101、`explore` は各群先頭10 seedのスクリーニング。確認は最小cap1・飽和に近いcap4、#346の既存参照cap8と基準cap0で全100×2群（seed1..100、101..200）、初期/段は基準8のみ。後者のうち探索外90 seedも別集計する。両群の差を隠さず、測定した上限全候補の採否を決めたとはしない。数値に乗るまで閾値やシードを変更しない。
+- `carry-comparison-summary.mjs` は出所、設定、両群全seed×bot、hash、会計、pilotと探索、探索と確認の重複行完全一致を確認し、#358の通常batch解析で共通分布と同seed差を出す。#357の基準と結果入力が一致する場合には、その記録の基準p10/p50/p90（点・長さ）も照合する。各分の敵HPは厳密に境界を越えた生存ランのみ、同seed差は両条件生存組のみ。全生ログ・全共通レポートは .cache/356、最新JSONには要点・母数・再現用hashを残す。
+- 無観測の計算負荷: `carry-load.mjs` は既存ViteとPlaywrightを利用し、通常core/botsの連続 `viewInto/act/step/result` をNodeと実Chromium Web Workerで実行する。bot seedは通常batch由来。各準備TP150/600/2400の守るだけ・反応型・上手い人役それぞれseed1/101、基準・確認上限、全上限ウォームアップ後7反復、実行順を交互にして温まりを偏らせず、NodeではプロセスCPU時間も記録する。初回3反復は時間の変動が大きかったため、正式計測の反復数を固定して再測定した。測定は直列で、ほかの重い処理と併走させない。各Result全体を観測付きの確認ランに照合し、処理tickあたりの時間と総時間を残す。この値は実ブラウザの計算負荷の代理であり、描画・session/タイマー・VFXや端末実機の負荷ではない。同候補で時間や敵数・局面が変わるため純粋な1回のcarry探索コストでもなく、時間自体の再現一致を要求しない。
+- 代表ランは記録の `config.prep`、上限、例のbotとseedを使って `docker compose run --rm node node packages/batch/experiments/carry-comparison.mjs replay 1 <prep> <cap> <bot> <seed>`。同じ隔離probeのRun・集計行を再測定できる。局面や実プレイで気になる点は#358の反復調整に戻し、採用時には別の実装Issueで決定性・多様性・今後のjob/女神階級/拠点圧との総合バランスを再確認する。
+
+再現コマンドは最新JSONの `reproduction` を順に実行する。ブラウザの負荷だけはDockerのPlaywright環境（`docker compose run --rm e2e node ...`）で行い、任意の代替Chromiumを使用した場合は実測版と由来を明示する。測定記録の判断文は計測値の自動的な合否ではない。未試遊・未採用をそのまま記載する。
