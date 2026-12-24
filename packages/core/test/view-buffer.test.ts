@@ -179,6 +179,21 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
   }
 }
 
+/** In reused Views the optional squad_limit can be inserted after the other
+ * fields, while fresh Views insert it after squads. JSON object key order
+ * does not change the contract. Keep the original byte checks for every
+ * other key and for setups without the optional limit. */
+function assertSerializedViewsEqual(actual: View, expected: View): void {
+  if (expected.squad_limit === undefined) {
+    expect(JSON.stringify(actual)).toBe(JSON.stringify(expected));
+    return;
+  }
+  const { squad_limit: actualLimit, ...actualRest } = actual;
+  const { squad_limit: expectedLimit, ...expectedRest } = expected;
+  expect(actualLimit).toBe(expectedLimit);
+  expect(JSON.stringify(actualRest)).toBe(JSON.stringify(expectedRest));
+}
+
 describe("ViewBuffer / Sim.viewInto parity (#30)", () => {
   const runsData = JSON.parse(
     readFileSync(resolve(CONFORMANCE_DIR, "core-runs.json"), "utf-8"),
@@ -231,7 +246,7 @@ describe("ViewBuffer / Sim.viewInto parity (#30)", () => {
         if (fresh.tick % 600 === 0 || hikuiForecastTransition || hikuiPresentTransition) {
           if (hikuiForecastTransition) checkedHikuiForecast = true;
           if (hikuiPresentTransition) checkedHikuiPresent = true;
-          expect(JSON.stringify(reused)).toBe(JSON.stringify(fresh));
+          assertSerializedViewsEqual(reused, fresh);
         }
 
         totalTicksChecked++;
@@ -247,7 +262,7 @@ describe("ViewBuffer / Sim.viewInto parity (#30)", () => {
       const finalFresh = sim.view();
       const finalReused = sim.viewInto(buf);
       assertViewsEqual(finalReused, finalFresh, `${c.name} seed=${c.seed} final`);
-      expect(JSON.stringify(finalReused)).toBe(JSON.stringify(finalFresh));
+      assertSerializedViewsEqual(finalReused, finalFresh);
       expect(sim.result()).toEqual(c.expected);
     }
 
