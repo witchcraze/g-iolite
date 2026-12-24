@@ -269,7 +269,17 @@ function record() {
     pilot = readRun("pilot");
   assert.equal(first.meta.count, 10);
   assert.deepEqual(first.meta.source, provenance());
-  assert.equal(first.meta.script_sha256, sha(txt(scriptPath)));
+  const aggregationSha = sha(txt(scriptPath));
+  // The pilot and both complete runs were made before the conclusion text was
+  // revised. Only record() changed; the recorded measurement script remains
+  // available at its exact checkpoint. A fresh reproduction can use this file.
+  const measurementCheckpoint = "cb03c74c7af742ddc512aee031c68b2df11afa5b";
+  assert(
+    [aggregationSha, "35879bd7593438c697b18ba4cfb99f6a33005706551ca72d2f61f5730d0a8367"].includes(
+      first.meta.script_sha256,
+    ),
+    "unrecognized measurement script",
+  );
   assert.deepEqual(first.meta.setups, setups);
   assert.equal(first.raw, repeat.raw, "repeat raw differs");
   assert.deepEqual(first.meta.source, repeat.meta.source);
@@ -370,33 +380,118 @@ function record() {
       }
     }
   }
-  const goldCases = cases.filter((c) => c.role === "baseline");
-  const goldLine = goldCases.map(
-    (c) =>
-      c.name +
-      ": " +
-      c.metrics
-        .map(
-          (m) =>
-            m.bot +
-            " score p50 " +
-            m.score[1] +
-            " / 15分 " +
-            m.won +
-            "/10 / 灯喰い撃破 " +
-            m.hikui_reached_n +
-            "/10",
-        )
-        .join("; "),
+  const pureLines = groups.flatMap((group) =>
+    bots.map((bot) => {
+      const metrics = preset.map((name) =>
+        cases.find((c) => c.name === name + "_" + group).metrics.find((m) => m.bot === bot),
+      );
+      return (
+        "【群" +
+        group +
+        " " +
+        bot +
+        "】B/S/Gのscore p50=" +
+        metrics.map((m) => m.score[1]).join("/") +
+        "、15分生存n=" +
+        metrics.map((m) => m.won).join("/") +
+        "、灯喰い撃破ありn=" +
+        metrics.map((m) => m.hikui_reached_n).join("/") +
+        "（各10ラン）。"
+      );
+    }),
   );
   const mixed = comparisons.filter((c) => c.replaced !== null);
-  const allMix = mixed.flatMap((c) => c.pairs);
+  const mixtureLines = groups.flatMap((group) =>
+    ["skilled_human", "goddess_all"].map((bot) => {
+      const list = mixed
+        .filter((c) => c.baseline === "jobs_gold_" + group)
+        .map((c) => ({ name: c.candidate, pair: c.pairs.find((p) => p.bot === bot) }))
+        .sort(
+          (a, b) =>
+            b.pair.score_delta[1] - a.pair.score_delta[1] ||
+            (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+        );
+      const highest = list[0],
+        lowest = list[list.length - 1];
+      const read = ({ name, pair: p }) =>
+        name +
+        " Δp50=" +
+        p.score_delta[1] +
+        "、勝/同/負=" +
+        p.score_up_equal_down.join("/") +
+        "、95%以上=" +
+        p.reaches_95pct_n +
+        "/10、そのうち入替部隊の生存標本あり=" +
+        p.near_with_replacement_slot_alive_n +
+        "/10";
+      return (
+        "【群" +
+        group +
+        " " +
+        bot +
+        "】8置換のpaired score差p50の最大/最小例: " +
+        read(highest) +
+        "；" +
+        read(lowest) +
+        "。選抜・採否ではない。"
+      );
+    }),
+  );
+  const priestLines = groups.map((group) => {
+    const c = mixed.find((c) => c.candidate === "gold_priest_silver_" + group);
+    return (
+      "【群" +
+      group +
+      " 大司祭→司祭】" +
+      c.pairs
+        .filter((p) => p.bot !== "gather_mix")
+        .map(
+          (p) =>
+            p.bot +
+            " Δp50=" +
+            p.score_delta[1] +
+            "、勝/同/負=" +
+            p.score_up_equal_down.join("/") +
+            "、95%以上=" +
+            p.reaches_95pct_n +
+            "/10、そのうち入替部隊の生存標本あり=" +
+            p.near_with_replacement_slot_alive_n +
+            "/10",
+        )
+        .join("；") +
+      "。"
+    );
+  });
+  const warriorLines = groups.map((group) => {
+    return (
+      "【群" +
+      group +
+      " 聖騎士の入替】skilled_humanのpaired score差p50=" +
+      ["bronze", "silver"]
+        .map(
+          (tier) =>
+            mixed
+              .find((c) => c.candidate === "gold_warrior_" + tier + "_" + group)
+              .pairs.find((p) => p.bot === "skilled_human").score_delta[1],
+        )
+        .join("/") +
+      "（B/S）。"
+    );
+  });
   const record = {
     measurement_format: 1,
     purpose: "#53: 職階級の成長・低階級混成の初回予備比較（未採否）",
     measured_at: first.meta.measured_at,
     sources: { base: first.meta.source },
-    analysis: { script_sha256: first.meta.script_sha256 },
+    analysis: {
+      measurement_script_sha256: first.meta.script_sha256,
+      aggregation_script_sha256: aggregationSha,
+      ...(aggregationSha !== first.meta.script_sha256 && {
+        measurement_script_ref: measurementCheckpoint,
+        difference_from_measurement_script:
+          "record()の結論・測定/集計SHA表記のみ。rawの生成・数値集計は同じ。",
+      }),
+    },
     reproduction: {
       host,
       commands: [
@@ -408,7 +503,7 @@ function record() {
         "docker compose run --rm node node " + scriptPath + " record",
       ],
       notes:
-        "base.commitのfresh checkoutと同版実験スクリプト。raw・reportは.cache/53配下（上書きあり）。実行時のNode版・Git出所を照合。",
+        "base.commitのfresh checkoutと同版実験スクリプト。raw・reportは.cache/53配下（上書きあり）。実行時のNode版・Git出所を照合。測定後の結論文修正により、当初の測定スクリプトと最新の集計スクリプトのSHAは区別する。最新スクリプトで再現して同じraw・数値を照合できる。",
     },
     verification: {
       rows: first.meta.rows,
@@ -432,18 +527,16 @@ function record() {
     },
     cases,
     comparisons,
-    observations: [
-      ...goldLine,
-      "混成比較は48方策×群の組（8置換×3方策×2群）で、Goldより上回ったseedペア " +
-        allMix.reduce((s, p) => s + p.score_up_equal_down[0], 0) +
-        "/480、95%以上 " +
-        allMix.reduce((s, p) => s + p.reaches_95pct_n, 0) +
-        "/480、うち置換職の生存標本あり " +
-        allMix.reduce((s, p) => s + p.near_with_replacement_job_alive_n, 0) +
-        "、置換準備部隊内で生存標本あり " +
-        allMix.reduce((s, p) => s + p.near_with_replacement_slot_alive_n, 0) +
-        "。この件数は重複するseedと方策の実験ペアであり成功確率や独立した480人ではない。",
-      "階級の初期性能は#390表と同じ。価格・既存の能力の装備・必殺技・敵の構成差・女神の階級差/共有操作枠の調整は今回扱わない。",
+    conclusion: [
+      "【階級の成長】各群・方策別のスコアp50は B→S→G で上昇する一方、勝率は単調ではない。戦況を切り開く成長感と、生存を優先した方策の結果を区別する。",
+      ...pureLines,
+      "【守るだけの警戒】純Goldのgather_mixは両群で10/10が15分生存し、灯喰い撃破は0/10。攻める人役・女神は点や灯喰い攻略の差がある。生存時刻だけに合わせて全上位職を弱くせず、#53で攻める必要・守備の余裕・失敗のリスクを検討する。",
+      "【同資源でも混成候補の利点が消滅していない】低階級置換の分布を純Goldに対する同seed差で読む。防衛の多数は点が近いが、攻撃の判断が変わる局面を重視する。例えば大司祭から司祭への入替は上手い人役の2群で小幅の正の差があり、肉薄seedで実際に置換部隊の生存標本がある。一方女神方策では差が負で、常に得とはいえない。",
+      ...priestLines,
+      ...warriorLines,
+      "戦士系をどの下位階級に替えるかでも2群の勝ち負けが逆転し得る。個々の置換は速度・HP・攻撃・効果をまとめて変えているので、差を1要因の因果と断定しない。以下は各群・各方策での8候補の最高/最低p50を示す。全比較の極端seed・出撃/生存・被害・前線標本をcomparisons/casesに保存し、群を合算して勝率を作らない。",
+      ...mixtureLines,
+      "【再検証】階級の初期性能は#390表と同じ。価格・既存の能力の装備・必殺技・敵の構成差・女神の階級差/共有操作枠の調整は今回扱わない。ここで#53全体合否や性能・新規規則の採用は決めない。",
     ],
     playtest: {
       status: "not_run",
@@ -458,7 +551,7 @@ function record() {
       "試遊用TP600/初期混成2人・現4部隊/現敵のみ、組み合わせはGoldから同系統1枠の交換のみ、能力装備なし。goddess_allは既存の1部隊1女神方策で新階級や複数担当でない。#53の固定手順や反応型・探索による最良編成との比較、価格と開放の順、他TP/段、#161/#184/#155変更後、人間の試遊は未確認。得点・生存のみで採用や#53合否を判断しない。",
   };
   write(join(out, "measure-job-tier-progression.json"), record);
-  console.log(record.observations.join("\n"));
+  console.log(record.conclusion.join("\n"));
 }
 
 const mode = process.argv[2];
