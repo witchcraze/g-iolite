@@ -74,8 +74,7 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
     }
   });
 
-  it("raises the squad limit at unlock step 3, and brings every kind of Hikui (§5.2.5, #144)", () => {
-    const four = moreSquadsSetup(4);
+  describe("squad limits and Hikui at unlock step 3 (§5.2.5, #144)", () => {
     // The guild cannot fall here, so three Hikui come in every run.
     const kindsOf = (setup: Setup): string[] => {
       const seen = new Set<string>();
@@ -92,21 +91,35 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
       }
       return [...seen].sort();
     };
-    expect(kindsOf(four)).toEqual(["fortress"]);
-    for (const limit of MEMBER_LIMITS) {
-      const st = moreMembersSetup(limit);
-      expect(validateSetup(st), String(limit)).toEqual([]);
-      expect(st).toEqual({
-        ...four,
-        squad_limit: limit,
-        apex_kinds: ["fortress", "heavy", "boss"],
-        tuning: { ...four.tuning, upgrade_member_cost_percent: limit === 5 ? 18 : 25 },
-      });
-      expect(kindsOf(st), String(limit)).toEqual(["boss", "fortress", "heavy"]);
-    }
-    for (const bad of [0, 1, 6, 2.5, NaN]) {
-      expect(() => moreMembersSetup(bad), String(bad)).toThrow(RangeError);
-    }
+
+    // Keep the eight-seed comparison for each setup, but run each setup as
+    // an independent test instead of counting all 40 simulations against a
+    // single test's timeout (#349).
+    it("keeps fortress only at unlock step 2", () => {
+      expect(kindsOf(moreSquadsSetup(4))).toEqual(["fortress"]);
+    });
+
+    it.each(MEMBER_LIMITS)(
+      "raises the squad limit to %i and brings every kind of Hikui",
+      (limit) => {
+        const four = moreSquadsSetup(4);
+        const st = moreMembersSetup(limit);
+        expect(validateSetup(st), String(limit)).toEqual([]);
+        expect(st).toEqual({
+          ...four,
+          squad_limit: limit,
+          apex_kinds: ["fortress", "heavy", "boss"],
+          tuning: { ...four.tuning, upgrade_member_cost_percent: limit === 5 ? 18 : 25 },
+        });
+        expect(kindsOf(st), String(limit)).toEqual(["boss", "fortress", "heavy"]);
+      },
+    );
+
+    it("rejects invalid member limits", () => {
+      for (const bad of [0, 1, 6, 2.5, NaN]) {
+        expect(() => moreMembersSetup(bad), String(bad)).toThrow(RangeError);
+      }
+    });
   });
 
   it("rejects a squad count outside 1..MAX_SQUADS", () => {
