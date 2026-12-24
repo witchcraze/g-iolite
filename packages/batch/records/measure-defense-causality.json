@@ -1,0 +1,8050 @@
+{
+  "measurement_format": 1,
+  "purpose": "#400 defensive headroom causal comparison",
+  "measured_at": "2026-12-24T19:34:14.779Z",
+  "sources": {
+    "base": {
+      "kind": "experiment",
+      "commit": "97e8ec4a32074ba088ecb8a39635ace37d3ce193",
+      "tree": "d8a1c317c54ad2930f50df4795f4bba2017d2518",
+      "input_objects": {
+        "packages/core/src": "284e15f26e07c347d58d0c096a778bd36bfbcc02",
+        "packages/bots/src": "b190f57ce034699f7a1112d7c4b271edaa45bc8c",
+        "packages/batch/src": "7c33372e48dd988cd14ef18b0c24f2ffd2d96b61",
+        "packages/batch/configs": "addfc8ea75b3622e9c424dca45b754d846ba26c4",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/session/src/presets.ts": "f8a22961853eded932125d94306bb94744468b84",
+        "packages/session/src/index.ts": "abdc578f5a436e35b2f68b41374fa5c5005c8668",
+        "packages/session/src/session.ts": "b0e4140fac04dca6dda259d7c25a27cdb5116aa8",
+        "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "packages/session/src": "73c860e8c6c80a93727f2c92eddfb27e9b6bd037",
+        "packages/batch/experiments/defense-causality.mjs": "cd80d2b91141fe0f3182a36ee3cfdd7bbfa3e4a9",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db",
+        "packages/batch/records/measure-job-tier-progression.json": "d71be4dde0ab5a880e9d6cff99f8e7f0fe8d06c2",
+        "packages/batch/records/measure-base-pressure.json": "7f9f8eaaf63527401197a851cc481b6d66ea965e",
+        "packages/batch/records/measure-revival-comparison.json": "ea65561937423b5971d4362cc5f8128f02a57606"
+      },
+      "rules": 18,
+      "runtime": "v26.15.1"
+    }
+  },
+  "presets": {
+    "jobs_gold": {
+      "unlocked": {
+        "jobs": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest",
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ],
+        "abilities": [
+          "taunt",
+          "brace",
+          "charge",
+          "snipe",
+          "pin",
+          "high_ground",
+          "fireball",
+          "burst",
+          "quick_cast",
+          "heal",
+          "blessing",
+          "retreat"
+        ]
+      },
+      "squad_jobs": [
+        "paladin",
+        "bowmaster",
+        "archmage",
+        "saint"
+      ],
+      "start": [
+        {
+          "squad": 1,
+          "job": "paladin"
+        },
+        {
+          "squad": 1,
+          "job": "bowmaster"
+        }
+      ],
+      "abilities": [],
+      "tuning": {
+        "start_loot": 600,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 5
+      }
+    },
+    "jobs_bronze": {
+      "unlocked": {
+        "jobs": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "abilities": [
+          "taunt",
+          "brace",
+          "charge",
+          "snipe",
+          "pin",
+          "high_ground",
+          "fireball",
+          "burst",
+          "quick_cast",
+          "heal",
+          "blessing",
+          "retreat"
+        ]
+      },
+      "squad_jobs": [
+        "warrior",
+        "archer",
+        "mage",
+        "priest"
+      ],
+      "start": [
+        {
+          "squad": 1,
+          "job": "warrior"
+        },
+        {
+          "squad": 1,
+          "job": "archer"
+        }
+      ],
+      "abilities": [],
+      "tuning": {
+        "start_loot": 600,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 5
+      }
+    },
+    "members_5": {
+      "unlocked": {
+        "jobs": [
+          "warrior"
+        ],
+        "abilities": []
+      },
+      "squad_jobs": [
+        "warrior",
+        "warrior",
+        "warrior",
+        "warrior"
+      ],
+      "squad_limit": 5,
+      "start": [
+        {
+          "squad": 1,
+          "job": "warrior"
+        }
+      ],
+      "abilities": [],
+      "apex_kinds": [
+        "fortress",
+        "heavy",
+        "boss"
+      ],
+      "tuning": {
+        "upgrade_step_percent": 0,
+        "upgrade_growth_percent": 50,
+        "upgrade_cost_growth_percent": 17,
+        "upgrade_member_cost_percent": 18,
+        "recruit_stage_percent": 100,
+        "start_loot": 300,
+        "kill_loot_percent": 1000,
+        "carry_max_targets": 8,
+        "spawn_per_window": 12000,
+        "spawn_growth_percent": 50,
+        "stat_step_percent": 40,
+        "depth_need": 600,
+        "depth_need_step_percent": 5,
+        "depth_per_kill": 1,
+        "apex_depth_interval": 3,
+        "apex_drain_per_second": 4,
+        "guild_durability": 4000,
+        "adventurer_hp_percent": 40,
+        "revive_ticks": 80,
+        "adventurer_speed_percent": 200,
+        "small_nest_hp": 3000,
+        "nest_base_hp": 9000,
+        "nest_score": 50,
+        "nest_loot_bonus": 30,
+        "range_percent": 400,
+        "aggro_range": 600,
+        "nest_attack_range": 250,
+        "guild_reach_range": 80
+      }
+    }
+  },
+  "variants": [
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "name": "hp_half",
+      "override": {
+        "guild_durability": 5000
+      },
+      "seeds": [
+        1,
+        2,
+        3,
+        101,
+        102,
+        103
+      ]
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "name": "reach_60",
+      "override": {
+        "guild_reach_range": 60
+      },
+      "seeds": [
+        1,
+        2,
+        3,
+        101,
+        102,
+        103
+      ]
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "name": "spawn_growth_40",
+      "override": {
+        "spawn_growth_percent": 40
+      },
+      "seeds": [
+        1,
+        2,
+        3,
+        101,
+        102,
+        103
+      ]
+    },
+    {
+      "prep": "members_5",
+      "bot": "gather_mix",
+      "name": "reach_240",
+      "override": {
+        "guild_reach_range": 240
+      },
+      "seeds": [
+        1,
+        2,
+        3,
+        101,
+        102,
+        103
+      ]
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "name": "revive_2x",
+      "override": {
+        "revive_ticks": 400
+      },
+      "seeds": [
+        2,
+        108
+      ]
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "name": "hp_half",
+      "override": {
+        "guild_durability": 5000
+      },
+      "seeds": [
+        1,
+        2,
+        3,
+        101,
+        102,
+        103
+      ]
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "name": "reach_60",
+      "override": {
+        "guild_reach_range": 60
+      },
+      "seeds": [
+        1,
+        2,
+        3,
+        101,
+        102,
+        103
+      ]
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "name": "spawn_growth_40",
+      "override": {
+        "spawn_growth_percent": 40
+      },
+      "seeds": [
+        1,
+        2,
+        3,
+        101,
+        102,
+        103
+      ]
+    },
+    {
+      "prep": "members_5",
+      "bot": "skilled_human",
+      "name": "reach_240",
+      "override": {
+        "guild_reach_range": 240
+      },
+      "seeds": [
+        1,
+        2,
+        3,
+        101,
+        102,
+        103
+      ]
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "name": "revive_2x",
+      "override": {
+        "revive_ticks": 400
+      },
+      "seeds": [
+        2
+      ]
+    }
+  ],
+  "columns": [
+    "min",
+    "p50",
+    "max"
+  ],
+  "cases": [
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "base",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "samples": 10,
+      "metrics": {
+        "score": [
+          5289,
+          5361,
+          5497
+        ],
+        "end": [
+          9000,
+          9000,
+          9000
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          4052,
+          4074,
+          4108
+        ],
+        "apex_damage": [
+          5892,
+          5920,
+          5948
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          281,
+          329,
+          532
+        ],
+        "downs": [
+          0,
+          0,
+          1
+        ],
+        "auto": [
+          0,
+          0,
+          1
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          2608,
+          2623,
+          2663
+        ],
+        "ordinary_kills": [
+          2331,
+          2358,
+          2410
+        ],
+        "ordinary_peak": [
+          246,
+          291,
+          332
+        ],
+        "close_peak_600": [
+          82,
+          87,
+          94
+        ],
+        "range_peak": [
+          15,
+          22,
+          46
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          381800,
+          387400,
+          397500
+        ],
+        "tp_spent": [
+          425400,
+          425400,
+          453300
+        ],
+        "commands": [
+          48,
+          48,
+          49
+        ]
+      },
+      "zero_arrival": 10,
+      "zero_down": 9,
+      "zero_hit": 0,
+      "won": 10
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "base",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110
+      ],
+      "samples": 10,
+      "metrics": {
+        "score": [
+          5323,
+          5365,
+          5494
+        ],
+        "end": [
+          9000,
+          9000,
+          9000
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          4050,
+          4078,
+          4094
+        ],
+        "apex_damage": [
+          5906,
+          5920,
+          5950
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          245,
+          361,
+          449
+        ],
+        "downs": [
+          0,
+          0,
+          1
+        ],
+        "auto": [
+          0,
+          0,
+          1
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          2599,
+          2619,
+          2639
+        ],
+        "ordinary_kills": [
+          2346,
+          2360,
+          2409
+        ],
+        "ordinary_peak": [
+          245,
+          270,
+          310
+        ],
+        "close_peak_600": [
+          81,
+          94,
+          109
+        ],
+        "range_peak": [
+          9,
+          21,
+          37
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          385300,
+          388000,
+          396600
+        ],
+        "tp_spent": [
+          425400,
+          425400,
+          453300
+        ],
+        "commands": [
+          48,
+          48,
+          49
+        ]
+      },
+      "zero_arrival": 10,
+      "zero_down": 9,
+      "zero_hit": 0,
+      "won": 10
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "hp_half",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          4088,
+          4168,
+          4212
+        ],
+        "end": [
+          8470,
+          8480,
+          8480
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          -12,
+          -2,
+          0
+        ],
+        "apex_damage": [
+          5000,
+          5002,
+          5012
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          163,
+          218,
+          257
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          2119,
+          2135,
+          2151
+        ],
+        "ordinary_kills": [
+          1848,
+          1882,
+          1897
+        ],
+        "ordinary_peak": [
+          246,
+          253,
+          283
+        ],
+        "close_peak_600": [
+          63,
+          63,
+          69
+        ],
+        "range_peak": [
+          15,
+          20,
+          23
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          284400,
+          292400,
+          294900
+        ],
+        "tp_spent": [
+          329900,
+          350700,
+          350700
+        ],
+        "commands": [
+          44,
+          45,
+          45
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 3,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "hp_half",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          4202,
+          4236,
+          4254
+        ],
+        "end": [
+          8480,
+          8480,
+          8490
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          -16,
+          -8,
+          -2
+        ],
+        "apex_damage": [
+          5002,
+          5008,
+          5016
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          167,
+          231,
+          232
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          2111,
+          2122,
+          2159
+        ],
+        "ordinary_kills": [
+          1893,
+          1908,
+          1914
+        ],
+        "ordinary_peak": [
+          203,
+          255,
+          257
+        ],
+        "close_peak_600": [
+          66,
+          86,
+          89
+        ],
+        "range_peak": [
+          18,
+          20,
+          20
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          295300,
+          296400,
+          298900
+        ],
+        "tp_spent": [
+          350700,
+          350700,
+          350700
+        ],
+        "commands": [
+          45,
+          45,
+          45
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 3,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "reach_60",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          1888,
+          2126,
+          2689
+        ],
+        "end": [
+          6976,
+          7203,
+          7643
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          -1320,
+          -866,
+          -817
+        ],
+        "apex_damage": [
+          2284,
+          2712,
+          3488
+        ],
+        "arrival_damage": [
+          7329,
+          8154,
+          9036
+        ],
+        "arrivals": [
+          29,
+          34,
+          36
+        ],
+        "hits": [
+          0,
+          1,
+          2
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1117,
+          1201,
+          1477
+        ],
+        "ordinary_kills": [
+          967,
+          1065,
+          1287
+        ],
+        "ordinary_peak": [
+          115,
+          130,
+          186
+        ],
+        "close_peak_600": [
+          35,
+          52,
+          69
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          109000,
+          129800,
+          173300
+        ],
+        "tp_spent": [
+          165500,
+          178500,
+          219100
+        ],
+        "commands": [
+          34,
+          35,
+          38
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 3,
+      "zero_hit": 1,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "reach_60",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          2068,
+          2245,
+          2454
+        ],
+        "end": [
+          7118,
+          7308,
+          7477
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          -1490,
+          -978,
+          -387
+        ],
+        "apex_damage": [
+          2536,
+          2866,
+          3198
+        ],
+        "arrival_damage": [
+          7851,
+          8112,
+          8292
+        ],
+        "arrivals": [
+          31,
+          32,
+          32
+        ],
+        "hits": [
+          0,
+          0,
+          2
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1172,
+          1281,
+          1406
+        ],
+        "ordinary_kills": [
+          1039,
+          1110,
+          1195
+        ],
+        "ordinary_peak": [
+          133,
+          153,
+          179
+        ],
+        "close_peak_600": [
+          47,
+          48,
+          57
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          124300,
+          139100,
+          153900
+        ],
+        "tp_spent": [
+          178500,
+          190900,
+          204500
+        ],
+        "commands": [
+          35,
+          36,
+          37
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 3,
+      "zero_hit": 2,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "spawn_growth_40",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          3249,
+          4825,
+          5689
+        ],
+        "end": [
+          6589,
+          7111,
+          7380
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          -23793,
+          -21249,
+          -8462
+        ],
+        "apex_damage": [
+          2340,
+          3322,
+          3778
+        ],
+        "arrival_damage": [
+          16122,
+          27927,
+          30015
+        ],
+        "arrivals": [
+          62,
+          107,
+          115
+        ],
+        "hits": [
+          916,
+          1578,
+          2017
+        ],
+        "downs": [
+          20,
+          27,
+          28
+        ],
+        "auto": [
+          2,
+          6,
+          6
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1957,
+          2641,
+          3146
+        ],
+        "ordinary_kills": [
+          1592,
+          2226,
+          2568
+        ],
+        "ordinary_peak": [
+          333,
+          427,
+          550
+        ],
+        "close_peak_600": [
+          127,
+          165,
+          183
+        ],
+        "range_peak": [
+          57,
+          107,
+          110
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          192400,
+          323500,
+          391300
+        ],
+        "tp_spent": [
+          235400,
+          373600,
+          425400
+        ],
+        "commands": [
+          39,
+          46,
+          48
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "spawn_growth_40",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          3471,
+          4361,
+          5014
+        ],
+        "end": [
+          6620,
+          6982,
+          7165
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          -16576,
+          -13521,
+          -11216
+        ],
+        "apex_damage": [
+          2424,
+          3086,
+          3424
+        ],
+        "arrival_damage": [
+          18792,
+          20097,
+          23490
+        ],
+        "arrivals": [
+          72,
+          77,
+          90
+        ],
+        "hits": [
+          957,
+          1399,
+          1477
+        ],
+        "downs": [
+          19,
+          22,
+          25
+        ],
+        "auto": [
+          0,
+          1,
+          5
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1959,
+          2481,
+          2772
+        ],
+        "ordinary_kills": [
+          1682,
+          2040,
+          2303
+        ],
+        "ordinary_peak": [
+          293,
+          427,
+          438
+        ],
+        "close_peak_600": [
+          122,
+          129,
+          162
+        ],
+        "range_peak": [
+          62,
+          64,
+          90
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          214300,
+          286400,
+          339200
+        ],
+        "tp_spent": [
+          271000,
+          329900,
+          373600
+        ],
+        "commands": [
+          41,
+          44,
+          46
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "revive_2x",
+      "seed_group": 1,
+      "seeds": [
+        2
+      ],
+      "samples": 1,
+      "metrics": {
+        "score": [
+          5453,
+          5453,
+          5453
+        ],
+        "end": [
+          9000,
+          9000,
+          9000
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          4052,
+          4052,
+          4052
+        ],
+        "apex_damage": [
+          5948,
+          5948,
+          5948
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          546,
+          546,
+          546
+        ],
+        "downs": [
+          1,
+          1,
+          1
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          2622,
+          2622,
+          2622
+        ],
+        "ordinary_kills": [
+          2396,
+          2396,
+          2396
+        ],
+        "ordinary_peak": [
+          246,
+          246,
+          246
+        ],
+        "close_peak_600": [
+          94,
+          94,
+          94
+        ],
+        "range_peak": [
+          46,
+          46,
+          46
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          395200,
+          395200,
+          395200
+        ],
+        "tp_spent": [
+          453300,
+          453300,
+          453300
+        ],
+        "commands": [
+          49,
+          49,
+          49
+        ]
+      },
+      "zero_arrival": 1,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 1
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "revive_2x",
+      "seed_group": 101,
+      "seeds": [
+        108
+      ],
+      "samples": 1,
+      "metrics": {
+        "score": [
+          5323,
+          5323,
+          5323
+        ],
+        "end": [
+          9000,
+          9000,
+          9000
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          4050,
+          4050,
+          4050
+        ],
+        "apex_damage": [
+          5950,
+          5950,
+          5950
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          442,
+          442,
+          442
+        ],
+        "downs": [
+          1,
+          1,
+          1
+        ],
+        "auto": [
+          1,
+          1,
+          1
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          2619,
+          2619,
+          2619
+        ],
+        "ordinary_kills": [
+          2346,
+          2346,
+          2346
+        ],
+        "ordinary_peak": [
+          245,
+          245,
+          245
+        ],
+        "close_peak_600": [
+          107,
+          107,
+          107
+        ],
+        "range_peak": [
+          29,
+          29,
+          29
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          385300,
+          385300,
+          385300
+        ],
+        "tp_spent": [
+          425400,
+          425400,
+          425400
+        ],
+        "commands": [
+          48,
+          48,
+          48
+        ]
+      },
+      "zero_arrival": 1,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 1
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "base",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          11415,
+          12893,
+          13523
+        ],
+        "end": [
+          8470,
+          8600,
+          8720
+        ],
+        "depth": [
+          6,
+          6,
+          6
+        ],
+        "guild_hp": [
+          -14,
+          -12,
+          -8
+        ],
+        "apex_damage": [
+          10008,
+          10012,
+          10014
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          450,
+          695,
+          899
+        ],
+        "downs": [
+          10,
+          15,
+          21
+        ],
+        "auto": [
+          10,
+          15,
+          21
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          3816,
+          4274,
+          4561
+        ],
+        "ordinary_kills": [
+          3265,
+          3688,
+          3871
+        ],
+        "ordinary_peak": [
+          530,
+          580,
+          682
+        ],
+        "close_peak_600": [
+          93,
+          94,
+          130
+        ],
+        "range_peak": [
+          1,
+          4,
+          9
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          2,
+          2,
+          2
+        ],
+        "nests": [
+          4,
+          4,
+          5
+        ],
+        "tp_income": [
+          2305755,
+          2646000,
+          3223805
+        ],
+        "tp_spent": [
+          2259400,
+          2608900,
+          3266300
+        ],
+        "commands": [
+          98,
+          98,
+          110
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "base",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          8910,
+          13894,
+          14739
+        ],
+        "end": [
+          7700,
+          8140,
+          9000
+        ],
+        "depth": [
+          6,
+          7,
+          7
+        ],
+        "guild_hp": [
+          -12,
+          -12,
+          2532
+        ],
+        "apex_damage": [
+          7468,
+          10012,
+          10012
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          407,
+          1173,
+          1730
+        ],
+        "downs": [
+          9,
+          37,
+          49
+        ],
+        "auto": [
+          9,
+          37,
+          49
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          2949,
+          4157,
+          4338
+        ],
+        "ordinary_kills": [
+          2517,
+          3444,
+          3763
+        ],
+        "ordinary_peak": [
+          444,
+          565,
+          634
+        ],
+        "close_peak_600": [
+          72,
+          95,
+          110
+        ],
+        "range_peak": [
+          3,
+          14,
+          38
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          2,
+          3,
+          3
+        ],
+        "nests": [
+          3,
+          5,
+          6
+        ],
+        "tp_income": [
+          2112800,
+          3022330,
+          4729105
+        ],
+        "tp_spent": [
+          2169800,
+          2977500,
+          4603900
+        ],
+        "commands": [
+          103,
+          118,
+          131
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 1
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "hp_half",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          3197,
+          3765,
+          3905
+        ],
+        "end": [
+          5690,
+          5820,
+          5940
+        ],
+        "depth": [
+          6,
+          6,
+          6
+        ],
+        "guild_hp": [
+          -10,
+          -8,
+          -4
+        ],
+        "apex_damage": [
+          5004,
+          5008,
+          5010
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          357,
+          500,
+          610
+        ],
+        "downs": [
+          9,
+          10,
+          21
+        ],
+        "auto": [
+          9,
+          10,
+          21
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1125,
+          1259,
+          1348
+        ],
+        "ordinary_kills": [
+          917,
+          1080,
+          1123
+        ],
+        "ordinary_peak": [
+          176,
+          195,
+          198
+        ],
+        "close_peak_600": [
+          31,
+          36,
+          37
+        ],
+        "range_peak": [
+          0,
+          0,
+          1
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          2,
+          2,
+          2
+        ],
+        "nests": [
+          4,
+          4,
+          5
+        ],
+        "tp_income": [
+          615195,
+          768240,
+          888005
+        ],
+        "tp_spent": [
+          647100,
+          812000,
+          908100
+        ],
+        "commands": [
+          72,
+          72,
+          87
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "hp_half",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          2480,
+          3754,
+          7987
+        ],
+        "end": [
+          4920,
+          5360,
+          7620
+        ],
+        "depth": [
+          6,
+          7,
+          7
+        ],
+        "guild_hp": [
+          -8,
+          -8,
+          -2
+        ],
+        "apex_damage": [
+          5002,
+          5008,
+          5008
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          371,
+          656,
+          1257
+        ],
+        "downs": [
+          9,
+          22,
+          47
+        ],
+        "auto": [
+          9,
+          19,
+          47
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          836,
+          1122,
+          2375
+        ],
+        "ordinary_kills": [
+          680,
+          909,
+          2075
+        ],
+        "ordinary_peak": [
+          126,
+          198,
+          298
+        ],
+        "close_peak_600": [
+          29,
+          34,
+          59
+        ],
+        "range_peak": [
+          0,
+          0,
+          20
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          2,
+          3,
+          3
+        ],
+        "nests": [
+          3,
+          5,
+          6
+        ],
+        "tp_income": [
+          551350,
+          1002655,
+          1528450
+        ],
+        "tp_spent": [
+          607300,
+          1016900,
+          1536800
+        ],
+        "commands": [
+          74,
+          86,
+          117
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "reach_60",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          5533,
+          5644,
+          6188
+        ],
+        "end": [
+          6254,
+          6895,
+          7008
+        ],
+        "depth": [
+          6,
+          6,
+          7
+        ],
+        "guild_hp": [
+          -2054,
+          -191,
+          -158
+        ],
+        "apex_damage": [
+          5664,
+          6912,
+          7170
+        ],
+        "arrival_damage": [
+          3246,
+          4527,
+          4884
+        ],
+        "arrivals": [
+          8,
+          10,
+          11
+        ],
+        "hits": [
+          325,
+          604,
+          798
+        ],
+        "downs": [
+          8,
+          15,
+          21
+        ],
+        "auto": [
+          8,
+          15,
+          21
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1681,
+          1936,
+          2041
+        ],
+        "ordinary_kills": [
+          1399,
+          1616,
+          1772
+        ],
+        "ordinary_peak": [
+          272,
+          281,
+          312
+        ],
+        "close_peak_600": [
+          55,
+          58,
+          59
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          2,
+          2,
+          3
+        ],
+        "nests": [
+          4,
+          4,
+          5
+        ],
+        "tp_income": [
+          1118475,
+          1266480,
+          1520035
+        ],
+        "tp_spent": [
+          1129000,
+          1316200,
+          1536800
+        ],
+        "commands": [
+          82,
+          84,
+          96
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "reach_60",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          2533,
+          3618,
+          7906
+        ],
+        "end": [
+          5310,
+          5810,
+          6880
+        ],
+        "depth": [
+          6,
+          6,
+          7
+        ],
+        "guild_hp": [
+          -183,
+          -162,
+          -60
+        ],
+        "apex_damage": [
+          1648,
+          6610,
+          7744
+        ],
+        "arrival_damage": [
+          2316,
+          3552,
+          8535
+        ],
+        "arrivals": [
+          4,
+          8,
+          20
+        ],
+        "hits": [
+          371,
+          860,
+          895
+        ],
+        "downs": [
+          9,
+          29,
+          37
+        ],
+        "auto": [
+          9,
+          26,
+          32
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          861,
+          1283,
+          2370
+        ],
+        "ordinary_kills": [
+          682,
+          1005,
+          1947
+        ],
+        "ordinary_peak": [
+          147,
+          250,
+          412
+        ],
+        "close_peak_600": [
+          43,
+          44,
+          57
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          2,
+          3,
+          3
+        ],
+        "nests": [
+          3,
+          5,
+          6
+        ],
+        "tp_income": [
+          405090,
+          827600,
+          2528515
+        ],
+        "tp_spent": [
+          453300,
+          857300,
+          2488900
+        ],
+        "commands": [
+          83,
+          90,
+          104
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "spawn_growth_40",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          14454,
+          14622,
+          16556
+        ],
+        "end": [
+          6998,
+          7462,
+          7490
+        ],
+        "depth": [
+          6,
+          6,
+          7
+        ],
+        "guild_hp": [
+          -72544,
+          -10885,
+          -1218
+        ],
+        "apex_damage": [
+          5252,
+          6334,
+          7952
+        ],
+        "arrival_damage": [
+          4884,
+          15633,
+          74592
+        ],
+        "arrivals": [
+          11,
+          27,
+          168
+        ],
+        "hits": [
+          3020,
+          3089,
+          3311
+        ],
+        "downs": [
+          53,
+          55,
+          56
+        ],
+        "auto": [
+          16,
+          18,
+          21
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          4720,
+          5360,
+          6006
+        ],
+        "ordinary_kills": [
+          3720,
+          4259,
+          4759
+        ],
+        "ordinary_peak": [
+          941,
+          1061,
+          1223
+        ],
+        "close_peak_600": [
+          279,
+          330,
+          353
+        ],
+        "range_peak": [
+          135,
+          165,
+          167
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          2,
+          2,
+          3
+        ],
+        "nests": [
+          3,
+          4,
+          4
+        ],
+        "tp_income": [
+          2505965,
+          3411670,
+          3578420
+        ],
+        "tp_spent": [
+          2488900,
+          3419600,
+          3572900
+        ],
+        "commands": [
+          98,
+          104,
+          112
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "spawn_growth_40",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          12296,
+          14476,
+          17175
+        ],
+        "end": [
+          7034,
+          7267,
+          7457
+        ],
+        "depth": [
+          6,
+          6,
+          7
+        ],
+        "guild_hp": [
+          -12410,
+          -7546,
+          -3424
+        ],
+        "apex_damage": [
+          5040,
+          7652,
+          8666
+        ],
+        "arrival_damage": [
+          5772,
+          8880,
+          17370
+        ],
+        "arrivals": [
+          13,
+          20,
+          30
+        ],
+        "hits": [
+          2668,
+          3114,
+          3589
+        ],
+        "downs": [
+          49,
+          54,
+          63
+        ],
+        "auto": [
+          12,
+          16,
+          27
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          4461,
+          4688,
+          6291
+        ],
+        "ordinary_kills": [
+          3510,
+          3798,
+          4908
+        ],
+        "ordinary_peak": [
+          839,
+          925,
+          1210
+        ],
+        "close_peak_600": [
+          194,
+          257,
+          274
+        ],
+        "range_peak": [
+          119,
+          123,
+          177
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          2,
+          2,
+          3
+        ],
+        "nests": [
+          3,
+          5,
+          5
+        ],
+        "tp_income": [
+          2931175,
+          3408330,
+          4122065
+        ],
+        "tp_spent": [
+          2977500,
+          3419600,
+          4060400
+        ],
+        "commands": [
+          103,
+          105,
+          122
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "revive_2x",
+      "seed_group": 1,
+      "seeds": [
+        2
+      ],
+      "samples": 1,
+      "metrics": {
+        "score": [
+          12893,
+          12893,
+          12893
+        ],
+        "end": [
+          8720,
+          8720,
+          8720
+        ],
+        "depth": [
+          6,
+          6,
+          6
+        ],
+        "guild_hp": [
+          -8,
+          -8,
+          -8
+        ],
+        "apex_damage": [
+          10008,
+          10008,
+          10008
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          691,
+          691,
+          691
+        ],
+        "downs": [
+          20,
+          20,
+          20
+        ],
+        "auto": [
+          20,
+          20,
+          20
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          4274,
+          4274,
+          4274
+        ],
+        "ordinary_kills": [
+          3688,
+          3688,
+          3688
+        ],
+        "ordinary_peak": [
+          580,
+          580,
+          580
+        ],
+        "close_peak_600": [
+          93,
+          93,
+          93
+        ],
+        "range_peak": [
+          9,
+          9,
+          9
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          2,
+          2,
+          2
+        ],
+        "nests": [
+          4,
+          4,
+          4
+        ],
+        "tp_income": [
+          2646000,
+          2646000,
+          2646000
+        ],
+        "tp_spent": [
+          2608900,
+          2608900,
+          2608900
+        ],
+        "commands": [
+          110,
+          110,
+          110
+        ]
+      },
+      "zero_arrival": 1,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_bronze",
+      "bot": "gather_mix",
+      "variant": "base",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          1864,
+          1891,
+          2031
+        ],
+        "end": [
+          6976,
+          6999,
+          7154
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          -1917,
+          -1480,
+          -209
+        ],
+        "apex_damage": [
+          2298,
+          2320,
+          2606
+        ],
+        "arrival_damage": [
+          7911,
+          8874,
+          9597
+        ],
+        "arrivals": [
+          31,
+          34,
+          37
+        ],
+        "hits": [
+          572,
+          609,
+          678
+        ],
+        "downs": [
+          16,
+          18,
+          19
+        ],
+        "auto": [
+          1,
+          3,
+          3
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1111,
+          1126,
+          1215
+        ],
+        "ordinary_kills": [
+          960,
+          969,
+          1023
+        ],
+        "ordinary_peak": [
+          140,
+          140,
+          143
+        ],
+        "close_peak_600": [
+          55,
+          61,
+          67
+        ],
+        "range_peak": [
+          30,
+          33,
+          36
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          108100,
+          108900,
+          120100
+        ],
+        "tp_spent": [
+          165500,
+          165500,
+          178500
+        ],
+        "commands": [
+          34,
+          34,
+          35
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_bronze",
+      "bot": "gather_mix",
+      "variant": "base",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          1515,
+          1967,
+          2032
+        ],
+        "end": [
+          6640,
+          7093,
+          7150
+        ],
+        "depth": [
+          4,
+          4,
+          4
+        ],
+        "guild_hp": [
+          -2004,
+          -1635,
+          -213
+        ],
+        "apex_damage": [
+          1678,
+          2500,
+          2608
+        ],
+        "arrival_damage": [
+          8535,
+          9135,
+          9396
+        ],
+        "arrivals": [
+          35,
+          35,
+          36
+        ],
+        "hits": [
+          485,
+          625,
+          629
+        ],
+        "downs": [
+          14,
+          18,
+          19
+        ],
+        "auto": [
+          0,
+          3,
+          3
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          942,
+          1167,
+          1235
+        ],
+        "ordinary_kills": [
+          818,
+          998,
+          1026
+        ],
+        "ordinary_peak": [
+          118,
+          155,
+          158
+        ],
+        "close_peak_600": [
+          57,
+          57,
+          76
+        ],
+        "range_peak": [
+          25,
+          26,
+          36
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          82200,
+          115700,
+          120000
+        ],
+        "tp_spent": [
+          141500,
+          165500,
+          178500
+        ],
+        "commands": [
+          32,
+          34,
+          35
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_bronze",
+      "bot": "skilled_human",
+      "variant": "base",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          4589,
+          5683,
+          8052
+        ],
+        "end": [
+          6914,
+          7726,
+          8515
+        ],
+        "depth": [
+          5,
+          5,
+          6
+        ],
+        "guild_hp": [
+          -23480,
+          -16012,
+          -13986
+        ],
+        "apex_damage": [
+          4700,
+          7146,
+          8596
+        ],
+        "arrival_damage": [
+          15390,
+          21312,
+          26334
+        ],
+        "arrivals": [
+          45,
+          48,
+          77
+        ],
+        "hits": [
+          1170,
+          1683,
+          2309
+        ],
+        "downs": [
+          46,
+          49,
+          57
+        ],
+        "auto": [
+          20,
+          20,
+          25
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1695,
+          2329,
+          3255
+        ],
+        "ordinary_kills": [
+          1397,
+          1950,
+          2751
+        ],
+        "ordinary_peak": [
+          276,
+          345,
+          475
+        ],
+        "close_peak_600": [
+          80,
+          111,
+          144
+        ],
+        "range_peak": [
+          48,
+          56,
+          66
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          1,
+          1,
+          2
+        ],
+        "nests": [
+          3,
+          3,
+          3
+        ],
+        "tp_income": [
+          795505,
+          1094895,
+          1565655
+        ],
+        "tp_spent": [
+          812000,
+          1129000,
+          1616700
+        ],
+        "commands": [
+          85,
+          86,
+          101
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "jobs_bronze",
+      "bot": "skilled_human",
+      "variant": "base",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          2364,
+          4612,
+          8724
+        ],
+        "end": [
+          5899,
+          6555,
+          8646
+        ],
+        "depth": [
+          5,
+          5,
+          6
+        ],
+        "guild_hp": [
+          -17472,
+          -3608,
+          -3404
+        ],
+        "apex_damage": [
+          3828,
+          6604,
+          8820
+        ],
+        "arrival_damage": [
+          4788,
+          9576,
+          20868
+        ],
+        "arrivals": [
+          14,
+          28,
+          47
+        ],
+        "hits": [
+          1153,
+          1425,
+          2916
+        ],
+        "downs": [
+          44,
+          57,
+          76
+        ],
+        "auto": [
+          21,
+          29,
+          44
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1061,
+          1630,
+          3514
+        ],
+        "ordinary_kills": [
+          862,
+          1314,
+          2955
+        ],
+        "ordinary_peak": [
+          179,
+          276,
+          465
+        ],
+        "close_peak_600": [
+          59,
+          97,
+          166
+        ],
+        "range_peak": [
+          28,
+          47,
+          88
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          1,
+          1,
+          2
+        ],
+        "nests": [
+          3,
+          3,
+          4
+        ],
+        "tp_income": [
+          432035,
+          916260,
+          1712305
+        ],
+        "tp_spent": [
+          482100,
+          962500,
+          1688700
+        ],
+        "commands": [
+          78,
+          90,
+          102
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "members_5",
+      "bot": "gather_mix",
+      "variant": "base",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          790,
+          792,
+          796
+        ],
+        "end": [
+          3030,
+          3030,
+          3030
+        ],
+        "depth": [
+          10,
+          10,
+          10
+        ],
+        "guild_hp": [
+          -20,
+          -20,
+          -20
+        ],
+        "apex_damage": [
+          4020,
+          4020,
+          4020
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          790,
+          792,
+          796
+        ],
+        "downs": [
+          20,
+          21,
+          21
+        ],
+        "auto": [
+          20,
+          20,
+          21
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          949,
+          961,
+          971
+        ],
+        "ordinary_kills": [
+          790,
+          792,
+          796
+        ],
+        "ordinary_peak": [
+          154,
+          162,
+          171
+        ],
+        "close_peak_600": [
+          29,
+          31,
+          33
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          2455000,
+          2459000,
+          2481000
+        ],
+        "tp_spent": [
+          2316400,
+          2316400,
+          2316400
+        ],
+        "commands": [
+          68,
+          68,
+          68
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "members_5",
+      "bot": "gather_mix",
+      "variant": "base",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          809,
+          811,
+          815
+        ],
+        "end": [
+          3030,
+          3030,
+          3030
+        ],
+        "depth": [
+          10,
+          10,
+          10
+        ],
+        "guild_hp": [
+          -20,
+          -20,
+          -20
+        ],
+        "apex_damage": [
+          4020,
+          4020,
+          4020
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          809,
+          811,
+          815
+        ],
+        "downs": [
+          21,
+          21,
+          22
+        ],
+        "auto": [
+          21,
+          21,
+          21
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          951,
+          958,
+          959
+        ],
+        "ordinary_kills": [
+          809,
+          811,
+          815
+        ],
+        "ordinary_peak": [
+          150,
+          158,
+          193
+        ],
+        "close_peak_600": [
+          34,
+          35,
+          60
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          2530000,
+          2540000,
+          2558000
+        ],
+        "tp_spent": [
+          2522000,
+          2522000,
+          2522000
+        ],
+        "commands": [
+          69,
+          69,
+          69
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "members_5",
+      "bot": "gather_mix",
+      "variant": "reach_240",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          448,
+          469,
+          493
+        ],
+        "depth": [
+          3,
+          3,
+          3
+        ],
+        "guild_hp": [
+          -152,
+          -104,
+          -8
+        ],
+        "apex_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrival_damage": [
+          4008,
+          4104,
+          4152
+        ],
+        "arrivals": [
+          29,
+          29,
+          29
+        ],
+        "hits": [
+          0,
+          0,
+          0
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          48,
+          49,
+          56
+        ],
+        "ordinary_kills": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_peak": [
+          21,
+          26,
+          27
+        ],
+        "close_peak_600": [
+          6,
+          7,
+          8
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          0,
+          0,
+          0
+        ],
+        "tp_spent": [
+          28400,
+          28400,
+          28400
+        ],
+        "commands": [
+          17,
+          17,
+          17
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 3,
+      "zero_hit": 3,
+      "won": 0
+    },
+    {
+      "prep": "members_5",
+      "bot": "gather_mix",
+      "variant": "reach_240",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          466,
+          470,
+          491
+        ],
+        "depth": [
+          3,
+          3,
+          3
+        ],
+        "guild_hp": [
+          -152,
+          -98,
+          -56
+        ],
+        "apex_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrival_damage": [
+          4056,
+          4098,
+          4152
+        ],
+        "arrivals": [
+          29,
+          30,
+          31
+        ],
+        "hits": [
+          0,
+          0,
+          0
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          49,
+          55,
+          56
+        ],
+        "ordinary_kills": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_peak": [
+          23,
+          25,
+          29
+        ],
+        "close_peak_600": [
+          7,
+          8,
+          9
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          0,
+          0,
+          0
+        ],
+        "tp_spent": [
+          28400,
+          28400,
+          28400
+        ],
+        "commands": [
+          17,
+          17,
+          17
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 3,
+      "zero_hit": 3,
+      "won": 0
+    },
+    {
+      "prep": "members_5",
+      "bot": "skilled_human",
+      "variant": "base",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          3775,
+          7906,
+          29588
+        ],
+        "end": [
+          4030,
+          4560,
+          5670
+        ],
+        "depth": [
+          19,
+          22,
+          28
+        ],
+        "guild_hp": [
+          -32,
+          -32,
+          -8
+        ],
+        "apex_damage": [
+          4008,
+          4032,
+          4032
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          6312,
+          10536,
+          14099
+        ],
+        "downs": [
+          128,
+          145,
+          162
+        ],
+        "auto": [
+          126,
+          140,
+          159
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          3420,
+          5473,
+          8643
+        ],
+        "ordinary_kills": [
+          2355,
+          4262,
+          7399
+        ],
+        "ordinary_peak": [
+          1060,
+          1343,
+          1353
+        ],
+        "close_peak_600": [
+          149,
+          172,
+          238
+        ],
+        "range_peak": [
+          12,
+          23,
+          40
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          3,
+          4,
+          6
+        ],
+        "nests": [
+          5,
+          7,
+          7
+        ],
+        "tp_income": [
+          27638425,
+          83407211,
+          260002457
+        ],
+        "tp_spent": [
+          27237200,
+          82013700,
+          259438200
+        ],
+        "commands": [
+          154,
+          177,
+          186
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "members_5",
+      "bot": "skilled_human",
+      "variant": "base",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          1434,
+          7579,
+          46171
+        ],
+        "end": [
+          3030,
+          3720,
+          5660
+        ],
+        "depth": [
+          13,
+          19,
+          28
+        ],
+        "guild_hp": [
+          -24,
+          -20,
+          -8
+        ],
+        "apex_damage": [
+          4008,
+          4020,
+          4024
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          6650,
+          11327,
+          13430
+        ],
+        "downs": [
+          93,
+          106,
+          178
+        ],
+        "auto": [
+          86,
+          103,
+          174
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          1632,
+          3584,
+          8555
+        ],
+        "ordinary_kills": [
+          1061,
+          2200,
+          7283
+        ],
+        "ordinary_peak": [
+          548,
+          1302,
+          1403
+        ],
+        "close_peak_600": [
+          111,
+          166,
+          376
+        ],
+        "range_peak": [
+          13,
+          20,
+          26
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          1,
+          3,
+          6
+        ],
+        "nests": [
+          5,
+          7,
+          9
+        ],
+        "tp_income": [
+          9520495,
+          41599210,
+          246640391
+        ],
+        "tp_spent": [
+          9438400,
+          40292800,
+          244286500
+        ],
+        "commands": [
+          138,
+          156,
+          202
+        ]
+      },
+      "zero_arrival": 3,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "members_5",
+      "bot": "skilled_human",
+      "variant": "reach_240",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          112,
+          121,
+          129
+        ],
+        "end": [
+          629,
+          640,
+          662
+        ],
+        "depth": [
+          4,
+          4,
+          5
+        ],
+        "guild_hp": [
+          -205,
+          -123,
+          -101
+        ],
+        "apex_damage": [
+          24,
+          32,
+          40
+        ],
+        "arrival_damage": [
+          4077,
+          4083,
+          4173
+        ],
+        "arrivals": [
+          20,
+          22,
+          22
+        ],
+        "hits": [
+          43,
+          50,
+          91
+        ],
+        "downs": [
+          1,
+          2,
+          4
+        ],
+        "auto": [
+          1,
+          2,
+          2
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          71,
+          74,
+          76
+        ],
+        "ordinary_kills": [
+          12,
+          21,
+          29
+        ],
+        "ordinary_peak": [
+          21,
+          37,
+          39
+        ],
+        "close_peak_600": [
+          5,
+          9,
+          17
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          2,
+          2,
+          2
+        ],
+        "tp_income": [
+          15000,
+          31500,
+          56100
+        ],
+        "tp_spent": [
+          41600,
+          55900,
+          84100
+        ],
+        "commands": [
+          25,
+          30,
+          30
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    },
+    {
+      "prep": "members_5",
+      "bot": "skilled_human",
+      "variant": "reach_240",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "samples": 3,
+      "metrics": {
+        "score": [
+          117,
+          118,
+          128
+        ],
+        "end": [
+          594,
+          665,
+          728
+        ],
+        "depth": [
+          4,
+          5,
+          5
+        ],
+        "guild_hp": [
+          -912,
+          -317,
+          -204
+        ],
+        "apex_damage": [
+          12,
+          40,
+          64
+        ],
+        "arrival_damage": [
+          4140,
+          4305,
+          4872
+        ],
+        "arrivals": [
+          21,
+          21,
+          22
+        ],
+        "hits": [
+          52,
+          79,
+          90
+        ],
+        "downs": [
+          2,
+          3,
+          4
+        ],
+        "auto": [
+          1,
+          3,
+          3
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          69,
+          82,
+          96
+        ],
+        "ordinary_kills": [
+          17,
+          18,
+          28
+        ],
+        "ordinary_peak": [
+          33,
+          47,
+          48
+        ],
+        "close_peak_600": [
+          8,
+          9,
+          11
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          2,
+          2,
+          2
+        ],
+        "tp_income": [
+          20900,
+          27600,
+          45900
+        ],
+        "tp_spent": [
+          50700,
+          55900,
+          75800
+        ],
+        "commands": [
+          28,
+          29,
+          32
+        ]
+      },
+      "zero_arrival": 0,
+      "zero_down": 0,
+      "zero_hit": 0,
+      "won": 0
+    }
+  ],
+  "gold_baseline": [
+    {
+      "seed": 1,
+      "hash": "f75859c4fc20398d",
+      "arrival": 0,
+      "apex_damage": 5920,
+      "downs": 0,
+      "auto": 0,
+      "hits": 459,
+      "guild_hp": 4080,
+      "first_stop": 6380
+    },
+    {
+      "seed": 2,
+      "hash": "69730eacb8f244cf",
+      "arrival": 0,
+      "apex_damage": 5948,
+      "downs": 1,
+      "auto": 1,
+      "hits": 532,
+      "guild_hp": 4052,
+      "first_stop": 6361
+    },
+    {
+      "seed": 3,
+      "hash": "3873bce03dcf0bdd",
+      "arrival": 0,
+      "apex_damage": 5918,
+      "downs": 0,
+      "auto": 0,
+      "hits": 281,
+      "guild_hp": 4082,
+      "first_stop": 6381
+    },
+    {
+      "seed": 4,
+      "hash": "e9e0c074b02aa854",
+      "arrival": 0,
+      "apex_damage": 5934,
+      "downs": 0,
+      "auto": 0,
+      "hits": 363,
+      "guild_hp": 4066,
+      "first_stop": 6371
+    },
+    {
+      "seed": 5,
+      "hash": "71d4f85de0f0ecf4",
+      "arrival": 0,
+      "apex_damage": 5926,
+      "downs": 0,
+      "auto": 0,
+      "hits": 309,
+      "guild_hp": 4074,
+      "first_stop": 6381
+    },
+    {
+      "seed": 6,
+      "hash": "07a0e691405d4ac1",
+      "arrival": 0,
+      "apex_damage": 5936,
+      "downs": 0,
+      "auto": 0,
+      "hits": 329,
+      "guild_hp": 4064,
+      "first_stop": 6362
+    },
+    {
+      "seed": 7,
+      "hash": "f7a341fcd367c30b",
+      "arrival": 0,
+      "apex_damage": 5932,
+      "downs": 0,
+      "auto": 0,
+      "hits": 517,
+      "guild_hp": 4068,
+      "first_stop": 6371
+    },
+    {
+      "seed": 8,
+      "hash": "14b13d48ac80019c",
+      "arrival": 0,
+      "apex_damage": 5908,
+      "downs": 0,
+      "auto": 0,
+      "hits": 308,
+      "guild_hp": 4092,
+      "first_stop": 6391
+    },
+    {
+      "seed": 9,
+      "hash": "12f62a656aa24270",
+      "arrival": 0,
+      "apex_damage": 5892,
+      "downs": 0,
+      "auto": 0,
+      "hits": 361,
+      "guild_hp": 4108,
+      "first_stop": 6401
+    },
+    {
+      "seed": 10,
+      "hash": "b230e6c3f9d34327",
+      "arrival": 0,
+      "apex_damage": 5906,
+      "downs": 0,
+      "auto": 0,
+      "hits": 325,
+      "guild_hp": 4094,
+      "first_stop": 6391
+    },
+    {
+      "seed": 101,
+      "hash": "edd71a6aa9e2fc39",
+      "arrival": 0,
+      "apex_damage": 5908,
+      "downs": 0,
+      "auto": 0,
+      "hits": 245,
+      "guild_hp": 4092,
+      "first_stop": 6391
+    },
+    {
+      "seed": 102,
+      "hash": "1fc961f5d372b71a",
+      "arrival": 0,
+      "apex_damage": 5920,
+      "downs": 0,
+      "auto": 0,
+      "hits": 412,
+      "guild_hp": 4080,
+      "first_stop": 6381
+    },
+    {
+      "seed": 103,
+      "hash": "29c14df76d78fdfe",
+      "arrival": 0,
+      "apex_damage": 5934,
+      "downs": 0,
+      "auto": 0,
+      "hits": 361,
+      "guild_hp": 4066,
+      "first_stop": 6371
+    },
+    {
+      "seed": 104,
+      "hash": "c40adb4670a15013",
+      "arrival": 0,
+      "apex_damage": 5906,
+      "downs": 0,
+      "auto": 0,
+      "hits": 422,
+      "guild_hp": 4094,
+      "first_stop": 6382
+    },
+    {
+      "seed": 105,
+      "hash": "c4ad66bf104153a2",
+      "arrival": 0,
+      "apex_damage": 5922,
+      "downs": 0,
+      "auto": 0,
+      "hits": 449,
+      "guild_hp": 4078,
+      "first_stop": 6376
+    },
+    {
+      "seed": 106,
+      "hash": "d405c5244ab8cb0e",
+      "arrival": 0,
+      "apex_damage": 5934,
+      "downs": 0,
+      "auto": 0,
+      "hits": 278,
+      "guild_hp": 4066,
+      "first_stop": 6371
+    },
+    {
+      "seed": 107,
+      "hash": "859d6e75478c7d65",
+      "arrival": 0,
+      "apex_damage": 5908,
+      "downs": 0,
+      "auto": 0,
+      "hits": 376,
+      "guild_hp": 4092,
+      "first_stop": 6389
+    },
+    {
+      "seed": 108,
+      "hash": "e443b2b1e1257ba8",
+      "arrival": 0,
+      "apex_damage": 5950,
+      "downs": 1,
+      "auto": 1,
+      "hits": 436,
+      "guild_hp": 4050,
+      "first_stop": 6359
+    },
+    {
+      "seed": 109,
+      "hash": "44b940c21d03cba8",
+      "arrival": 0,
+      "apex_damage": 5922,
+      "downs": 0,
+      "auto": 0,
+      "hits": 249,
+      "guild_hp": 4078,
+      "first_stop": 6380
+    },
+    {
+      "seed": 110,
+      "hash": "63aca7fb7b36e30b",
+      "arrival": 0,
+      "apex_damage": 5920,
+      "downs": 0,
+      "auto": 0,
+      "hits": 361,
+      "guild_hp": 4080,
+      "first_stop": 6372
+    }
+  ],
+  "comparisons": [
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "hp_half",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "base_won": 3,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -1287,
+          -1285,
+          -1147
+        ],
+        "end": [
+          -530,
+          -520,
+          -520
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          -4082,
+          -4082,
+          -4064
+        ],
+        "apex_damage": [
+          -936,
+          -918,
+          -918
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          -314,
+          -202,
+          -118
+        ],
+        "downs": [
+          -1,
+          0,
+          0
+        ],
+        "auto": [
+          -1,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -489,
+          -487,
+          -480
+        ],
+        "ordinary_kills": [
+          -515,
+          -514,
+          -459
+        ],
+        "ordinary_peak": [
+          -38,
+          -16,
+          0
+        ],
+        "close_peak_600": [
+          -31,
+          -24,
+          -21
+        ],
+        "range_peak": [
+          -23,
+          -14,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -103000,
+          -102800,
+          -91800
+        ],
+        "tp_spent": [
+          -102600,
+          -95500,
+          -74700
+        ],
+        "commands": [
+          -4,
+          -4,
+          -3
+        ]
+      },
+      "score_delta_low": {
+        "seed": 1,
+        "baseline_hash": "f75859c4fc20398d",
+        "candidate_hash": "d04fdb89d9a6e6b0",
+        "delta": {
+          "score": -1287,
+          "end": -520,
+          "depth": 0,
+          "guild_hp": -4082,
+          "apex_damage": -918,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -202,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -480,
+          "ordinary_kills": -515,
+          "ordinary_peak": -16,
+          "close_peak_600": -24,
+          "range_peak": -14,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -103000,
+          "tp_spent": -95500,
+          "commands": -4
+        }
+      },
+      "score_delta_high": {
+        "seed": 3,
+        "baseline_hash": "3873bce03dcf0bdd",
+        "candidate_hash": "7af1d61b1f2e77da",
+        "delta": {
+          "score": -1147,
+          "end": -520,
+          "depth": 0,
+          "guild_hp": -4082,
+          "apex_damage": -918,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -118,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -489,
+          "ordinary_kills": -459,
+          "ordinary_peak": -38,
+          "close_peak_600": -21,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -91800,
+          "tp_spent": -74700,
+          "commands": -3
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "hp_half",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "base_won": 3,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -1157,
+          -1145,
+          -1145
+        ],
+        "end": [
+          -520,
+          -520,
+          -510
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          -4100,
+          -4082,
+          -4082
+        ],
+        "apex_damage": [
+          -918,
+          -918,
+          -900
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          -181,
+          -129,
+          -78
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -504,
+          -488,
+          -480
+        ],
+        "ordinary_kills": [
+          -463,
+          -458,
+          -458
+        ],
+        "ordinary_peak": [
+          -57,
+          -13,
+          -9
+        ],
+        "close_peak_600": [
+          -34,
+          -20,
+          0
+        ],
+        "range_peak": [
+          -17,
+          -3,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -92600,
+          -91600,
+          -91600
+        ],
+        "tp_spent": [
+          -74700,
+          -74700,
+          -74700
+        ],
+        "commands": [
+          -3,
+          -3,
+          -3
+        ]
+      },
+      "score_delta_low": {
+        "seed": 102,
+        "baseline_hash": "1fc961f5d372b71a",
+        "candidate_hash": "75885788666e405a",
+        "delta": {
+          "score": -1157,
+          "end": -520,
+          "depth": 0,
+          "guild_hp": -4082,
+          "apex_damage": -918,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -181,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -488,
+          "ordinary_kills": -463,
+          "ordinary_peak": -9,
+          "close_peak_600": -20,
+          "range_peak": -17,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -92600,
+          "tp_spent": -74700,
+          "commands": -3
+        }
+      },
+      "score_delta_high": {
+        "seed": 103,
+        "baseline_hash": "29c14df76d78fdfe",
+        "candidate_hash": "b0b172b38d4aa94b",
+        "delta": {
+          "score": -1145,
+          "end": -520,
+          "depth": 0,
+          "guild_hp": -4082,
+          "apex_damage": -918,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -129,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -480,
+          "ordinary_kills": -458,
+          "ordinary_peak": -13,
+          "close_peak_600": 0,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -91600,
+          "tp_spent": -74700,
+          "commands": -3
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "reach_60",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "base_won": 3,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -3487,
+          -3327,
+          -2670
+        ],
+        "end": [
+          -2024,
+          -1797,
+          -1357
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          -5400,
+          -4918,
+          -4899
+        ],
+        "apex_damage": [
+          -3636,
+          -3236,
+          -2430
+        ],
+        "arrival_damage": [
+          7329,
+          8154,
+          9036
+        ],
+        "arrivals": [
+          29,
+          34,
+          36
+        ],
+        "hits": [
+          -530,
+          -458,
+          -281
+        ],
+        "downs": [
+          -1,
+          0,
+          0
+        ],
+        "auto": [
+          -1,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -1514,
+          -1421,
+          -1131
+        ],
+        "ordinary_kills": [
+          -1396,
+          -1331,
+          -1069
+        ],
+        "ordinary_peak": [
+          -169,
+          -131,
+          -105
+        ],
+        "close_peak_600": [
+          -59,
+          -35,
+          -21
+        ],
+        "range_peak": [
+          -46,
+          -34,
+          -15
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -278400,
+          -265400,
+          -213400
+        ],
+        "tp_spent": [
+          -274800,
+          -259900,
+          -206300
+        ],
+        "commands": [
+          -14,
+          -14,
+          -10
+        ]
+      },
+      "score_delta_low": {
+        "seed": 1,
+        "baseline_hash": "f75859c4fc20398d",
+        "candidate_hash": "a1cf056a3e4472ff",
+        "delta": {
+          "score": -3487,
+          "end": -2024,
+          "depth": 0,
+          "guild_hp": -5400,
+          "apex_damage": -3636,
+          "arrival_damage": 9036,
+          "arrivals": 36,
+          "hits": -458,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -1514,
+          "ordinary_kills": -1396,
+          "ordinary_peak": -169,
+          "close_peak_600": -35,
+          "range_peak": -34,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -278400,
+          "tp_spent": -259900,
+          "commands": -14
+        }
+      },
+      "score_delta_high": {
+        "seed": 3,
+        "baseline_hash": "3873bce03dcf0bdd",
+        "candidate_hash": "b9f2caed4ffeec86",
+        "delta": {
+          "score": -2670,
+          "end": -1357,
+          "depth": 0,
+          "guild_hp": -4899,
+          "apex_damage": -2430,
+          "arrival_damage": 7329,
+          "arrivals": 29,
+          "hits": -281,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -1131,
+          "ordinary_kills": -1069,
+          "ordinary_peak": -105,
+          "close_peak_600": -21,
+          "range_peak": -15,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -213400,
+          "tp_spent": -206300,
+          "commands": -10
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "reach_60",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "base_won": 3,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -3343,
+          -3102,
+          -2927
+        ],
+        "end": [
+          -1882,
+          -1692,
+          -1523
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          -5556,
+          -5070,
+          -4467
+        ],
+        "apex_damage": [
+          -3384,
+          -3042,
+          -2736
+        ],
+        "arrival_damage": [
+          7851,
+          8112,
+          8292
+        ],
+        "arrivals": [
+          31,
+          32,
+          32
+        ],
+        "hits": [
+          -410,
+          -361,
+          -245
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -1438,
+          -1334,
+          -1233
+        ],
+        "ordinary_kills": [
+          -1338,
+          -1241,
+          -1171
+        ],
+        "ordinary_peak": [
+          -127,
+          -111,
+          -91
+        ],
+        "close_peak_600": [
+          -61,
+          -53,
+          -29
+        ],
+        "range_peak": [
+          -37,
+          -21,
+          -20
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -267200,
+          -247800,
+          -234100
+        ],
+        "tp_spent": [
+          -246900,
+          -234500,
+          -220900
+        ],
+        "commands": [
+          -13,
+          -12,
+          -11
+        ]
+      },
+      "score_delta_low": {
+        "seed": 102,
+        "baseline_hash": "1fc961f5d372b71a",
+        "candidate_hash": "83a960ddb375438f",
+        "delta": {
+          "score": -3343,
+          "end": -1882,
+          "depth": 0,
+          "guild_hp": -4467,
+          "apex_damage": -3384,
+          "arrival_damage": 7851,
+          "arrivals": 31,
+          "hits": -410,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -1438,
+          "ordinary_kills": -1338,
+          "ordinary_peak": -111,
+          "close_peak_600": -61,
+          "range_peak": -37,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -267200,
+          "tp_spent": -246900,
+          "commands": -13
+        }
+      },
+      "score_delta_high": {
+        "seed": 103,
+        "baseline_hash": "29c14df76d78fdfe",
+        "candidate_hash": "0e10913393a25b05",
+        "delta": {
+          "score": -2927,
+          "end": -1523,
+          "depth": 0,
+          "guild_hp": -5556,
+          "apex_damage": -2736,
+          "arrival_damage": 8292,
+          "arrivals": 32,
+          "hits": -361,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -1233,
+          "ordinary_kills": -1171,
+          "ordinary_peak": -91,
+          "close_peak_600": -29,
+          "range_peak": -20,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -234100,
+          "tp_spent": -220900,
+          "commands": -11
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "spawn_growth_40",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "base_won": 3,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -2126,
+          -628,
+          330
+        ],
+        "end": [
+          -2411,
+          -1889,
+          -1620
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          -27875,
+          -25301,
+          -12542
+        ],
+        "apex_damage": [
+          -3580,
+          -2626,
+          -2140
+        ],
+        "arrival_damage": [
+          16122,
+          27927,
+          30015
+        ],
+        "arrivals": [
+          62,
+          107,
+          115
+        ],
+        "hits": [
+          457,
+          1046,
+          1736
+        ],
+        "downs": [
+          20,
+          26,
+          28
+        ],
+        "auto": [
+          2,
+          5,
+          6
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -674,
+          19,
+          538
+        ],
+        "ordinary_kills": [
+          -771,
+          -170,
+          212
+        ],
+        "ordinary_peak": [
+          34,
+          181,
+          259
+        ],
+        "close_peak_600": [
+          40,
+          75,
+          89
+        ],
+        "range_peak": [
+          23,
+          61,
+          95
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -195000,
+          -71700,
+          4600
+        ],
+        "tp_spent": [
+          -190000,
+          -79700,
+          0
+        ],
+        "commands": [
+          -9,
+          -3,
+          0
+        ]
+      },
+      "score_delta_low": {
+        "seed": 1,
+        "baseline_hash": "f75859c4fc20398d",
+        "candidate_hash": "41ac9bf7fe520c8d",
+        "delta": {
+          "score": -2126,
+          "end": -2411,
+          "depth": 0,
+          "guild_hp": -12542,
+          "apex_damage": -3580,
+          "arrival_damage": 16122,
+          "arrivals": 62,
+          "hits": 457,
+          "downs": 20,
+          "auto": 2,
+          "paid": 0,
+          "ordinary_spawns": -674,
+          "ordinary_kills": -771,
+          "ordinary_peak": 34,
+          "close_peak_600": 40,
+          "range_peak": 23,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -195000,
+          "tp_spent": -190000,
+          "commands": -9
+        }
+      },
+      "score_delta_high": {
+        "seed": 3,
+        "baseline_hash": "3873bce03dcf0bdd",
+        "candidate_hash": "5107b77e1bc883f2",
+        "delta": {
+          "score": 330,
+          "end": -1620,
+          "depth": 0,
+          "guild_hp": -27875,
+          "apex_damage": -2140,
+          "arrival_damage": 30015,
+          "arrivals": 115,
+          "hits": 1736,
+          "downs": 28,
+          "auto": 6,
+          "paid": 0,
+          "ordinary_spawns": 538,
+          "ordinary_kills": 212,
+          "ordinary_peak": 259,
+          "close_peak_600": 75,
+          "range_peak": 95,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": 4600,
+          "tp_spent": 0,
+          "commands": 0
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "spawn_growth_40",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "base_won": 3,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -1910,
+          -1050,
+          -333
+        ],
+        "end": [
+          -2380,
+          -2018,
+          -1835
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          -20656,
+          -17613,
+          -15282
+        ],
+        "apex_damage": [
+          -3510,
+          -2834,
+          -2484
+        ],
+        "arrival_damage": [
+          18792,
+          20097,
+          23490
+        ],
+        "arrivals": [
+          72,
+          77,
+          90
+        ],
+        "hits": [
+          596,
+          987,
+          1232
+        ],
+        "downs": [
+          19,
+          22,
+          25
+        ],
+        "auto": [
+          0,
+          1,
+          5
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -680,
+          -129,
+          157
+        ],
+        "ordinary_kills": [
+          -684,
+          -337,
+          -48
+        ],
+        "ordinary_peak": [
+          23,
+          163,
+          178
+        ],
+        "close_peak_600": [
+          13,
+          43,
+          62
+        ],
+        "range_peak": [
+          41,
+          44,
+          53
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -173700,
+          -105100,
+          -47700
+        ],
+        "tp_spent": [
+          -154400,
+          -95500,
+          -51800
+        ],
+        "commands": [
+          -7,
+          -4,
+          -2
+        ]
+      },
+      "score_delta_low": {
+        "seed": 103,
+        "baseline_hash": "29c14df76d78fdfe",
+        "candidate_hash": "27b85520d194a2f6",
+        "delta": {
+          "score": -1910,
+          "end": -2380,
+          "depth": 0,
+          "guild_hp": -15282,
+          "apex_damage": -3510,
+          "arrival_damage": 18792,
+          "arrivals": 72,
+          "hits": 596,
+          "downs": 19,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -680,
+          "ordinary_kills": -684,
+          "ordinary_peak": 23,
+          "close_peak_600": 43,
+          "range_peak": 44,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -173700,
+          "tp_spent": -154400,
+          "commands": -7
+        }
+      },
+      "score_delta_high": {
+        "seed": 101,
+        "baseline_hash": "edd71a6aa9e2fc39",
+        "candidate_hash": "585be731566ffcf4",
+        "delta": {
+          "score": -333,
+          "end": -1835,
+          "depth": 0,
+          "guild_hp": -17613,
+          "apex_damage": -2484,
+          "arrival_damage": 20097,
+          "arrivals": 77,
+          "hits": 1232,
+          "downs": 22,
+          "auto": 1,
+          "paid": 0,
+          "ordinary_spawns": 157,
+          "ordinary_kills": -48,
+          "ordinary_peak": 178,
+          "close_peak_600": 62,
+          "range_peak": 41,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -47700,
+          "tp_spent": -51800,
+          "commands": -2
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "revive_2x",
+      "seed_group": 1,
+      "seeds": [
+        2
+      ],
+      "base_won": 1,
+      "candidate_won": 1,
+      "paired_delta": {
+        "score": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          0,
+          0,
+          0
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          0,
+          0,
+          0
+        ],
+        "apex_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          14,
+          14,
+          14
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          -1,
+          -1,
+          -1
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_kills": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_peak": [
+          0,
+          0,
+          0
+        ],
+        "close_peak_600": [
+          0,
+          0,
+          0
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          0,
+          0,
+          0
+        ],
+        "tp_spent": [
+          0,
+          0,
+          0
+        ],
+        "commands": [
+          0,
+          0,
+          0
+        ]
+      },
+      "score_delta_low": {
+        "seed": 2,
+        "baseline_hash": "69730eacb8f244cf",
+        "candidate_hash": "a4e40b6ce3f46605",
+        "delta": {
+          "score": 0,
+          "end": 0,
+          "depth": 0,
+          "guild_hp": 0,
+          "apex_damage": 0,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": 14,
+          "downs": 0,
+          "auto": -1,
+          "paid": 0,
+          "ordinary_spawns": 0,
+          "ordinary_kills": 0,
+          "ordinary_peak": 0,
+          "close_peak_600": 0,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": 0,
+          "tp_spent": 0,
+          "commands": 0
+        }
+      },
+      "score_delta_high": {
+        "seed": 2,
+        "baseline_hash": "69730eacb8f244cf",
+        "candidate_hash": "a4e40b6ce3f46605",
+        "delta": {
+          "score": 0,
+          "end": 0,
+          "depth": 0,
+          "guild_hp": 0,
+          "apex_damage": 0,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": 14,
+          "downs": 0,
+          "auto": -1,
+          "paid": 0,
+          "ordinary_spawns": 0,
+          "ordinary_kills": 0,
+          "ordinary_peak": 0,
+          "close_peak_600": 0,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": 0,
+          "tp_spent": 0,
+          "commands": 0
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "gather_mix",
+      "variant": "revive_2x",
+      "seed_group": 101,
+      "seeds": [
+        108
+      ],
+      "base_won": 1,
+      "candidate_won": 1,
+      "paired_delta": {
+        "score": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          0,
+          0,
+          0
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          0,
+          0,
+          0
+        ],
+        "apex_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          6,
+          6,
+          6
+        ],
+        "downs": [
+          0,
+          0,
+          0
+        ],
+        "auto": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_kills": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_peak": [
+          0,
+          0,
+          0
+        ],
+        "close_peak_600": [
+          0,
+          0,
+          0
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          0,
+          0,
+          0
+        ],
+        "tp_spent": [
+          0,
+          0,
+          0
+        ],
+        "commands": [
+          0,
+          0,
+          0
+        ]
+      },
+      "score_delta_low": {
+        "seed": 108,
+        "baseline_hash": "e443b2b1e1257ba8",
+        "candidate_hash": "1f866f49b6084828",
+        "delta": {
+          "score": 0,
+          "end": 0,
+          "depth": 0,
+          "guild_hp": 0,
+          "apex_damage": 0,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": 6,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": 0,
+          "ordinary_kills": 0,
+          "ordinary_peak": 0,
+          "close_peak_600": 0,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": 0,
+          "tp_spent": 0,
+          "commands": 0
+        }
+      },
+      "score_delta_high": {
+        "seed": 108,
+        "baseline_hash": "e443b2b1e1257ba8",
+        "candidate_hash": "1f866f49b6084828",
+        "delta": {
+          "score": 0,
+          "end": 0,
+          "depth": 0,
+          "guild_hp": 0,
+          "apex_damage": 0,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": 6,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": 0,
+          "ordinary_kills": 0,
+          "ordinary_peak": 0,
+          "close_peak_600": 0,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": 0,
+          "tp_spent": 0,
+          "commands": 0
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "hp_half",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "base_won": 0,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -9618,
+          -9128,
+          -8218
+        ],
+        "end": [
+          -2780,
+          -2780,
+          -2780
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          4,
+          4,
+          4
+        ],
+        "apex_damage": [
+          -5004,
+          -5004,
+          -5004
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          -399,
+          -93,
+          -85
+        ],
+        "downs": [
+          -6,
+          0,
+          0
+        ],
+        "auto": [
+          -6,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -3213,
+          -3015,
+          -2691
+        ],
+        "ordinary_kills": [
+          -2748,
+          -2608,
+          -2348
+        ],
+        "ordinary_peak": [
+          -484,
+          -385,
+          -354
+        ],
+        "close_peak_600": [
+          -93,
+          -63,
+          -57
+        ],
+        "range_peak": [
+          -9,
+          -4,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -2335800,
+          -1877760,
+          -1690560
+        ],
+        "tp_spent": [
+          -2358200,
+          -1796900,
+          -1612300
+        ],
+        "commands": [
+          -26,
+          -26,
+          -23
+        ]
+      },
+      "score_delta_low": {
+        "seed": 1,
+        "baseline_hash": "01b65d9b69d47bf0",
+        "candidate_hash": "de6afc26cd97c132",
+        "delta": {
+          "score": -9618,
+          "end": -2780,
+          "depth": 0,
+          "guild_hp": 4,
+          "apex_damage": -5004,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -93,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -3213,
+          "ordinary_kills": -2748,
+          "ordinary_peak": -484,
+          "close_peak_600": -93,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -2335800,
+          "tp_spent": -2358200,
+          "commands": -26
+        }
+      },
+      "score_delta_high": {
+        "seed": 3,
+        "baseline_hash": "d41e16b2471e52a4",
+        "candidate_hash": "bfde5432d033ae12",
+        "delta": {
+          "score": -8218,
+          "end": -2780,
+          "depth": 0,
+          "guild_hp": 4,
+          "apex_damage": -5004,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -399,
+          "downs": -6,
+          "auto": -6,
+          "paid": 0,
+          "ordinary_spawns": -2691,
+          "ordinary_kills": -2348,
+          "ordinary_peak": -354,
+          "close_peak_600": -63,
+          "range_peak": -4,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -1690560,
+          "tp_spent": -1612300,
+          "commands": -26
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "hp_half",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "base_won": 1,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -10140,
+          -6752,
+          -6430
+        ],
+        "end": [
+          -2780,
+          -2780,
+          -1380
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          -2534,
+          4,
+          4
+        ],
+        "apex_damage": [
+          -5004,
+          -5004,
+          -2466
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          -517,
+          -473,
+          -36
+        ],
+        "downs": [
+          -15,
+          -2,
+          0
+        ],
+        "auto": [
+          -18,
+          -2,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -3035,
+          -2113,
+          -1963
+        ],
+        "ordinary_kills": [
+          -2535,
+          -1837,
+          -1688
+        ],
+        "ordinary_peak": [
+          -436,
+          -318,
+          -267
+        ],
+        "close_peak_600": [
+          -61,
+          -51,
+          -43
+        ],
+        "range_peak": [
+          -18,
+          -14,
+          -3
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -3726450,
+          -1561450,
+          -1493880
+        ],
+        "tp_spent": [
+          -3587000,
+          -1562500,
+          -1440700
+        ],
+        "commands": [
+          -32,
+          -29,
+          -14
+        ]
+      },
+      "score_delta_low": {
+        "seed": 102,
+        "baseline_hash": "7790503eaa2626bc",
+        "candidate_hash": "976983f97ef08f9e",
+        "delta": {
+          "score": -10140,
+          "end": -2780,
+          "depth": 0,
+          "guild_hp": 4,
+          "apex_damage": -5004,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -36,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -3035,
+          "ordinary_kills": -2535,
+          "ordinary_peak": -436,
+          "close_peak_600": -61,
+          "range_peak": -3,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -3726450,
+          "tp_spent": -3587000,
+          "commands": -32
+        }
+      },
+      "score_delta_high": {
+        "seed": 103,
+        "baseline_hash": "57d33cd18aae3983",
+        "candidate_hash": "81d1593496aec481",
+        "delta": {
+          "score": -6430,
+          "end": -2780,
+          "depth": 0,
+          "guild_hp": 4,
+          "apex_damage": -5004,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -517,
+          "downs": -15,
+          "auto": -18,
+          "paid": 0,
+          "ordinary_spawns": -2113,
+          "ordinary_kills": -1837,
+          "ordinary_peak": -318,
+          "close_peak_600": -43,
+          "range_peak": -14,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -1561450,
+          "tp_spent": -1562500,
+          "commands": -29
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "reach_60",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "base_won": 0,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -7990,
+          -6705,
+          -5771
+        ],
+        "end": [
+          -2346,
+          -1712,
+          -1575
+        ],
+        "depth": [
+          0,
+          0,
+          1
+        ],
+        "guild_hp": [
+          -2040,
+          -179,
+          -150
+        ],
+        "apex_damage": [
+          -4348,
+          -3096,
+          -2844
+        ],
+        "arrival_damage": [
+          3246,
+          4527,
+          4884
+        ],
+        "arrivals": [
+          8,
+          10,
+          11
+        ],
+        "hits": [
+          -125,
+          -101,
+          -91
+        ],
+        "downs": [
+          -2,
+          0,
+          0
+        ],
+        "auto": [
+          -2,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -2880,
+          -2233,
+          -1880
+        ],
+        "ordinary_kills": [
+          -2472,
+          -1916,
+          -1649
+        ],
+        "ordinary_peak": [
+          -401,
+          -308,
+          -218
+        ],
+        "close_peak_600": [
+          -75,
+          -35,
+          -35
+        ],
+        "range_peak": [
+          -9,
+          -4,
+          -1
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          1
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -1703770,
+          -1379520,
+          -1187280
+        ],
+        "tp_spent": [
+          -1729500,
+          -1292700,
+          -1130400
+        ],
+        "commands": [
+          -16,
+          -14,
+          -14
+        ]
+      },
+      "score_delta_low": {
+        "seed": 1,
+        "baseline_hash": "01b65d9b69d47bf0",
+        "candidate_hash": "b3d5265a39309a2a",
+        "delta": {
+          "score": -7990,
+          "end": -2346,
+          "depth": 1,
+          "guild_hp": -179,
+          "apex_damage": -4348,
+          "arrival_damage": 4527,
+          "arrivals": 10,
+          "hits": -125,
+          "downs": -2,
+          "auto": -2,
+          "paid": 0,
+          "ordinary_spawns": -2880,
+          "ordinary_kills": -2472,
+          "ordinary_peak": -401,
+          "close_peak_600": -75,
+          "range_peak": -1,
+          "reach_peak": 0,
+          "apex_kills": 1,
+          "nests": 0,
+          "tp_income": -1703770,
+          "tp_spent": -1729500,
+          "commands": -16
+        }
+      },
+      "score_delta_high": {
+        "seed": 3,
+        "baseline_hash": "d41e16b2471e52a4",
+        "candidate_hash": "8a00c807c1aa1ade",
+        "delta": {
+          "score": -5771,
+          "end": -1575,
+          "depth": 0,
+          "guild_hp": -2040,
+          "apex_damage": -2844,
+          "arrival_damage": 4884,
+          "arrivals": 11,
+          "hits": -101,
+          "downs": 0,
+          "auto": 0,
+          "paid": 0,
+          "ordinary_spawns": -1880,
+          "ordinary_kills": -1649,
+          "ordinary_peak": -218,
+          "close_peak_600": -35,
+          "range_peak": -4,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -1187280,
+          "tp_spent": -1130400,
+          "commands": -14
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "reach_60",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "base_won": 1,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -12206,
+          -5988,
+          -5292
+        ],
+        "end": [
+          -3690,
+          -1890,
+          -1260
+        ],
+        "depth": [
+          -1,
+          0,
+          0
+        ],
+        "guild_hp": [
+          -2715,
+          -150,
+          -48
+        ],
+        "apex_damage": [
+          -5820,
+          -3402,
+          -2268
+        ],
+        "arrival_damage": [
+          2316,
+          3552,
+          8535
+        ],
+        "arrivals": [
+          4,
+          8,
+          20
+        ],
+        "hits": [
+          -835,
+          -313,
+          -36
+        ],
+        "downs": [
+          -12,
+          -8,
+          0
+        ],
+        "auto": [
+          -17,
+          -11,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -3477,
+          -1787,
+          -1666
+        ],
+        "ordinary_kills": [
+          -3081,
+          -1512,
+          -1497
+        ],
+        "ordinary_peak": [
+          -418,
+          -222,
+          -194
+        ],
+        "close_peak_600": [
+          -66,
+          -38,
+          -29
+        ],
+        "range_peak": [
+          -38,
+          -14,
+          -3
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -2617240,
+          -2200590,
+          -1285200
+        ],
+        "tp_spent": [
+          -2524200,
+          -2115000,
+          -1312500
+        ],
+        "commands": [
+          -41,
+          -20,
+          -14
+        ]
+      },
+      "score_delta_low": {
+        "seed": 101,
+        "baseline_hash": "18bb336a59c2f25a",
+        "candidate_hash": "b6b8ff4175c89e35",
+        "delta": {
+          "score": -12206,
+          "end": -3690,
+          "depth": -1,
+          "guild_hp": -2715,
+          "apex_damage": -5820,
+          "arrival_damage": 8535,
+          "arrivals": 20,
+          "hits": -835,
+          "downs": -12,
+          "auto": -17,
+          "paid": 0,
+          "ordinary_spawns": -3477,
+          "ordinary_kills": -3081,
+          "ordinary_peak": -418,
+          "close_peak_600": -66,
+          "range_peak": -38,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -2617240,
+          "tp_spent": -2524200,
+          "commands": -41
+        }
+      },
+      "score_delta_high": {
+        "seed": 103,
+        "baseline_hash": "57d33cd18aae3983",
+        "candidate_hash": "b547ae9ab5c7d170",
+        "delta": {
+          "score": -5292,
+          "end": -1890,
+          "depth": 0,
+          "guild_hp": -150,
+          "apex_damage": -3402,
+          "arrival_damage": 3552,
+          "arrivals": 8,
+          "hits": -313,
+          "downs": -8,
+          "auto": -11,
+          "paid": 0,
+          "ordinary_spawns": -1666,
+          "ordinary_kills": -1512,
+          "ordinary_peak": -194,
+          "close_peak_600": -29,
+          "range_peak": -14,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -1285200,
+          "tp_spent": -1312500,
+          "commands": -20
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "spawn_growth_40",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "base_won": 0,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          931,
+          3207,
+          3663
+        ],
+        "end": [
+          -1602,
+          -1258,
+          -980
+        ],
+        "depth": [
+          0,
+          0,
+          1
+        ],
+        "guild_hp": [
+          -72536,
+          -10873,
+          -1204
+        ],
+        "apex_damage": [
+          -4760,
+          -3680,
+          -2056
+        ],
+        "arrival_damage": [
+          4884,
+          15633,
+          74592
+        ],
+        "arrivals": [
+          11,
+          27,
+          168
+        ],
+        "hits": [
+          2394,
+          2412,
+          2570
+        ],
+        "downs": [
+          34,
+          41,
+          43
+        ],
+        "auto": [
+          -3,
+          6,
+          6
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          159,
+          1544,
+          1732
+        ],
+        "ordinary_kills": [
+          -151,
+          994,
+          1071
+        ],
+        "ordinary_peak": [
+          259,
+          531,
+          643
+        ],
+        "close_peak_600": [
+          149,
+          236,
+          260
+        ],
+        "range_peak": [
+          134,
+          158,
+          161
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          1
+        ],
+        "nests": [
+          -1,
+          -1,
+          0
+        ],
+        "tp_income": [
+          200210,
+          354615,
+          765670
+        ],
+        "tp_spent": [
+          229500,
+          306600,
+          810700
+        ],
+        "commands": [
+          0,
+          2,
+          6
+        ]
+      },
+      "score_delta_low": {
+        "seed": 1,
+        "baseline_hash": "01b65d9b69d47bf0",
+        "candidate_hash": "d4cd2160d596ce26",
+        "delta": {
+          "score": 931,
+          "end": -1602,
+          "depth": 1,
+          "guild_hp": -10873,
+          "apex_damage": -4760,
+          "arrival_damage": 15633,
+          "arrivals": 27,
+          "hits": 2570,
+          "downs": 43,
+          "auto": 6,
+          "paid": 0,
+          "ordinary_spawns": 159,
+          "ordinary_kills": -151,
+          "ordinary_peak": 259,
+          "close_peak_600": 149,
+          "range_peak": 134,
+          "reach_peak": 0,
+          "apex_kills": 1,
+          "nests": -1,
+          "tp_income": 354615,
+          "tp_spent": 306600,
+          "commands": 6
+        }
+      },
+      "score_delta_high": {
+        "seed": 2,
+        "baseline_hash": "e90f8e1c8db4825d",
+        "candidate_hash": "1eef6e5c8a82ba18",
+        "delta": {
+          "score": 3663,
+          "end": -1258,
+          "depth": 0,
+          "guild_hp": -72536,
+          "apex_damage": -2056,
+          "arrival_damage": 74592,
+          "arrivals": 168,
+          "hits": 2394,
+          "downs": 34,
+          "auto": -3,
+          "paid": 0,
+          "ordinary_spawns": 1732,
+          "ordinary_kills": 1071,
+          "ordinary_peak": 643,
+          "close_peak_600": 260,
+          "range_peak": 158,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": 765670,
+          "tp_spent": 810700,
+          "commands": 2
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "spawn_growth_40",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "base_won": 1,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -1598,
+          -263,
+          8265
+        ],
+        "end": [
+          -1733,
+          -1106,
+          -243
+        ],
+        "depth": [
+          -1,
+          0,
+          0
+        ],
+        "guild_hp": [
+          -14942,
+          -7534,
+          -3412
+        ],
+        "apex_damage": [
+          -2428,
+          -2360,
+          -1346
+        ],
+        "arrival_damage": [
+          5772,
+          8880,
+          17370
+        ],
+        "arrivals": [
+          13,
+          20,
+          30
+        ],
+        "hits": [
+          1384,
+          2261,
+          2416
+        ],
+        "downs": [
+          14,
+          17,
+          40
+        ],
+        "auto": [
+          -22,
+          -21,
+          3
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          304,
+          350,
+          3342
+        ],
+        "ordinary_kills": [
+          35,
+          66,
+          2391
+        ],
+        "ordinary_peak": [
+          274,
+          291,
+          766
+        ],
+        "close_peak_600": [
+          84,
+          162,
+          202
+        ],
+        "range_peak": [
+          81,
+          120,
+          163
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          -1,
+          0,
+          0
+        ],
+        "nests": [
+          -1,
+          0,
+          0
+        ],
+        "tp_income": [
+          -1320775,
+          -91155,
+          2009265
+        ],
+        "tp_spent": [
+          -1184300,
+          0,
+          1890600
+        ],
+        "commands": [
+          -15,
+          -9,
+          2
+        ]
+      },
+      "score_delta_low": {
+        "seed": 102,
+        "baseline_hash": "7790503eaa2626bc",
+        "candidate_hash": "bb8605dc6439807e",
+        "delta": {
+          "score": -1598,
+          "end": -1106,
+          "depth": -1,
+          "guild_hp": -3412,
+          "apex_damage": -2360,
+          "arrival_damage": 5772,
+          "arrivals": 13,
+          "hits": 2261,
+          "downs": 40,
+          "auto": 3,
+          "paid": 0,
+          "ordinary_spawns": 304,
+          "ordinary_kills": 66,
+          "ordinary_peak": 291,
+          "close_peak_600": 162,
+          "range_peak": 120,
+          "reach_peak": 0,
+          "apex_kills": -1,
+          "nests": -1,
+          "tp_income": -1320775,
+          "tp_spent": -1184300,
+          "commands": -15
+        }
+      },
+      "score_delta_high": {
+        "seed": 103,
+        "baseline_hash": "57d33cd18aae3983",
+        "candidate_hash": "8e65a404b641131d",
+        "delta": {
+          "score": 8265,
+          "end": -243,
+          "depth": 0,
+          "guild_hp": -7534,
+          "apex_damage": -1346,
+          "arrival_damage": 8880,
+          "arrivals": 20,
+          "hits": 2416,
+          "downs": 17,
+          "auto": -21,
+          "paid": 0,
+          "ordinary_spawns": 3342,
+          "ordinary_kills": 2391,
+          "ordinary_peak": 766,
+          "close_peak_600": 202,
+          "range_peak": 163,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": 2009265,
+          "tp_spent": 1890600,
+          "commands": 2
+        }
+      }
+    },
+    {
+      "prep": "jobs_gold",
+      "bot": "skilled_human",
+      "variant": "revive_2x",
+      "seed_group": 1,
+      "seeds": [
+        2
+      ],
+      "base_won": 0,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          0,
+          0,
+          0
+        ],
+        "depth": [
+          0,
+          0,
+          0
+        ],
+        "guild_hp": [
+          0,
+          0,
+          0
+        ],
+        "apex_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrival_damage": [
+          0,
+          0,
+          0
+        ],
+        "arrivals": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          -4,
+          -4,
+          -4
+        ],
+        "downs": [
+          -1,
+          -1,
+          -1
+        ],
+        "auto": [
+          -1,
+          -1,
+          -1
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_kills": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_peak": [
+          0,
+          0,
+          0
+        ],
+        "close_peak_600": [
+          0,
+          0,
+          0
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          0,
+          0,
+          0
+        ],
+        "tp_spent": [
+          0,
+          0,
+          0
+        ],
+        "commands": [
+          0,
+          0,
+          0
+        ]
+      },
+      "score_delta_low": {
+        "seed": 2,
+        "baseline_hash": "e90f8e1c8db4825d",
+        "candidate_hash": "d908d48793c9a819",
+        "delta": {
+          "score": 0,
+          "end": 0,
+          "depth": 0,
+          "guild_hp": 0,
+          "apex_damage": 0,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -4,
+          "downs": -1,
+          "auto": -1,
+          "paid": 0,
+          "ordinary_spawns": 0,
+          "ordinary_kills": 0,
+          "ordinary_peak": 0,
+          "close_peak_600": 0,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": 0,
+          "tp_spent": 0,
+          "commands": 0
+        }
+      },
+      "score_delta_high": {
+        "seed": 2,
+        "baseline_hash": "e90f8e1c8db4825d",
+        "candidate_hash": "d908d48793c9a819",
+        "delta": {
+          "score": 0,
+          "end": 0,
+          "depth": 0,
+          "guild_hp": 0,
+          "apex_damage": 0,
+          "arrival_damage": 0,
+          "arrivals": 0,
+          "hits": -4,
+          "downs": -1,
+          "auto": -1,
+          "paid": 0,
+          "ordinary_spawns": 0,
+          "ordinary_kills": 0,
+          "ordinary_peak": 0,
+          "close_peak_600": 0,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": 0,
+          "tp_spent": 0,
+          "commands": 0
+        }
+      }
+    },
+    {
+      "prep": "members_5",
+      "bot": "gather_mix",
+      "variant": "reach_240",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "base_won": 0,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -796,
+          -792,
+          -790
+        ],
+        "end": [
+          -2582,
+          -2561,
+          -2537
+        ],
+        "depth": [
+          -7,
+          -7,
+          -7
+        ],
+        "guild_hp": [
+          -132,
+          -84,
+          12
+        ],
+        "apex_damage": [
+          -4020,
+          -4020,
+          -4020
+        ],
+        "arrival_damage": [
+          4008,
+          4104,
+          4152
+        ],
+        "arrivals": [
+          29,
+          29,
+          29
+        ],
+        "hits": [
+          -796,
+          -792,
+          -790
+        ],
+        "downs": [
+          -21,
+          -21,
+          -20
+        ],
+        "auto": [
+          -21,
+          -20,
+          -20
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -922,
+          -905,
+          -901
+        ],
+        "ordinary_kills": [
+          -796,
+          -792,
+          -790
+        ],
+        "ordinary_peak": [
+          -145,
+          -141,
+          -127
+        ],
+        "close_peak_600": [
+          -26,
+          -25,
+          -21
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -2481000,
+          -2459000,
+          -2455000
+        ],
+        "tp_spent": [
+          -2288000,
+          -2288000,
+          -2288000
+        ],
+        "commands": [
+          -51,
+          -51,
+          -51
+        ]
+      },
+      "score_delta_low": {
+        "seed": 2,
+        "baseline_hash": "54a0a267d516c46b",
+        "candidate_hash": "bbfe16a8e0def3c8",
+        "delta": {
+          "score": -796,
+          "end": -2582,
+          "depth": -7,
+          "guild_hp": -132,
+          "apex_damage": -4020,
+          "arrival_damage": 4152,
+          "arrivals": 29,
+          "hits": -796,
+          "downs": -21,
+          "auto": -21,
+          "paid": 0,
+          "ordinary_spawns": -901,
+          "ordinary_kills": -796,
+          "ordinary_peak": -141,
+          "close_peak_600": -25,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -2481000,
+          "tp_spent": -2288000,
+          "commands": -51
+        }
+      },
+      "score_delta_high": {
+        "seed": 1,
+        "baseline_hash": "a9aad67381945e3e",
+        "candidate_hash": "727d6b02eaa0ec93",
+        "delta": {
+          "score": -790,
+          "end": -2561,
+          "depth": -7,
+          "guild_hp": 12,
+          "apex_damage": -4020,
+          "arrival_damage": 4008,
+          "arrivals": 29,
+          "hits": -790,
+          "downs": -20,
+          "auto": -20,
+          "paid": 0,
+          "ordinary_spawns": -922,
+          "ordinary_kills": -790,
+          "ordinary_peak": -145,
+          "close_peak_600": -21,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -2455000,
+          "tp_spent": -2288000,
+          "commands": -51
+        }
+      }
+    },
+    {
+      "prep": "members_5",
+      "bot": "gather_mix",
+      "variant": "reach_240",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "base_won": 0,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -815,
+          -811,
+          -809
+        ],
+        "end": [
+          -2564,
+          -2560,
+          -2539
+        ],
+        "depth": [
+          -7,
+          -7,
+          -7
+        ],
+        "guild_hp": [
+          -132,
+          -78,
+          -36
+        ],
+        "apex_damage": [
+          -4020,
+          -4020,
+          -4020
+        ],
+        "arrival_damage": [
+          4056,
+          4098,
+          4152
+        ],
+        "arrivals": [
+          29,
+          30,
+          31
+        ],
+        "hits": [
+          -815,
+          -811,
+          -809
+        ],
+        "downs": [
+          -22,
+          -21,
+          -21
+        ],
+        "auto": [
+          -21,
+          -21,
+          -21
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -909,
+          -904,
+          -895
+        ],
+        "ordinary_kills": [
+          -815,
+          -811,
+          -809
+        ],
+        "ordinary_peak": [
+          -168,
+          -129,
+          -127
+        ],
+        "close_peak_600": [
+          -52,
+          -27,
+          -26
+        ],
+        "range_peak": [
+          0,
+          0,
+          0
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          0,
+          0,
+          0
+        ],
+        "nests": [
+          0,
+          0,
+          0
+        ],
+        "tp_income": [
+          -2558000,
+          -2540000,
+          -2530000
+        ],
+        "tp_spent": [
+          -2493600,
+          -2493600,
+          -2493600
+        ],
+        "commands": [
+          -52,
+          -52,
+          -52
+        ]
+      },
+      "score_delta_low": {
+        "seed": 101,
+        "baseline_hash": "b7a161b528d4f275",
+        "candidate_hash": "4872a12288387cf9",
+        "delta": {
+          "score": -815,
+          "end": -2564,
+          "depth": -7,
+          "guild_hp": -78,
+          "apex_damage": -4020,
+          "arrival_damage": 4098,
+          "arrivals": 30,
+          "hits": -815,
+          "downs": -21,
+          "auto": -21,
+          "paid": 0,
+          "ordinary_spawns": -909,
+          "ordinary_kills": -815,
+          "ordinary_peak": -127,
+          "close_peak_600": -27,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -2558000,
+          "tp_spent": -2493600,
+          "commands": -52
+        }
+      },
+      "score_delta_high": {
+        "seed": 102,
+        "baseline_hash": "81e8eff1e32c5da2",
+        "candidate_hash": "6bf4fc57f0e6563f",
+        "delta": {
+          "score": -809,
+          "end": -2539,
+          "depth": -7,
+          "guild_hp": -36,
+          "apex_damage": -4020,
+          "arrival_damage": 4056,
+          "arrivals": 29,
+          "hits": -809,
+          "downs": -22,
+          "auto": -21,
+          "paid": 0,
+          "ordinary_spawns": -895,
+          "ordinary_kills": -809,
+          "ordinary_peak": -129,
+          "close_peak_600": -26,
+          "range_peak": 0,
+          "reach_peak": 0,
+          "apex_kills": 0,
+          "nests": 0,
+          "tp_income": -2530000,
+          "tp_spent": -2493600,
+          "commands": -52
+        }
+      }
+    },
+    {
+      "prep": "members_5",
+      "bot": "skilled_human",
+      "variant": "reach_240",
+      "seed_group": 1,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "base_won": 0,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -29459,
+          -7785,
+          -3663
+        ],
+        "end": [
+          -5030,
+          -3898,
+          -3401
+        ],
+        "depth": [
+          -24,
+          -17,
+          -15
+        ],
+        "guild_hp": [
+          -197,
+          -91,
+          -69
+        ],
+        "apex_damage": [
+          -4008,
+          -3992,
+          -3976
+        ],
+        "arrival_damage": [
+          4077,
+          4083,
+          4173
+        ],
+        "arrivals": [
+          20,
+          22,
+          22
+        ],
+        "hits": [
+          -14008,
+          -10493,
+          -6262
+        ],
+        "downs": [
+          -158,
+          -144,
+          -126
+        ],
+        "auto": [
+          -157,
+          -139,
+          -124
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -8569,
+          -5397,
+          -3349
+        ],
+        "ordinary_kills": [
+          -7370,
+          -4241,
+          -2343
+        ],
+        "ordinary_peak": [
+          -1322,
+          -1316,
+          -1021
+        ],
+        "close_peak_600": [
+          -229,
+          -167,
+          -132
+        ],
+        "range_peak": [
+          -40,
+          -23,
+          -12
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          -6,
+          -4,
+          -3
+        ],
+        "nests": [
+          -5,
+          -5,
+          -3
+        ],
+        "tp_income": [
+          -259946357,
+          -83375711,
+          -27623425
+        ],
+        "tp_spent": [
+          -259354100,
+          -81957800,
+          -27195600
+        ],
+        "commands": [
+          -156,
+          -147,
+          -129
+        ]
+      },
+      "score_delta_low": {
+        "seed": 1,
+        "baseline_hash": "23a7789e4a6c6a25",
+        "candidate_hash": "2a2d3678b59a9d82",
+        "delta": {
+          "score": -29459,
+          "end": -5030,
+          "depth": -24,
+          "guild_hp": -197,
+          "apex_damage": -3976,
+          "arrival_damage": 4173,
+          "arrivals": 22,
+          "hits": -10493,
+          "downs": -144,
+          "auto": -139,
+          "paid": 0,
+          "ordinary_spawns": -8569,
+          "ordinary_kills": -7370,
+          "ordinary_peak": -1322,
+          "close_peak_600": -167,
+          "range_peak": -12,
+          "reach_peak": 0,
+          "apex_kills": -6,
+          "nests": -5,
+          "tp_income": -259946357,
+          "tp_spent": -259354100,
+          "commands": -147
+        }
+      },
+      "score_delta_high": {
+        "seed": 3,
+        "baseline_hash": "bbb1943d5be55b50",
+        "candidate_hash": "2ed17585597e709f",
+        "delta": {
+          "score": -3663,
+          "end": -3401,
+          "depth": -15,
+          "guild_hp": -69,
+          "apex_damage": -4008,
+          "arrival_damage": 4077,
+          "arrivals": 22,
+          "hits": -6262,
+          "downs": -126,
+          "auto": -124,
+          "paid": 0,
+          "ordinary_spawns": -3349,
+          "ordinary_kills": -2343,
+          "ordinary_peak": -1021,
+          "close_peak_600": -132,
+          "range_peak": -23,
+          "reach_peak": 0,
+          "apex_kills": -3,
+          "nests": -3,
+          "tp_income": -27623425,
+          "tp_spent": -27195600,
+          "commands": -129
+        }
+      }
+    },
+    {
+      "prep": "members_5",
+      "bot": "skilled_human",
+      "variant": "reach_240",
+      "seed_group": 101,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "base_won": 0,
+      "candidate_won": 0,
+      "paired_delta": {
+        "score": [
+          -46053,
+          -7451,
+          -1317
+        ],
+        "end": [
+          -4995,
+          -2992,
+          -2436
+        ],
+        "depth": [
+          -23,
+          -14,
+          -9
+        ],
+        "guild_hp": [
+          -892,
+          -293,
+          -196
+        ],
+        "apex_damage": [
+          -4012,
+          -3980,
+          -3944
+        ],
+        "arrival_damage": [
+          4140,
+          4305,
+          4872
+        ],
+        "arrivals": [
+          21,
+          21,
+          22
+        ],
+        "hits": [
+          -13340,
+          -11248,
+          -6598
+        ],
+        "downs": [
+          -174,
+          -104,
+          -90
+        ],
+        "auto": [
+          -171,
+          -102,
+          -83
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "ordinary_spawns": [
+          -8473,
+          -3488,
+          -1563
+        ],
+        "ordinary_kills": [
+          -7265,
+          -2172,
+          -1044
+        ],
+        "ordinary_peak": [
+          -1356,
+          -1254,
+          -515
+        ],
+        "close_peak_600": [
+          -368,
+          -157,
+          -100
+        ],
+        "range_peak": [
+          -26,
+          -20,
+          -13
+        ],
+        "reach_peak": [
+          0,
+          0,
+          0
+        ],
+        "apex_kills": [
+          -6,
+          -3,
+          -1
+        ],
+        "nests": [
+          -7,
+          -5,
+          -3
+        ],
+        "tp_income": [
+          -246612791,
+          -41553310,
+          -9499595
+        ],
+        "tp_spent": [
+          -244230600,
+          -40217000,
+          -9387700
+        ],
+        "commands": [
+          -173,
+          -124,
+          -110
+        ]
+      },
+      "score_delta_low": {
+        "seed": 103,
+        "baseline_hash": "710afe83e442513c",
+        "candidate_hash": "9d10e7480e5fc0ad",
+        "delta": {
+          "score": -46053,
+          "end": -4995,
+          "depth": -23,
+          "guild_hp": -892,
+          "apex_damage": -3980,
+          "arrival_damage": 4872,
+          "arrivals": 21,
+          "hits": -13340,
+          "downs": -174,
+          "auto": -171,
+          "paid": 0,
+          "ordinary_spawns": -8473,
+          "ordinary_kills": -7265,
+          "ordinary_peak": -1254,
+          "close_peak_600": -157,
+          "range_peak": -20,
+          "reach_peak": 0,
+          "apex_kills": -6,
+          "nests": -5,
+          "tp_income": -246612791,
+          "tp_spent": -244230600,
+          "commands": -173
+        }
+      },
+      "score_delta_high": {
+        "seed": 101,
+        "baseline_hash": "7f181f3580fa44d6",
+        "candidate_hash": "7bb158d5f0bc978c",
+        "delta": {
+          "score": -1317,
+          "end": -2436,
+          "depth": -9,
+          "guild_hp": -293,
+          "apex_damage": -4012,
+          "arrival_damage": 4305,
+          "arrivals": 22,
+          "hits": -6598,
+          "downs": -104,
+          "auto": -102,
+          "paid": 0,
+          "ordinary_spawns": -1563,
+          "ordinary_kills": -1044,
+          "ordinary_peak": -515,
+          "close_peak_600": -100,
+          "range_peak": -26,
+          "reach_peak": 0,
+          "apex_kills": -1,
+          "nests": -3,
+          "tp_income": -9499595,
+          "tp_spent": -9387700,
+          "commands": -110
+        }
+      }
+    }
+  ],
+  "verification": {
+    "oldGoldCount": 17,
+    "oldMatched": 17,
+    "raw_sha256": "0f7bb15896ee6ac7a0e4e8c7b8e0b18d5db08b05e2fb9c5799dbba64d9a4e0cc",
+    "presets_sha256": "153dfe416029190da6e117bbfe0a2540bd793a67eaead855a5f976d03ab89aaa",
+    "count": 101
+  },
+  "reproduction": [
+    "docker compose run --rm node npm run typecheck",
+    "mkdir -p .cache/400",
+    "status=\"$(git status --porcelain -- 'packages/core/src' 'packages/bots/src' 'packages/batch/src' 'packages/batch/configs' 'package-lock.json' 'package.json' 'tsconfig.json' 'tsconfig.base.json' 'packages/core/package.json' 'packages/core/tsconfig.json' 'packages/bots/package.json' 'packages/bots/tsconfig.json' 'packages/batch/package.json' 'packages/batch/tsconfig.json' 'packages/session/src/presets.ts' 'packages/session/src/index.ts' 'packages/session/src/session.ts' 'packages/session/package.json' 'packages/session/tsconfig.json' 'packages/session/src' 'packages/batch/experiments/defense-causality.mjs' 'packages/batch/experiments/measurement-source.mjs' 'packages/batch/records/measure-job-tier-progression.json' 'packages/batch/records/measure-base-pressure.json' 'packages/batch/records/measure-revival-comparison.json')\" && test -z \"$status\" && mkdir -p -- '.cache/400' && git rev-parse 'HEAD' 'HEAD^{tree}' 'HEAD:packages/core/src' 'HEAD:packages/bots/src' 'HEAD:packages/batch/src' 'HEAD:packages/batch/configs' 'HEAD:package-lock.json' 'HEAD:package.json' 'HEAD:tsconfig.json' 'HEAD:tsconfig.base.json' 'HEAD:packages/core/package.json' 'HEAD:packages/core/tsconfig.json' 'HEAD:packages/bots/package.json' 'HEAD:packages/bots/tsconfig.json' 'HEAD:packages/batch/package.json' 'HEAD:packages/batch/tsconfig.json' 'HEAD:packages/session/src/presets.ts' 'HEAD:packages/session/src/index.ts' 'HEAD:packages/session/src/session.ts' 'HEAD:packages/session/package.json' 'HEAD:packages/session/tsconfig.json' 'HEAD:packages/session/src' 'HEAD:packages/batch/experiments/defense-causality.mjs' 'HEAD:packages/batch/experiments/measurement-source.mjs' 'HEAD:packages/batch/records/measure-job-tier-progression.json' 'HEAD:packages/batch/records/measure-base-pressure.json' 'HEAD:packages/batch/records/measure-revival-comparison.json' > '.cache/400/source-objects.txt'",
+    "docker compose run --rm node node --input-type=module -e 'import {resolveSetupPreset} from \"@g-iolite/session\"; console.log(JSON.stringify(Object.fromEntries([\"jobs_gold\",\"jobs_bronze\",\"members_5\"].map(n=>[n,resolveSetupPreset(n)]))))' > .cache/400/presets.json",
+    "docker compose run --rm node node packages/batch/experiments/defense-causality.mjs"
+  ],
+  "limitations": [
+    "Only non-trial preparations. No game/price/spec adoption. Near/range/reach peaks are public 1s samples, not all-tick contact or pixels.",
+    "Incoming raw is damage event values before simultaneous overkill/heal, not final effective HP loss. adv_hit_events omits separate splash events; no claim of exact DPS.",
+    "Guild loss is exact event+public post-fight-apex split. Spawn counts include ordinary escorts; close samples exclude them. No new core patch.",
+    "Time and depth, loot/purchases, command responses confound later trajectories; stop at the first mechanism, not final score/time optimization."
+  ],
+  "playtest": {
+    "status": "not_run"
+  }
+}
