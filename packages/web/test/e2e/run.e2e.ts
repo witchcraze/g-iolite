@@ -21,6 +21,8 @@ declare global {
     e2eSetups: (Setup | undefined)[];
     /** First actual Worker tick received while hidden at or past the restore boundary. */
     e2eRestoredAt: number | null;
+    /** Accelerates a real run after the test observes its first drawn FPS sample. */
+    e2eAccelerateRun: (() => void) | null;
   }
 }
 
@@ -33,13 +35,16 @@ declare global {
 function hookSessionWorker({
   speed,
   restoreAtTick,
+  waitForDraw = false,
 }: {
   speed: number;
   restoreAtTick?: number;
+  waitForDraw?: boolean;
 }): void {
   window.e2eResults = [];
   window.e2eSetups = [];
   window.e2eRestoredAt = null;
+  window.e2eAccelerateRun = null;
   if (restoreAtTick !== undefined) {
     // Fixed visibility signals, not host-window focus or the browser's
     // throttling policy. The Worker and all its messages remain real.
@@ -67,12 +72,19 @@ function hookSessionWorker({
       });
     }
     if (message.type === "start") {
+      const firstRun = window.e2eSetups.length === 0;
       window.e2eSetups.push(message.config.setup);
+      // Very short runs (first_state at 60x) can end before the browser's
+      // first FPS window closes. Keep the first run at ordinary speed until
+      // the test observes its real drawn FPS; subsequent runs are unchanged.
+      window.e2eAccelerateRun = () => post.call(this, { type: "set_speed", speed });
+      post.call(this, {
+        ...message,
+        config: { ...message.config, speed: waitForDraw && firstRun ? 1 : speed },
+      });
+      return;
     }
-    post.call(
-      this,
-      message.type === "start" ? { ...message, config: { ...message.config, speed } } : message,
-    );
+    post.call(this, message);
   };
 }
 
@@ -112,7 +124,7 @@ for (const { setup, squads } of PRESETS) {
     page,
   }) => {
     const errors = collectErrors(page);
-    await page.addInitScript(hookSessionWorker, { speed: SPEED });
+    await page.addInitScript(hookSessionWorker, { speed: SPEED, waitForDraw: true });
     await page.goto(`/?seed=${SEED}&setup=${setup}&debug`);
 
     // The page is up with the squads of the chosen setup, and the draw loop runs.
@@ -126,6 +138,7 @@ for (const { setup, squads } of PRESETS) {
     await expect(fps).toBeVisible();
     // For reference only: CI draws in software, so there is no threshold (#102).
     console.log(`${setup}: ${await fps.textContent()}`);
+    await page.evaluate(() => window.e2eAccelerateRun!());
 
     const resultScreen = page.getByRole("dialog", { name: "ラン結果の内訳" });
     await expect(resultScreen).toBeVisible({ timeout: 30_000 });

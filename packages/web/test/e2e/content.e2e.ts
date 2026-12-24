@@ -2,8 +2,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { EV_ADV_HIT, EV_ADV_HIT_NEST } from "@g-iolite/core";
-import type { WorkerRequest } from "@g-iolite/session";
-import { expect, test } from "@playwright/test";
+import {
+  Session,
+  resolveSetupPreset,
+  type WorkerRequest,
+  type WorkerResponse,
+} from "@g-iolite/session";
+import { expect, test, type Page } from "@playwright/test";
 import { build, preview, type Plugin } from "vite";
 import { EXTRA_JOB, EXTRA_JOB_PRESENTATION } from "../fixtures/extraContentRows.js";
 import { drawAt, shown, startRender } from "./renderProbe.js";
@@ -27,7 +32,43 @@ function fixtureData(root: string): Plugin {
   };
 }
 
-test("a data-only new job runs through the actual worker, UI, texture and attack", async ({
+declare global {
+  interface Window {
+    e2eUnusedJobEnded: Extract<WorkerResponse, { type: "ended" }> | null;
+  }
+}
+
+/** The same isolated build contains a high-reach job that this setup never uses. */
+async function assertUnusedJobParity(page: Page, url: string) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    window.e2eUnusedJobEnded = null;
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+      if (message.type === "start") {
+        this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+          if (event.data.type === "ended") window.e2eUnusedJobEnded = event.data;
+        });
+        post.call(this, { ...message, config: { ...message.config, speed: 60 } });
+      } else post.call(this, message);
+    };
+  });
+  await page.goto(url);
+  await expect
+    .poll(() => page.evaluate(() => window.e2eUnusedJobEnded !== null), { timeout: 30_000 })
+    .toBe(true);
+  const ended = await page.evaluate(() => window.e2eUnusedJobEnded!);
+  // This independently simulated Node session uses the original default table.
+  // No test row is loaded or used here; the browser's Worker has the extra row.
+  const session = new Session({ seed: 1, setup: resolveSetupPreset("first_state") });
+  while (!session.over()) session.advanceBy(60_000);
+  expect(ended.result).toEqual(session.result());
+  expect(ended.replay).toEqual(session.replay());
+  expect(errors).toEqual([]);
+}
+
+test("a data-only new job leaves unused runs unchanged and runs through the actual worker, UI, texture and attack (#391)", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -50,6 +91,12 @@ test("a data-only new job runs through the actual worker, UI, texture and attack
       build: { outDir },
       preview: { host: "127.0.0.1", port: 4175, strictPort: true },
     });
+    const unusedPage = await page.context().newPage();
+    try {
+      await assertUnusedJobParity(unusedPage, "http://127.0.0.1:4175/?seed=1&setup=first_state");
+    } finally {
+      await unusedPage.close();
+    }
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     // The added row has no production unlock item; select it through the existing

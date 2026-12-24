@@ -38,6 +38,14 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
     actual.guild_durability !== expected.guild_durability ||
     actual.recruit_cost !== expected.recruit_cost ||
     actual.revive_cost !== expected.revive_cost ||
+    actual.squad_limit !== expected.squad_limit ||
+    actual.next_deploy_squad !== expected.next_deploy_squad ||
+    actual.deploy_cost !== expected.deploy_cost ||
+    actual.depth !== expected.depth ||
+    actual.depth_gauge !== expected.depth_gauge ||
+    actual.depth_need !== expected.depth_need ||
+    actual.depth_stopped !== expected.depth_stopped ||
+    actual.nest_ring !== expected.nest_ring ||
     actual.commands_used !== expected.commands_used ||
     actual.command_cap !== expected.command_cap ||
     actual.kills !== expected.kills ||
@@ -150,7 +158,10 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
     }
   }
 
-  for (let q = 0; q < 4; q++) {
+  if (actual.squads.length !== expected.squads.length) {
+    expect(actual.squads, `${context} squads`).toEqual(expected.squads);
+  }
+  for (let q = 0; q < expected.squads.length; q++) {
     const a = actual.squads[q]!;
     const e = expected.squads[q]!;
     if (
@@ -159,12 +170,28 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
       a.point.y !== e.point.y ||
       a.job !== e.job ||
       a.members !== e.members ||
+      a.deployed !== e.deployed ||
       a.downed !== e.downed ||
       a.upgrade_cost !== e.upgrade_cost
     ) {
       expect(a, `${context} squads[${q}]`).toEqual(e);
     }
   }
+}
+
+/** In reused Views the optional squad_limit can be inserted after the other
+ * fields, while fresh Views insert it after squads. JSON object key order
+ * does not change the contract. Keep the original byte checks for every
+ * other key and for setups without the optional limit. */
+function assertSerializedViewsEqual(actual: View, expected: View): void {
+  if (expected.squad_limit === undefined) {
+    expect(JSON.stringify(actual)).toBe(JSON.stringify(expected));
+    return;
+  }
+  const { squad_limit: actualLimit, ...actualRest } = actual;
+  const { squad_limit: expectedLimit, ...expectedRest } = expected;
+  expect(actualLimit).toBe(expectedLimit);
+  expect(JSON.stringify(actualRest)).toBe(JSON.stringify(expectedRest));
 }
 
 describe("ViewBuffer / Sim.viewInto parity (#30)", () => {
@@ -219,7 +246,7 @@ describe("ViewBuffer / Sim.viewInto parity (#30)", () => {
         if (fresh.tick % 600 === 0 || hikuiForecastTransition || hikuiPresentTransition) {
           if (hikuiForecastTransition) checkedHikuiForecast = true;
           if (hikuiPresentTransition) checkedHikuiPresent = true;
-          expect(JSON.stringify(reused)).toBe(JSON.stringify(fresh));
+          assertSerializedViewsEqual(reused, fresh);
         }
 
         totalTicksChecked++;
@@ -235,7 +262,7 @@ describe("ViewBuffer / Sim.viewInto parity (#30)", () => {
       const finalFresh = sim.view();
       const finalReused = sim.viewInto(buf);
       assertViewsEqual(finalReused, finalFresh, `${c.name} seed=${c.seed} final`);
-      expect(JSON.stringify(finalReused)).toBe(JSON.stringify(finalFresh));
+      assertSerializedViewsEqual(finalReused, finalFresh);
       expect(sim.result()).toEqual(c.expected);
     }
 

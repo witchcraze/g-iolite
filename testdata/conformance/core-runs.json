@@ -1,6 +1,6 @@
 {
   "format_version": 5,
-  "rules_version": 15,
+  "rules_version": 16,
   "cases": [
     {
       "name": "empty",
@@ -23470,6 +23470,314 @@
           "spawn_windows_without_nest": 0,
           "arrivals": 69,
           "downs": 14
+        }
+      }
+    },
+    {
+      "name": "reachable_first_state",
+      "seed": 1,
+      "config": {
+        "seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior"
+            ],
+            "abilities": []
+          },
+          "squad_jobs": [
+            "warrior"
+          ],
+          "squad_limit": 1,
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            }
+          ],
+          "abilities": [],
+          "apex_kinds": [
+            "fortress"
+          ],
+          "tuning": {
+            "upgrade_step_percent": 0,
+            "upgrade_growth_percent": 50,
+            "upgrade_cost_growth_percent": 20,
+            "upgrade_member_cost_percent": 25,
+            "recruit_stage_percent": 100,
+            "start_loot": 10,
+            "kill_loot_percent": 1000,
+            "carry_max_targets": 8,
+            "spawn_per_window": 10000,
+            "spawn_growth_percent": 50,
+            "stat_step_percent": 40,
+            "depth_need": 600,
+            "depth_need_step_percent": 5,
+            "depth_per_kill": 1,
+            "apex_depth_interval": 3,
+            "apex_drain_per_second": 4,
+            "guild_durability": 4000,
+            "adventurer_hp_percent": 40,
+            "revive_ticks": 80,
+            "adventurer_speed_percent": 200,
+            "small_nest_hp": 3000,
+            "nest_base_hp": 9000,
+            "nest_score": 50,
+            "nest_loot_bonus": 30,
+            "range_percent": 400,
+            "aggro_range": 600,
+            "nest_attack_range": 250,
+            "guild_reach_range": 80
+          }
+        }
+      },
+      "inputs": [
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 1,
+          "node": "upgrade"
+        },
+        {
+          "tick": 40,
+          "type": "move",
+          "squad": 1,
+          "point": {
+            "x": -2900,
+            "y": 1900
+          }
+        }
+      ],
+      "expected": {
+        "format_version": 5,
+        "seed": 1,
+        "won": false,
+        "fell_tick": 596,
+        "end_tick": 596,
+        "depth": 3,
+        "apex_kills": 0,
+        "score": 8,
+        "score_kills": 8,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 8,
+        "nests_destroyed": 0,
+        "adventurers": 1,
+        "loot": 88,
+        "hash": "bb21873295c3f52b",
+        "content_hash": "f394e9cdc187cc6f",
+        "record": {
+          "loot_start_centi": 1000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 8000,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 1,
+              "loot_centi": 200
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 596,
+          "end_tick": 596,
+          "depth_ticks": [
+            200,
+            410
+          ],
+          "apexes": [],
+          "commands_accepted": 2,
+          "rejected": [],
+          "spawned": 57,
+          "spawn_decided": 60,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 27,
+          "downs": 4
+        }
+      }
+    },
+    {
+      "name": "reachable_deploy4",
+      "seed": 101,
+      "config": {
+        "seed": 101,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior"
+            ],
+            "abilities": []
+          },
+          "squad_jobs": [
+            "warrior",
+            "warrior",
+            "warrior",
+            "warrior"
+          ],
+          "squad_limit": 1,
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            }
+          ],
+          "abilities": [],
+          "apex_kinds": [
+            "fortress"
+          ],
+          "tuning": {
+            "upgrade_step_percent": 0,
+            "upgrade_growth_percent": 50,
+            "upgrade_cost_growth_percent": 17,
+            "upgrade_member_cost_percent": 25,
+            "recruit_stage_percent": 100,
+            "start_loot": 300,
+            "kill_loot_percent": 1000,
+            "carry_max_targets": 8,
+            "spawn_per_window": 12000,
+            "spawn_growth_percent": 50,
+            "stat_step_percent": 40,
+            "depth_need": 600,
+            "depth_need_step_percent": 5,
+            "depth_per_kill": 1,
+            "apex_depth_interval": 3,
+            "apex_drain_per_second": 4,
+            "guild_durability": 4000,
+            "adventurer_hp_percent": 40,
+            "revive_ticks": 80,
+            "adventurer_speed_percent": 200,
+            "small_nest_hp": 3000,
+            "nest_base_hp": 9000,
+            "nest_score": 50,
+            "nest_loot_bonus": 30,
+            "range_percent": 400,
+            "aggro_range": 600,
+            "nest_attack_range": 250,
+            "guild_reach_range": 80
+          }
+        }
+      },
+      "inputs": [
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 2,
+          "node": "deploy"
+        },
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 3,
+          "node": "deploy"
+        },
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 4,
+          "node": "deploy"
+        },
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 1,
+          "node": "upgrade"
+        },
+        {
+          "tick": 30,
+          "type": "run",
+          "squad": 2,
+          "point": {
+            "x": -3100,
+            "y": -1100
+          }
+        },
+        {
+          "tick": 300,
+          "type": "move",
+          "squad": 2,
+          "point": {
+            "x": -2673,
+            "y": -577
+          }
+        }
+      ],
+      "expected": {
+        "format_version": 5,
+        "seed": 101,
+        "won": false,
+        "fell_tick": 724,
+        "end_tick": 724,
+        "depth": 4,
+        "apex_kills": 0,
+        "score": 33,
+        "score_kills": 33,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 33,
+        "nests_destroyed": 0,
+        "adventurers": 4,
+        "loot": 535,
+        "hash": "d8bdd6e72daaecd4",
+        "content_hash": "7acc5d607dfa458e",
+        "record": {
+          "loot_start_centi": 30000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 33000,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 1,
+              "loot_centi": 200
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 9300
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 724,
+          "end_tick": 724,
+          "depth_ticks": [
+            200,
+            410,
+            630
+          ],
+          "apexes": [
+            {
+              "tier": 4,
+              "kind": "fortress",
+              "forecast_tick": 630,
+              "appear_tick": -1,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 6,
+          "rejected": [],
+          "spawned": 87,
+          "spawn_decided": 108,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 22,
+          "downs": 15
         }
       }
     }
