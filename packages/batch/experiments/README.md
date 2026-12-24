@@ -128,3 +128,11 @@
 - 各10seedの2群（1〜10/101〜110）で660ラン。各方策・各seedの純ゴールドを対応する比較基準にする。95%肉薄の件数は参考で合格基準にしない。得点・長さ・灯喰い・巣・被害・到達・手数と、準備職の生存・出撃・遠方滞在の粗い標本を併記する。初期弓系が第1部隊にいる影響を区別するため、準備職が部隊内にいる場合と、その職が全体のどこかで生存している場合を別に数える。
 - sessionの名前付き準備はリポジトリrootで実際のpreset resolverからJSONに書き出し、batchには外部Setupとして渡す（workspace境界を維持）。初回計測時の直接取得と全11実効Setupおよび66行のpilotが同一。先頭seed1/101だけの `pilot`、全条件の別プロセス計測 `first` / `repeat` を実行し、raw SHAと先頭seedの部分一致を `record` で検査・集計する。生ログはGit管理外 `.cache/53`（上書きされるので必要なら退避）、測定記録は1目的1ファイル。記録の `reproduction.host`、同版のスクリプト・fresh checkout・ビルド・コマンドで再現する。
 - #53の全体合否や性能・価格の採用ではない。固定手順/反応型や探索の多様化、さらに異なる部隊数・初期資源、#161敵構成・#184能力枠・#155必殺技、女神階級/共有操作量の変更後の再評価と人間の試遊を残す。守るだけで容易に15分残れる傾向と攻める価値の両方を見る。
+
+## 開放段2の最低点検（#134）
+
+[最新の最低点検](../records/measure-stage-two-smoke.json) は #399 の新方針に従う、現行の段1と段2の破綻・操作・成長の粗い点検。従来の `diversity-step-2.json` は正式掃引の旧記録として保持し、この少数seedで置き換えない。
+
+- `stage-two-smoke.mjs` は実際の名前付き準備をsessionの公開resolverから書き出し、既存batch設定・diversityの設定と一致を確認する。named 4条件、部隊2の調整値を固定して枠だけ1/3/4にした隔離3条件、7ボット、2×10seedで980ラン。現行の `batch.play`、公開View観察、#358 の `parseBalanceRuns` / `buildBalanceReport`、#117 の縮小diversityを再利用する。入力列・結果・観測の再現と意図入力の契約（出撃、1人上限、拒否・支出、全滅と未出撃の区別）を確認し、性能値やbotを変更しない。
+- 記録の `sources.base.commit` で fresh checkout、計測スクリプトの入ったコミットから同一の `analysis.script_sha256` のファイルを取得する。依存導入・ビルド後、記録の `reproduction.host` と `export_presets` で出所と準備を記録し、`pilot` → `first` → `repeat` → `diversity` → `record` を実行する。生JSONL及び全詳細レポートは Git 管理外の `.cache/134`（上書きあり）。記録の `verification.raw_sha256`・`diversity_sha256`・各caseの `raw_batch_sha256`/ `balance_sha256` と照合する。枠の観察と差の集計は列名が記録の `slot_columns`・`example_columns`・`paired_metric_columns`・`enemy_minute_columns` に対応する。
+- 実ゲームの操作の確認は `packages/web/test/e2e/deploy.e2e.ts` の #134 ケース（TP300と1人上限の実Worker・人/女神の順次出撃、拒否・同版リプレイ）。通常のCIと同じPlaywright入口を使う。人による試遊の観察や正式バランス合格はこの計測ではない。

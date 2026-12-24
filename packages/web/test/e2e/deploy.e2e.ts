@@ -160,6 +160,91 @@ test("one purchase button deploys then recruits; the assigned goddess can deploy
   expect(trace.ended).toBe(false);
 });
 
+test("squads_4: the real one-member stage deploys in order by person and goddess (#134)", async ({
+  page,
+}) => {
+  const saved = JSON.stringify({ schema_version: 2, stars: 777, opened: [], formation: null });
+  await page.addInitScript((text) => localStorage.setItem("g-iolite.profile", text), saved);
+  await page.addInitScript(traceDeployment);
+  await page.goto("/?mode=debug&seed=2&setup=squads_4");
+  const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
+  const purchase = () => page.locator(".buy-btn").first();
+  const view = () => page.evaluate(() => window.e2eDeploy.state!.view);
+  await expect(squad(2)).toHaveAccessibleName(/未出撃.*次に出撃可/);
+  const initial = await view();
+  expect(initial.squad_limit).toBe(1);
+  expect(initial.loot).toBe(300);
+  expect(initial.squads.map((q) => q.members)).toEqual([1, 0, 0, 0]);
+
+  await squad(3).click();
+  await expect(purchase()).toBeDisabled();
+  await expect(purchase()).toHaveAccessibleName(/先に部隊2を出撃/);
+  await expect(page.locator(".buy-btn").nth(1)).toBeDisabled();
+  expect(await page.evaluate(() => window.e2eDeploy.commands)).toEqual([]);
+  await squad(2).click();
+  await expect(purchase()).toHaveAccessibleName(/^出撃/);
+  await purchase().click();
+  await expect(squad(2)).toHaveAccessibleName(/戦士 1人/);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(1);
+  const two = await view();
+  expect(two.loot).toBe(initial.loot - initial.deploy_cost);
+  await expect(purchase()).toHaveAccessibleName(/^増員.*上限/);
+  await expect(purchase()).toBeDisabled();
+
+  await squad(3).click();
+  await expect(purchase()).toHaveAccessibleName(/^出撃/);
+  await page
+    .getByRole("button", { name: /^アイオライト: OFF/ })
+    .first()
+    .click();
+  await expect(purchase()).toBeDisabled();
+  await expect(squad(3)).toHaveAccessibleName(/戦士 1人/, { timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(2);
+  const three = await view();
+  expect(three.loot).toBe(two.loot - two.deploy_cost);
+  await expect(purchase()).toBeDisabled();
+  await page
+    .getByRole("button", { name: /^アイオライト: ON/ })
+    .first()
+    .click();
+  await expect(purchase()).toHaveAccessibleName(/^増員.*上限/);
+  await expect(purchase()).toBeDisabled();
+
+  await squad(4).click();
+  await expect(purchase()).toHaveAccessibleName(/^出撃/);
+  await purchase().click();
+  await expect(squad(4)).toHaveAccessibleName(/戦士 1人/);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(3);
+  const trace = await page.evaluate(() => window.e2eDeploy);
+  expect(trace.state?.view.squads.map((q) => q.members)).toEqual([1, 1, 1, 1]);
+  expect(trace.state?.view.squads.map((q) => q.deployed)).toEqual([true, true, true, true]);
+  expect(trace.state?.view.loot).toBe(three.loot - three.deploy_cost);
+  expect(trace.commands).toEqual([
+    { type: "buy", squad: 2, node: "deploy" },
+    { type: "buy", squad: 4, node: "deploy" },
+  ]);
+  expect(trace.rejections).toEqual([]);
+  await expect(purchase()).toHaveAccessibleName(/^増員.*上限/);
+  await expect(purchase()).toBeDisabled();
+  expect(trace.ended).toBe(false);
+
+  await page.evaluate(() => window.e2eFinishDeployment!());
+  await expect(page.getByRole("dialog", { name: "ラン結果の内訳" })).toBeVisible({
+    timeout: 40_000,
+  });
+  const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+  await expect(result.getByRole("heading", { name: "MP", exact: true })).toHaveCount(0);
+  await expect(result.getByRole("button", { name: "編成画面へ" })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(saved);
+  const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+  expect(finished.replay.play_mode).toBe("debug");
+  expect(finished.replay.setup).toEqual(resolveSetupPreset("squads_4"));
+  expect(
+    runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
+  ).toEqual(finished.result);
+  expect(replaySession(finished.replay).result).toEqual(finished.result);
+});
+
 const trialRows = [
   {
     name: "jobs_bronze",
