@@ -25,9 +25,11 @@ export function createGather(): Bot {
 
 /**
  * GatherMix is a state-blind defending-alone bot that mixes jobs across all
- * squads in the run setup (Issue #22 owner decision #2).
+ * squads in the run setup (Issue #22 owner decision #2). A mixed evaluation
+ * leaves goddess-owned squads out of its purchase candidates (#405).
  */
-export function createGatherMix(): Bot {
+export function createGatherMix(excludedSquads: readonly number[] = []): Bot {
+  const excluded = [...excludedSquads];
   return {
     act(v: View): Command[] {
       // The setup has 1..MAX_SQUADS squads (#121); a squad at the per-squad
@@ -35,6 +37,7 @@ export function createGatherMix(): Bot {
       let bestSquad = 0;
       for (let q = 1; q <= v.squads.length; q++) {
         if (
+          !excluded.includes(q) &&
           canRecruit(v, q) &&
           (bestSquad === 0 || v.squads[q - 1]!.members < v.squads[bestSquad - 1]!.members)
         ) {
@@ -43,7 +46,7 @@ export function createGatherMix(): Bot {
       }
       const cands: Purchase[] = bestSquad > 0 ? [recruit(v, bestSquad)] : [];
       for (let q = 1; q <= v.squads.length; q++) {
-        if (v.squads[q - 1]!.members > 0) {
+        if (!excluded.includes(q) && v.squads[q - 1]!.members > 0) {
           cands.push(upgrade(v, q));
         }
       }
