@@ -118,6 +118,10 @@ test("a data-only new job leaves unused runs unchanged and runs through the actu
             config: {
               ...message.config,
               speed: 10,
+              // The renderer intentionally omits effects from multi-tick
+              // catch-up reports. Use real one-tick reports for this attack
+              // observation, independent of the test machine's scheduling.
+              maxCatchUpTicks: 1,
               setup: {
                 ...setup,
                 unlocked: { jobs: [job], abilities: [] },
@@ -160,6 +164,7 @@ test("a data-only new job leaves unused runs unchanged and runs through the actu
     // Poll with a timer, not Playwright's default RAF polling.
     await page.waitForFunction(() => window.e2eRender.liveHit !== null, null, { polling: 50 });
     const hit = await page.evaluate(() => window.e2eRender.liveHit!);
+    expect(hit.ticksAdvanced).toBe(1);
     const adventurer = hit.view.adventurers.find((adv) => adv.job === EXTRA_JOB.name)!;
     expect(adventurer).toBeDefined();
     expect(

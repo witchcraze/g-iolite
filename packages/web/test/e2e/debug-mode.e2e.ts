@@ -245,3 +245,29 @@ test("direct debug URL and reload preserve mode; live switches dispose the old w
   expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
   await expect.poll(() => accountReads).toBe(1);
 });
+
+// A direct URL cannot smuggle a different seed, job setup or debug panel into
+// the normal Worker configuration. Use a seed outside the random 31-bit
+// range so this also tests seed isolation without a chance-based comparison.
+test("normal mode launches the saved preparation even with test URL parameters", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/?mode=normal&seed=9007199254740991&setup=jobs_gold&debug");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  const normalRun = runFromProfile(SAVE);
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([
+      { setup: normalRun.setup, adjutants: normalRun.adjutants, playMode: "normal" },
+    ]);
+  const configs = await starts(page);
+  expect(configs).toHaveLength(1);
+  expect(configs[0]!.seed).toBeGreaterThan(0);
+  expect(configs[0]!.seed).toBeLessThanOrEqual(0x7fffffff);
+  await expect(page.locator("#debug-panel")).toBeHidden();
+  await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
+  expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
+});
