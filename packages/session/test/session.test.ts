@@ -4,7 +4,6 @@ import {
   EV_START,
   NodeName,
   RUN_TICKS,
-  defaultContent,
   defaultSetup,
   firstPlaySetup,
   firstStateSetup,
@@ -562,9 +561,12 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
   });
 
   it("reports per-step core rejections without duplicating prior rejections and resolves setup presets", () => {
-    expect(resolveSetupPreset("default").unlocked.jobs).toEqual(
-      defaultContent().jobs.map((job) => job.name),
-    );
+    expect(resolveSetupPreset("default").unlocked.jobs).toEqual([
+      "warrior",
+      "archer",
+      "mage",
+      "priest",
+    ]);
     expect(resolveSetupPreset("first_play").unlocked.jobs).toEqual(["warrior", "archer"]);
 
     const session = createSession({ seed: 1, setup: resolveSetupPreset("default") });
@@ -603,6 +605,55 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     }
     expect(isSetupPresetName("unknown")).toBe(false);
   });
+
+  it.each([
+    { name: "jobs_bronze", jobs: ["warrior", "archer", "mage", "priest"] },
+    { name: "jobs_silver", jobs: ["knight", "ranger", "sorcerer", "bishop"] },
+    { name: "jobs_gold", jobs: ["paladin", "bowmaster", "archmage", "saint"] },
+  ] as const)(
+    "keeps the #390 conditions and replays $name with all prepared jobs deployed",
+    ({ name, jobs }) => {
+      const setup = resolveSetupPreset(name);
+      const legacy = defaultSetup();
+      expect(setup).toEqual({
+        unlocked: {
+          jobs: [...new Set([...legacy.unlocked.jobs, ...jobs])],
+          abilities: legacy.unlocked.abilities,
+        },
+        squad_jobs: [...jobs],
+        start: [
+          { squad: 1, job: jobs[0] },
+          { squad: 1, job: jobs[1] },
+        ],
+        abilities: [],
+        tuning: { start_loot: 600, kill_score_depth_step_percent: 50, spawn_depth_step_percent: 5 },
+      });
+      const session = createSession({ seed: 1, setup });
+      expect(session.view().squads.map((q) => q.members)).toEqual([2, 0, 0, 0]);
+      for (let squad = 2; squad <= 4; squad++) {
+        expect(
+          session.enqueue({ type: CommandType.Buy, squad, node: NodeName.Deploy }).queued,
+        ).toBe(true);
+        const report = session.stepOnce();
+        expect(report.rejections).toEqual([]);
+        expect(
+          session
+            .view()
+            .adventurers.filter((a) => a.squad === squad)
+            .map((a) => a.job),
+        ).toEqual([jobs[squad - 1]]);
+      }
+      expect(session.view().squads.map((q) => q.deployed)).toEqual([true, true, true, true]);
+      while (!session.over()) session.advanceBy(60_000);
+      const replay = session.replay();
+      expect(replay.setup).toEqual(setup);
+      expect(replaySession(replay).result).toEqual(session.result());
+      expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(
+        session.result(),
+      );
+    },
+    20_000,
+  );
 
   it("runs the first_state preset with one squad and one goddess slot (#121)", () => {
     const setup = resolveSetupPreset("first_state");

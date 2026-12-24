@@ -56,13 +56,17 @@ export interface Setup {
   readonly tuning?: TuningOverrides;
 }
 
+// The original test setup is also the implicit batch/search baseline. Adding
+// candidate content rows must not silently open new jobs in these old runs (#52).
+const DEFAULT_SETUP_JOBS = ["warrior", "archer", "mage", "priest"] as const;
+
 export function defaultSetup(): Setup {
   return {
     unlocked: {
-      jobs: tables.jobs.map((j) => j.name),
+      jobs: [...DEFAULT_SETUP_JOBS],
       abilities: tables.abilities.map((a) => a.name),
     },
-    squad_jobs: ["warrior", "archer", "mage", "priest"],
+    squad_jobs: [...DEFAULT_SETUP_JOBS],
     start: [
       { squad: 1, job: "warrior" },
       { squad: 1, job: "archer" },

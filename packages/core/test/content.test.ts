@@ -55,6 +55,38 @@ describe("content tables and strict-upgrade checks", () => {
     }
   });
 
+  it("has the eight #52 trial jobs in the existing four lineages without reindexing bronze", () => {
+    const jobs = defaultContent().jobs;
+    expect(jobs.map(({ name, tier, tag }) => [name, tier, tag])).toEqual([
+      ["warrior", JobTier.Bronze, Tag.Warrior],
+      ["archer", JobTier.Bronze, Tag.Archer],
+      ["mage", JobTier.Bronze, Tag.Mage],
+      ["priest", JobTier.Bronze, Tag.Priest],
+      ["knight", JobTier.Silver, Tag.Warrior],
+      ["ranger", JobTier.Silver, Tag.Archer],
+      ["sorcerer", JobTier.Silver, Tag.Mage],
+      ["bishop", JobTier.Silver, Tag.Priest],
+      ["paladin", JobTier.Gold, Tag.Warrior],
+      ["bowmaster", JobTier.Gold, Tag.Archer],
+      ["archmage", JobTier.Gold, Tag.Mage],
+      ["saint", JobTier.Gold, Tag.Priest],
+    ]);
+    expect(jobs.map(({ effects }) => effects.map(({ kind }) => kind))).toEqual([
+      [],
+      [],
+      [EffectKind.Splash],
+      [EffectKind.Heal],
+      [EffectKind.Taunt],
+      [EffectKind.DamageVsTag],
+      [EffectKind.Splash],
+      [EffectKind.Heal],
+      [EffectKind.Taunt, EffectKind.Splash],
+      [EffectKind.DamageVsTag],
+      [EffectKind.Splash],
+      [EffectKind.Heal, EffectKind.GuardAura],
+    ]);
+  });
+
   it("permits a stronger job in another tier, but excludes no same-tier pair", () => {
     const s = cloneContent(defaultContent());
     // The comparison group is synthetic, not the evolving production Gold tier.
