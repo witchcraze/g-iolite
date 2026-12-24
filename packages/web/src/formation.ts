@@ -16,7 +16,7 @@ import {
   type ChartRow,
 } from "./chartRows.js";
 import { button, resourceHelp } from "./dom.js";
-import { abilityLabel, jobLabel, RESOURCE_LABELS, resourceName } from "./labels.js";
+import { abilityLabel, goddessLabel, jobLabel, RESOURCE_LABELS, resourceName } from "./labels.js";
 import { SAVE_PROBLEM_LABELS, type ProfileStore } from "./save.js";
 
 /**
@@ -127,10 +127,19 @@ export class FormationScreen {
     this.chartEl.replaceChildren(...nodes);
 
     const { squad_jobs, goddess_squads, abilities } = formationOf(profile);
-    const unlocked = runFromProfile(profile).setup.unlocked;
+    const {
+      setup: { unlocked },
+      goddess,
+    } = runFromProfile(profile);
     this.squadsEl.replaceChildren(
       ...squad_jobs.map((job, i) =>
-        this.squadItem(i + 1, job, goddess_squads.includes(i + 1), unlocked.jobs),
+        this.squadItem(
+          i + 1,
+          job,
+          goddess_squads.includes(i + 1),
+          unlocked.jobs,
+          goddessLabel(goddess),
+        ),
       ),
     );
     this.abilitiesEl.replaceChildren();
@@ -212,6 +221,7 @@ export class FormationScreen {
     job: string,
     goddessOn: boolean,
     jobs: readonly string[],
+    goddessName: string,
   ): HTMLLIElement {
     const itemEl = document.createElement("li");
     if (jobs.length > 1) {
@@ -228,7 +238,7 @@ export class FormationScreen {
     } else {
       itemEl.append(`部隊${squad}・${jobLabel(job)}`);
     }
-    const goddessBtn = button(`女神: ${goddessOn ? "ON" : "OFF"}`, () => {
+    const goddessBtn = button(`${goddessName}: ${goddessOn ? "ON" : "OFF"}`, () => {
       this.store.update((profile) => withGoddess(profile, squad, !goddessOn));
       this.render();
       // The list was made anew.
@@ -236,7 +246,7 @@ export class FormationScreen {
     });
     goddessBtn.classList.toggle("active", goddessOn);
     goddessBtn.setAttribute("aria-pressed", String(goddessOn));
-    goddessBtn.setAttribute("aria-label", `部隊${squad}の女神`);
+    goddessBtn.setAttribute("aria-label", `部隊${squad}の女神 ${goddessName}`);
     itemEl.append(goddessBtn);
     return itemEl;
   }

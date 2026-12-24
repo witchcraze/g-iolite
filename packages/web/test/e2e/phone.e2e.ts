@@ -3,6 +3,7 @@ import {
   resolveSetupPreset,
   type CommandInput,
   type WorkerRequest,
+  type WorkerResponse,
 } from "@g-iolite/session";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -12,18 +13,30 @@ declare global {
   interface Window {
     /** The commands the page sent to the session Worker, in order. */
     e2eCommands: CommandInput[];
+    e2eGoddessInputs: WorkerRequest[];
+    e2eGoddessStates: (readonly boolean[])[];
   }
 }
 
 /** Records the commands, and starts runs with loot to buy with, whatever the setup's own is. */
 function recordCommands(): void {
   window.e2eCommands = [];
+  window.e2eGoddessInputs = [];
+  window.e2eGoddessStates = [];
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
     if (message.type === "command") {
       window.e2eCommands.push(message.command);
     }
+    if (message.type === "set_squad_adjutant" || message.type === "set_all_adjutants") {
+      window.e2eGoddessInputs.push(message);
+    }
     if (message.type === "start") {
+      this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+        if (event.data.type === "adjutant_state") {
+          window.e2eGoddessStates.push(event.data.adjutantSquads);
+        }
+      });
       const { setup } = message.config;
       const tuning = { ...setup!.tuning, start_loot: 1000 };
       message = { ...message, config: { ...message.config, setup: { ...setup!, tuning } } };
@@ -41,7 +54,7 @@ const PRESSED: readonly RegExp[] = [
   /^増員/,
   /^強化/,
   /^その場の復活/,
-  /^女神: OFF/,
+  /^アイオライト: OFF/,
   /^速さ/,
   /^全体表示/,
   /^メニュー/,
@@ -114,6 +127,60 @@ for (const viewport of [
       const { x, y } = commands[1]!.point!;
       expect(Math.max(Math.abs(x - guild.x), Math.abs(y - guild.y))).toBeLessThan(200);
 
+      // The name is visible as text, not only an accessible name or a tooltip.
+      // The same real input still sends the old internal bot kind/ownership commands.
+      const iolite = button(page, /^アイオライト: OFF/);
+      const name = iolite.getByText("アイオライト", { exact: true });
+      await expect(name).toBeVisible();
+      const nameBox = (await name.boundingBox())!;
+      const switchBox = (await iolite.boundingBox())!;
+      expect(nameBox.x).toBeGreaterThanOrEqual(switchBox.x);
+      expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(switchBox.x + switchBox.width);
+      expect(nameBox.y).toBeGreaterThanOrEqual(switchBox.y);
+      expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(switchBox.y + switchBox.height);
+      await iolite.tap();
+      const on = button(page, /^アイオライト: ON/);
+      await expect(on).toHaveAttribute("aria-pressed", "true");
+      await expect(button(page, /^部隊2・/)).toHaveAccessibleName(/アイオライトが操作中/);
+      await expect(button(page, /^強化/)).toBeDisabled();
+      await expect(button(page, /^強化/)).toHaveAccessibleName(/アイオライトが操作中/);
+      // With an assignment active, touching the same map position does not send a move.
+      await page.touchscreen.tap(viewport.width / 2, middle);
+      await expect(
+        info.getByText("部隊2はアイオライトが操作中です（オフにしてください）"),
+      ).toBeVisible();
+      await on.tap();
+      await expect(iolite).toHaveAttribute("aria-pressed", "false");
+      await expect(button(page, /^強化/)).toBeEnabled();
+
+      await button(page, /^メニュー/).tap();
+      const all = button(page, /^アイオライト 全部隊 ON/);
+      await expect(all).toBeInViewport({ ratio: 1 });
+      const allBox = (await all.boundingBox())!;
+      expect(Math.min(allBox.width, allBox.height)).toBeGreaterThanOrEqual(40);
+      await all.tap();
+      await expect(button(page, /^アイオライト 全部隊 OFF/)).toBeVisible();
+      await expect(page.locator(".squad-btn.goddess-on")).toHaveCount(4);
+      await button(page, /^アイオライト 全部隊 OFF/).tap();
+      await expect(all).toBeVisible();
+      await expect(page.locator(".squad-btn.goddess-on")).toHaveCount(0);
+      await button(page, /^メニュー/).tap();
+      expect(await page.evaluate(() => window.e2eGoddessInputs)).toEqual([
+        { type: "set_squad_adjutant", squad: 2, adjutant: { kind: "apprentice_goddess" } },
+        { type: "set_squad_adjutant", squad: 2, adjutant: null },
+        { type: "set_all_adjutants", adjutant: { kind: "apprentice_goddess" } },
+        { type: "set_all_adjutants", adjutant: null },
+      ]);
+      await expect
+        .poll(() => page.evaluate(() => window.e2eGoddessStates))
+        .toEqual([
+          [false, true, false, false],
+          [false, false, false, false],
+          [true, true, true, true],
+          [false, false, false, false],
+        ]);
+      expect(await page.evaluate(() => window.e2eCommands)).toEqual(commands);
+
       // What only testing needs is nowhere, and neither is the seed.
       await expect(page.locator("#debug-panel")).toBeHidden();
       await expect(page.getByText(/fps/)).toHaveCount(0);
@@ -173,20 +240,24 @@ test("says for a while why an order did nothing, where the other news is (#258)"
   page,
 }) => {
   await page.goto("/?seed=1&setup=squads_4");
-  await button(page, /^女神: OFF/).click();
-  await expect(button(page, /^女神: ON/)).toBeVisible();
+  await button(page, /^アイオライト: OFF/).click();
+  await expect(button(page, /^アイオライト: ON/)).toBeVisible();
   await page.mouse.click(500, 200);
-  const notice = page.getByLabel("状況").getByText("部隊1は女神が操作中です（オフにしてください）");
+  const notice = page
+    .getByLabel("状況")
+    .getByText("部隊1はアイオライトが操作中です（オフにしてください）");
   await expect(notice).toBeInViewport({ ratio: 1 });
   await expect(notice).toBeHidden({ timeout: 10_000 });
 });
 
-test("a slow press on 全女神 works while the numbers change (#258)", async ({ page }) => {
+test("a slow press on the all-squad goddess control works while the numbers change (#258)", async ({
+  page,
+}) => {
   await page.goto("/?setup=squads_4&debug");
   await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
   await button(page, /^メニュー/).click();
-  await button(page, /^全女神 ON/).click({ delay: 500 });
-  await expect(button(page, /^全女神 OFF/)).toBeVisible();
+  await button(page, /^アイオライト 全部隊 ON/).click({ delay: 500 });
+  await expect(button(page, /^アイオライト 全部隊 OFF/)).toBeVisible();
 });
 
 test("?debug shows the exact numbers and the log, and a normal page does not (#129)", async ({

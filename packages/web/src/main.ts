@@ -23,7 +23,7 @@ import { FormationScreen } from "./formation.js";
 import { attachHints } from "./hints.js";
 import { InfoPanel } from "./infoPanel.js";
 import { SnapshotInterpolator } from "./interpolator.js";
-import { nodeLabel, rejectReasonInfo } from "./labels.js";
+import { goddessLabel, nodeLabel, rejectReasonInfo } from "./labels.js";
 import { NoticeLog } from "./log.js";
 import { MapGestures } from "./mapGestures.js";
 import { mapScale } from "./mapScale.js";
@@ -62,6 +62,9 @@ async function bootstrap(): Promise<void> {
       }
     : null;
   const nextRun = (): ProfileRun => picked ?? runFromProfile(store.profile());
+  // The current profile has only one goddess kind; picked runs can use the old unnamed bot.
+  const goddessKind = nextRun().goddess;
+  const goddessName = goddessLabel(goddessKind);
 
   const renderer = new TopDownRenderer(stageRoot, parsedUrl.debug);
   await renderer.init();
@@ -144,7 +147,7 @@ async function bootstrap(): Promise<void> {
       noticeLog.push(
         "info",
         state.tick,
-        `部隊${squad}の女神を${nextEnabled ? "オン" : "オフ"}にしました`,
+        `部隊${squad}の${goddessName}を${nextEnabled ? "オン" : "オフ"}にしました`,
       );
       syncHud();
     }
@@ -160,7 +163,7 @@ async function bootstrap(): Promise<void> {
       noticeLog.push(
         "info",
         state.tick,
-        `全部隊の女神を${nextEnabled ? "オン" : "オフ"}にしました`,
+        `全部隊の${goddessName}を${nextEnabled ? "オン" : "オフ"}にしました`,
       );
       syncHud();
     }
@@ -173,7 +176,11 @@ async function bootstrap(): Promise<void> {
     }
     const squad = uiState.selectedSquad;
     if (state.adjutantSquads[squad - 1]) {
-      noticeLog.push("warn", state.tick, `部隊${squad}は女神が操作中です（オフにしてください）`);
+      noticeLog.push(
+        "warn",
+        state.tick,
+        `部隊${squad}は${goddessName}が操作中です（オフにしてください）`,
+      );
       syncHud();
       return;
     }
@@ -207,41 +214,49 @@ async function bootstrap(): Promise<void> {
   });
 
   const infoPanel = new InfoPanel(infoRoot);
-  const controlPanel = new ControlPanel(controlRoot, {
-    onRestart: startByPress,
-    onNextSpeed: changeSpeed,
-    onSelectSquad: selectSquad,
-    onWholeMap: () => renderer.goHome(),
-    onBuyNode: (node) => {
-      const state = client.getState();
-      if (state.status !== "running") {
-        return;
-      }
-      const squad = uiState.selectedSquad;
-      if (state.adjutantSquads[squad - 1]) {
-        noticeLog.push("warn", state.tick, `部隊${squad}は女神が操作中です（オフにしてください）`);
-        syncHud();
-        return;
-      }
-      const sent = client.sendCommand({
-        type: "buy",
-        squad,
-        node,
-      });
-      if (sent) {
-        noticeLog.push("info", state.tick, `部隊${squad}: ${nodeLabel(node)} の購入を指示`);
-        syncHud();
-      }
+  const controlPanel = new ControlPanel(
+    controlRoot,
+    {
+      onRestart: startByPress,
+      onNextSpeed: changeSpeed,
+      onSelectSquad: selectSquad,
+      onWholeMap: () => renderer.goHome(),
+      onBuyNode: (node) => {
+        const state = client.getState();
+        if (state.status !== "running") {
+          return;
+        }
+        const squad = uiState.selectedSquad;
+        if (state.adjutantSquads[squad - 1]) {
+          noticeLog.push(
+            "warn",
+            state.tick,
+            `部隊${squad}は${goddessName}が操作中です（オフにしてください）`,
+          );
+          syncHud();
+          return;
+        }
+        const sent = client.sendCommand({
+          type: "buy",
+          squad,
+          node,
+        });
+        if (sent) {
+          noticeLog.push("info", state.tick, `部隊${squad}: ${nodeLabel(node)} の購入を指示`);
+          syncHud();
+        }
+      },
+      onOpenResultModal: () => {
+        const state = client.getState();
+        if (state.result !== null) {
+          showResult(state.result, state.replay);
+        }
+      },
+      onToggleSquadAdjutant: toggleSquadAdjutant,
+      onToggleAllAdjutants: toggleAllAdjutants,
     },
-    onOpenResultModal: () => {
-      const state = client.getState();
-      if (state.result !== null) {
-        showResult(state.result, state.replay);
-      }
-    },
-    onToggleSquadAdjutant: toggleSquadAdjutant,
-    onToggleAllAdjutants: toggleAllAdjutants,
-  });
+    goddessName,
+  );
   attachHints(controlRoot);
   debugRoot.hidden = !parsedUrl.debug;
   const debugPanel = parsedUrl.debug ? new DebugPanel(debugRoot, noticeLog) : null;
@@ -268,7 +283,7 @@ async function bootstrap(): Promise<void> {
       },
       onRejections: (rejections, tick) => {
         for (const rej of rejections) {
-          const info = rejectReasonInfo(rej.reason);
+          const info = rejectReasonInfo(rej.reason, goddessName);
           noticeLog.push(info.level, rej.tick ?? tick, info.label);
         }
         syncHud();
@@ -288,7 +303,7 @@ async function bootstrap(): Promise<void> {
         syncHud();
       },
     },
-    nextRun().goddess,
+    goddessKind,
   );
 
   worker.addEventListener("error", (event) => {

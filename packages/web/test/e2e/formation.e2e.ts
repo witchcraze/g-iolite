@@ -1,4 +1,10 @@
-import type { WorkerRequest, WorkerResponse } from "@g-iolite/session";
+import {
+  Session,
+  replaySession,
+  resolveSetupPreset,
+  type WorkerRequest,
+  type WorkerResponse,
+} from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 import { availableChartItems } from "../../src/chartRows.js";
 
@@ -20,7 +26,7 @@ const screen = (page: Page) => page.getByRole("dialog", { name: "編成画面" }
 const squads = (page: Page) => page.getByRole("button", { name: /部隊\d・/ });
 const openSquads2 = (page: Page) => screen(page).getByRole("button", { name: "部隊の数：2つ" });
 const goddess = (page: Page, squad: number) =>
-  screen(page).getByRole("button", { name: `部隊${squad}の女神` });
+  screen(page).getByRole("button", { name: `部隊${squad}の女神 アイオライト` });
 
 async function stars(page: Page): Promise<number> {
   const text = await screen(page)
@@ -152,6 +158,15 @@ for (const viewport of [
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     expect(await screen(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    for (const squad of [1, 2, 3]) {
+      const assignment = goddess(page, squad);
+      await expect(assignment).toHaveText("アイオライト: OFF");
+      await assignment.scrollIntoViewIfNeeded();
+      await expect(assignment).toBeInViewport({ ratio: 1 });
+      const box = (await assignment.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(40);
+      expect(await assignment.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    }
     // However long the list is, the way into a run is in sight.
     const start = screen(page).getByRole("button", { name: "ランを始める" });
     await expect(start).toBeInViewport({ ratio: 1 });
@@ -336,5 +351,80 @@ test("chooses unlocked jobs and shared abilities, then starts two runs with the 
       await page.reload();
       await page.evaluate(() => sessionStorage.removeItem("test-loadout"));
     }
+  }
+});
+
+// #370: normal profile, not a test-preset URL. The exact same saved assignment
+// is sent to the real worker on both starts and reproduces the Node Session.
+test("Iolite's named assignment is saved and replays with the original bot kind (#370)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    const seen = new WeakSet<Worker>();
+    Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+      if (!seen.has(this)) {
+        seen.add(this);
+        this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+          if (event.data.type === "ended") {
+            sessionStorage.setItem("iolite-end", JSON.stringify(event.data));
+          }
+        });
+      }
+      if (message.type === "start") {
+        sessionStorage.removeItem("iolite-end");
+        sessionStorage.setItem("iolite-adjutants", JSON.stringify(message.config.adjutants));
+        post.call(this, { ...message, config: { ...message.config, speed: 60, seed: 2 } });
+      } else {
+        post.call(this, message);
+      }
+    };
+  });
+  await page.goto("/");
+  const assignment = goddess(page, 1);
+  await expect(assignment).toHaveText("アイオライト: OFF");
+  await assignment.click();
+  await expect(assignment).toHaveText("アイオライト: ON");
+  await assignment.click();
+  await expect(assignment).toHaveText("アイオライト: OFF");
+  await assignment.click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+  expect(saved).toEqual({
+    schema_version: 2,
+    stars: 0,
+    opened: [],
+    formation: { squad_jobs: ["warrior"], abilities: [], goddess_squads: [1] },
+  });
+  await page.reload();
+  await expect(assignment).toHaveText("アイオライト: ON");
+  await expect(assignment).toHaveAttribute("aria-pressed", "true");
+
+  const session = new Session({
+    seed: 2,
+    setup: resolveSetupPreset("first_state"),
+    adjutants: { 1: { kind: "apprentice_goddess" } },
+  });
+  while (!session.over()) session.stepOnce();
+  const expected = session.result();
+  for (const width of [360, 412]) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect(assignment).toHaveText("アイオライト: ON");
+    await screen(page).getByRole("button", { name: "ランを始める" }).click();
+    await expect(page.getByRole("button", { name: /^アイオライト: ON/ })).toBeVisible();
+    const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+    await expect(result).toBeVisible({ timeout: 30_000 });
+    const { adjutants, end } = await page.evaluate(() => ({
+      adjutants: JSON.parse(sessionStorage.getItem("iolite-adjutants")!),
+      end: JSON.parse(sessionStorage.getItem("iolite-end")!) as Extract<
+        WorkerResponse,
+        { type: "ended" }
+      >,
+    }));
+    expect(adjutants).toEqual({ 1: { kind: "apprentice_goddess" } });
+    expect(end.result).toEqual(expected);
+    expect(end.replay).toEqual(session.replay());
+    expect(replaySession(end.replay).result.hash).toBe(expected.hash);
+    await result.getByRole("button", { name: "編成画面へ" }).click();
   }
 });

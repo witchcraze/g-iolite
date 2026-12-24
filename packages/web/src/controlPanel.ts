@@ -130,7 +130,11 @@ export class ControlPanel {
   private readonly resultBtn: HTMLButtonElement;
   private selectedSquad: SquadNumber = 1;
 
-  constructor(root: HTMLElement, callbacks: ControlCallbacks) {
+  constructor(
+    root: HTMLElement,
+    callbacks: ControlCallbacks,
+    private readonly goddessName = "女神",
+  ) {
     const squadRow = element("div", "control-group control-squads");
     for (const squad of [1, 2, 3, 4] as const) {
       const part = pictureButton("warrior", `squad-btn squad-color-${squad}`, () =>
@@ -158,6 +162,10 @@ export class ControlPanel {
     this.goddess = pictureButton("goddess", "goddess-btn", () =>
       callbacks.onToggleSquadAdjutant(this.selectedSquad),
     );
+    if (goddessName !== "女神") {
+      this.goddess.btn.classList.add("named-goddess");
+      this.goddess.textEl.before(element("span", "goddess-name", goddessName));
+    }
     buyRow.append(this.goddess.slot);
 
     this.speed = pictureButton("speed", "tool-btn", callbacks.onNextSpeed);
@@ -222,7 +230,7 @@ export class ControlPanel {
       const canFill = running && !goddessOn && sq.members === 0;
       part.btn.classList.toggle("can-fill", canFill && recruit.possible && recruit.affordable);
       setJob(part.btn, sq.job);
-      describe(part, squadText(squad, sq, power, goddessOn));
+      describe(part, squadText(squad, sq, power, goddessOn ? this.goddessName : null));
     });
 
     const goddessOn = Boolean(adjutantSquads[ui.selectedSquad - 1]);
@@ -234,7 +242,9 @@ export class ControlPanel {
       part.btn.disabled = !running || goddessOn || buy === undefined || !buy.possible;
       part.btn.classList.toggle("affordable", !part.btn.disabled && buy!.affordable);
       part.btn.classList.toggle("unaffordable", buy !== undefined && !buy.affordable);
-      const text = goddessOn ? "女神が操作中（オフにすると手動で購入できます）" : (buy?.text ?? "");
+      const text = goddessOn
+        ? `${this.goddessName}が操作中（オフにすると手動で購入できます）`
+        : (buy?.text ?? "");
       const namedCost =
         buy === undefined || buy.cost === "—" ? "" : `${buy.cost} ${resourceName("loot")}`;
       const hintCost = buy?.possible && namedCost !== "" ? `・費用 ${namedCost}` : "";
@@ -252,17 +262,18 @@ export class ControlPanel {
     this.goddess.btn.setAttribute("aria-pressed", String(goddessOn));
     describe(
       this.goddess,
-      `女神: ${onOff}`,
+      `${this.goddessName}: ${onOff}`,
       goddessOn
-        ? `部隊${ui.selectedSquad}は女神が操作中（押すと自分で操作）`
-        : `部隊${ui.selectedSquad}を女神に任せる`,
+        ? `部隊${ui.selectedSquad}は${this.goddessName}が操作中（押すと自分で操作）`
+        : `部隊${ui.selectedSquad}を${this.goddessName}に任せる`,
     );
 
     const allOn = allAdjutantsOn(state);
     this.allGoddessBtn.disabled = !running;
     this.allGoddessBtn.classList.toggle("active", allOn);
     this.allGoddessBtn.setAttribute("aria-pressed", String(allOn));
-    this.allGoddessBtn.textContent = allOn ? "全女神 OFF" : "全女神 ON";
+    const allLabel = this.goddessName === "女神" ? "全女神" : `${this.goddessName} 全部隊`;
+    this.allGoddessBtn.textContent = `${allLabel} ${allOn ? "OFF" : "ON"}`;
 
     this.speed.textEl.textContent = `${ui.speed}倍`;
     this.speed.btn.classList.toggle("active", ui.speed !== 1);
@@ -292,7 +303,7 @@ function squadText(
   squad: number,
   sq: SquadView,
   power: ReturnType<typeof squadPower>,
-  goddessOn: boolean,
+  goddessName: string | null,
 ): string {
   const parts = [`部隊${squad}・${jobLabel(sq.job)}`, `${sq.members}人`];
   if (sq.downed > 0) {
@@ -301,8 +312,8 @@ function squadText(
   if (power !== undefined) {
     parts.push(power.level, power.stats);
   }
-  if (goddessOn) {
-    parts.push("女神が操作中");
+  if (goddessName !== null) {
+    parts.push(`${goddessName}が操作中`);
   }
   return parts.join(" ");
 }

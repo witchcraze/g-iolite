@@ -26,7 +26,13 @@ import { ControlPanel, type ControlCallbacks, type ControlUiState } from "../src
 import { DebugPanel } from "../src/debugPanel.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "../src/controls.js";
 import { extractForecasts } from "../src/forecasts.js";
-import { formatCentiLoot, formatGameTime, rejectReasonInfo, squadPower } from "../src/labels.js";
+import {
+  formatCentiLoot,
+  formatGameTime,
+  goddessLabel,
+  rejectReasonInfo,
+  squadPower,
+} from "../src/labels.js";
 import { InfoPanel, alertsOf } from "../src/infoPanel.js";
 import { NoticeLog } from "../src/log.js";
 import { ResultModalController } from "../src/resultModal.js";
@@ -763,6 +769,21 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
           expect(root.textContent + names.join()).not.toContain(word);
         }
       }
+    });
+  });
+
+  it("names only the apprentice goddess, including when a command is rejected (#370)", () => {
+    const name = goddessLabel(adjutantKindForPreset("first_state"));
+    expect(name).toBe("アイオライト");
+    expect(goddessLabel(adjutantKindForPreset("default"))).toBe("女神");
+    expect(goddessLabel(adjutantKindForPreset("first_play"))).toBe("女神");
+    expect(rejectReasonInfo(SESSION_REJECT_ADJUTANT_ACTIVE, name)).toEqual({
+      label: "アイオライトが操作中の部隊には命令できません（オフにしてください）",
+      level: "warn",
+    });
+    expect(rejectReasonInfo(SESSION_REJECT_ADJUTANT_ACTIVE)).toEqual({
+      label: "女神が操作中の部隊には命令できません（女神をオフにしてください）",
+      level: "warn",
     });
   });
 
