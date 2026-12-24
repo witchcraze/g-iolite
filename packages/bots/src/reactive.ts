@@ -166,6 +166,8 @@ export function bestTarget(
   terrain: TerrainView | null = null,
   /** Targets farther to walk than this are left alone. */
   maxTravel = Number.MAX_SAFE_INTEGER,
+  /** Optional small mismatch penalty for comparable, already viable nests (#415). */
+  nestPenalty?: (nest: NestView) => number,
 ): Target {
   const perTick = speed > 0 ? speed : FALLBACK_SPEED_PER_TICK;
   if (attack <= 0) {
@@ -173,8 +175,11 @@ export function bestTarget(
   }
   let best: Target = HOME;
   let bestTicks = 0;
+  // No extra array or computations for the legacy route.
+  const candidates: { nest: NestView; ticks: number; way: number }[] | undefined =
+    nestPenalty === undefined ? undefined : [];
 
-  const consider = (t: Target, pos: Vec, hp: number, worth: number): void => {
+  const consider = (t: Target, pos: Vec, hp: number, worth: number, nest?: NestView): void => {
     if (hp > attack * maxRaidSeconds) {
       return;
     }
@@ -185,6 +190,9 @@ export function bestTarget(
     const ticks = Math.trunc(
       (Math.trunc(way / perTick) + Math.trunc((hp * TICKS_PER_SECOND) / attack)) / worth,
     );
+    if (candidates !== undefined && nest !== undefined && nest.composition !== undefined) {
+      candidates.push({ nest, ticks, way });
+    }
     if (isHome(best) || ticks < bestTicks) {
       best = t;
       bestTicks = ticks;
@@ -196,7 +204,7 @@ export function bestTarget(
   for (let i = 0; nestsWorth && i < v.nests.length; i++) {
     const n = v.nests[i]!;
     if (n.open && !swarmTooLarge(v, n.id, alive)) {
-      consider({ nest: n.id, enemy: 0 }, n.pos, n.hp, 1);
+      consider({ nest: n.id, enemy: 0 }, n.pos, n.hp, 1, n);
     }
   }
 
@@ -216,6 +224,31 @@ export function bestTarget(
     consider({ nest: 0, enemy: a.id }, a.pos, hp, HIKUI_WORTH);
   }
 
+  // Preserve the old winner if it was a Hikui, and never admit a distant or
+  // unsafe target. Only compare near-equal eligible nests (at most 10% more
+  // original raid time AND travel). This also leaves active raids alone.
+  if (best.nest !== 0 && candidates !== undefined && nestPenalty !== undefined) {
+    const baseline = candidates.find((c) => c.nest.id === best.nest);
+    if (baseline !== undefined) {
+      let chosen = baseline;
+      const rank = (c: typeof baseline) =>
+        c.ticks + Math.trunc((c.ticks * nestPenalty(c.nest)) / 1000);
+      let chosenRank = rank(chosen);
+      for (const c of candidates) {
+        if (
+          c.ticks > baseline.ticks + Math.trunc(baseline.ticks / 10) ||
+          c.way > baseline.way + Math.trunc(baseline.way / 10)
+        )
+          continue;
+        const r = rank(c);
+        if (r < chosenRank || (r === chosenRank && c.ticks < chosen.ticks)) {
+          chosen = c;
+          chosenRank = r;
+        }
+      }
+      return { nest: chosen.nest.id, enemy: 0 };
+    }
+  }
   return best;
 }
 

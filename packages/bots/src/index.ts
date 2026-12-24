@@ -64,6 +64,11 @@ export function createBot(
       return createReactiveOpts(seed, { noNest: true });
     case BotKind.Goddess:
       return createGoddess(seed);
+    case BotKind.CompositionGoddess:
+      if (setup.nest_composition !== true) {
+        throw new RangeError("bots: composition_goddess requires nest_composition trial");
+      }
+      return createGoddess(seed, { ...DEFAULT_GODDESS, compositionJudgment: true });
     case BotKind.ApprenticeGoddess:
       return createGoddess(seed, APPRENTICE_GODDESS);
     case BotKind.RaidOnce:
