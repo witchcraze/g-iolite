@@ -17,7 +17,7 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { RULES_VERSION } from "@g-iolite/core";
 import { defaultContent } from "@g-iolite/core/content";
-import { botSeedStr } from "@g-iolite/batch";
+import { botSeedStr } from "../dist/index.js";
 
 const dir = ".cache/346/full";
 const workerScript = "packages/batch/experiments/attack-bottleneck.mjs";
@@ -390,7 +390,36 @@ function assemble() {
     "base compiled content changed",
   );
   assert.equal(mf.baseline_equivalence_checks, 50);
-  assert.equal(baseSource.observer_script_sha256, sha(readFileSync(workerScript)));
+  const workerBytes = readFileSync(workerScript);
+  const reproductionSha = sha(workerBytes);
+  let importRelocation;
+  if (reproductionSha !== baseSource.observer_script_sha256) {
+    // The historical measurement identity is kept. Only equivalent relative
+    // paths to the same batch export targets are accepted as a reproduction.
+    const text = workerBytes.toString("utf8");
+    const previous = text
+      .replace(
+        'await import("./node_modules/@g-iolite/batch/dist/index.js")',
+        'await import("@g-iolite/batch")',
+      )
+      .replace('await import("../dist/index.js")', 'await import("@g-iolite/batch")');
+    assert.equal(
+      sha(previous),
+      baseSource.observer_script_sha256,
+      "measurement script changed beyond verified import relocation; rerun",
+    );
+    importRelocation = {
+      measured_script_sha256: baseSource.observer_script_sha256,
+      measured_script_git_blob: baseSource.observer_script_git_blob,
+      reproduction_script_sha256: reproductionSha,
+      reproduction_script_git_blob: createHash("sha1")
+        .update("blob " + workerBytes.length + "\0")
+        .update(workerBytes)
+        .digest("hex"),
+      reason:
+        "Only the two batch self-package imports were changed to the same relative dist/index.js targets. Reversing those two substitutions matches the measured script SHA; all 290 repeat runs must also match.",
+    };
+  }
   assert.equal(mf.default_tables_sha256.slice(0, 16), baseSource.tables);
   assert.equal(mf.runtime, baseSource.runtime);
   assert.deepEqual(sourceObjects().input_objects, baseSource.input_objects, "base input changed");
@@ -518,7 +547,11 @@ function assemble() {
     measured_at: mf.finished,
     sources,
     variants: mf.variants,
-    aggregation: { script: summaryScript, sha256: sha(readFileSync(summaryScript)) },
+    aggregation: {
+      script: summaryScript,
+      sha256: sha(readFileSync(summaryScript)),
+      ...(importRelocation ? { observer_import_relocation: importRelocation } : {}),
+    },
     independent_repeat_checks: repeatChecks,
     reproduction: [
       gitCommand,

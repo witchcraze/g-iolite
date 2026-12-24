@@ -135,7 +135,7 @@ async function worker() {
   const { newSim, createViewBuffer, EV_SPAWN, EV_KILL, EV_ADV_HIT_NEST, EV_ARRIVE } =
     await import("@g-iolite/core");
   const { createRunBot } = await import("@g-iolite/bots");
-  const { botSeed } = await import("@g-iolite/batch");
+  const { botSeed } = await import("./node_modules/@g-iolite/batch/dist/index.js");
   parentPort.on("message", ({ setup, bot, seed, id }) => {
     try {
       const start = performance.now(),
@@ -239,7 +239,7 @@ async function worker() {
   });
 }
 async function main() {
-  const { parseConfigJson, play, botSeed } = await import("@g-iolite/batch");
+  const { parseConfigJson, play, botSeed } = await import("../dist/index.js");
   const { defaultContent } = await import("@g-iolite/core/content");
   const pilot = process.argv[2] === "pilot";
   assert(pilot || process.argv[2] === "full", "usage: attack-bottleneck.mjs pilot|full [workers]");
