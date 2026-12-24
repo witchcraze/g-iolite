@@ -447,9 +447,6 @@ export class Sim {
       count: 0,
       loot_centi: 0,
     }));
-    // Deployment shares recruit pricing and units, but is a separate purchase intent (#373).
-    // Always keep its spend row last; the earlier content-node indices stay unchanged.
-    lootSpent.push({ node: NodeName.Deploy, count: 0, loot_centi: 0 });
     this.loot = this.tuning.start_loot * 100;
     this.rec = {
       loot_start_centi: this.loot,
@@ -1365,6 +1362,11 @@ export class Sim {
   private buy(node: number, c: Command): void {
     const cost = this.nodeCost(node, c.squad) * 100;
     this.loot -= cost;
+    // Deployment shares the recruit row's price, but is recorded as its own intent.
+    // Runs with no deploys keep the original content-node spend rows unchanged.
+    if (c.node === NodeName.Deploy && this.rec.loot_spent.length === tables.nodes.length) {
+      this.rec.loot_spent.push({ node: NodeName.Deploy, count: 0, loot_centi: 0 });
+    }
     const sp = this.rec.loot_spent[c.node === NodeName.Deploy ? tables.nodes.length : node]!;
     sp.count++;
     sp.loot_centi += cost;

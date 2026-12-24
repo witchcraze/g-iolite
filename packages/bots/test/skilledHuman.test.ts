@@ -10,10 +10,13 @@ describe("independent skilled human role (#112)", () => {
     const v: View = {
       ...initial,
       loot: 0,
+      next_deploy_squad: 0,
+      deploy_cost: 0,
       squads: initial.squads.map((s, i) => ({
         ...s,
         point: initial.guild,
         members: i === 1 ? 2 : 1,
+        deployed: true,
         downed: 0,
       })),
       adventurers: [1, 2, 2, 3, 4].map((squad, i) => ({
@@ -48,17 +51,20 @@ describe("independent skilled human role (#112)", () => {
       ...initial,
       loot: 10,
       recruit_cost: 10,
+      next_deploy_squad: 3,
+      deploy_cost: 10,
       squads: initial.squads.map((s, i) => ({
         ...s,
         upgrade_cost: 100,
         members: i === 2 ? 0 : 1,
+        deployed: i !== 2,
       })),
       nests: [],
       apexes: [],
       enemies: [],
     };
     expect(createSkilledHuman(1).act(v)).toEqual([
-      { tick: v.tick, type: CommandType.Buy, squad: 3, node: NodeName.Recruit },
+      { tick: v.tick, type: CommandType.Buy, squad: 3, node: NodeName.Deploy },
     ]);
   });
 

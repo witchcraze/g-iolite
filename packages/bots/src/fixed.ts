@@ -79,7 +79,10 @@ export function createFixed(script: FixedScript): Bot {
         // the explicit deployment command from the current View, never by
         // reinterpreting a recorded core command.
         const offer = recruit(v, step.squad);
-        if (offer.cost <= 0 || (step.node === NodeName.Deploy && offer.cmd.node !== NodeName.Deploy)) {
+        if (
+          offer.cost <= 0 ||
+          (step.node === NodeName.Deploy && offer.cmd.node !== NodeName.Deploy)
+        ) {
           return { status: BuyStatus.Skip };
         }
         if (v.loot < offer.cost) {

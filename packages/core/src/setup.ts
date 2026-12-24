@@ -178,7 +178,7 @@ export function moreSquadsTuning(squads: number): TuningOverrides {
  * moreSquadsSetup is unlock step 2 (prototype-spec §4.4, #143): the first
  * state with 2 to MAX_SQUADS squads open and moreSquadsTuning on top.
  * Everything else stays as in the first state, so a run still starts with one
- * adventurer in squad 1, and the other squads get theirs by recruiting. 【仮】
+ * adventurer in squad 1, and the other squads get theirs by deploying. 【仮】
  */
 export function moreSquadsSetup(squads: number): Setup {
   if (!Number.isSafeInteger(squads) || squads < 2 || squads > MAX_SQUADS) {

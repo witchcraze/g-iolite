@@ -10,7 +10,7 @@ test("default: the panel offers three purchases and no job change (#267)", async
   await expect(page.getByRole("button", { name: /転職/ })).toHaveCount(0);
 });
 
-test("squads_2: an empty squad cannot be upgraded or revived, and the buttons stay in place (#249)", async ({
+test("squads_2: an undeployed squad cannot be upgraded or revived, and the buttons stay in place (#249, #388)", async ({
   page,
 }) => {
   await page.goto("/?seed=1&setup=squads_2");
@@ -20,8 +20,9 @@ test("squads_2: an empty squad cannot be upgraded or revived, and the buttons st
   const before = await node(/^増員/).boundingBox();
 
   await node(/部隊2・/).click();
-  await expect(node(/^強化.*部隊2に強化できる冒険者がいません/)).toBeDisabled();
-  expect(await node(/^増員/).boundingBox()).toEqual(before);
+  await expect(node(/^強化.*未出撃です/)).toBeDisabled();
+  expect(await node(/^出撃/).boundingBox()).toEqual(before);
+  await expect(node(/^その場の復活.*未出撃です/)).toBeDisabled();
 });
 
 test("the mouse on a picture says what it is, also on one that cannot be pressed (#130)", async ({

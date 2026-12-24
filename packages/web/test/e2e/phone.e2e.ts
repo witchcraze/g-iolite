@@ -105,22 +105,34 @@ for (const viewport of [
       }
 
       await expect(info.getByLabel("TP（灯火）")).toHaveAccessibleDescription(
-        "ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+        "ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
       );
       await expect(info.getByLabel("TP（灯火）").locator(".info-unit")).toHaveText("TP");
       await expect(button(page, /^強化/)).toHaveAccessibleName(/TP（灯火）/);
 
-      // Select squad 2, recruit into it, and send it to the middle of the free map.
+      // A later undeployed slot cannot leapfrog the next one or move.
+      await button(page, /^部隊3・/).tap();
+      await expect(button(page, /^出撃/)).toBeDisabled();
+      await expect(button(page, /^出撃/)).toHaveAccessibleName(/先に部隊2を出撃/);
+      await page.touchscreen.tap(viewport.width / 2, viewport.height / 2);
+      await expect(info.getByText("部隊3は未出撃です（先に出撃してください）")).toBeVisible();
+      expect(await page.evaluate(() => window.e2eCommands)).toEqual([]);
+
+      // Select squad 2, deploy it, and send it to the middle of the free map.
       await button(page, /^部隊2・/).tap();
-      await button(page, /^増員/).tap();
+      await expect(button(page, /^出撃/).getByText("出撃", { exact: true })).toBeVisible();
+      await expect(button(page, /^部隊2・/)).toHaveAccessibleName(/次に出撃可/);
+      await button(page, /^出撃/).tap();
       await expect(button(page, /^部隊2・戦士 1人/)).toBeVisible();
+      await expect(button(page, /^増員/)).toBeDisabled(); // members are capped at 1
+      await expect(button(page, /^部隊3・/)).toHaveAccessibleName(/次に出撃可/);
       const news = (await page.locator(".info-lasting").boundingBox())!;
       // The map leaves 12 px free below the news.
       const middle = (news.y + news.height + 12 + top) / 2;
       await page.touchscreen.tap(viewport.width / 2, middle);
       const commands = await page.evaluate(() => window.e2eCommands);
       expect(commands).toHaveLength(2);
-      expect(commands[0]).toMatchObject({ type: "buy", squad: 2, node: "recruit" });
+      expect(commands[0]).toMatchObject({ type: "buy", squad: 2, node: "deploy" });
       expect(commands[1]).toMatchObject({ type: "move", squad: 2 });
       // Its middle is the guild, within a pixel or so.
       const { guild } = new Session({ seed: SEED, setup: resolveSetupPreset("squads_4") }).view();

@@ -687,7 +687,13 @@ export class Session {
         for (let j = 0; j < adjCmds.length; j++) {
           const raw = adjCmds[j]!;
           if (raw.type === CommandType.Buy && raw.node === NodeName.Deploy && raw.squad !== i + 1) {
-            this.bufferedSessionRejections.push({ tick, type: raw.type, squad: raw.squad, node: raw.node, reason: SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE });
+            this.bufferedSessionRejections.push({
+              tick,
+              type: raw.type,
+              squad: raw.squad,
+              node: raw.node,
+              reason: SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
+            });
             continue;
           }
           tickCmds.push({
@@ -719,7 +725,9 @@ export function replaySession(replay: SessionReplay): {
   readonly replay: SessionReplay;
 } {
   if (replay.rules_version !== RULES_VERSION) {
-    throw new RangeError(`session: replay rules version ${replay.rules_version}, expected ${RULES_VERSION}`);
+    throw new RangeError(
+      `session: replay rules version ${replay.rules_version}, expected ${RULES_VERSION}`,
+    );
   }
   const session = new Session({ seed: replay.seed, setup: replay.setup });
   let cmdIdx = 0;

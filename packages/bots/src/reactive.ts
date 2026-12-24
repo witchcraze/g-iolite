@@ -382,7 +382,8 @@ export function createReactiveOpts(
       }
       const guard = v.squads[GUARD_SQUAD - 1]!.members;
       const raid = hasRaid ? v.squads[RAID_SQUAD - 1]!.members : 0;
-      const to = !hasRaid || !v.squads[GUARD_SQUAD - 1]!.deployed || guard < raid ? GUARD_SQUAD : RAID_SQUAD;
+      const to =
+        !hasRaid || !v.squads[GUARD_SQUAD - 1]!.deployed || guard < raid ? GUARD_SQUAD : RAID_SQUAD;
       const left = commandsLeft(v) - cmds.length;
       const cands: Purchase[] = [recruit(v, to), upgrade(v, RAID_SQUAD), upgrade(v, GUARD_SQUAD)];
       const b = buy(v, left, cands);

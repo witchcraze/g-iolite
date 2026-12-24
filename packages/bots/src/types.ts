@@ -139,7 +139,12 @@ export function canRecruit(v: View, squad: number): boolean {
 export function recruit(v: View, squad: number): Purchase {
   const deploy = v.squads[squad - 1]?.deployed === false;
   return {
-    cmd: { tick: v.tick, type: CommandType.Buy, squad, node: deploy ? NodeName.Deploy : NodeName.Recruit },
+    cmd: {
+      tick: v.tick,
+      type: CommandType.Buy,
+      squad,
+      node: deploy ? NodeName.Deploy : NodeName.Recruit,
+    },
     cost: canRecruit(v, squad) ? (deploy ? v.deploy_cost : v.recruit_cost) : 0,
   };
 }

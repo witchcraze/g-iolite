@@ -215,7 +215,7 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
     expect(a.result().record.rejected.map((r) => r.reason)).toEqual([RejectReason.UnknownNode]);
   });
 
-  it("gives a recruit the job of the squad it joins (§4.2)", () => {
+  it("gives a recruit or deployed member the job of the squad it joins (§4.2)", () => {
     const setup: Setup = {
       ...defaultSetup(),
       squad_jobs: ["priest", "mage", "archer", "warrior"],
@@ -228,7 +228,7 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
         tick: 0,
         type: CommandType.Buy,
         squad,
-        node: NodeName.Recruit,
+        node: squad === 1 ? NodeName.Recruit : NodeName.Deploy,
       })),
     );
     expect(

@@ -15,7 +15,7 @@ export const RESOURCE_LABELS = {
   loot: {
     short: "TP",
     full: "灯火",
-    use: "ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+    use: "ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
   },
   stars: {
     short: "MP",

@@ -420,7 +420,12 @@ export function withGoddesses(person: Bot | null, seats: readonly GoddessSeat[])
         const gc = order[k]!.bot.act(v);
         for (let i = 0; i < gc.length; i++) {
           const c = gc[i]!;
-          if (c.type === CommandType.Buy && c.node === NodeName.Deploy && c.squad !== order[k]!.squad) continue;
+          if (
+            c.type === CommandType.Buy &&
+            c.node === NodeName.Deploy &&
+            c.squad !== order[k]!.squad
+          )
+            continue;
           cmds.push(c);
         }
       }

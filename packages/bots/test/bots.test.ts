@@ -103,7 +103,8 @@ describe("@g-iolite/bots", () => {
   }, 90_000);
 
   it("executes custom fixed script moves and buys in tick order", () => {
-    const setup = defaultSetup();
+    const base = defaultSetup();
+    const setup: Setup = { ...base, start: [...base.start, { squad: 2, job: "archer" }] };
     const bot = createFixed({
       moves: [
         { tick: 20, squad: 2, type: CommandType.Run, point: { x: 1000, y: 0 } },
@@ -158,8 +159,9 @@ describe("@g-iolite/bots", () => {
         v: ReturnType<ReturnType<typeof newSim>["view"]>,
         cmds: ReturnType<Bot["act"]>,
       ) => void,
+      setup: Setup = defaultSetup(),
     ): void {
-      const s = newSim({ seed, setup: defaultSetup() });
+      const s = newSim({ seed, setup });
       while (!s.over()) {
         const v = s.view();
         const cmds = bot.act(v);
@@ -169,15 +171,25 @@ describe("@g-iolite/bots", () => {
     }
 
     it("commands only her own squad", () => {
+      const base = defaultSetup();
+      const setup: Setup = {
+        ...base,
+        start: base.squad_jobs.map((job, i) => ({ job, squad: i + 1 })),
+      };
       for (const squad of [1, 2, 3, 4]) {
         const bot = createGoddess(5, { ...DEFAULT_GODDESS, squad });
         let n = 0;
-        play(bot, 11, (_v, cmds) => {
-          for (const c of cmds) {
-            expect(c.squad).toBe(squad);
-            n++;
-          }
-        });
+        play(
+          bot,
+          11,
+          (_v, cmds) => {
+            for (const c of cmds) {
+              expect(c.squad).toBe(squad);
+              n++;
+            }
+          },
+          setup,
+        );
         expect(n).toBeGreaterThan(0);
       }
     }, 30_000);
@@ -196,7 +208,11 @@ describe("@g-iolite/bots", () => {
           expect(v.tick - lastBuy).toBeGreaterThanOrEqual(interval);
           lastBuy = v.tick;
           const cost =
-            c.node === NodeName.Recruit ? v.recruit_cost : v.squads[c.squad - 1]!.upgrade_cost;
+            c.node === NodeName.Recruit
+              ? v.recruit_cost
+              : c.node === NodeName.Deploy
+                ? v.deploy_cost
+                : v.squads[c.squad - 1]!.upgrade_cost;
           expect(v.loot * 100).toBeGreaterThanOrEqual(cost * DEFAULT_GODDESS.buyReservePct);
         }
       });
@@ -510,7 +526,7 @@ describe("@g-iolite/bots", () => {
       const s = newSim({ seed: 4, setup });
       const v: View = s.view();
       // Squad 1 is full, so neither bot recruits into it; gather_mix may still
-      // recruit into squad 2 or upgrade, whichever is cheaper.
+      // deploy squad 2 or upgrade, whichever is cheaper.
       const gm = createRunBot(BotKind.GatherMix, setup, 1).act(v);
       expect(gm.length).toBe(1);
       expect(gm[0]!.node === NodeName.Recruit && gm[0]!.squad === 1).toBe(false);

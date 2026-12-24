@@ -184,7 +184,8 @@ export class ControlPanel {
         () => callbacks.onBuyNode(node === "recruit" ? this.recruitIntent : node),
         RESOURCE_LABELS.loot.short,
       );
-      if (node === "recruit") part.btn.querySelector(".buy-caption .icon")?.replaceWith(this.recruitLabel);
+      if (node === "recruit")
+        part.btn.querySelector(".buy-caption .icon")?.replaceWith(this.recruitLabel);
       this.buys.set(node, part);
       buyRow.append(part.slot);
     }
@@ -268,7 +269,8 @@ export class ControlPanel {
     const states = view === null ? null : purchaseStates(view, ui.selectedSquad);
     // Retain the intention displayed by this button until the next UI update:
     // an already-deployed response must not turn a stale deploy click into a recruit.
-    this.recruitIntent = view?.squads[ui.selectedSquad - 1]?.deployed === false ? "deploy" : "recruit";
+    this.recruitIntent =
+      view?.squads[ui.selectedSquad - 1]?.deployed === false ? "deploy" : "recruit";
     this.recruitLabel.textContent = nodeLabel(this.recruitIntent);
     for (const [node, part] of this.buys) {
       const buy = states?.[node];
@@ -340,7 +342,10 @@ function squadText(
   goddessName: string | null,
   next: boolean,
 ): string {
-  const parts = [`部隊${squad}・${jobLabel(sq.job)}`, sq.deployed ? `${sq.members}人` : next ? "未出撃・次に出撃可" : "未出撃"];
+  const parts = [
+    `部隊${squad}・${jobLabel(sq.job)}`,
+    sq.deployed ? `${sq.members}人` : next ? "未出撃・次に出撃可" : "未出撃",
+  ];
   if (sq.downed > 0) {
     parts.push(`倒れている冒険者: ${sq.downed}人`);
   }
