@@ -24,9 +24,9 @@ const goddess = (page: Page, squad: number) =>
 
 async function stars(page: Page): Promise<number> {
   const text = await screen(page)
-    .getByText(/^星章：\d+$/)
+    .getByText(/^MP：\d+$/)
     .textContent();
-  return Number(text!.replace("星章：", ""));
+  return Number(text!.replace("MP：", ""));
 }
 
 test("a new player earns stars from the first state until the second squad opens", async ({
@@ -65,7 +65,7 @@ test("a new player earns stars from the first state until the second squad opens
     await expect(squads(page)).toHaveCount(1);
     const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
     await expect(result).toBeVisible({ timeout: 30_000 });
-    const earned = await result.getByText("もらった星章").locator("+ *").textContent();
+    const earned = await result.getByText("もらったMP").locator("+ *").textContent();
     await result.getByRole("button", { name: "編成画面へ" }).click();
     const after = await stars(page);
     expect(after).toBeGreaterThan(before);
@@ -114,7 +114,7 @@ test("unlocks in order from the second squad to a new job, showing branch states
   for (const jobId of ["job_archer", "job_mage", "job_priest"]) {
     const item = screen(page).locator(`[data-item="${jobId}"]`);
     await expect(item).toHaveAttribute("data-status", "available");
-    await expect(item).toContainText("星章 1200");
+    await expect(item).toContainText("MP 1200");
   }
 
   // Opening archer leaves 297 stars: the other two jobs turn into "not enough stars" with their price.
@@ -123,7 +123,7 @@ test("unlocks in order from the second squad to a new job, showing branch states
   for (const jobId of ["job_mage", "job_priest"]) {
     const item = screen(page).locator(`[data-item="${jobId}"]`);
     await expect(item).toHaveAttribute("data-status", "short");
-    await expect(item).toContainText("星章 1200・星章が足りない");
+    await expect(item).toContainText("MP 1200・MPが足りない");
     await expect(item.getByRole("button", { name: /開ける/ })).toBeDisabled();
   }
 });

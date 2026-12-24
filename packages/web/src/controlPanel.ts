@@ -1,8 +1,8 @@
 import type { SquadView, View } from "@g-iolite/core";
 import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
 import type { Speed } from "./controls.js";
-import { button, element, icon, type IconName } from "./dom.js";
-import { jobLabel, nodeLabel, squadPower } from "./labels.js";
+import { button, element, icon, resourceHelp, type IconName } from "./dom.js";
+import { jobLabel, nodeLabel, squadPower, RESOURCE_LABELS, resourceName } from "./labels.js";
 
 export type SquadNumber = 1 | 2 | 3 | 4;
 
@@ -42,10 +42,21 @@ interface PictureButton {
   readonly textEl: HTMLElement;
 }
 
-function pictureButton(name: IconName, className: string, onClick: () => void): PictureButton {
+function pictureButton(
+  name: IconName,
+  className: string,
+  onClick: () => void,
+  unit?: string,
+): PictureButton {
   const btn = button("", onClick, `control-btn ${className}`);
   const textEl = element("span", "control-text");
-  btn.append(icon(name), textEl);
+  const picture = icon(name);
+  btn.append(
+    unit === undefined
+      ? picture
+      : element("span", "buy-caption", [picture, element("span", "buy-unit", unit)]),
+    textEl,
+  );
   return { slot: element("div", "control-slot", [btn]), btn, textEl };
 }
 
@@ -104,8 +115,8 @@ export function purchaseStates(
 
 /**
  * Everything to press during a run, in one block (#129): the squads, what the
- * chosen squad can buy, its goddess, and the tools of the screen. Pictures and
- * numbers only; the words come as hints (#130).
+ * chosen squad can buy, its goddess, and the tools of the screen. Pictures,
+ * numbers and compact resource units; the words come as hints (#130).
  */
 export class ControlPanel {
   private readonly squads: { readonly part: PictureButton; readonly countEl: HTMLElement }[] = [];
@@ -135,7 +146,12 @@ export class ControlPanel {
 
     const buyRow = element("div", "control-group control-buys");
     for (const node of PURCHASES) {
-      const part = pictureButton(node, "buy-btn", () => callbacks.onBuyNode(node));
+      const part = pictureButton(
+        node,
+        "buy-btn",
+        () => callbacks.onBuyNode(node),
+        RESOURCE_LABELS.loot.short,
+      );
       this.buys.set(node, part);
       buyRow.append(part.slot);
     }
@@ -165,6 +181,7 @@ export class ControlPanel {
         callbacks.onRestart();
       }),
       groundLegend(),
+      resourceHelp("loot", "stars"),
     );
     // Only after a run, when the result was closed to look at the map.
     this.resultBtn = button("結果内訳", callbacks.onOpenResultModal, "hud-button primary");
@@ -218,7 +235,14 @@ export class ControlPanel {
       part.btn.classList.toggle("affordable", !part.btn.disabled && buy!.affordable);
       part.btn.classList.toggle("unaffordable", buy !== undefined && !buy.affordable);
       const text = goddessOn ? "女神が操作中（オフにすると手動で購入できます）" : (buy?.text ?? "");
-      describe(part, `${label} ${buy?.cost ?? ""} ${text}`, `${label}：${text}`);
+      const namedCost =
+        buy === undefined || buy.cost === "—" ? "" : `${buy.cost} ${resourceName("loot")}`;
+      const hintCost = buy?.possible && namedCost !== "" ? `・費用 ${namedCost}` : "";
+      describe(
+        part,
+        [label, namedCost, text].filter(Boolean).join(" "),
+        `${label}：${text}${hintCost}`,
+      );
     }
 
     const onOff = goddessOn ? "ON" : "OFF";

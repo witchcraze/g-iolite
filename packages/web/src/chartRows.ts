@@ -10,17 +10,17 @@ import {
   type SavedProfile,
   type TuningChange,
 } from "@g-iolite/session";
-import { abilityLabel, jobLabel } from "./labels.js";
+import { abilityLabel, jobLabel, RESOURCE_LABELS } from "./labels.js";
 
 /**
  * Provisional display names for tuning items whose effect keys do not carry
  * their step number on their own 【仮】 (#177).
  */
 const CHART_NAMES: Readonly<Record<string, string>> = {
-  start_loot_up_1: "最初のともしび：1段目",
-  start_loot_up_2: "最初のともしび：2段目",
-  income_up_1: "毎秒の収入：1段目",
-  income_up_2: "毎秒の収入：2段目",
+  start_loot_up_1: `初期${RESOURCE_LABELS.loot.short}：1段目`,
+  start_loot_up_2: `初期${RESOURCE_LABELS.loot.short}：2段目`,
+  income_up_1: `毎秒の${RESOURCE_LABELS.loot.short}収入：1段目`,
+  income_up_2: `毎秒の${RESOURCE_LABELS.loot.short}収入：2段目`,
 };
 
 /** Display name of a chart item 【仮】 (#177, #317). */
@@ -54,9 +54,9 @@ export function chartItemName(item: ChartItem): string {
 
 /** What an item changes besides its name, in words 【仮】 (#177). Add a line when an item changes another value. */
 const CHANGE_TEXTS: Partial<Record<TuningChange["key"], (from: number, to: number) => string>> = {
-  start_loot: (from, to) => `最初のともしび ${from}→${to}`,
+  start_loot: (from, to) => `初期${RESOURCE_LABELS.loot.short} ${from}→${to}`,
   // From 1/100 a tick to a second of 10 ticks.
-  loot_per_tick: (from, to) => `毎秒の収入 ${from / 10}→${to / 10}`,
+  loot_per_tick: (from, to) => `毎秒の${RESOURCE_LABELS.loot.short}収入 ${from / 10}→${to / 10}`,
   upgrade_member_cost_percent: (from, to) => `2人目からの強化の値段 ${from}%→${to}%`,
   spawn_per_window: (from, to) => `敵の数 ${to / from}倍`,
   upgrade_cost_growth_percent: (from, to) => `強化の値上がり ${from}%→${to}%`,
@@ -290,7 +290,7 @@ export function chartStatusLabel(status: ChartRowStatus): string {
     case "available":
       return "開けられる";
     case "short":
-      return "星章が足りない";
+      return `${RESOURCE_LABELS.stars.short}が足りない`;
     case "locked":
       return "先に要るものがある";
   }
@@ -300,13 +300,13 @@ export function chartStatusLabel(status: ChartRowStatus): string {
 export function chartStateText(row: ChartRow): string {
   switch (row.refusal) {
     case null:
-      return `星章 ${row.price} で開けられる`;
+      return `${RESOURCE_LABELS.stars.short} ${row.price} で開けられる`;
     case MetaReason.AlreadyOpen:
       return "開いている";
     case MetaReason.MissingRequirement:
-      return `星章 ${row.price}・先に「${row.missing.join("」「")}」が要る`;
+      return `${RESOURCE_LABELS.stars.short} ${row.price}・先に「${row.missing.join("」「")}」が要る`;
     case MetaReason.NotEnoughStars:
-      return `星章 ${row.price}・星章が足りない`;
+      return `${RESOURCE_LABELS.stars.short} ${row.price}・${RESOURCE_LABELS.stars.short}が足りない`;
     default:
       return "まだ開けられない";
   }

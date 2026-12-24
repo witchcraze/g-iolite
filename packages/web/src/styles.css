@@ -67,6 +67,7 @@ body,
   position: fixed;
   top: 8px;
   left: 8px;
+  max-width: calc(100vw - 16px);
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -78,6 +79,7 @@ body,
 
 .info-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -97,6 +99,10 @@ body,
 .info-loot {
   color: #fdba74;
   font-size: 18px;
+}
+
+.info-unit {
+  font-size: 12px;
 }
 
 .info-gauge {
@@ -178,8 +184,19 @@ body,
   cursor: pointer;
 }
 
-.control-btn > .icon:first-child {
+.control-btn > .icon:first-child,
+.buy-caption .icon {
   font-size: 17px;
+}
+
+.buy-caption {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.buy-unit {
+  font-size: 10px;
 }
 
 .control-btn:hover:not(:disabled) {
@@ -286,6 +303,7 @@ body,
 
 .control-menu {
   right: 0;
+  max-width: min(320px, calc(100vw - 24px));
   z-index: 1;
   padding: 10px;
   display: flex;
@@ -560,6 +578,18 @@ body,
   width: 100%;
   resize: vertical;
   font-family: monospace;
+}
+
+.resource-help {
+  display: grid;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.breakdown-section > .resource-help {
+  margin-bottom: 8px;
 }
 
 /* Formation screen (#168, #317) */

@@ -225,7 +225,7 @@ describe("configurable keyboard controls and leveled notice log", () => {
   it("filters entries by log level and preserves newest-first order", () => {
     const log = new NoticeLog(10);
     log.push("info", 10, "移動指示");
-    log.push("warn", 20, "ともしびが足りません");
+    log.push("warn", 20, "TPが足りません");
     log.push("error", 30, "手数の上限に達しました");
 
     expect(log.visibleEntries().map((e) => e.level)).toEqual(["error", "warn", "info"]);
@@ -680,7 +680,7 @@ function resultPairs(modalRoot: FakeElement, heading: string): [string, string][
 }
 
 describe("ResultModalController and ControlPanel player-facing display (#106)", () => {
-  it("shows 最初のともしび matching loot_start_centi and hides 時間獲得, 結果ハッシュ, and 準備 on the result modal", () => {
+  it("shows 初期TP matching loot_start_centi and hides 時間獲得, 結果ハッシュ, and 準備 on the result modal", () => {
     withFakeDom(() => {
       const root = new FakeElement("div");
       const modal = new ResultModalController(root as unknown as HTMLElement, {
@@ -693,9 +693,12 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
 
       const sections = root.findAll((el) => el.classList.contains("breakdown-section"));
       const lootSection = sections.find(
-        (s) => s.querySelector(".breakdown-heading")?.textContent === "ともしびの内訳",
+        (s) => s.querySelector(".breakdown-heading")?.textContent === "TPの内訳",
       );
       expect(lootSection).toBeDefined();
+      expect(lootSection!.textContent).toContain(
+        "TP（灯火）：ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+      );
 
       const lootGrid = lootSection!.querySelector(".breakdown-grid");
       expect(lootGrid).not.toBeNull();
@@ -707,10 +710,7 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
         ]);
       }
 
-      expect(lootPairs[0]).toEqual([
-        "最初のともしび",
-        formatCentiLoot(res.record.loot_start_centi),
-      ]);
+      expect(lootPairs[0]).toEqual(["初期TP", formatCentiLoot(res.record.loot_start_centi)]);
       expect(lootPairs[1]).toEqual(["撃破獲得", formatCentiLoot(res.record.loot_kills_centi)]);
       expect(lootPairs.some(([label]) => label === "時間獲得")).toBe(false);
       expect(lootPairs.some(([label]) => label.startsWith("増員"))).toBe(true);
@@ -725,7 +725,7 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
     });
   });
 
-  it("shows where the 星章 of a run came from, and no 星章 for a run that gives none", () => {
+  it("shows where the MP of a run came from, and no MP for a run that gives none", () => {
     withFakeDom(() => {
       const root = new FakeElement("div");
       const modal = new ResultModalController(root as unknown as HTMLElement, {
@@ -734,14 +734,17 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
       });
       const res = runSim({ seed: 42 });
       modal.show(res, null, { total: 24, kills: 14, nests: 5, apexes: 5 });
-      expect(resultPairs(root, "星章")).toEqual([
-        ["もらった星章", "+24"],
+      expect(root.textContent).toContain(
+        "MP（メガミックポイント）：ランの結果で獲得し、編成画面で恒久開放に使う。",
+      );
+      expect(resultPairs(root, "MP")).toEqual([
+        ["もらったMP", "+24"],
         ["敵の撃破", "+14"],
         ["闇だまりの破壊", "+5"],
         ["灯喰いの撃破", "+5"],
       ]);
       modal.show(res);
-      expect(resultPairs(root, "星章")).toEqual([]);
+      expect(resultPairs(root, "MP")).toEqual([]);
     });
   });
 
@@ -802,6 +805,8 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
       show(1);
       expect(buys()[0]!.disabled).toBe(false);
       expect(cost(0)).toBe(String(session.view().recruit_cost));
+      expect(buys()[0]!.querySelector(".buy-unit")?.textContent).toBe("TP");
+      expect(nameOf(buys()[0]!)).toContain(`${session.view().recruit_cost} TP（灯火）`);
 
       // The View's recruit cost turns 0 at the limit.
       while (session.view().recruit_cost > 0) {
@@ -907,11 +912,11 @@ describe("InfoPanel and DebugPanel (#128, #129)", () => {
       log.push("info", 0, "部隊1へ移動を指示");
       infoPanel.update(state, log);
       expect(alerts() + notice()).toBe("");
-      log.push("warn", 0, "ともしびが足りません");
+      log.push("warn", 0, rejectReasonInfo("not_enough_loot").label);
       infoPanel.update(state, log);
-      expect(notice()).toBe("ともしびが足りません");
+      expect(notice()).toBe("TPが足りません");
       // It goes away soon, so the map makes no room for it (#297).
-      expect(infoPanel.lasting.textContent).not.toContain("ともしびが足りません");
+      expect(infoPanel.lasting.textContent).not.toContain("TPが足りません");
 
       const debug = new FakeElement("aside");
       const debugPanel = new DebugPanel(debug as unknown as HTMLElement, log);
