@@ -42,6 +42,10 @@ docker compose run --rm node sha256sum .cache/358/first-state-explore-1.jsonl .c
 
 [#346 の測定記録](measure-attack-bottleneck.json) は、攻撃間隔・余剰ダメージ配分・範囲攻撃を同じシードで切り分けた比較検証。[実験の説明と再現方法](../experiments/README.md) の隔離スクリプトを使い、本番の規則・値は変えない。
 
+### 実測例：ギルドへの圧力と敵拠点・灯喰いの攻略
+
+[#357 の測定記録](measure-base-pressure.json) は [隔離計測の説明](../experiments/README.md#ギルドへの実効圧力と敵側の攻略時間357) に従い、巣由来の敵の到達被害と灯喰いの継続圧を区別し、実座標の包囲・出現から初ダメージ/撃破までの時間、資源・戦力・被害の代理を同seedで切り分ける。数値の候補は本番未採用で、実プレイの感想は別に記録する。
+
 ## 共通比較と実プレイ
 
 [体験から始めるバランス調整](../../../docs/design/balance-review.md) に従い、既存の `batch -runs` 出力を `sim balance` で比較できる（#358）。共通の観察値は `metrics` に、同seedの差は `comparisons` 等に残し、基準/候補のsourceとcaseを明示する。生JSONLや毎回の全レポートは保存せず、再生成コマンド・ハッシュ・判断に必要な値を残す。通常の `-summary` や既存の隔離実験の詳細診断も利用できる。
