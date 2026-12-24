@@ -251,6 +251,7 @@ test.describe("on a phone", () => {
 
   test("two fingers zoom the map without an order", async ({ page }) => {
     await start(page);
+    const beforePinch = (await frame(page))!.world.scale;
     const { x, y, width, height } = (await page.locator("#stage-root").boundingBox())!;
     const cx = x + width / 2;
     const cy = y + height / 2;
@@ -271,6 +272,7 @@ test.describe("on a phone", () => {
       await touch("touchMove", half);
     }
     await touch("touchEnd", 0);
+    await expect.poll(async () => (await frame(page))!.world.scale).toBeGreaterThan(beforePinch);
     await expect(page.getByRole("button", { name: "全体表示" })).toBeEnabled();
     expect(await commands(page)).toEqual([]);
     // The browser itself did not zoom the page.
