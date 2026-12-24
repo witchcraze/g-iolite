@@ -40,6 +40,8 @@ export interface Setup {
   readonly squad_limit?: number;
   readonly start: readonly Member[];
   readonly abilities: readonly JobAbility[];
+  /** Opt-in per-job ability capacity (1–3 for the prototype). Omitted jobs have one slot. */
+  readonly ability_slots?: Readonly<Record<string, number>>;
   /**
    * The enemy kinds that may come out of nests (#160): "normal"; "strong", from
    * the "strong kinds mix in" escalation; and "fast", as the ring of nests
@@ -256,7 +258,8 @@ export interface ResolvedSetup {
   /** The most adventurers per squad, or 0 for no limit per squad. */
   readonly squadLimit: number;
   readonly start: readonly Member[];
-  readonly abilityOf: readonly number[];
+  readonly abilityOf: readonly (readonly number[])[];
+  readonly abilitySlots: readonly number[];
   /** Validated unlocked ability IDs, in table order. Includes unequipped abilities. */
   readonly unlockedAbilities: readonly number[];
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
@@ -280,7 +283,8 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   };
 
   const jobUnlocked = new Array<boolean>(tables.jobs.length).fill(false);
-  const abilityOf = new Array<number>(tables.jobs.length).fill(-1);
+  const abilityOf = tables.jobs.map(() => [] as number[]);
+  const abilitySlots = new Array<number>(tables.jobs.length).fill(1);
 
   for (const name of st.unlocked.jobs) {
     const j = jobIndex(tables, name);
@@ -358,6 +362,25 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     }
   }
 
+  if (st.ability_slots !== undefined) {
+    if (
+      typeof st.ability_slots !== "object" ||
+      st.ability_slots === null ||
+      Array.isArray(st.ability_slots)
+    ) {
+      add("ability_slots must be an object");
+    } else {
+      for (const [name, cap] of Object.entries(st.ability_slots)) {
+        const { id, ok } = jobOf("ability_slots", name);
+        if (!Number.isSafeInteger(cap) || cap < 1 || cap > 3) {
+          add(`ability_slots: job "${name}" wants an integer from 1 to 3`);
+        } else if (ok) {
+          abilitySlots[id] = cap;
+        }
+      }
+    }
+  }
+
   for (const ja of st.abilities) {
     const { id: j, ok } = jobOf("abilities", ja.job);
     const a = abilityIndex(tables, ja.ability);
@@ -365,12 +388,23 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       add(`unknown ability "${ja.ability}"`);
     } else if (!abUnlocked[a]) {
       add(`ability "${ja.ability}" is not unlocked`);
-    } else if (ok && abilityOf[j]! >= 0) {
-      add(`job "${ja.job}" has two abilities`);
     } else if (ok) {
-      abilityOf[j] = a;
+      const selected = abilityOf[j]!;
+      if (selected.includes(a)) {
+        add(`job "${ja.job}" has ability "${ja.ability}" twice`);
+      } else if (selected.length >= abilitySlots[j]!) {
+        add(
+          abilitySlots[j] === 1
+            ? `job "${ja.job}" has two abilities`
+            : `job "${ja.job}" exceeds ability_slots ${abilitySlots[j]}`,
+        );
+      } else {
+        selected.push(a);
+      }
     }
   }
+  // Equipment order is not a gameplay choice. Apply each job's abilities in table order.
+  for (const selected of abilityOf) selected.sort((a, b) => a - b);
 
   const kindList = (
     field: string,
@@ -422,6 +456,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       squadLimit,
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),
       abilityOf,
+      abilitySlots,
       unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
       nestComposition: st.nest_composition === true,

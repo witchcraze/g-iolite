@@ -24,6 +24,7 @@ export interface AdvStats {
   vsTag0: Effect | undefined;
   vsTag1: Effect | undefined;
   vsTagCount: number;
+  vsTagExtras: Effect[] | undefined;
   quickPct: number;
 }
 
@@ -51,6 +52,7 @@ export function createEmptyAdvStats(): AdvStats {
     vsTag0: undefined,
     vsTag1: undefined,
     vsTagCount: 0,
+    vsTagExtras: undefined,
     quickPct: 0,
   };
 }
@@ -62,6 +64,10 @@ export function hitDamage(attack: number, st: AdvStats, target: TagBits): number
   }
   if (st.vsTagCount >= 2 && st.vsTag1 !== undefined && tagAny(target, st.vsTag1.tag)) {
     pct += st.vsTag1.amount;
+  }
+  for (let i = 2; i < st.vsTagCount; i++) {
+    const e = st.vsTagExtras![i - 2]!;
+    if (tagAny(target, e.tag)) pct += e.amount;
   }
   return Math.trunc((attack * pct) / 100);
 }
@@ -85,6 +91,9 @@ export function applyEffectToStats(st: AdvStats, e: Effect, speedPctRef: { v: nu
       } else if (st.vsTagCount === 1) {
         st.vsTag1 = e;
         st.vsTagCount = 2;
+      } else {
+        (st.vsTagExtras ??= [])[st.vsTagCount - 2] = e;
+        st.vsTagCount++;
       }
       break;
     case EffectKind.SlowOnHit:

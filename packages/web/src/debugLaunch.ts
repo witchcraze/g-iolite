@@ -1,5 +1,11 @@
-import { SETUP_PRESET_NAMES, isSetupPresetName, type SetupPresetName } from "@g-iolite/session";
+import {
+  SETUP_PRESET_NAMES,
+  isSetupPresetName,
+  resolveSetupPreset,
+  type SetupPresetName,
+} from "@g-iolite/session";
 import { button } from "./dom.js";
+import { abilityLabel, jobLabel } from "./labels.js";
 import { debugRunSearch, parseRunUrl } from "./url.js";
 
 /** Existing named setups, in the order the session exposes them. */
@@ -10,6 +16,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   nest_composition_trial: "闇だまり別の敵構成（試遊）",
   jobs_silver: "シルバー4職の試遊",
   jobs_gold: "ゴールド4職の試遊",
+  ability_slots_trial: "階級別アビリティ枠（試遊）",
   first_state: "開放前（戦士1人）",
   squads_2: "部隊2つ",
   squads_3: "部隊3つ",
@@ -52,6 +59,23 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
   for (const name of SETUP_PRESET_NAMES) {
     setup.add(new Option(PRESET_LABELS[name] + " (" + name + ")", name));
   }
+  const equipment = document.createElement("ul");
+  equipment.hidden = true;
+  const showEquipment = (): void => {
+    equipment.replaceChildren();
+    equipment.hidden = setup.value !== "ability_slots_trial";
+    if (equipment.hidden) return;
+    const trial = resolveSetupPreset("ability_slots_trial");
+    for (const job of trial.squad_jobs) {
+      const line = document.createElement("li");
+      const names = trial.abilities
+        .filter((a) => a.job === job)
+        .map((a) => abilityLabel(a.ability));
+      line.textContent = `${jobLabel(job)}（${trial.ability_slots?.[job] ?? 1}枠）：${names.join("、")}`;
+      equipment.append(line);
+    }
+  };
+  setup.addEventListener("change", showEquipment);
   const seedLabel = document.createElement("label");
   seedLabel.htmlFor = "debug-seed";
   seedLabel.textContent = "シード（任意、未入力ならランごとに生成）";
@@ -101,7 +125,7 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     }
     callbacks.onStart(search);
   });
-  form.append(setupLabel, setup, seedLabel, seed, detailsLabel, problem, actions);
+  form.append(setupLabel, setup, equipment, seedLabel, seed, detailsLabel, problem, actions);
   dialog.append(title, note, form);
   root.append(dialog);
   dialog.showModal();

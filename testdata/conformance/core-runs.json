@@ -1,6 +1,6 @@
 {
   "format_version": 5,
-  "rules_version": 19,
+  "rules_version": 20,
   "cases": [
     {
       "name": "empty",
@@ -24361,6 +24361,206 @@
           "spawn_windows_without_nest": 0,
           "arrivals": 62,
           "downs": 8
+        }
+      }
+    },
+    {
+      "name": "ability-slots-trial",
+      "seed": 1,
+      "config": {
+        "seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "ranger",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "ranger",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "ranger"
+            }
+          ],
+          "abilities": [
+            {
+              "job": "warrior",
+              "ability": "brace"
+            },
+            {
+              "job": "ranger",
+              "ability": "snipe"
+            },
+            {
+              "job": "ranger",
+              "ability": "pin"
+            },
+            {
+              "job": "archmage",
+              "ability": "fireball"
+            },
+            {
+              "job": "archmage",
+              "ability": "burst"
+            },
+            {
+              "job": "archmage",
+              "ability": "quick_cast"
+            },
+            {
+              "job": "saint",
+              "ability": "blessing"
+            },
+            {
+              "job": "saint",
+              "ability": "high_ground"
+            },
+            {
+              "job": "saint",
+              "ability": "retreat"
+            }
+          ],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ability_slots": {
+            "ranger": 2,
+            "archmage": 3,
+            "saint": 3
+          }
+        }
+      },
+      "inputs": [
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 2,
+          "node": "deploy"
+        },
+        {
+          "tick": 1,
+          "type": "buy",
+          "squad": 3,
+          "node": "deploy"
+        },
+        {
+          "tick": 2,
+          "type": "buy",
+          "squad": 4,
+          "node": "deploy"
+        },
+        {
+          "tick": 3,
+          "type": "buy",
+          "squad": 3,
+          "node": "upgrade"
+        }
+      ],
+      "expected": {
+        "format_version": 5,
+        "seed": 1,
+        "won": false,
+        "fell_tick": 5440,
+        "end_tick": 5440,
+        "depth": 3,
+        "apex_kills": 0,
+        "score": 719,
+        "score_kills": 719,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 437,
+        "nests_destroyed": 0,
+        "adventurers": 5,
+        "loot": 931,
+        "hash": "c2676bffce555ed0",
+        "content_hash": "5feb690c340b3de7",
+        "record": {
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 43700,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 1,
+              "loot_centi": 600
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 5440,
+          "end_tick": 5440,
+          "depth_ticks": [
+            1900,
+            4090
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "fortress",
+              "forecast_tick": 1900,
+              "appear_tick": 2050,
+              "kill_tick": -1
+            },
+            {
+              "tier": 3,
+              "kind": "fortress",
+              "forecast_tick": 4090,
+              "appear_tick": 4240,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 4,
+          "rejected": [],
+          "spawned": 557,
+          "spawn_decided": 567,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 50,
+          "downs": 10
         }
       }
     }
