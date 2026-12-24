@@ -144,6 +144,14 @@ function assertValidSpeed(speed: number): void {
   }
 }
 
+function assertValidElapsedMs(elapsedMs: number): void {
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) {
+    throw new RangeError(
+      `session: elapsedMs must be a finite non-negative number (got ${elapsedMs})`,
+    );
+  }
+}
+
 function assertValidMaxCatchUpTicks(maxCatchUpTicks: number): void {
   if (!Number.isSafeInteger(maxCatchUpTicks) || maxCatchUpTicks <= 0) {
     throw new RangeError(
@@ -462,21 +470,31 @@ export class Session {
   }
 
   /**
-   * Advances the session to an external monotonic timestamp in milliseconds.
-   * On the first call without syncClock(), initializes the reference timestamp and advances 0 ms.
+   * Accounts elapsed time at the current speed, without executing ticks or draining events.
+   * This lets the Worker finish all whole ticks due at an input's receipt time before applying it.
+   * On the first call without syncClock(), initializes the reference timestamp.
    * Backwards clock jumps are clamped to 0 ms.
    */
-  advanceTo(nowMs: number): SessionStepReport {
+  accrueTo(nowMs: number): void {
     if (!Number.isFinite(nowMs)) {
       throw new RangeError(`session: nowMs must be finite (got ${nowMs})`);
     }
     if (this.lastNowMs === undefined) {
       this.lastNowMs = nowMs;
-      return this.advanceBy(0);
+      return;
     }
     const deltaMs = nowMs > this.lastNowMs ? nowMs - this.lastNowMs : 0;
     this.lastNowMs = nowMs > this.lastNowMs ? nowMs : this.lastNowMs;
-    return this.advanceBy(deltaMs);
+    assertValidElapsedMs(deltaMs);
+    if (!this.sim.over()) {
+      this.accumulatedGameMs += deltaMs * this.speed;
+    }
+  }
+
+  /** Advances to an external monotonic timestamp using accrueTo(), then executes at most one catch-up chunk. */
+  advanceTo(nowMs: number): SessionStepReport {
+    this.accrueTo(nowMs);
+    return this.advanceBy(0);
   }
 
   /**
@@ -484,11 +502,7 @@ export class Session {
    * Executes at most maxCatchUpTicks in this call and carries any remainder over to future calls.
    */
   advanceBy(elapsedMs: number): SessionStepReport {
-    if (!Number.isFinite(elapsedMs) || elapsedMs < 0) {
-      throw new RangeError(
-        `session: elapsedMs must be a finite non-negative number (got ${elapsedMs})`,
-      );
-    }
+    assertValidElapsedMs(elapsedMs);
     if (this.sim.over()) {
       this.accumulatedGameMs = 0;
       const events = this.drainEvents();
