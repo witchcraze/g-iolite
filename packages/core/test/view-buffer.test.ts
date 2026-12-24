@@ -38,6 +38,14 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
     actual.guild_durability !== expected.guild_durability ||
     actual.recruit_cost !== expected.recruit_cost ||
     actual.revive_cost !== expected.revive_cost ||
+    actual.squad_limit !== expected.squad_limit ||
+    actual.next_deploy_squad !== expected.next_deploy_squad ||
+    actual.deploy_cost !== expected.deploy_cost ||
+    actual.depth !== expected.depth ||
+    actual.depth_gauge !== expected.depth_gauge ||
+    actual.depth_need !== expected.depth_need ||
+    actual.depth_stopped !== expected.depth_stopped ||
+    actual.nest_ring !== expected.nest_ring ||
     actual.commands_used !== expected.commands_used ||
     actual.command_cap !== expected.command_cap ||
     actual.kills !== expected.kills ||
@@ -150,7 +158,10 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
     }
   }
 
-  for (let q = 0; q < 4; q++) {
+  if (actual.squads.length !== expected.squads.length) {
+    expect(actual.squads, `${context} squads`).toEqual(expected.squads);
+  }
+  for (let q = 0; q < expected.squads.length; q++) {
     const a = actual.squads[q]!;
     const e = expected.squads[q]!;
     if (
@@ -159,6 +170,7 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
       a.point.y !== e.point.y ||
       a.job !== e.job ||
       a.members !== e.members ||
+      a.deployed !== e.deployed ||
       a.downed !== e.downed ||
       a.upgrade_cost !== e.upgrade_cost
     ) {

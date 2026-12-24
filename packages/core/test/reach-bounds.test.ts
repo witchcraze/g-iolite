@@ -60,7 +60,7 @@ const longJob: Job = {
     effect(EffectKind.Range, { cond: Condition.AtGuild, amount: 100 }),
     effect(EffectKind.Speed, { cond: Condition.OrderStart, amount: 100 }),
     effect(EffectKind.Splash, { amount: 40, radius: 70 }),
-    effect(EffectKind.Taunt, { radius: 500 }),
+    effect(EffectKind.Taunt, { radius: 600 }),
   ],
 };
 const extraAbility: Ability = {
@@ -68,6 +68,7 @@ const extraAbility: Ability = {
   effects: [
     effect(EffectKind.Range, { cond: Condition.Holding, amount: 600 }),
     effect(EffectKind.Speed, { cond: Condition.Holding, amount: 200 }),
+    effect(EffectKind.KillBurst, { cond: Condition.Holding, amount: 30, radius: 300 }),
   ],
 };
 
@@ -178,10 +179,10 @@ describe("reachable adventurer bounds (#391)", () => {
         seed: 1,
         setup: { ...base, start: [...base.start, { squad: 1, job: longJob.name }] },
       });
-      // Base job range + positive conditional range + splash radius; speed + OrderStart bonus.
+      // Taunt exceeds this job's base+conditional range+splash; speed counts OrderStart bonus.
       expect(bounds(unused)).toEqual({ range: 300, speed: 14 });
       expect(prepared.view().squads[1]!.deployed).toBe(false);
-      expect(bounds(prepared)).toEqual({ range: 530, speed: 80 });
+      expect(bounds(prepared)).toEqual({ range: 600, speed: 80 });
       expect(bounds(mixed)).toEqual(bounds(prepared));
       prepared.step([{ tick: 0, type: CommandType.Buy, squad: 2, node: NodeName.Deploy }]);
       expect(prepared.view().adventurers.find((a) => a.squad === 2)?.job).toBe(longJob.name);
@@ -196,6 +197,7 @@ describe("reachable adventurer bounds (#391)", () => {
         squad_jobs: ["warrior", longJob.name],
       };
       const locked = newSim({ seed: 1, setup: base });
+      // High-ground + base conditional range + splash now exceeds taunt.
       expect(bounds(locked)).toEqual({ range: 630, speed: 120 });
       const unlocked = {
         ...base,
@@ -206,7 +208,8 @@ describe("reachable adventurer bounds (#391)", () => {
         seed: 1,
         setup: { ...unlocked, abilities: [{ job: longJob.name, ability: extraAbility.name }] },
       });
-      expect(bounds(unequipped)).toEqual({ range: 1130, speed: 160 });
+      // The newly unlocked kill burst gives a wider surrounding radius than the job splash.
+      expect(bounds(unequipped)).toEqual({ range: 1360, speed: 160 });
       expect(bounds(equipped)).toEqual(bounds(unequipped));
     });
   });

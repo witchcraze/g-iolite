@@ -1,7 +1,8 @@
 import type { ContentSet, Job } from "@g-iolite/core/content";
 import type { JobPresentation } from "../../src/presentationRows.js";
 
-// Test-only row templates, with a modest trade-off against archer.
+// Test-only row templates. The longer range and faster walk also change the
+// global-table bounds of the old rules (#391); the row lives in an isolated tier.
 // No effect, condition, drawing function, command or gameplay rule is added.
 export const EXTRA_JOB: Job = {
   name: "fixture_bow",
@@ -9,9 +10,9 @@ export const EXTRA_JOB: Job = {
   tag: 2, // Archer
   hp: 620,
   attack: 71,
-  range: 150,
+  range: 250,
   interval: 10,
-  speed: 15,
+  speed: 25,
   effects: [],
 };
 
