@@ -82,8 +82,17 @@ const persons = (name, aware) => {
 // projection is only handed to the isolated comparison bot, never to core/UI.
 const mask = (v) => ({
   ...v,
-  nests: v.nests.map(({ composition, ...n }) => n),
-  markers: v.markers.map(({ kind_counts, weight, ...m }) => m),
+  nests: v.nests.map((n) => {
+    const copy = { ...n };
+    delete copy.composition;
+    return copy;
+  }),
+  markers: v.markers.map((m) => {
+    const copy = { ...m };
+    delete copy.kind_counts;
+    delete copy.weight;
+    return copy;
+  }),
 });
 
 function run(seed, name, condition) {
@@ -241,7 +250,8 @@ for (const seed of [1, 101])
   for (const bot of bots) {
     const old = rows.find((r) => r.seed === seed && r.bot === bot && r.condition === "old");
     const masked = run(seed, bot, "masked");
-    const { group, ...baseline } = old;
+    const baseline = { ...old };
+    delete baseline.group;
     assert.deepEqual({ ...masked, condition: "old" }, baseline);
   }
 const fixed = [];
@@ -302,6 +312,10 @@ for (const [g, seeds] of groups.entries())
     for (const seed of seeds) {
       const a = rows.find((r) => r.seed === seed && r.bot === bot && r.condition === "old"),
         b = rows.find((r) => r.seed === seed && r.bot === bot && r.condition === "aware");
+      const changedAt = Array.from(
+        { length: Math.max(a.moves.length, b.moves.length) },
+        (_, i) => i,
+      ).find((i) => JSON.stringify(a.moves[i]) !== JSON.stringify(b.moves[i]));
       pairs.push({
         group: g + 1,
         bot,
@@ -314,7 +328,12 @@ for (const [g, seeds] of groups.entries())
         old_dispatch: a.dispatch,
         new_dispatch: b.dispatch,
         first_changed_dispatch:
-          b.moves.find((m, i) => JSON.stringify(m) !== JSON.stringify(a.moves[i])) ?? null,
+          changedAt === undefined
+            ? null
+            : {
+                old: a.moves[changedAt] ?? null,
+                new: b.moves[changedAt] ?? null,
+              },
       });
     }
 const raw =
@@ -362,6 +381,8 @@ if (!pilot) {
       sha256: sha(raw),
       presets_sha256: sha(presetText),
       masked_equal: 4,
+      paired_commands_equal: pairs.filter((p) => p.old_commands === p.new_commands).length,
+      paired_commands_changed: pairs.filter((p) => p.old_commands !== p.new_commands).length,
     },
     prior_evidence: [
       "#372 same HP, blade/splash pair appropriate vs inverse 8/8; sequential arrivals all ~10.9s",

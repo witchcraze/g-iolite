@@ -259,8 +259,17 @@ describe("composition-aware trial goddess (#415)", () => {
     const old = scene(["mage", "mage"]);
     const plain = {
       ...old,
-      nests: old.nests.map(({ composition, ...n }) => n),
-      markers: old.markers.map(({ kind_counts, weight, ...m }) => m),
+      nests: old.nests.map((n) => {
+        const copy = { ...n };
+        delete copy.composition;
+        return copy;
+      }),
+      markers: old.markers.map((m) => {
+        const copy = { ...m };
+        delete copy.kind_counts;
+        delete copy.weight;
+        return copy;
+      }),
     };
     expect(compositionPenalty(plain, 2)).toBeUndefined();
     expect(chosen(plain)).toEqual(chosen(plain, false));
