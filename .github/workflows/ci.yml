@@ -99,6 +99,8 @@ jobs:
       - name: Install dependencies
         run: docker compose run --rm node npm ci
 
+      # #347: fixed View/render data and input timestamps, not screenshot comparisons.
+      # Playwright may still capture a screen for failure diagnostics.
       - name: Browser tests
         run: docker compose run --rm e2e
 

@@ -31,6 +31,24 @@ docker compose run --rm db-test
 
 `e2e` はブラウザの自動テスト（Playwright）です。画面をビルドし、Playwright の公式イメージに入っている Chromium で開いて、1ランが結果画面まで進むことと、結果が Node.js で動かしたときと一致することを確かめます。手元のブラウザは使いません。初回はイメージ（約1GB）を取得します。1つの準備だけを回すときは、ビルドしたあとに `docker compose run --rm e2e npm run test:e2e -w @g-iolite/web -- -g first_state` のように絞れます。失敗したときの画面は `.cache/playwright/` に残ります。
 
+画面の合否は撮影した画像で決めません（#347）。戦士や敵の形・色・大きさ、部隊の表示と行き先、戦闘演出の出現・進み方・消失、地面の描画データ、灯喰いの表示位置は、固定シード・View・ティックと描画時刻から確かめます。Playwright はビルドした画面の実際の PixiJS 描画オブジェクト、テクスチャを作る指示と地面への描画入力を調べ、地図操作では実際の画面から Worker への命令を調べます。連打の抑止は実ボタン・ポインター入力の時刻を固定して499ms／500msを、速度は Worker の固定時計で進むティック数を確かめます。成功時の画像撮影・画素数による合否はありません（失敗時の撮影は診断用です）。
+
+描画と入力の検査だけを反復するときは、画面をビルドしたあとに次を実行します。固定ティックの見本や配色の期待値を変えるときは、その仕様・描画への意図的な変更と、前後で何が変わったかを PR に書きます。単にテストを通すために時刻・値・判定を緩めません。
+
+```sh
+docker compose run --rm node npm run build:web
+docker compose run --rm e2e npm run test:e2e -w @g-iolite/web -- combat.e2e.ts terrain.e2e.ts news.e2e.ts map.e2e.ts speed.e2e.ts --repeat-each=3
+docker compose run --rm e2e npm run test:e2e -w @g-iolite/web -- formation.e2e.ts -g 'second press is blocked' --repeat-each=3
+```
+
+**任意の外観確認（実GPU）:** 普通の CI とは別に、`docker compose up web-preview` で画面を出し、ハードウェアアクセラレーションが有効な手元のブラウザ（既定 `http://127.0.0.1:4173`）で確認します。
+
+- `/?seed=1&setup=first_state&debug`：初期の青い戦士・部隊の輪・出張所、地形の区別とその暗さを確認。命令なしなら戦士は16.8秒で倒れるので、その後はダウン時の表示になる。
+- `/?seed=1&setup=default&debug`：女神をオンにして戦闘を進め、敵と職の見分け、数字や斬撃・矢・魔法、重なりや消え方を確認する（`Shift+A` で女神、`f` で速度を切り替えられる）。
+- 横長の画面と幅360px／780×360px程度の画面でも、部隊と予告、ニュース・操作欄との重なり、地図を動かしたあとの見やすさを確認する。
+
+非撮影テストは描画する内容と配置・入力の正しさを検証しますが、GPU／ドライバ固有のシェーダー、テクスチャ欠損、色の合成、アンチエイリアス、実際の文字の読みやすさまでは保証しません。必要ならこの任意確認で画像を撮って比較します。通常 CI の合否には使いません。
+
 最後の `db-test` は、サーバの保存（`packages/server/src/store/` と `shortTerm/`）を使い捨ての MariaDB と Valkey で確かめます。`npm test` には入っていません。
 
 画面なしの実行ツールは `docker compose run --rm node npm run typecheck`（または `npm test`）でビルドしたあと、`docker compose run --rm node npm run sim -- -seed 1` で動き、1ランの結果を JSON の1行で出します。`-inputs <ファイル>` で命令の記録（JSON の配列）を渡せます。`-bot reactive -bot-seed <数>` ならボットが遊び、`-breakdown` を付けると点数・届いた段と灯喰い・破壊した巣・戦利品の獲得と使い道・毎分の命令数の内訳を表で出します。
