@@ -172,5 +172,6 @@ const sourceObjects = provenance.sourceObjects();
 ### 闇だまり別の出現構成の小比較（#413）
 
 [最新測定](../records/measure-nest-composition-trial.json)。明示試遊の既存3種構成と同じブロンズ準備・旧方式 `strong_max_percent: 0` を比較する。3方策×代表2群各5seed×2条件＋固定配置交換2seed×2配置×2条件（68ラン）。正規のcore/bot入口・公開予告と既存出現イベントを使う。群れ人数/実頭数と重みを分け、基礎HP/攻撃の合計は実効HP/被害と同一視しない。
+
 - 記録のsource commitで依存・ビルド、`reproduction` のホスト出所・rootでの正規session preset JSON書き出し・batch実験の順に実行する。batchからsessionを直接importしない（#135と同じworkspace境界）。生ログは `.cache/413`、SHAを記録と照合する。
 - 実ランで到達した混合段階と境界試験で強制確認した段階を分ける。既存botはまだ構成を利用しない（#415）、画面の見分け方も後続（#414）。固定配置の小比較、既存の局所対照 #372/#390、実ランの進行・資源の交絡を扱い、価格・正式性能値・新種や地形効果を採用しない。
