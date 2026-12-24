@@ -1,0 +1,2918 @@
+{
+  "measurement_format": 1,
+  "purpose": "#416 ranged candidate, accelerated debug only",
+  "measured_at": "2026-12-24T21:48:13.756Z",
+  "sources": {
+    "trial": {
+      "commit": "fb4015dd3ea037a20fcc9a00402d32e53621de05",
+      "tree": "0d171599069ba3a758a2ee13e0148456be59a4af",
+      "input_objects": {
+        "packages/core/src": "9cd31fa140b5642efc6db1dd9df412f2361d6d47",
+        "packages/bots/src": "b091e33c570cafcafa903bd3383a9fcc5b7fb453",
+        "packages/batch/src": "b3a7055d9ad8886af69667834ba276d89f8cbdb2",
+        "packages/batch/configs": "addfc8ea75b3622e9c424dca45b754d846ba26c4",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/session/src/presets.ts": "73fc42cb67c969aa134b84527882a92aebcae42a",
+        "packages/session/src/index.ts": "abdc578f5a436e35b2f68b41374fa5c5005c8668",
+        "packages/session/src/session.ts": "f9c1627c91cbced73c942e3a246d2879427d0581",
+        "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "packages/session/src": "b5b053f4478e4de497976b67a457b5af1eab4525",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db",
+        "packages/batch/experiments/ranged-enemy-trial.mjs": "20efa3c586d821dc9e882056af0a2d4e0c20c9ea"
+      },
+      "rules": 21,
+      "runtime": "v26.15.1"
+    },
+    "old": {
+      "commit": "bff1bf7bf10ebe58a6100c67999168073800ad84",
+      "tree": "2e30c604267e1a1ae1e074353a6a420e4d90f480",
+      "input_objects": {
+        "packages/core/src": "c2ee3b1a30e04800501afe6063110ec7f2f42c78",
+        "packages/bots/src": "8d71487ce55d3a5db836a24316bf9bcc9757bbfa",
+        "packages/batch/src": "b3a7055d9ad8886af69667834ba276d89f8cbdb2",
+        "packages/batch/configs": "addfc8ea75b3622e9c424dca45b754d846ba26c4",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/session/src/presets.ts": "904013892c8d5253fab0332c81bc1cdc602bd054",
+        "packages/session/src/index.ts": "abdc578f5a436e35b2f68b41374fa5c5005c8668",
+        "packages/session/src/session.ts": "24ef20060be2251f25503d1c0566adb027b0b26d",
+        "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "packages/session/src": "613765be1ac6254fcdabd8565040759d00ece392",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db"
+      },
+      "rules": 20,
+      "runtime": "v26.15.1"
+    }
+  },
+  "script_sha": "88f4117e75358e9731ab2f137d837ddd2c249c2456fe11a7d43182648a66e531",
+  "presets_sha256": {
+    "trial": "2b3307a6d7ef201d86206588fa427bce9df747e6f6a269d109e88b2ea24d4a3b",
+    "old": "d5ffa6f5f563bfb8a7f8e17948e65947781eeb19f5bbbaf301db9efeb8f1b706"
+  },
+  "raw": {
+    "sha256": "f2bc8f33c9cdf9ed8b44a8826ac97fa7cbe6a21e705b46aeb71c6d5db07ecbfd",
+    "legacy_sha256": "a5c1a7e908ae0fef8c62e5bdd4a1d8faadbadc109aef7217786a414757a1d197",
+    "full_runs": 100,
+    "local_runs": 16,
+    "legacy_pairs": 20
+  },
+  "setup": {
+    "control": {
+      "unlocked": {
+        "jobs": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "abilities": [
+          "taunt",
+          "brace",
+          "charge",
+          "snipe",
+          "pin",
+          "high_ground",
+          "fireball",
+          "burst",
+          "quick_cast",
+          "heal",
+          "blessing",
+          "retreat"
+        ]
+      },
+      "squad_jobs": [
+        "warrior",
+        "archer",
+        "mage",
+        "priest"
+      ],
+      "start": [
+        {
+          "squad": 1,
+          "job": "warrior"
+        },
+        {
+          "squad": 1,
+          "job": "archer"
+        }
+      ],
+      "abilities": [],
+      "tuning": {
+        "start_loot": 600,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 0,
+        "strong_max_percent": 0,
+        "nest_attack_range": 5000,
+        "nest_base_hp": 700,
+        "small_nest_hp": 500,
+        "depth_need": 100,
+        "depth_need_step_percent": 0,
+        "depth_nest_permille": 3000,
+        "depth_per_second": 5,
+        "nest_forecast_ticks": 40,
+        "spawn_per_window": 12000,
+        "stat_step_percent": 5
+      },
+      "nest_composition": true,
+      "enemy_kinds": [
+        "normal",
+        "strong",
+        "fast"
+      ],
+      "no_boss": true
+    },
+    "candidate": {
+      "unlocked": {
+        "jobs": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "abilities": [
+          "taunt",
+          "brace",
+          "charge",
+          "snipe",
+          "pin",
+          "high_ground",
+          "fireball",
+          "burst",
+          "quick_cast",
+          "heal",
+          "blessing",
+          "retreat"
+        ]
+      },
+      "squad_jobs": [
+        "warrior",
+        "archer",
+        "mage",
+        "priest"
+      ],
+      "start": [
+        {
+          "squad": 1,
+          "job": "warrior"
+        },
+        {
+          "squad": 1,
+          "job": "archer"
+        }
+      ],
+      "abilities": [],
+      "tuning": {
+        "start_loot": 600,
+        "kill_score_depth_step_percent": 50,
+        "spawn_depth_step_percent": 0,
+        "strong_max_percent": 0,
+        "nest_attack_range": 5000,
+        "nest_base_hp": 700,
+        "small_nest_hp": 500,
+        "depth_need": 100,
+        "depth_need_step_percent": 0,
+        "depth_nest_permille": 3000,
+        "depth_per_second": 5,
+        "nest_forecast_ticks": 40,
+        "spawn_per_window": 12000,
+        "stat_step_percent": 5
+      },
+      "nest_composition": true,
+      "enemy_kinds": [
+        "normal",
+        "strong",
+        "fast",
+        "ranged"
+      ],
+      "no_boss": true
+    },
+    "bot_seed": "base1; aware/old goddess use identical goddessSeeds"
+  },
+  "arena": {
+    "raw_sim_sha": "c49b8cb266955ba574b87a8c887de8433519dd5996ce97860729beee94cc5694",
+    "probe_sim_sha": "6fa1a6c5015a24c187f2e5c1be865e22af22bed335b95b789faf7d3c4e08737a",
+    "rows": [
+      {
+        "seed": 1,
+        "job": "warrior",
+        "type": "strong",
+        "advance": false,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 18,
+          "distance": 48
+        },
+        "firstAlly": {
+          "tick": 18,
+          "distance": 48
+        },
+        "incoming": 320,
+        "outgoing": 630,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 1480,
+        "elapsed": 49,
+        "score": 1,
+        "hash": "52de8e4e3f1cbb7b"
+      },
+      {
+        "seed": 1,
+        "job": "warrior",
+        "type": "strong",
+        "advance": true,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 16,
+          "distance": 36
+        },
+        "firstAlly": {
+          "tick": 16,
+          "distance": 36
+        },
+        "incoming": 320,
+        "outgoing": 630,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 1480,
+        "elapsed": 47,
+        "score": 1,
+        "hash": "ff38901df415e030"
+      },
+      {
+        "seed": 1,
+        "job": "warrior",
+        "type": "ranged",
+        "advance": false,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 3,
+          "distance": 168
+        },
+        "firstAlly": null,
+        "incoming": 1920,
+        "outgoing": 0,
+        "kills": 0,
+        "arrivals": 1,
+        "downs": 2,
+        "residual": 0,
+        "end_hp": 0,
+        "elapsed": 308,
+        "score": 0,
+        "hash": "a3da583f2fa5bbbc"
+      },
+      {
+        "seed": 1,
+        "job": "warrior",
+        "type": "ranged",
+        "advance": true,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 3,
+          "distance": 168
+        },
+        "firstAlly": {
+          "tick": 23,
+          "distance": 42
+        },
+        "incoming": 480,
+        "outgoing": 630,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 1320,
+        "elapsed": 54,
+        "score": 1,
+        "hash": "051826a8acd914bf"
+      },
+      {
+        "seed": 1,
+        "job": "archer",
+        "type": "strong",
+        "advance": false,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 18,
+          "distance": 48
+        },
+        "firstAlly": {
+          "tick": 6,
+          "distance": 144
+        },
+        "incoming": 160,
+        "outgoing": 600,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 940,
+        "elapsed": 37,
+        "score": 1,
+        "hash": "26bdf416a1019753"
+      },
+      {
+        "seed": 1,
+        "job": "archer",
+        "type": "strong",
+        "advance": true,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 18,
+          "distance": 48
+        },
+        "firstAlly": {
+          "tick": 6,
+          "distance": 144
+        },
+        "incoming": 160,
+        "outgoing": 600,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 940,
+        "elapsed": 37,
+        "score": 1,
+        "hash": "f78746aa765c92f4"
+      },
+      {
+        "seed": 1,
+        "job": "archer",
+        "type": "ranged",
+        "advance": false,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 3,
+          "distance": 168
+        },
+        "firstAlly": null,
+        "incoming": 1120,
+        "outgoing": 0,
+        "kills": 0,
+        "arrivals": 1,
+        "downs": 2,
+        "residual": 0,
+        "end_hp": 0,
+        "elapsed": 208,
+        "score": 0,
+        "hash": "5277ea1b51454af6"
+      },
+      {
+        "seed": 1,
+        "job": "archer",
+        "type": "ranged",
+        "advance": true,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 3,
+          "distance": 168
+        },
+        "firstAlly": {
+          "tick": 16,
+          "distance": 136
+        },
+        "incoming": 400,
+        "outgoing": 600,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 700,
+        "elapsed": 47,
+        "score": 1,
+        "hash": "dc6f4987ce28c4b7"
+      },
+      {
+        "seed": 101,
+        "job": "warrior",
+        "type": "strong",
+        "advance": false,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 18,
+          "distance": 48
+        },
+        "firstAlly": {
+          "tick": 18,
+          "distance": 48
+        },
+        "incoming": 320,
+        "outgoing": 630,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 1480,
+        "elapsed": 49,
+        "score": 1,
+        "hash": "fa87b91465452204"
+      },
+      {
+        "seed": 101,
+        "job": "warrior",
+        "type": "strong",
+        "advance": true,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 16,
+          "distance": 36
+        },
+        "firstAlly": {
+          "tick": 16,
+          "distance": 36
+        },
+        "incoming": 320,
+        "outgoing": 630,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 1480,
+        "elapsed": 47,
+        "score": 1,
+        "hash": "1ef2972485f6dbbf"
+      },
+      {
+        "seed": 101,
+        "job": "warrior",
+        "type": "ranged",
+        "advance": false,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 3,
+          "distance": 168
+        },
+        "firstAlly": null,
+        "incoming": 1920,
+        "outgoing": 0,
+        "kills": 0,
+        "arrivals": 1,
+        "downs": 2,
+        "residual": 0,
+        "end_hp": 0,
+        "elapsed": 308,
+        "score": 0,
+        "hash": "b56ce388c0d692d7"
+      },
+      {
+        "seed": 101,
+        "job": "warrior",
+        "type": "ranged",
+        "advance": true,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 3,
+          "distance": 168
+        },
+        "firstAlly": {
+          "tick": 23,
+          "distance": 42
+        },
+        "incoming": 480,
+        "outgoing": 630,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 1320,
+        "elapsed": 54,
+        "score": 1,
+        "hash": "79127941681be639"
+      },
+      {
+        "seed": 101,
+        "job": "archer",
+        "type": "strong",
+        "advance": false,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 18,
+          "distance": 48
+        },
+        "firstAlly": {
+          "tick": 6,
+          "distance": 144
+        },
+        "incoming": 160,
+        "outgoing": 600,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 940,
+        "elapsed": 37,
+        "score": 1,
+        "hash": "aac72867c44242bc"
+      },
+      {
+        "seed": 101,
+        "job": "archer",
+        "type": "strong",
+        "advance": true,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 18,
+          "distance": 48
+        },
+        "firstAlly": {
+          "tick": 6,
+          "distance": 144
+        },
+        "incoming": 160,
+        "outgoing": 600,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 940,
+        "elapsed": 37,
+        "score": 1,
+        "hash": "0dbd7cdae62ddfa3"
+      },
+      {
+        "seed": 101,
+        "job": "archer",
+        "type": "ranged",
+        "advance": false,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 3,
+          "distance": 168
+        },
+        "firstAlly": null,
+        "incoming": 1120,
+        "outgoing": 0,
+        "kills": 0,
+        "arrivals": 1,
+        "downs": 2,
+        "residual": 0,
+        "end_hp": 0,
+        "elapsed": 208,
+        "score": 0,
+        "hash": "39c0ce452f5f5735"
+      },
+      {
+        "seed": 101,
+        "job": "archer",
+        "type": "ranged",
+        "advance": true,
+        "firstHP": 600,
+        "firstEnemy": {
+          "tick": 3,
+          "distance": 168
+        },
+        "firstAlly": {
+          "tick": 16,
+          "distance": 136
+        },
+        "incoming": 400,
+        "outgoing": 600,
+        "kills": 1,
+        "arrivals": 0,
+        "downs": 0,
+        "residual": 0,
+        "end_hp": 700,
+        "elapsed": 47,
+        "score": 1,
+        "hash": "59227ed90c978949"
+      }
+    ]
+  },
+  "summary": [
+    {
+      "bot": "gather_mix",
+      "group": 1,
+      "count": 5,
+      "medians": {
+        "score": [
+          1351,
+          1351
+        ],
+        "end_tick": [
+          861,
+          861
+        ],
+        "depth": [
+          66,
+          66
+        ],
+        "nests": [
+          20,
+          20
+        ],
+        "kills": [
+          29,
+          29
+        ],
+        "arrivals": [
+          20,
+          20
+        ],
+        "downs": [
+          26,
+          26
+        ],
+        "recoveries": [
+          0,
+          0
+        ],
+        "guild_loss": [
+          21426,
+          21426
+        ],
+        "accepted": [
+          56,
+          56
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          632740,
+          632740
+        ],
+        "tp_spent_centi": [
+          687600,
+          687600
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          340,
+          340
+        ],
+        "peakMarkers": [
+          38,
+          38
+        ],
+        "enemyTicks": [
+          95986,
+          95986
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 273,
+      "rangedHitRuns": 0,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    },
+    {
+      "bot": "gather_mix",
+      "group": 2,
+      "count": 5,
+      "medians": {
+        "score": [
+          1283,
+          1283
+        ],
+        "end_tick": [
+          836,
+          836
+        ],
+        "depth": [
+          68,
+          68
+        ],
+        "nests": [
+          21,
+          21
+        ],
+        "kills": [
+          29,
+          29
+        ],
+        "arrivals": [
+          17,
+          17
+        ],
+        "downs": [
+          25,
+          25
+        ],
+        "recoveries": [
+          0,
+          0
+        ],
+        "guild_loss": [
+          20571,
+          20571
+        ],
+        "accepted": [
+          54,
+          54
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          563965,
+          563965
+        ],
+        "tp_spent_centi": [
+          607300,
+          607300
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          315,
+          315
+        ],
+        "peakMarkers": [
+          44,
+          44
+        ],
+        "enemyTicks": [
+          90124,
+          90124
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 272,
+      "rangedHitRuns": 0,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    },
+    {
+      "bot": "skilled_human",
+      "group": 1,
+      "count": 5,
+      "medians": {
+        "score": [
+          734,
+          734
+        ],
+        "end_tick": [
+          795,
+          795
+        ],
+        "depth": [
+          56,
+          56
+        ],
+        "nests": [
+          17,
+          17
+        ],
+        "kills": [
+          11,
+          11
+        ],
+        "arrivals": [
+          13,
+          12
+        ],
+        "downs": [
+          16,
+          16
+        ],
+        "recoveries": [
+          2,
+          2
+        ],
+        "guild_loss": [
+          13320,
+          11592
+        ],
+        "accepted": [
+          50,
+          50
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          201615,
+          201615
+        ],
+        "tp_spent_centi": [
+          252700,
+          252700
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          278,
+          278
+        ],
+        "peakMarkers": [
+          38,
+          38
+        ],
+        "enemyTicks": [
+          71592,
+          71592
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 189,
+      "rangedHitRuns": 0,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    },
+    {
+      "bot": "skilled_human",
+      "group": 2,
+      "count": 5,
+      "medians": {
+        "score": [
+          1238,
+          1238
+        ],
+        "end_tick": [
+          876,
+          876
+        ],
+        "depth": [
+          62,
+          62
+        ],
+        "nests": [
+          19,
+          19
+        ],
+        "kills": [
+          30,
+          30
+        ],
+        "arrivals": [
+          11,
+          11
+        ],
+        "downs": [
+          23,
+          23
+        ],
+        "recoveries": [
+          2,
+          2
+        ],
+        "guild_loss": [
+          12423,
+          12423
+        ],
+        "accepted": [
+          60,
+          60
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          521440,
+          521440
+        ],
+        "tp_spent_centi": [
+          482100,
+          482100
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          322,
+          322
+        ],
+        "peakMarkers": [
+          38,
+          38
+        ],
+        "enemyTicks": [
+          92070,
+          92070
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 257,
+      "rangedHitRuns": 0,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    },
+    {
+      "bot": "apprentice_all",
+      "group": 1,
+      "count": 5,
+      "medians": {
+        "score": [
+          702,
+          702
+        ],
+        "end_tick": [
+          831,
+          844
+        ],
+        "depth": [
+          50,
+          50
+        ],
+        "nests": [
+          15,
+          15
+        ],
+        "kills": [
+          17,
+          17
+        ],
+        "arrivals": [
+          18,
+          18
+        ],
+        "downs": [
+          18,
+          18
+        ],
+        "recoveries": [
+          4,
+          4
+        ],
+        "guild_loss": [
+          10608,
+          11529
+        ],
+        "accepted": [
+          34,
+          34
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          174835,
+          174835
+        ],
+        "tp_spent_centi": [
+          135500,
+          135500
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          207,
+          208
+        ],
+        "peakMarkers": [
+          39,
+          39
+        ],
+        "enemyTicks": [
+          52498,
+          55155
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 178,
+      "rangedHitRuns": 1,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    },
+    {
+      "bot": "apprentice_all",
+      "group": 2,
+      "count": 5,
+      "medians": {
+        "score": [
+          594,
+          594
+        ],
+        "end_tick": [
+          804,
+          804
+        ],
+        "depth": [
+          51,
+          51
+        ],
+        "nests": [
+          15,
+          15
+        ],
+        "kills": [
+          12,
+          12
+        ],
+        "arrivals": [
+          16,
+          16
+        ],
+        "downs": [
+          17,
+          17
+        ],
+        "recoveries": [
+          3,
+          3
+        ],
+        "guild_loss": [
+          10773,
+          10773
+        ],
+        "accepted": [
+          32,
+          32
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          134705,
+          134705
+        ],
+        "tp_spent_centi": [
+          137000,
+          137000
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          241,
+          241
+        ],
+        "peakMarkers": [
+          27,
+          27
+        ],
+        "enemyTicks": [
+          57955,
+          57955
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 194,
+      "rangedHitRuns": 1,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    },
+    {
+      "bot": "goddess_all",
+      "group": 1,
+      "count": 5,
+      "medians": {
+        "score": [
+          541,
+          541
+        ],
+        "end_tick": [
+          838,
+          838
+        ],
+        "depth": [
+          42,
+          42
+        ],
+        "nests": [
+          12,
+          12
+        ],
+        "kills": [
+          17,
+          17
+        ],
+        "arrivals": [
+          18,
+          18
+        ],
+        "downs": [
+          6,
+          6
+        ],
+        "recoveries": [
+          0,
+          0
+        ],
+        "guild_loss": [
+          10395,
+          10395
+        ],
+        "accepted": [
+          12,
+          12
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          100175,
+          100175
+        ],
+        "tp_spent_centi": [
+          24600,
+          24600
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          200,
+          200
+        ],
+        "peakMarkers": [
+          32,
+          32
+        ],
+        "enemyTicks": [
+          50789,
+          50789
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 162,
+      "rangedHitRuns": 1,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    },
+    {
+      "bot": "goddess_all",
+      "group": 2,
+      "count": 5,
+      "medians": {
+        "score": [
+          658,
+          658
+        ],
+        "end_tick": [
+          912,
+          912
+        ],
+        "depth": [
+          48,
+          48
+        ],
+        "nests": [
+          14,
+          14
+        ],
+        "kills": [
+          18,
+          18
+        ],
+        "arrivals": [
+          17,
+          17
+        ],
+        "downs": [
+          6,
+          6
+        ],
+        "recoveries": [
+          0,
+          0
+        ],
+        "guild_loss": [
+          10227,
+          10227
+        ],
+        "accepted": [
+          14,
+          14
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          133670,
+          133670
+        ],
+        "tp_spent_centi": [
+          30000,
+          30000
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          236,
+          236
+        ],
+        "peakMarkers": [
+          31,
+          31
+        ],
+        "enemyTicks": [
+          65082,
+          65082
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 188,
+      "rangedHitRuns": 0,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    },
+    {
+      "bot": "aware",
+      "group": 1,
+      "count": 5,
+      "medians": {
+        "score": [
+          541,
+          541
+        ],
+        "end_tick": [
+          838,
+          838
+        ],
+        "depth": [
+          42,
+          42
+        ],
+        "nests": [
+          12,
+          12
+        ],
+        "kills": [
+          17,
+          17
+        ],
+        "arrivals": [
+          18,
+          18
+        ],
+        "downs": [
+          5,
+          6
+        ],
+        "recoveries": [
+          0,
+          0
+        ],
+        "guild_loss": [
+          10374,
+          10395
+        ],
+        "accepted": [
+          11,
+          12
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          100175,
+          100175
+        ],
+        "tp_spent_centi": [
+          20400,
+          24600
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          200,
+          200
+        ],
+        "peakMarkers": [
+          32,
+          32
+        ],
+        "enemyTicks": [
+          50789,
+          50789
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 162,
+      "rangedHitRuns": 1,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    },
+    {
+      "bot": "aware",
+      "group": 2,
+      "count": 5,
+      "medians": {
+        "score": [
+          619,
+          619
+        ],
+        "end_tick": [
+          905,
+          905
+        ],
+        "depth": [
+          48,
+          48
+        ],
+        "nests": [
+          14,
+          14
+        ],
+        "kills": [
+          18,
+          18
+        ],
+        "arrivals": [
+          17,
+          17
+        ],
+        "downs": [
+          6,
+          6
+        ],
+        "recoveries": [
+          0,
+          0
+        ],
+        "guild_loss": [
+          10227,
+          10227
+        ],
+        "accepted": [
+          14,
+          14
+        ],
+        "rejected": [
+          0,
+          0
+        ],
+        "tp_income_centi": [
+          130935,
+          130935
+        ],
+        "tp_spent_centi": [
+          30000,
+          30000
+        ],
+        "rangedIncoming": [
+          0,
+          0
+        ],
+        "peakEnemies": [
+          236,
+          236
+        ],
+        "peakMarkers": [
+          29,
+          29
+        ],
+        "enemyTicks": [
+          65082,
+          65082
+        ],
+        "spawn_capped": [
+          0,
+          0
+        ],
+        "cap_rejected": [
+          0,
+          0
+        ]
+      },
+      "phase6": 5,
+      "rangedHeads": 181,
+      "rangedHitRuns": 0,
+      "paired": {
+        "score": 0,
+        "end_tick": 0,
+        "depth": 0,
+        "nests": 0,
+        "kills": 0,
+        "arrivals": 0,
+        "downs": 0,
+        "recoveries": 0,
+        "guild_loss": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "tp_income_centi": 0,
+        "tp_spent_centi": 0,
+        "rangedIncoming": 0,
+        "peakEnemies": 0,
+        "peakMarkers": 0,
+        "enemyTicks": 0,
+        "spawn_capped": 0,
+        "cap_rejected": 0
+      }
+    }
+  ],
+  "changed_pairs": [
+    {
+      "seed": 4,
+      "bot": "gather_mix",
+      "delta": {
+        "end_tick": 1
+      },
+      "commandChanged": false,
+      "old_commands": "61662173a18f32a6e13999c95977904e6d0f7e8434068ae1465068502493d406",
+      "new_commands": "61662173a18f32a6e13999c95977904e6d0f7e8434068ae1465068502493d406",
+      "rangedFirstHit": null
+    },
+    {
+      "seed": 5,
+      "bot": "gather_mix",
+      "delta": {
+        "arrivals": -2,
+        "guild_loss": -2244
+      },
+      "commandChanged": false,
+      "old_commands": "1dc934b2666bcdc4994bdbca4ac9c97b25f3d56b2a32451b71745e494c572edd",
+      "new_commands": "1dc934b2666bcdc4994bdbca4ac9c97b25f3d56b2a32451b71745e494c572edd",
+      "rangedFirstHit": null
+    },
+    {
+      "seed": 103,
+      "bot": "gather_mix",
+      "delta": {
+        "score": -39,
+        "kills": -1,
+        "arrivals": -4,
+        "guild_loss": -5448,
+        "tp_income_centi": -25520
+      },
+      "commandChanged": false,
+      "old_commands": "d250b5d7b09d3cf3b9856a404daefa7e375b796b07419b530500d71847b82d9c",
+      "new_commands": "d250b5d7b09d3cf3b9856a404daefa7e375b796b07419b530500d71847b82d9c",
+      "rangedFirstHit": null
+    },
+    {
+      "seed": 3,
+      "bot": "skilled_human",
+      "delta": {
+        "end_tick": 9,
+        "arrivals": -6,
+        "downs": 1,
+        "recoveries": 1,
+        "guild_loss": -5433
+      },
+      "commandChanged": false,
+      "old_commands": "30a42a9ecfbce5b3f7bbcf369f9f4affe88a9d03b458269cef0f67fccf0b1472",
+      "new_commands": "30a42a9ecfbce5b3f7bbcf369f9f4affe88a9d03b458269cef0f67fccf0b1472",
+      "rangedFirstHit": null
+    },
+    {
+      "seed": 1,
+      "bot": "apprentice_all",
+      "delta": {
+        "end_tick": 13,
+        "arrivals": 1,
+        "downs": 1,
+        "recoveries": 1,
+        "guild_loss": 921
+      },
+      "commandChanged": false,
+      "old_commands": "99d3a2716d2c3f521ba0406fe9f4441faa71a2621c9d83ad055828bbf18800e7",
+      "new_commands": "99d3a2716d2c3f521ba0406fe9f4441faa71a2621c9d83ad055828bbf18800e7",
+      "rangedFirstHit": {
+        "tick": 618,
+        "distance": 168,
+        "damage": 615
+      }
+    },
+    {
+      "seed": 3,
+      "bot": "goddess_all",
+      "delta": {
+        "end_tick": 27,
+        "arrivals": 1,
+        "downs": 1,
+        "recoveries": 1,
+        "guild_loss": 1725
+      },
+      "commandChanged": false,
+      "old_commands": "a382b5ffd01023350e67d5ec2d47ca0a727a8853853dac62cbac00633f2e84c4",
+      "new_commands": "a382b5ffd01023350e67d5ec2d47ca0a727a8853853dac62cbac00633f2e84c4",
+      "rangedFirstHit": {
+        "tick": 933,
+        "distance": 164,
+        "damage": 326
+      }
+    },
+    {
+      "seed": 102,
+      "bot": "goddess_all",
+      "delta": {
+        "end_tick": 13
+      },
+      "commandChanged": false,
+      "old_commands": "122773149f1203c9f5d2cb2102162500b46575e88ec37260ca8b9ca4961da072",
+      "new_commands": "122773149f1203c9f5d2cb2102162500b46575e88ec37260ca8b9ca4961da072",
+      "rangedFirstHit": null
+    },
+    {
+      "seed": 3,
+      "bot": "aware",
+      "delta": {
+        "score": 42,
+        "end_tick": 59,
+        "kills": 2,
+        "downs": 2,
+        "recoveries": 1,
+        "guild_loss": 1827,
+        "accepted": 3,
+        "tp_income_centi": 14080,
+        "tp_spent_centi": 9600
+      },
+      "commandChanged": true,
+      "old_commands": "82ef2a0b5c74602020b12d874bf02ebeed8e854104036c7597e599d63a632cdd",
+      "new_commands": "a382b5ffd01023350e67d5ec2d47ca0a727a8853853dac62cbac00633f2e84c4",
+      "rangedFirstHit": {
+        "tick": 933,
+        "distance": 164,
+        "damage": 326
+      }
+    },
+    {
+      "seed": 102,
+      "bot": "aware",
+      "delta": {
+        "end_tick": 13
+      },
+      "commandChanged": true,
+      "old_commands": "c5153e09854c015d4c89784fbc5fa95310b7201fa8e08e5017d0191aa46c4e62",
+      "new_commands": "122773149f1203c9f5d2cb2102162500b46575e88ec37260ca8b9ca4961da072",
+      "rangedFirstHit": null
+    }
+  ],
+  "changed_policy_pairs": [
+    {
+      "seed": 101,
+      "bot": "goddess_all",
+      "delta": {
+        "score": 21,
+        "end_tick": 5,
+        "kills": 1,
+        "tp_income_centi": 8865
+      },
+      "commandChanged": true,
+      "old_commands": "81be622706f30f014190eba987b7be202487e767bcceda83b14b008ae83d4bc4",
+      "new_commands": "e274594633f94556cc58844bfb167635233901c5387ee71bd07ebb1ad5222349",
+      "rangedFirstHit": null
+    },
+    {
+      "seed": 105,
+      "bot": "goddess_all",
+      "delta": {
+        "score": -101,
+        "end_tick": -7,
+        "depth": -3,
+        "nests": -1,
+        "kills": -3,
+        "guild_loss": -705,
+        "tp_income_centi": -26415,
+        "tp_spent_centi": 600
+      },
+      "commandChanged": true,
+      "old_commands": "83be215b65ebdb66a6e82a86d740408f97e6976bf31a97e618097d781726c763",
+      "new_commands": "74538653084faef182740285f16168fb45878f9003784e0bf9f8be29f7635c57",
+      "rangedFirstHit": null
+    }
+  ],
+  "legacy": [
+    {
+      "name": "normal",
+      "seed": 1,
+      "bot": "skilled_human",
+      "hash": "e9600074341fa1d2",
+      "result_sha": "e6ea4da610885241c82de0368e7546019536a2bd2ddcdcf4f237ce9f0fe406fe",
+      "commands_sha": "c46f4271631fd1bc77638cd5074a144c36a1e1d2504ba8976ecc496505f242ea",
+      "views_sha": "ed238c7015e0b485bff37d0a0598897ed8970ccf69cd1b8383832f4fb1d3213d"
+    },
+    {
+      "name": "normal",
+      "seed": 1,
+      "bot": "goddess_all",
+      "hash": "785c6366d745ffcc",
+      "result_sha": "1a7ea033fe67efd55df5c31f7a5f802dd1fad76a354f02cf90a394b01a0a88f1",
+      "commands_sha": "fe8add0992c83cbd785c1aace9606d6e41d550299fd3d9e6b930d343dae29e0f",
+      "views_sha": "c1d7d9523ebd39d574e3bcc7c8fc227a8d0e9d2edeabbaa21f7ed28f2a7c4a55"
+    },
+    {
+      "name": "normal",
+      "seed": 101,
+      "bot": "skilled_human",
+      "hash": "c56a36c8e8cf61d1",
+      "result_sha": "e56288e68427eee76cf635452f75041fe12c51462c5cc035a3537e56cce58379",
+      "commands_sha": "c705e79b404a0f3f50b6740240a452c3588c6f1aed2c716638a28ed3a30a374d",
+      "views_sha": "023a4581920adf73f09491231dde93701a4ad03cfde7554e058cac8bafbc8420"
+    },
+    {
+      "name": "normal",
+      "seed": 101,
+      "bot": "goddess_all",
+      "hash": "6e9f3fbb38b68823",
+      "result_sha": "24793fcbfa423142c6530c8f6fe81b2f86c1cd37926aa773d34d883b782615f3",
+      "commands_sha": "43a0145185acaa711d1209de61be805aa54624f024eb4a2b44dcd02e003d5800",
+      "views_sha": "059e60e2cfc56f68acb7ae52febd4a8986e9d8e1897aa8f6448f6fb8c491a05d"
+    },
+    {
+      "name": "old_trial",
+      "seed": 1,
+      "bot": "skilled_human",
+      "hash": "e6b38733e1591894",
+      "result_sha": "453d79a2468f960901a15eff8cb7c59b9e1365ad3c913803ea124145fa72b1e0",
+      "commands_sha": "2e783dc669185bc4e5fdd88d6857801ec05af6dad28ca294cdf35588795752c0",
+      "views_sha": "bceac071ecd112755e431150306fca6465e4b6386c0d2ea0cd974aeb0b54bbb9"
+    },
+    {
+      "name": "old_trial",
+      "seed": 1,
+      "bot": "goddess_all",
+      "hash": "fceed253acf8141f",
+      "result_sha": "775dbedbda10f928865006bee395fde8980d661701889974fb4357d7ff734e54",
+      "commands_sha": "646a3a112fbaae1585d86e2e148beeacc7676d619662ea3422cfc5a3d7967c64",
+      "views_sha": "9c945fc7066d914e7e55ed2d84fb852dbd46df1d3cf30022ef648016f7741d5c"
+    },
+    {
+      "name": "old_trial",
+      "seed": 101,
+      "bot": "skilled_human",
+      "hash": "25daef2a6cfbf5fb",
+      "result_sha": "0ca6bbbc1941c08162caeb5ee1ad95306756f3a831a959313564bc9ef0edb5d1",
+      "commands_sha": "64b797b92aa476d44cd28299451bc0a92bb8acc0ad2a1bc8b568a66781d240b2",
+      "views_sha": "fad32c907967bb83ef6a025e5bd413a4d0033d94583d8a5b693d6a0e44dac51b"
+    },
+    {
+      "name": "old_trial",
+      "seed": 101,
+      "bot": "goddess_all",
+      "hash": "0c438ce7b4b09ba8",
+      "result_sha": "8a5ad381fed1a516d7816bb2920f859ae9e6dd64d6b3d8f93dcf34527827af6d",
+      "commands_sha": "0837fd0bbb67ed76ebf1d50a88afcd9178b77a8631c3ba024d629fcdd38569aa",
+      "views_sha": "49910117c35a3cf8d560cf5d6e526471bb191387db76073e32b87a386ff5428a"
+    },
+    {
+      "name": "listed_trial",
+      "seed": 1,
+      "bot": "skilled_human",
+      "hash": "c4eb837c33fbaadf",
+      "result_sha": "8c3a5e80cbfb3adbfeca2b1f808f281a3fe3ab83c81a9509bcb6192d9b40a373",
+      "commands_sha": "2e783dc669185bc4e5fdd88d6857801ec05af6dad28ca294cdf35588795752c0",
+      "views_sha": "bceac071ecd112755e431150306fca6465e4b6386c0d2ea0cd974aeb0b54bbb9"
+    },
+    {
+      "name": "listed_trial",
+      "seed": 1,
+      "bot": "goddess_all",
+      "hash": "97e1ec3f80789f2a",
+      "result_sha": "69f7529628f742fd5923735ea7e2a0491a1b0e65707449404c0bffb1e6eb2951",
+      "commands_sha": "646a3a112fbaae1585d86e2e148beeacc7676d619662ea3422cfc5a3d7967c64",
+      "views_sha": "9c945fc7066d914e7e55ed2d84fb852dbd46df1d3cf30022ef648016f7741d5c"
+    },
+    {
+      "name": "listed_trial",
+      "seed": 101,
+      "bot": "skilled_human",
+      "hash": "bb941ff9a7829b22",
+      "result_sha": "6a256496f527e2e00cac5b78bd1acea51e5406d1e9dd3946b4d89685d6a6aa82",
+      "commands_sha": "64b797b92aa476d44cd28299451bc0a92bb8acc0ad2a1bc8b568a66781d240b2",
+      "views_sha": "fad32c907967bb83ef6a025e5bd413a4d0033d94583d8a5b693d6a0e44dac51b"
+    },
+    {
+      "name": "listed_trial",
+      "seed": 101,
+      "bot": "goddess_all",
+      "hash": "9bd7d97f4c6253ef",
+      "result_sha": "4d45fac578e2f214db1284834359c1fc3b0cbcb2cfdecd6a49f9f787260ed05f",
+      "commands_sha": "0837fd0bbb67ed76ebf1d50a88afcd9178b77a8631c3ba024d629fcdd38569aa",
+      "views_sha": "49910117c35a3cf8d560cf5d6e526471bb191387db76073e32b87a386ff5428a"
+    },
+    {
+      "name": "restricted_range",
+      "seed": 1,
+      "bot": "skilled_human",
+      "hash": "1d9088e2f36e855c",
+      "result_sha": "c65e687fc33cd2857ebef1c2f4c783b2f688e80ce3b530ec0e53990da0186ef3",
+      "commands_sha": "93b347eab09e23b3c6c9c771f5173feba775bffe7dc187db9435933802e85df3",
+      "views_sha": "44963ede80ad3cbad1914384effd9f6f7b2272749e4fbc1428f7a376213d6510"
+    },
+    {
+      "name": "restricted_range",
+      "seed": 1,
+      "bot": "goddess_all",
+      "hash": "3b53bbed52d6c16e",
+      "result_sha": "a350453376d83cf36710a9087871da29b9884af3ca65f7d6aa99078abf685f53",
+      "commands_sha": "2445692d6736fdd9925277e8d202195c025a0b0a1f27cd663389cbbaf415d405",
+      "views_sha": "f4c726a39f65f816a12b9508ffc176ab7871963224045119757529293b79a4b0"
+    },
+    {
+      "name": "restricted_range",
+      "seed": 101,
+      "bot": "skilled_human",
+      "hash": "247f473b94603bfe",
+      "result_sha": "da69a06ed777be94d4433e5e50a113004af17676d422cb66af2cbcb6932b10de",
+      "commands_sha": "b1a3d4dcd7577dfe51b509efe2bcf2f471c03c78a3b92591db9b47e4c8adbc93",
+      "views_sha": "351ff88377167dca4fdf34828d0cb0b60b9d5e004e9c240853e1846d3c5ef018"
+    },
+    {
+      "name": "restricted_range",
+      "seed": 101,
+      "bot": "goddess_all",
+      "hash": "b6e2220ebe4bc5fb",
+      "result_sha": "90c332d4a38471404b00fbfe0795af51be60fbf43cc5ff5d247dc7c9b600154e",
+      "commands_sha": "a8924ff06eeac1cf7ce7929b837d0d0f92567c64acc0c86d617600a0e2e1fc41",
+      "views_sha": "74d6b92f91995d4b6d1cd4ba58f89bd7eb14d446bed2f1142db0e8dd4ed6c61c"
+    },
+    {
+      "name": "multiple_slots",
+      "seed": 1,
+      "bot": "skilled_human",
+      "hash": "49c0d0ea7137b2af",
+      "result_sha": "e2424c716c52edeb7a489282b7e3bd135c0301918e2889e32ca72fc533b09766",
+      "commands_sha": "ad1fe2a1c8e261a594b3f28a8b48fa2e3be4371e8ba88f45c57494007bbf0e01",
+      "views_sha": "e89f4031d2bb37b19890d436884b8590b4aebe832cc6b7ae20509dd4a97bda99"
+    },
+    {
+      "name": "multiple_slots",
+      "seed": 1,
+      "bot": "goddess_all",
+      "hash": "de160435411f5081",
+      "result_sha": "04ab89275aeab98627f7194c6ad274c7d605ef23f9b2356fadfa630564368464",
+      "commands_sha": "24523bf0d5fef4da9868e2c08041680c9079548c58c1fd2ca8b6512b53570e56",
+      "views_sha": "77beb1eba6fa0b9e1cacd6c57a1bcb85ff7ba8c169bc1238f27597de99cb195c"
+    },
+    {
+      "name": "multiple_slots",
+      "seed": 101,
+      "bot": "skilled_human",
+      "hash": "d56f76a0a343ba5b",
+      "result_sha": "2f2c4bd4ae3387b500effde715a13836a2c1e98afb0837a28b16456afebab94e",
+      "commands_sha": "ee5c7e16981b9e8463b7b617f10618a13e79baaa6f1c1da0e52c0607b2ebef5b",
+      "views_sha": "010549d8b7210a855be694d659899fba3c29edbf31bb11b4dc5ec4d35f36e70c"
+    },
+    {
+      "name": "multiple_slots",
+      "seed": 101,
+      "bot": "goddess_all",
+      "hash": "5db3841e1f2f2db9",
+      "result_sha": "32223a9c3ee8b85cbd5a56e482ed34385335b77382671ce1d67b408b2c520696",
+      "commands_sha": "e69234608d1653cce6e4a1b16d0dce1ef93fdca9abef4669b1f6e9af4c0c2892",
+      "views_sha": "290887122cd055b1bc7abc86bc846aedd6cf8a46a08b8ab825d152724c4cf91e"
+    }
+  ],
+  "full_examples": [
+    {
+      "condition": "old",
+      "seed": 1,
+      "bot": "gather_mix",
+      "hash": "5a1cd398d8b35f78",
+      "result_sha": "f43b3cc5d8e14db8f74a9dae6c87a65fe144fbfd0d2a87ea5394aa3f1d5aa704",
+      "commands_sha": "0a8475f10b2a4c1a378dd04968c87218bee39ec7756ff6d36311259e8f37910c",
+      "views_sha": "a18bf1a9e0ebfd271b2f26bfcedc0b0dae826cab135a8d97bfdd339d5e65d77b",
+      "score": 1457,
+      "end_tick": 861,
+      "depth": 72,
+      "nests": 22,
+      "apex": 0,
+      "kills": 29,
+      "arrivals": 20,
+      "downs": 26,
+      "recoveries": 0,
+      "guild_loss": 21426,
+      "spawn": {
+        "normal": 223,
+        "strong": 103,
+        "fast": 45
+      },
+      "enemyHit": {
+        "fast": 33,
+        "normal": 119,
+        "strong": 2
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 342,
+      "peakMarkers": 34,
+      "enemyTicks": 100292,
+      "tp_income_centi": 672805,
+      "tp_spent_centi": 725200,
+      "accepted": 57,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 1,
+      "bot": "gather_mix",
+      "hash": "a32be302ddb901e2",
+      "result_sha": "43471323f12860e93d6b5312b39d632f67ee753cb78f81c580be1fdc64795c07",
+      "commands_sha": "0a8475f10b2a4c1a378dd04968c87218bee39ec7756ff6d36311259e8f37910c",
+      "views_sha": "ba6106ff2927156c437a6c4240c0b3fd9f0b999cae7672a9b0875334d1950322",
+      "score": 1457,
+      "end_tick": 861,
+      "depth": 72,
+      "nests": 22,
+      "apex": 0,
+      "kills": 29,
+      "arrivals": 20,
+      "downs": 26,
+      "recoveries": 0,
+      "guild_loss": 21426,
+      "spawn": {
+        "normal": 161,
+        "strong": 103,
+        "fast": 45,
+        "ranged": 62
+      },
+      "enemyHit": {
+        "fast": 33,
+        "normal": 119,
+        "strong": 2
+      },
+      "rangedFirst": 338,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 6,
+      "rangedForecast": 4,
+      "spawn_capped": 0,
+      "peakEnemies": 342,
+      "peakMarkers": 34,
+      "enemyTicks": 100292,
+      "tp_income_centi": 672805,
+      "tp_spent_centi": 725200,
+      "accepted": 57,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "old",
+      "seed": 1,
+      "bot": "skilled_human",
+      "hash": "8ed911968002ab89",
+      "result_sha": "33ccce840c90ab99ea53d35e8d5c4c6ab6d01ffd35cc935a6bd4376ce5a7f2ed",
+      "commands_sha": "8e2a2c83917299026ba300f089c6c5076736f4c282903f1d3f05b584df1cbe0d",
+      "views_sha": "57f0f50114632f5cb640d976d4c29d708f859e86a3c63886c231a1dd8169f881",
+      "score": 423,
+      "end_tick": 657,
+      "depth": 55,
+      "nests": 17,
+      "apex": 0,
+      "kills": 3,
+      "arrivals": 12,
+      "downs": 14,
+      "recoveries": 2,
+      "guild_loss": 10305,
+      "spawn": {
+        "fast": 50,
+        "normal": 103,
+        "strong": 52
+      },
+      "enemyHit": {
+        "fast": 62,
+        "normal": 18
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 199,
+      "peakMarkers": 35,
+      "enemyTicks": 39467,
+      "tp_income_centi": 55430,
+      "tp_spent_centi": 111000,
+      "accepted": 39,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 1,
+      "bot": "skilled_human",
+      "hash": "0e291bbbe92bc3c5",
+      "result_sha": "8e48dc796d6422b2743769ea198614f1d0ba7be1c2e18a7eade44c8b80ca6395",
+      "commands_sha": "8e2a2c83917299026ba300f089c6c5076736f4c282903f1d3f05b584df1cbe0d",
+      "views_sha": "c2d78575542cc9b3715d32da6bf0bc6cb9a6e635ce296e50675fc99a151fbe68",
+      "score": 423,
+      "end_tick": 657,
+      "depth": 55,
+      "nests": 17,
+      "apex": 0,
+      "kills": 3,
+      "arrivals": 12,
+      "downs": 14,
+      "recoveries": 2,
+      "guild_loss": 10305,
+      "spawn": {
+        "fast": 50,
+        "normal": 82,
+        "strong": 52,
+        "ranged": 21
+      },
+      "enemyHit": {
+        "fast": 62,
+        "normal": 18
+      },
+      "rangedFirst": 338,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 6,
+      "rangedForecast": 3,
+      "spawn_capped": 0,
+      "peakEnemies": 199,
+      "peakMarkers": 35,
+      "enemyTicks": 39467,
+      "tp_income_centi": 55430,
+      "tp_spent_centi": 111000,
+      "accepted": 39,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "old",
+      "seed": 1,
+      "bot": "apprentice_all",
+      "hash": "0ae7d8fbe4d028d8",
+      "result_sha": "981b5d5c494f9a0102857da987b3f0d9ab16adaf4e60c2001b5bb2ec5ca7895e",
+      "commands_sha": "99d3a2716d2c3f521ba0406fe9f4441faa71a2621c9d83ad055828bbf18800e7",
+      "views_sha": "9e297263f0732e2409c275c365d83ed5c3de5263ded48c80ff1a87e4d368d35f",
+      "score": 702,
+      "end_tick": 831,
+      "depth": 51,
+      "nests": 15,
+      "apex": 0,
+      "kills": 17,
+      "arrivals": 18,
+      "downs": 16,
+      "recoveries": 2,
+      "guild_loss": 10608,
+      "spawn": {
+        "normal": 109,
+        "strong": 74,
+        "fast": 52
+      },
+      "enemyHit": {
+        "normal": 73,
+        "strong": 10,
+        "fast": 46
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 204,
+      "peakMarkers": 39,
+      "enemyTicks": 52498,
+      "tp_income_centi": 186840,
+      "tp_spent_centi": 135500,
+      "accepted": 33,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 1,
+      "bot": "apprentice_all",
+      "hash": "a45d55c49aac9d89",
+      "result_sha": "74cb23a4e7cf4ee550b5f3b5492d809b5441a65d6e0524c9e8226eae749ace3a",
+      "commands_sha": "99d3a2716d2c3f521ba0406fe9f4441faa71a2621c9d83ad055828bbf18800e7",
+      "views_sha": "fa705632c87e79a361bd6425f40a9754859ac37bf3d838677909165b09fbd82a",
+      "score": 702,
+      "end_tick": 844,
+      "depth": 51,
+      "nests": 15,
+      "apex": 0,
+      "kills": 17,
+      "arrivals": 19,
+      "downs": 17,
+      "recoveries": 3,
+      "guild_loss": 11529,
+      "spawn": {
+        "normal": 71,
+        "strong": 76,
+        "fast": 55,
+        "ranged": 40
+      },
+      "enemyHit": {
+        "normal": 71,
+        "strong": 9,
+        "fast": 50,
+        "ranged": 3
+      },
+      "rangedFirst": 354,
+      "rangedFirstHit": {
+        "tick": 618,
+        "distance": 168,
+        "damage": 615
+      },
+      "rangedIncoming": 1845,
+      "maxPhase": 6,
+      "rangedForecast": 3,
+      "spawn_capped": 0,
+      "peakEnemies": 208,
+      "peakMarkers": 39,
+      "enemyTicks": 55155,
+      "tp_income_centi": 186840,
+      "tp_spent_centi": 135500,
+      "accepted": 33,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "old",
+      "seed": 1,
+      "bot": "goddess_all",
+      "hash": "c19d82fdc4e5b125",
+      "result_sha": "82de499d6239229591bf7daed625933333b57235cdeeb301ab6a53a748601781",
+      "commands_sha": "e99c21dcb76da3b42420a74192019e4c014c6dfe32435c637f325f41bd6bdc1b",
+      "views_sha": "f297a3f3b271323afc17769fb20769c93ee28873a31a99397a8d22a7c83d717d",
+      "score": 565,
+      "end_tick": 827,
+      "depth": 41,
+      "nests": 12,
+      "apex": 0,
+      "kills": 17,
+      "arrivals": 18,
+      "downs": 5,
+      "recoveries": 0,
+      "guild_loss": 10152,
+      "spawn": {
+        "normal": 114,
+        "strong": 63,
+        "fast": 46
+      },
+      "enemyHit": {
+        "normal": 22,
+        "fast": 30,
+        "strong": 2
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 188,
+      "peakMarkers": 32,
+      "enemyTicks": 48647,
+      "tp_income_centi": 109490,
+      "tp_spent_centi": 20400,
+      "accepted": 11,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 1,
+      "bot": "goddess_all",
+      "hash": "3074253906923f43",
+      "result_sha": "31e7c2c4759344bcebaec25da8f5f33e374f1f29ecba3f15a6f207e7748ff203",
+      "commands_sha": "e99c21dcb76da3b42420a74192019e4c014c6dfe32435c637f325f41bd6bdc1b",
+      "views_sha": "623c26b9e7ffc49334ea4375dafa3a5c74e7f52e7ba70077c268ce053db5dadd",
+      "score": 565,
+      "end_tick": 827,
+      "depth": 41,
+      "nests": 12,
+      "apex": 0,
+      "kills": 17,
+      "arrivals": 18,
+      "downs": 5,
+      "recoveries": 0,
+      "guild_loss": 10152,
+      "spawn": {
+        "normal": 94,
+        "strong": 63,
+        "fast": 46,
+        "ranged": 20
+      },
+      "enemyHit": {
+        "normal": 22,
+        "fast": 30,
+        "strong": 2
+      },
+      "rangedFirst": 549,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 6,
+      "rangedForecast": 2,
+      "spawn_capped": 0,
+      "peakEnemies": 188,
+      "peakMarkers": 32,
+      "enemyTicks": 48647,
+      "tp_income_centi": 109490,
+      "tp_spent_centi": 20400,
+      "accepted": 11,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "old",
+      "seed": 1,
+      "bot": "aware",
+      "hash": "c19d82fdc4e5b125",
+      "result_sha": "82de499d6239229591bf7daed625933333b57235cdeeb301ab6a53a748601781",
+      "commands_sha": "e99c21dcb76da3b42420a74192019e4c014c6dfe32435c637f325f41bd6bdc1b",
+      "views_sha": "f297a3f3b271323afc17769fb20769c93ee28873a31a99397a8d22a7c83d717d",
+      "score": 565,
+      "end_tick": 827,
+      "depth": 41,
+      "nests": 12,
+      "apex": 0,
+      "kills": 17,
+      "arrivals": 18,
+      "downs": 5,
+      "recoveries": 0,
+      "guild_loss": 10152,
+      "spawn": {
+        "normal": 114,
+        "strong": 63,
+        "fast": 46
+      },
+      "enemyHit": {
+        "normal": 22,
+        "fast": 30,
+        "strong": 2
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 188,
+      "peakMarkers": 32,
+      "enemyTicks": 48647,
+      "tp_income_centi": 109490,
+      "tp_spent_centi": 20400,
+      "accepted": 11,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 1,
+      "bot": "aware",
+      "hash": "3074253906923f43",
+      "result_sha": "31e7c2c4759344bcebaec25da8f5f33e374f1f29ecba3f15a6f207e7748ff203",
+      "commands_sha": "e99c21dcb76da3b42420a74192019e4c014c6dfe32435c637f325f41bd6bdc1b",
+      "views_sha": "623c26b9e7ffc49334ea4375dafa3a5c74e7f52e7ba70077c268ce053db5dadd",
+      "score": 565,
+      "end_tick": 827,
+      "depth": 41,
+      "nests": 12,
+      "apex": 0,
+      "kills": 17,
+      "arrivals": 18,
+      "downs": 5,
+      "recoveries": 0,
+      "guild_loss": 10152,
+      "spawn": {
+        "normal": 94,
+        "strong": 63,
+        "fast": 46,
+        "ranged": 20
+      },
+      "enemyHit": {
+        "normal": 22,
+        "fast": 30,
+        "strong": 2
+      },
+      "rangedFirst": 549,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 6,
+      "rangedForecast": 2,
+      "spawn_capped": 0,
+      "peakEnemies": 188,
+      "peakMarkers": 32,
+      "enemyTicks": 48647,
+      "tp_income_centi": 109490,
+      "tp_spent_centi": 20400,
+      "accepted": 11,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "old",
+      "seed": 101,
+      "bot": "gather_mix",
+      "hash": "7f6360e813c9219b",
+      "result_sha": "8580638130a24b1c27b31c0d283f7d7a637f8ba8e1ed9d579f329379af1d99fc",
+      "commands_sha": "bf720cb7a9113f5c795c920a6b15400ba3c0c3b3e5e3d92de321de4177940a79",
+      "views_sha": "673766ca5ef9ecd634501840fabfe158bd4c47c3baf2b19d4e8e4806373db7dd",
+      "score": 1581,
+      "end_tick": 836,
+      "depth": 69,
+      "nests": 21,
+      "apex": 0,
+      "kills": 34,
+      "arrivals": 7,
+      "downs": 27,
+      "recoveries": 0,
+      "guild_loss": 14805,
+      "spawn": {
+        "normal": 187,
+        "fast": 77,
+        "strong": 86
+      },
+      "enemyHit": {
+        "fast": 78,
+        "normal": 49
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 315,
+      "peakMarkers": 56,
+      "enemyTicks": 90124,
+      "tp_income_centi": 812955,
+      "tp_spent_centi": 857300,
+      "accepted": 60,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 101,
+      "bot": "gather_mix",
+      "hash": "d5f7330b41c992b5",
+      "result_sha": "549efb74864b885eae17544ba2454c723bd1c2752006574b6a5ef06b75c62f22",
+      "commands_sha": "bf720cb7a9113f5c795c920a6b15400ba3c0c3b3e5e3d92de321de4177940a79",
+      "views_sha": "647ed2d0580451f09a1e9b7ad5be31440a210981f3cf0a4bbb501387b139cc96",
+      "score": 1581,
+      "end_tick": 836,
+      "depth": 69,
+      "nests": 21,
+      "apex": 0,
+      "kills": 34,
+      "arrivals": 7,
+      "downs": 27,
+      "recoveries": 0,
+      "guild_loss": 14805,
+      "spawn": {
+        "normal": 144,
+        "fast": 77,
+        "strong": 86,
+        "ranged": 43
+      },
+      "enemyHit": {
+        "fast": 78,
+        "normal": 49
+      },
+      "rangedFirst": 398,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 6,
+      "rangedForecast": 4,
+      "spawn_capped": 0,
+      "peakEnemies": 315,
+      "peakMarkers": 56,
+      "enemyTicks": 90124,
+      "tp_income_centi": 812955,
+      "tp_spent_centi": 857300,
+      "accepted": 60,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "old",
+      "seed": 101,
+      "bot": "skilled_human",
+      "hash": "92261c934bf1b424",
+      "result_sha": "4385d9bdd24473308bccc70b11f521bf33020e949468b69a4c76a75d724c124b",
+      "commands_sha": "017489477f6b16f84035bb992abab2a6bb12d245325f7e31b320e7091c6cba33",
+      "views_sha": "73ae91a23b0dc2574b96d157e0d89b69dc075071ce57ec45492f6c97a6b4f171",
+      "score": 763,
+      "end_tick": 785,
+      "depth": 59,
+      "nests": 18,
+      "apex": 0,
+      "kills": 14,
+      "arrivals": 11,
+      "downs": 19,
+      "recoveries": 1,
+      "guild_loss": 12423,
+      "spawn": {
+        "strong": 56,
+        "normal": 168,
+        "fast": 55
+      },
+      "enemyHit": {
+        "fast": 71,
+        "normal": 28
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 261,
+      "peakMarkers": 37,
+      "enemyTicks": 62562,
+      "tp_income_centi": 251505,
+      "tp_spent_centi": 310700,
+      "accepted": 53,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 101,
+      "bot": "skilled_human",
+      "hash": "878e66bb06a18a04",
+      "result_sha": "4d5ccca58e714c8b41217393025a63bf59effc537585edb6e72a0f4622298c67",
+      "commands_sha": "017489477f6b16f84035bb992abab2a6bb12d245325f7e31b320e7091c6cba33",
+      "views_sha": "02b476467f70e8406aa0244eff5d209e26f4b0c0102da6d9fd72347253af8b20",
+      "score": 763,
+      "end_tick": 785,
+      "depth": 59,
+      "nests": 18,
+      "apex": 0,
+      "kills": 14,
+      "arrivals": 11,
+      "downs": 19,
+      "recoveries": 1,
+      "guild_loss": 12423,
+      "spawn": {
+        "strong": 56,
+        "normal": 121,
+        "fast": 55,
+        "ranged": 47
+      },
+      "enemyHit": {
+        "fast": 71,
+        "normal": 28
+      },
+      "rangedFirst": 401,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 6,
+      "rangedForecast": 4,
+      "spawn_capped": 0,
+      "peakEnemies": 261,
+      "peakMarkers": 37,
+      "enemyTicks": 62562,
+      "tp_income_centi": 251505,
+      "tp_spent_centi": 310700,
+      "accepted": 53,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "old",
+      "seed": 101,
+      "bot": "apprentice_all",
+      "hash": "4eb2c656df51dacf",
+      "result_sha": "40f1f7a5ed384d03f2a76409231717797fbea01e8a51165d44372acfc07fd3ca",
+      "commands_sha": "e8477cfa5ec6c874160bcea6fe3dfc53776ff1b71abc4bb9878c9a9ec56030b2",
+      "views_sha": "30c0d80c2e21f98217a7fab680bd913301a5ba01d0760a4d7fce8ac6fd251f01",
+      "score": 525,
+      "end_tick": 785,
+      "depth": 50,
+      "nests": 15,
+      "apex": 0,
+      "kills": 10,
+      "arrivals": 16,
+      "downs": 13,
+      "recoveries": 0,
+      "guild_loss": 10773,
+      "spawn": {
+        "fast": 50,
+        "strong": 36,
+        "normal": 171
+      },
+      "enemyHit": {
+        "fast": 52,
+        "normal": 36,
+        "strong": 3
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 232,
+      "peakMarkers": 24,
+      "enemyTicks": 56918,
+      "tp_income_centi": 106600,
+      "tp_spent_centi": 117300,
+      "accepted": 31,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 101,
+      "bot": "apprentice_all",
+      "hash": "7b2d8d32c207e6a3",
+      "result_sha": "9ad170d2f124a53529a4d51c2c99eadda6296500641b488e87f9144d20906c02",
+      "commands_sha": "e8477cfa5ec6c874160bcea6fe3dfc53776ff1b71abc4bb9878c9a9ec56030b2",
+      "views_sha": "08beb917fcc8e0ef59f51afcb605eb7845cdfef6b767cdd069e0b94488025798",
+      "score": 525,
+      "end_tick": 785,
+      "depth": 50,
+      "nests": 15,
+      "apex": 0,
+      "kills": 10,
+      "arrivals": 16,
+      "downs": 13,
+      "recoveries": 0,
+      "guild_loss": 10773,
+      "spawn": {
+        "fast": 50,
+        "strong": 36,
+        "normal": 143,
+        "ranged": 28
+      },
+      "enemyHit": {
+        "fast": 52,
+        "normal": 36,
+        "strong": 3
+      },
+      "rangedFirst": 361,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 6,
+      "rangedForecast": 3,
+      "spawn_capped": 0,
+      "peakEnemies": 232,
+      "peakMarkers": 24,
+      "enemyTicks": 56918,
+      "tp_income_centi": 106600,
+      "tp_spent_centi": 117300,
+      "accepted": 31,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "old",
+      "seed": 101,
+      "bot": "goddess_all",
+      "hash": "d1920060c882e3e4",
+      "result_sha": "496067616a768a1efad5f15d1e1b8c32c16bb831fe5134691ad0f763404dea32",
+      "commands_sha": "81be622706f30f014190eba987b7be202487e767bcceda83b14b008ae83d4bc4",
+      "views_sha": "74f3a814765d8a7ed44cb8ca936d3ea4192dcac04efcb0645bef5a43922c2ade",
+      "score": 470,
+      "end_tick": 803,
+      "depth": 44,
+      "nests": 13,
+      "apex": 0,
+      "kills": 12,
+      "arrivals": 20,
+      "downs": 5,
+      "recoveries": 0,
+      "guild_loss": 10068,
+      "spawn": {
+        "normal": 140,
+        "fast": 37,
+        "strong": 48
+      },
+      "enemyHit": {
+        "fast": 30,
+        "normal": 21,
+        "strong": 2
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 195,
+      "peakMarkers": 31,
+      "enemyTicks": 44694,
+      "tp_income_centi": 68385,
+      "tp_spent_centi": 20400,
+      "accepted": 11,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 101,
+      "bot": "goddess_all",
+      "hash": "40e32c696b09dbe3",
+      "result_sha": "5a6dd4d6e368202d9b9bf8750b9b9ddfb54664467324d2c35002a82ab4476f5a",
+      "commands_sha": "81be622706f30f014190eba987b7be202487e767bcceda83b14b008ae83d4bc4",
+      "views_sha": "ad7ff5adf4f6a4c060294525d1d9550b62376555c06eb9ef07b6019aeff60e57",
+      "score": 470,
+      "end_tick": 803,
+      "depth": 44,
+      "nests": 13,
+      "apex": 0,
+      "kills": 12,
+      "arrivals": 20,
+      "downs": 5,
+      "recoveries": 0,
+      "guild_loss": 10068,
+      "spawn": {
+        "normal": 108,
+        "fast": 37,
+        "strong": 48,
+        "ranged": 32
+      },
+      "enemyHit": {
+        "fast": 30,
+        "normal": 21,
+        "strong": 2
+      },
+      "rangedFirst": 417,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 6,
+      "rangedForecast": 3,
+      "spawn_capped": 0,
+      "peakEnemies": 195,
+      "peakMarkers": 31,
+      "enemyTicks": 44694,
+      "tp_income_centi": 68385,
+      "tp_spent_centi": 20400,
+      "accepted": 11,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "old",
+      "seed": 101,
+      "bot": "aware",
+      "hash": "ad9f1c8dbb0c9acd",
+      "result_sha": "5230c0de9d68e639fb643b34b5ca9742fa3a85d5d7fcfed77630a3f859b9bdb0",
+      "commands_sha": "e274594633f94556cc58844bfb167635233901c5387ee71bd07ebb1ad5222349",
+      "views_sha": "2c040c836d1082afd2fa1ad60ca852f7246d8bab34b96c1b55886acd47e529a7",
+      "score": 491,
+      "end_tick": 808,
+      "depth": 44,
+      "nests": 13,
+      "apex": 0,
+      "kills": 13,
+      "arrivals": 20,
+      "downs": 5,
+      "recoveries": 0,
+      "guild_loss": 10068,
+      "spawn": {
+        "normal": 137,
+        "fast": 37,
+        "strong": 46
+      },
+      "enemyHit": {
+        "fast": 29,
+        "normal": 23,
+        "strong": 2
+      },
+      "rangedFirst": null,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 3,
+      "rangedForecast": 0,
+      "spawn_capped": 0,
+      "peakEnemies": 188,
+      "peakMarkers": 26,
+      "enemyTicks": 46029,
+      "tp_income_centi": 77250,
+      "tp_spent_centi": 20400,
+      "accepted": 11,
+      "rejected": 0,
+      "cap_rejected": 0
+    },
+    {
+      "condition": "new",
+      "seed": 101,
+      "bot": "aware",
+      "hash": "00ff86115fe73fe1",
+      "result_sha": "a9c1d39abc5c865af3e10eb5ea28cc4b8da2a691c9caa078ca1b76ac0bcd4482",
+      "commands_sha": "e274594633f94556cc58844bfb167635233901c5387ee71bd07ebb1ad5222349",
+      "views_sha": "e9a8ae1528046adf5815bca96c029d479156d95d8ab25ae4c5a451f6d817e95b",
+      "score": 491,
+      "end_tick": 808,
+      "depth": 44,
+      "nests": 13,
+      "apex": 0,
+      "kills": 13,
+      "arrivals": 20,
+      "downs": 5,
+      "recoveries": 0,
+      "guild_loss": 10068,
+      "spawn": {
+        "normal": 104,
+        "fast": 37,
+        "strong": 46,
+        "ranged": 33
+      },
+      "enemyHit": {
+        "fast": 29,
+        "normal": 23,
+        "strong": 2
+      },
+      "rangedFirst": 417,
+      "rangedFirstHit": null,
+      "rangedIncoming": 0,
+      "maxPhase": 6,
+      "rangedForecast": 3,
+      "spawn_capped": 0,
+      "peakEnemies": 188,
+      "peakMarkers": 26,
+      "enemyTicks": 46029,
+      "tp_income_centi": 77250,
+      "tp_spent_centi": 20400,
+      "accepted": 11,
+      "rejected": 0,
+      "cap_rejected": 0
+    }
+  ],
+  "reproduction": [
+    "Build candidate and old source with npm ci and tsc -b (Docker node service or Node26 host)",
+    "Export named setup data from project root in each checkout: mkdir -p .cache/416 && node --input-type=module -e 'import {resolveSetupPreset,isSetupPresetName} from \"@g-iolite/session\"; console.log(JSON.stringify(Object.fromEntries([\"nest_composition_trial\",\"ability_slots_trial\",\"ranged_enemy_trial\"].filter(isSetupPresetName).map(n=>[n,resolveSetupPreset(n)]))))' > .cache/416/presets.json",
+    "Copy this exact script to old checkout; run node packages/batch/experiments/ranged-enemy-trial.mjs legacy in rule20 checkout; copy .cache/416/legacy.json to candidate .cache/416/legacy-baseline.json",
+    "status=\"$(git status --porcelain -- 'packages/core/src' 'packages/bots/src' 'packages/batch/src' 'packages/batch/configs' 'package-lock.json' 'package.json' 'tsconfig.json' 'tsconfig.base.json' 'packages/core/package.json' 'packages/core/tsconfig.json' 'packages/bots/package.json' 'packages/bots/tsconfig.json' 'packages/batch/package.json' 'packages/batch/tsconfig.json' 'packages/session/src/presets.ts' 'packages/session/src/index.ts' 'packages/session/src/session.ts' 'packages/session/package.json' 'packages/session/tsconfig.json' 'packages/session/src' 'packages/batch/experiments/measurement-source.mjs' 'packages/batch/experiments/ranged-enemy-trial.mjs')\" && test -z \"$status\" && mkdir -p -- '.cache/416' && git rev-parse 'HEAD' 'HEAD^{tree}' 'HEAD:packages/core/src' 'HEAD:packages/bots/src' 'HEAD:packages/batch/src' 'HEAD:packages/batch/configs' 'HEAD:package-lock.json' 'HEAD:package.json' 'HEAD:tsconfig.json' 'HEAD:tsconfig.base.json' 'HEAD:packages/core/package.json' 'HEAD:packages/core/tsconfig.json' 'HEAD:packages/bots/package.json' 'HEAD:packages/bots/tsconfig.json' 'HEAD:packages/batch/package.json' 'HEAD:packages/batch/tsconfig.json' 'HEAD:packages/session/src/presets.ts' 'HEAD:packages/session/src/index.ts' 'HEAD:packages/session/src/session.ts' 'HEAD:packages/session/package.json' 'HEAD:packages/session/tsconfig.json' 'HEAD:packages/session/src' 'HEAD:packages/batch/experiments/measurement-source.mjs' 'HEAD:packages/batch/experiments/ranged-enemy-trial.mjs' > '.cache/416/source-objects.txt'",
+    "node packages/batch/experiments/ranged-enemy-trial.mjs"
+  ],
+  "limitations": [
+    "Accelerated depth/nest values and reduced stat growth only expose phases, not production balance.",
+    "Local test injects stage0 existing rows into an isolated compiled core, no natural waves; no new attack mechanism.",
+    "Attack distances are floor of Euclidean world distance at actual hit; local time measured from injection.",
+    "Peak enemies/markers and enemy-ticks are structural workload proxies, not measured CPU or device performance.",
+    "No final enemy curve/price/balance or device performance conclusion. No human playtest."
+  ],
+  "playtest": {
+    "status": "not_run"
+  }
+}
