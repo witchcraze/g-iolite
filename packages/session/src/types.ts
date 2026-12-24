@@ -27,7 +27,13 @@ export type ExternalCommandSource = "player" | "agent";
  */
 export const SESSION_REJECT_ADJUTANT_ACTIVE = "adjutant_active" as const;
 
-export type SessionRejectReason = RejectReasonValue | typeof SESSION_REJECT_ADJUTANT_ACTIVE;
+/** A goddess cannot deploy a slot other than its assigned squad (#373). */
+export const SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE = "adjutant_deploy_scope" as const;
+
+export type SessionRejectReason =
+  | RejectReasonValue
+  | typeof SESSION_REJECT_ADJUTANT_ACTIVE
+  | typeof SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE;
 
 /**
  * Command rejection surfaced by a Session step (either from @g-iolite/core or from session ownership rules).

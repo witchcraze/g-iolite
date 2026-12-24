@@ -1,6 +1,6 @@
 {
   "format_version": 5,
-  "rules_version": 14,
+  "rules_version": 15,
   "cases": [
     {
       "name": "empty",
@@ -722,7 +722,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -755,7 +755,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -1424,8 +1424,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 2,
+              "loot_centi": 7500
             },
             {
               "node": "upgrade",
@@ -1436,6 +1436,11 @@
               "node": "revive",
               "count": 1,
               "loot_centi": 6300
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -1678,7 +1683,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -1711,7 +1716,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -2380,8 +2385,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 3,
+              "loot_centi": 12200
             },
             {
               "node": "upgrade",
@@ -2392,6 +2397,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -2648,7 +2658,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -2681,7 +2691,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -3350,8 +3360,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 2,
+              "loot_centi": 7500
             },
             {
               "node": "upgrade",
@@ -3362,6 +3372,11 @@
               "node": "revive",
               "count": 1,
               "loot_centi": 6300
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -3576,7 +3591,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -3609,7 +3624,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -4278,8 +4293,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 3,
-              "loot_centi": 10000
+              "count": 1,
+              "loot_centi": 3300
             },
             {
               "node": "upgrade",
@@ -4290,6 +4305,11 @@
               "node": "revive",
               "count": 1,
               "loot_centi": 6300
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -4462,7 +4482,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -4495,7 +4515,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -5164,8 +5184,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 2,
+              "loot_centi": 7500
             },
             {
               "node": "upgrade",
@@ -5176,6 +5196,11 @@
               "node": "revive",
               "count": 1,
               "loot_centi": 6300
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -5390,7 +5415,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -5423,7 +5448,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -6092,8 +6117,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 3,
-              "loot_centi": 10000
+              "count": 1,
+              "loot_centi": 3300
             },
             {
               "node": "upgrade",
@@ -6104,6 +6129,11 @@
               "node": "revive",
               "count": 1,
               "loot_centi": 6300
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -6318,7 +6348,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -6351,7 +6381,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -7020,8 +7050,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 3,
-              "loot_centi": 10000
+              "count": 1,
+              "loot_centi": 3300
             },
             {
               "node": "upgrade",
@@ -7032,6 +7062,11 @@
               "node": "revive",
               "count": 1,
               "loot_centi": 6300
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -7267,7 +7302,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -7300,7 +7335,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -7969,8 +8004,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 3,
-              "loot_centi": 10000
+              "count": 1,
+              "loot_centi": 3300
             },
             {
               "node": "upgrade",
@@ -7981,6 +8016,11 @@
               "node": "revive",
               "count": 1,
               "loot_centi": 6300
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -8216,7 +8256,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -8249,7 +8289,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -8918,8 +8958,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 3,
+              "loot_centi": 12200
             },
             {
               "node": "upgrade",
@@ -8930,6 +8970,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -9186,7 +9231,7 @@
           "tick": 0,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 0,
@@ -9219,7 +9264,7 @@
           "tick": 600,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 650,
@@ -9888,8 +9933,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 3,
-              "loot_centi": 10000
+              "count": 1,
+              "loot_centi": 3300
             },
             {
               "node": "upgrade",
@@ -9900,6 +9945,11 @@
               "node": "revive",
               "count": 1,
               "loot_centi": 6300
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6700
             }
           ],
           "nests_destroyed": [],
@@ -14869,7 +14919,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -14893,7 +14943,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -14953,7 +15003,7 @@
           "tick": 1138,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1195,
@@ -15028,7 +15078,7 @@
           "tick": 1967,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 2011,
@@ -15089,7 +15139,7 @@
         "nests_destroyed": 1,
         "adventurers": 7,
         "loot": 242,
-        "hash": "0a25db444b5cfb25",
+        "hash": "b0df07d8beb2f4bb",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -15097,8 +15147,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 3,
+              "loot_centi": 12600
             },
             {
               "node": "upgrade",
@@ -15109,6 +15159,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6300
             }
           ],
           "nests_destroyed": [
@@ -15153,7 +15208,7 @@
               "tick": 1138,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -15161,21 +15216,21 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1250,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1466,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1536,
@@ -15195,7 +15250,7 @@
               "tick": 1967,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -15203,7 +15258,7 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 2150,
@@ -15266,7 +15321,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -15290,7 +15345,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -15350,7 +15405,7 @@
           "tick": 1137,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1202,
@@ -15506,7 +15561,7 @@
           "tick": 1951,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 2031,
@@ -15552,7 +15607,7 @@
         "nests_destroyed": 1,
         "adventurers": 7,
         "loot": 837,
-        "hash": "11e5605e78c9fe66",
+        "hash": "a239da01a9546d2c",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -15560,8 +15615,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 3,
+              "loot_centi": 12600
             },
             {
               "node": "upgrade",
@@ -15572,6 +15627,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6300
             }
           ],
           "nests_destroyed": [
@@ -15624,7 +15684,7 @@
               "tick": 1137,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -15632,21 +15692,21 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1347,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1407,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1523,
@@ -15666,7 +15726,7 @@
               "tick": 1951,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -15674,7 +15734,7 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 2138,
@@ -15730,7 +15790,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -15754,7 +15814,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -15814,7 +15874,7 @@
           "tick": 1106,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1125,
@@ -15907,7 +15967,7 @@
           "tick": 2088,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 2163,
@@ -15965,7 +16025,7 @@
         "nests_destroyed": 1,
         "adventurers": 6,
         "loot": 270,
-        "hash": "68cb65a2a354a3e7",
+        "hash": "a8441608df284081",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -15973,8 +16033,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 3700
             },
             {
               "node": "upgrade",
@@ -15985,6 +16045,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10500
             }
           ],
           "nests_destroyed": [
@@ -16029,7 +16094,7 @@
               "tick": 1106,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -16037,21 +16102,21 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1250,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1438,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1931,
@@ -16121,7 +16186,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -16145,7 +16210,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -16196,7 +16261,7 @@
           "tick": 1077,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1092,
@@ -16293,7 +16358,7 @@
         "nests_destroyed": 1,
         "adventurers": 6,
         "loot": 334,
-        "hash": "fee7aec8ff370241",
+        "hash": "d838c73f5429abf5",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -16301,8 +16366,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 2,
+              "loot_centi": 7900
             },
             {
               "node": "upgrade",
@@ -16313,6 +16378,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6300
             }
           ],
           "nests_destroyed": [
@@ -16357,7 +16427,7 @@
               "tick": 1077,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -16365,21 +16435,21 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1228,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1467,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             }
           ],
           "spawned": 406,
@@ -16428,7 +16498,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -16452,7 +16522,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -16530,7 +16600,7 @@
           "tick": 1087,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1088,
@@ -16596,7 +16666,7 @@
           "tick": 1895,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1977,
@@ -16648,7 +16718,7 @@
         "nests_destroyed": 1,
         "adventurers": 7,
         "loot": 623,
-        "hash": "826051bd5cfa25f3",
+        "hash": "99c543f70dc16ce3",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -16656,8 +16726,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 3,
+              "loot_centi": 12600
             },
             {
               "node": "upgrade",
@@ -16668,6 +16738,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6300
             }
           ],
           "nests_destroyed": [
@@ -16712,7 +16787,7 @@
               "tick": 1087,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -16720,21 +16795,21 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1089,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1090,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1492,
@@ -16754,7 +16829,7 @@
               "tick": 1895,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -16762,7 +16837,7 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 2108,
@@ -16825,7 +16900,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -16849,7 +16924,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -16900,7 +16975,7 @@
           "tick": 1016,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1017,
@@ -16975,7 +17050,7 @@
           "tick": 2021,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 2073,
@@ -17012,7 +17087,7 @@
         "nests_destroyed": 1,
         "adventurers": 6,
         "loot": 702,
-        "hash": "01e2ea28520dc70d",
+        "hash": "76eefafd01a678e1",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -17020,8 +17095,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 2,
+              "loot_centi": 7900
             },
             {
               "node": "upgrade",
@@ -17032,6 +17107,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6300
             }
           ],
           "nests_destroyed": [
@@ -17076,7 +17156,7 @@
               "tick": 1016,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -17084,21 +17164,21 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1018,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1019,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1452,
@@ -17118,7 +17198,7 @@
               "tick": 2021,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -17126,7 +17206,7 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 2313,
@@ -17182,7 +17262,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -17206,7 +17286,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -17257,7 +17337,7 @@
           "tick": 1114,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1150,
@@ -17363,7 +17443,7 @@
         "nests_destroyed": 1,
         "adventurers": 6,
         "loot": 759,
-        "hash": "54e68a654680055c",
+        "hash": "0d35c1025d96f0a4",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -17371,8 +17451,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 2,
+              "loot_centi": 7900
             },
             {
               "node": "upgrade",
@@ -17383,6 +17463,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6300
             }
           ],
           "nests_destroyed": [
@@ -17427,7 +17512,7 @@
               "tick": 1114,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -17435,21 +17520,21 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1216,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1413,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 2180,
@@ -17505,7 +17590,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -17529,7 +17614,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -17580,7 +17665,7 @@
           "tick": 1154,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1172,
@@ -17691,8 +17776,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -17703,6 +17788,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [
@@ -17818,7 +17908,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -17842,7 +17932,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -17893,7 +17983,7 @@
           "tick": 1146,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1173,
@@ -18013,8 +18103,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -18025,6 +18115,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [
@@ -18148,7 +18243,7 @@
           "tick": 51,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 52,
@@ -18172,7 +18267,7 @@
           "tick": 55,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 56,
@@ -18223,7 +18318,7 @@
           "tick": 1111,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1121,
@@ -18278,7 +18373,7 @@
         "nests_destroyed": 1,
         "adventurers": 6,
         "loot": 723,
-        "hash": "70382b140188574e",
+        "hash": "57005854bba447ee",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -18286,8 +18381,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 2,
+              "loot_centi": 7900
             },
             {
               "node": "upgrade",
@@ -18298,6 +18393,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 2,
+              "loot_centi": 6300
             }
           ],
           "nests_destroyed": [
@@ -18342,7 +18442,7 @@
               "tick": 1111,
               "index": 0,
               "type": "buy",
-              "node": "recruit",
+              "node": "deploy",
               "reason": "not_enough_loot"
             },
             {
@@ -18350,21 +18450,21 @@
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1302,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             },
             {
               "tick": 1592,
               "index": 0,
               "type": "buy",
               "node": "upgrade",
-              "reason": "empty_squad"
+              "reason": "not_deployed"
             }
           ],
           "spawned": 644,
@@ -18456,7 +18556,7 @@
           "tick": 432,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 470,
@@ -18474,7 +18574,7 @@
           "tick": 840,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 870,
@@ -18486,7 +18586,7 @@
           "tick": 1150,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1428,
@@ -18729,8 +18829,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 2,
+              "loot_centi": 8900
             },
             {
               "node": "upgrade",
@@ -18741,6 +18841,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],
@@ -18949,7 +19054,7 @@
           "tick": 440,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 476,
@@ -18967,7 +19072,7 @@
           "tick": 810,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 840,
@@ -18979,7 +19084,7 @@
           "tick": 1110,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1170,
@@ -19246,8 +19351,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -19258,6 +19363,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],
@@ -19451,7 +19561,7 @@
           "tick": 430,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 469,
@@ -19469,7 +19579,7 @@
           "tick": 840,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 871,
@@ -19481,7 +19591,7 @@
           "tick": 1125,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1170,
@@ -19748,8 +19858,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -19760,6 +19870,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],
@@ -19946,7 +20061,7 @@
           "tick": 439,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 470,
@@ -19964,7 +20079,7 @@
           "tick": 810,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 850,
@@ -19976,7 +20091,7 @@
           "tick": 1120,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1160,
@@ -20216,8 +20331,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -20228,6 +20343,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],
@@ -20429,7 +20549,7 @@
           "tick": 440,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 480,
@@ -20447,7 +20567,7 @@
           "tick": 810,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 840,
@@ -20459,7 +20579,7 @@
           "tick": 1120,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1180,
@@ -20687,8 +20807,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -20699,6 +20819,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],
@@ -20900,7 +21025,7 @@
           "tick": 460,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 491,
@@ -20918,7 +21043,7 @@
           "tick": 830,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 860,
@@ -20930,7 +21055,7 @@
           "tick": 1140,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1172,
@@ -21185,8 +21310,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -21197,6 +21322,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],
@@ -21383,7 +21513,7 @@
           "tick": 450,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 490,
@@ -21401,7 +21531,7 @@
           "tick": 840,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 865,
@@ -21413,7 +21543,7 @@
           "tick": 1130,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1170,
@@ -21671,8 +21801,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -21683,6 +21813,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],
@@ -21869,7 +22004,7 @@
           "tick": 440,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 480,
@@ -21887,7 +22022,7 @@
           "tick": 830,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 870,
@@ -21899,7 +22034,7 @@
           "tick": 1150,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1195,
@@ -22172,8 +22307,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -22184,6 +22319,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],
@@ -22377,7 +22517,7 @@
           "tick": 430,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 460,
@@ -22395,7 +22535,7 @@
           "tick": 830,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 860,
@@ -22407,7 +22547,7 @@
           "tick": 1130,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1180,
@@ -22692,8 +22832,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 5,
-              "loot_centi": 18900
+              "count": 2,
+              "loot_centi": 8900
             },
             {
               "node": "upgrade",
@@ -22704,6 +22844,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],
@@ -22919,7 +23064,7 @@
           "tick": 430,
           "type": "buy",
           "squad": 2,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 460,
@@ -22937,7 +23082,7 @@
           "tick": 820,
           "type": "buy",
           "squad": 3,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 860,
@@ -22949,7 +23094,7 @@
           "tick": 1140,
           "type": "buy",
           "squad": 4,
-          "node": "recruit"
+          "node": "deploy"
         },
         {
           "tick": 1180,
@@ -23198,8 +23343,8 @@
           "loot_spent": [
             {
               "node": "recruit",
-              "count": 4,
-              "loot_centi": 14200
+              "count": 1,
+              "loot_centi": 4200
             },
             {
               "node": "upgrade",
@@ -23210,6 +23355,11 @@
               "node": "revive",
               "count": 0,
               "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 3,
+              "loot_centi": 10000
             }
           ],
           "nests_destroyed": [],

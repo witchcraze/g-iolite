@@ -184,6 +184,11 @@ async function bootstrap(): Promise<void> {
       syncHud();
       return;
     }
+    if (state.view?.squads[squad - 1]?.deployed === false) {
+      noticeLog.push("warn", state.tick, `部隊${squad}は未出撃です（先に出撃してください）`);
+      syncHud();
+      return;
+    }
     if (client.sendCommand({ type: "move", squad, point })) {
       noticeLog.push("info", state.tick, `部隊${squad}へ移動を指示 (${point.x}, ${point.y})`);
       syncHud();

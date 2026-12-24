@@ -58,6 +58,7 @@ export {
 } from "./worker.js";
 export {
   SESSION_REJECT_ADJUTANT_ACTIVE,
+  SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
   type AdjutantConfig,
   type AdjutantToggle,
   type CommandInput,

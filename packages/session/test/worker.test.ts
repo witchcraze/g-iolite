@@ -1,5 +1,5 @@
 import { BotKind } from "@g-iolite/bots";
-import { CommandType, EV_START, RUN_TICKS, defaultSetup, runSim } from "@g-iolite/core";
+import { CommandType, EV_START, NodeName, RUN_TICKS, defaultSetup, runSim } from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAX_CATCH_UP_TICKS,
@@ -649,7 +649,7 @@ describe("SessionWorkerHost", () => {
       type: "command",
       source: "agent",
       requestId: 42,
-      command: { type: CommandType.Move, squad: 2, point: { x: 0, y: 0 } },
+      command: { type: CommandType.Buy, squad: 2, node: NodeName.Deploy },
     } satisfies WorkerRequest);
     expect(ack(port, 42)).toMatchObject({ queued: true, scheduledTick: 0 });
     clock.fireIntervals();

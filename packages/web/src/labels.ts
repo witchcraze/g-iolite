@@ -15,7 +15,7 @@ export const RESOURCE_LABELS = {
   loot: {
     short: "TP",
     full: "灯火",
-    use: "ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+    use: "ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
   },
   stars: {
     short: "MP",
@@ -60,6 +60,10 @@ const REJECT_REASON_META: Readonly<
     label: "女神が操作中の部隊には命令できません（女神をオフにしてください）",
     level: "warn",
   },
+  adjutant_deploy_scope: { label: "担当外の部隊は出撃できません", level: "warn" },
+  not_deployed: { label: "未出撃の部隊です（先に出撃してください）", level: "warn" },
+  already_deployed: { label: "すでに出撃済みの部隊です", level: "warn" },
+  deploy_order: { label: "先に前の部隊を出撃させてください", level: "warn" },
   command_cap: {
     label: "手数の上限に達しました（毎分の上限超過）",
     level: "error",
@@ -115,7 +119,8 @@ export function abilityLabel(ability: string): string {
 }
 
 export function nodeLabel(node: string): string {
-  return nodePresentation(node)?.label ?? node;
+  // Deploy is a purchase intent using the recruit content row, not a new content node.
+  return node === "deploy" ? "出撃" : (nodePresentation(node)?.label ?? node);
 }
 
 export function escalationLabel(escalation: string): string {

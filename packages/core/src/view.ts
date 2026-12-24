@@ -48,6 +48,8 @@ export interface SquadView {
   readonly point: Vec;
   readonly job: string;
   readonly members: number;
+  /** Includes a fully downed squad: only a never-deployed squad has zero members. */
+  readonly deployed: boolean;
   readonly downed: number;
   readonly upgrade_cost: number;
 }
@@ -90,6 +92,10 @@ export interface View {
   /** Hikui standing or announced, in the order they were announced. */
   readonly apexes: ApexView[];
   readonly recruit_cost: number;
+  /** First undeployed preparation slot, or 0 when all have deployed. */
+  readonly next_deploy_squad: number;
+  /** Same price as recruiting one member; 0 when the party is full or no slot remains. */
+  readonly deploy_cost: number;
   readonly revive_cost: number;
   readonly commands_used: number;
   readonly command_cap: number;
@@ -150,6 +156,7 @@ export interface MutableSquadView {
   point: MutableVec;
   job: string;
   members: number;
+  deployed: boolean;
   downed: number;
   upgrade_cost: number;
 }
@@ -189,6 +196,8 @@ export interface MutableView {
   nest_ring: number;
   apexes: MutableApexView[];
   recruit_cost: number;
+  next_deploy_squad: number;
+  deploy_cost: number;
   revive_cost: number;
   commands_used: number;
   command_cap: number;
@@ -218,6 +227,7 @@ export function createViewBuffer(): ViewBuffer {
     point: { x: 0, y: 0 },
     job: "",
     members: 0,
+    deployed: false,
     downed: 0,
     upgrade_cost: 0,
   });
@@ -240,6 +250,8 @@ export function createViewBuffer(): ViewBuffer {
       nest_ring: 0,
       apexes: [],
       recruit_cost: 0,
+      next_deploy_squad: 0,
+      deploy_cost: 0,
       revive_cost: 0,
       commands_used: 0,
       command_cap: 0,

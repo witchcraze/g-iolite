@@ -12,6 +12,7 @@ import {
 } from "./content/index.js";
 import {
   CommandType,
+  NodeName,
   OrderKind,
   RejectReason,
   onMap,
@@ -58,6 +59,7 @@ import {
   Escalation,
   MAX_DEPTH,
   MAX_STAGE,
+  NODE_RECRUIT_IDX,
   NODE_REVIVE_IDX,
   NODE_UPGRADE_IDX,
   RUN_TICKS,
@@ -855,11 +857,13 @@ export class Sim {
         point: { x: o.point.x, y: o.point.y },
         job: jobName(this.setup.squadJob[q]!),
         members,
+        deployed: members > 0,
         downed,
         upgrade_cost: this.upgradeCost(q + 1),
       });
     }
 
+    const nextDeploySquad = squadsArr.findIndex((s) => !s.deployed) + 1;
     const commandsUsed =
       this.cmdMinute === Math.trunc(this.tickNum / TICKS_PER_MINUTE) ? this.cmdUsed : 0;
     const recCost =
@@ -886,6 +890,8 @@ export class Sim {
       nest_ring: this.ring(),
       apexes,
       recruit_cost: recCost,
+      next_deploy_squad: nextDeploySquad,
+      deploy_cost: nextDeploySquad > 0 ? recCost : 0,
       revive_cost: this.nodeCost(NODE_REVIVE_IDX, 1),
       commands_used: commandsUsed,
       command_cap: this.tuning.commands_per_min,
@@ -1082,6 +1088,7 @@ export class Sim {
         point: { x: 0, y: 0 },
         job: "",
         members: 0,
+        deployed: false,
         downed: 0,
         upgrade_cost: 0,
       });
@@ -1093,6 +1100,7 @@ export class Sim {
       // Leave the key out, as view() does.
       delete out.squad_limit;
     }
+    let nextDeploySquad = 0;
     for (let q = 0; q < nq; q++) {
       const o = this.squads[q]!;
       const sv = out.squads[q]!;
@@ -1101,6 +1109,8 @@ export class Sim {
       sv.point.y = o.point.y;
       sv.job = jobName(this.setup.squadJob[q]!);
       sv.members = sqMembers0[q]!;
+      sv.deployed = sv.members > 0;
+      if (nextDeploySquad === 0 && !sv.deployed) nextDeploySquad = q + 1;
       sv.downed = sqDowned0[q]!;
       sv.upgrade_cost = this.upgradeCost(q + 1);
     }
@@ -1118,6 +1128,8 @@ export class Sim {
     out.guild_durability = this.guildHP;
     out.recruit_cost =
       na < recruitNode().limit ? recruitCost(na, this.tuning.recruit_base_count) : 0;
+    out.next_deploy_squad = nextDeploySquad;
+    out.deploy_cost = nextDeploySquad > 0 ? out.recruit_cost : 0;
     out.revive_cost = this.nodeCost(NODE_REVIVE_IDX, 1);
     out.commands_used =
       this.cmdMinute === Math.trunc(this.tickNum / TICKS_PER_MINUTE) ? this.cmdUsed : 0;
@@ -1251,7 +1263,9 @@ export class Sim {
     if (!Number.isSafeInteger(c.squad) || c.squad < 1 || c.squad > this.squads.length) {
       return RejectReason.UnknownSquad;
     }
+    const members = this.squadSize(c.squad);
     if (c.type !== CommandType.Buy) {
+      if (members === 0) return RejectReason.Undeployed;
       if (c.point === undefined) {
         return RejectReason.MissingPoint;
       }
@@ -1260,23 +1274,30 @@ export class Sim {
       }
       return "";
     }
-    const node = nodeIndex(tables, c.node ?? "");
+    const deploy = c.node === NodeName.Deploy;
+    // A deploy uses the recruit content row; it has no independent price table.
+    const node = deploy ? NODE_RECRUIT_IDX : nodeIndex(tables, c.node ?? "");
     if (node < 0) {
       return RejectReason.UnknownNode;
+    }
+    if (deploy) {
+      if (members > 0) return RejectReason.AlreadyDeployed;
+      for (let q = 1; q < c.squad; q++) {
+        if (this.squadSize(q) === 0) return RejectReason.DeployOrder;
+      }
+    } else if (members === 0) {
+      return RejectReason.Undeployed;
     }
     switch (tables.nodes[node]!.kind) {
       case NodeKind.Recruit:
         if (this.advs.length >= recruitNode().limit) {
           return RejectReason.MaxAdventure;
         }
-        if (this.setup.squadLimit > 0 && this.squadSize(c.squad) >= this.setup.squadLimit) {
+        if (this.setup.squadLimit > 0 && members >= this.setup.squadLimit) {
           return RejectReason.SquadLimit;
         }
         break;
       case NodeKind.Upgrade:
-        if (this.squadSize(c.squad) === 0) {
-          return RejectReason.EmptySquad;
-        }
         break;
       case NodeKind.Revive:
         if (this.reviveCandidate(c.squad) < 0) {
@@ -1333,7 +1354,7 @@ export class Sim {
         }
       }
     } else if (c.type === CommandType.Buy) {
-      this.buy(nodeIndex(tables, c.node ?? ""), c);
+      this.buy(c.node === NodeName.Deploy ? NODE_RECRUIT_IDX : nodeIndex(tables, c.node ?? ""), c);
     }
     this.event2(EV_COMMAND, index, c.squad);
   }
@@ -1341,7 +1362,12 @@ export class Sim {
   private buy(node: number, c: Command): void {
     const cost = this.nodeCost(node, c.squad) * 100;
     this.loot -= cost;
-    const sp = this.rec.loot_spent[node]!;
+    // Deployment shares the recruit row's price, but is recorded as its own intent.
+    // Runs with no deploys keep the original content-node spend rows unchanged.
+    if (c.node === NodeName.Deploy && this.rec.loot_spent.length === tables.nodes.length) {
+      this.rec.loot_spent.push({ node: NodeName.Deploy, count: 0, loot_centi: 0 });
+    }
+    const sp = this.rec.loot_spent[c.node === NodeName.Deploy ? tables.nodes.length : node]!;
     sp.count++;
     sp.loot_centi += cost;
     switch (tables.nodes[node]!.kind) {

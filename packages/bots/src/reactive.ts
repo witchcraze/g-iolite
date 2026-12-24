@@ -376,13 +376,14 @@ export function createReactiveOpts(
       // A setup with one squad (#121) has no raid squad: the bot only holds
       // the guild with squad 1 and buys for it.
       const hasRaid = v.squads.length >= RAID_SQUAD;
-      const m = hasRaid ? move(v) : undefined;
+      const m = v.squads[RAID_SQUAD - 1]?.deployed ? move(v) : undefined;
       if (m !== undefined) {
         cmds.push(m);
       }
       const guard = v.squads[GUARD_SQUAD - 1]!.members;
       const raid = hasRaid ? v.squads[RAID_SQUAD - 1]!.members : 0;
-      const to = !hasRaid || guard < raid ? GUARD_SQUAD : RAID_SQUAD;
+      const to =
+        !hasRaid || !v.squads[GUARD_SQUAD - 1]!.deployed || guard < raid ? GUARD_SQUAD : RAID_SQUAD;
       const left = commandsLeft(v) - cmds.length;
       const cands: Purchase[] = [recruit(v, to), upgrade(v, RAID_SQUAD), upgrade(v, GUARD_SQUAD)];
       const b = buy(v, left, cands);

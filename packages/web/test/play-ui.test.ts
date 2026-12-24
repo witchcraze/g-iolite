@@ -703,7 +703,7 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
       );
       expect(lootSection).toBeDefined();
       expect(lootSection!.textContent).toContain(
-        "TP（灯火）：ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+        "TP（灯火）：ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
       );
 
       const lootGrid = lootSection!.querySelector(".breakdown-grid");
@@ -850,9 +850,9 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
       // Squad 2 has nobody.
       show(2);
       expect(upgrade.disabled).toBe(true);
-      expect(nameOf(upgrade)).toContain("部隊2に強化できる冒険者がいません");
+      expect(nameOf(upgrade)).toContain("未出撃です（先に出撃してください）");
       expect(cost(1)).toBe("—");
-      expect(buy("upgrade", 2)).toEqual(["empty_squad"]);
+      expect(buy("upgrade", 2)).toEqual(["not_deployed"]);
 
       // Squad 1 has two warriors, both standing.
       show(1);
@@ -977,7 +977,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
     // Player command to goddess-owned squad 1 is dropped with adjutant_active reason
     client.sendCommand({ type: "move", squad: 1, point: { x: 100, y: 100 } });
     // Player command to human-owned squad 2 succeeds
-    client.sendCommand({ type: "buy", squad: 2, node: "recruit" });
+    client.sendCommand({ type: "buy", squad: 2, node: "deploy" });
     clock.step(100);
     expect(seenRejections).toContain(SESSION_REJECT_ADJUTANT_ACTIVE);
 
@@ -1028,9 +1028,9 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       const power = squadPower(view, 1)!;
       expect(squads().map((el) => el.querySelector(".control-text")!.textContent)).toEqual([
         "Lv1",
-        "—",
-        "—",
-        "—",
+        "出撃待",
+        "未出撃",
+        "未出撃",
       ]);
       expect(nameOf(squads()[0]!)).toMatch(/^部隊1・戦士 /);
       expect(nameOf(squads()[0]!)).toContain(`Lv1 ${power.stats}`);
@@ -1055,7 +1055,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
         onOpenSave: () => {},
       });
       // Enqueue one accepted player command and one core-rejected player command (empty squad 3 upgrade)
-      session.enqueue({ type: "buy", squad: 2, node: "recruit" }, "player");
+      session.enqueue({ type: "buy", squad: 2, node: "deploy" }, "player");
       session.enqueue({ type: "buy", squad: 3, node: "upgrade" }, "player");
       session.setSquadAdjutant(1, { kind: "goddess" });
       for (let i = 0; i < 600 && !session.over(); i++) {
@@ -1067,7 +1067,7 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
       modal.show(res, rep);
 
       const pairs = resultPairs(modalRoot, "命令・戦闘記録");
-      // Of the two player commands, the core took only the recruit.
+      // Of the two player commands, the core took only the deploy.
       expect(rep.command_sources.filter((x) => x === "player").length).toBe(2);
       const expectedPlayer = 1;
       const expectedGoddess = res.record.commands_accepted - expectedPlayer;

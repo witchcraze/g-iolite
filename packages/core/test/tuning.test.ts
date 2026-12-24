@@ -532,7 +532,7 @@ describe("Growth by multiplying, and what makes runs short (#133)", () => {
       const recruit = (squad: number): Command => ({
         tick: 0,
         type: CommandType.Buy,
-        node: NodeName.Recruit,
+        node: squad === 1 ? NodeName.Recruit : NodeName.Deploy,
         squad,
       });
       // Squad 1 reaches stage 5; nobody is in squad 2 yet.

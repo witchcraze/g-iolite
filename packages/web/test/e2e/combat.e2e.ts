@@ -41,9 +41,9 @@ const GODDESS = { kind: "goddess" } as const;
 
 /** These actual seed-1 ticks cover mage, archer and melee strikes with deaths (#131). */
 const BATTLE = [
-  { tick: 2401, job: "mage", tint: AREA, amount: 200 },
-  { tick: 2410, job: "archer", tint: RANGED, amount: 187 },
-  { tick: 2553, job: "warrior", tint: MELEE, amount: 225 },
+  { tick: 2406, job: "mage", tint: AREA, amount: 200 },
+  { tick: 2483, job: "archer", tint: RANGED, amount: 187 },
+  { tick: 2504, job: "warrior", tint: MELEE, amount: 225 },
 ] as const;
 
 function pairsAt(
@@ -430,10 +430,16 @@ test("hidden single ticks advance the View and streetlights without replaying co
     setup: FULL,
     adjutants: { 1: GODDESS, 2: GODDESS, 3: GODDESS, 4: GODDESS },
   });
-  const [hit, destroyed, after, nextHit, delayedEvent] = pairsAt(
-    session,
-    [486, 487, 488, 525, 535],
-  );
+  // With sequential deployment (#388), seed 1 attacks the first nest at
+  // 665, destroys it at 674, then lands a visible hit and kill at 683/688.
+  // Deliver every intermediate tick while hidden, not a synthetic jump.
+  const pairs = pairsAt(session, [...Array.from({ length: 11 }, (_, i) => 665 + i), 683, 688]);
+  const hit = pairs[0]!;
+  const hidden = pairs.slice(1, 11);
+  const destroyed = hidden[8]!;
+  const after = hidden[9]!;
+  const nextHit = pairs[11]!;
+  const delayedEvent = pairs[12]!;
   const nest = destroyed!.previous.view.nests.find((n) =>
     destroyed!.current.events.some((ev) => ev.kind === EV_NEST_DESTROY && ev.v1 === n.id),
   )!;
@@ -456,19 +462,19 @@ test("hidden single ticks advance the View and streetlights without replaying co
       Object.defineProperty(document, "hidden", { configurable: true, value: true });
       document.dispatchEvent(new Event("visibilitychange"));
       for (const tick of ticks) {
-        probe.nowMs += 100;
+        probe.nowMs += 20;
         probe.worker!.dispatchEvent(new MessageEvent("message", { data: tick }));
         await probe.step(false);
       }
     },
-    [tickMessage(destroyed!.current), tickMessage(after!.current)],
+    hidden.map(({ current }) => tickMessage(current)),
   );
-  // Both single-tick messages must reach RunClient and update the HUD despite
+  // All single-tick messages must reach RunClient and update the HUD despite
   // no rendering. Restore before even the original flash/fall/number expires.
   await expect(page.getByRole("group", { name: "TP（灯火）" }).locator(".info-value")).toHaveText(
     String(after!.current.view.loot),
   );
-  await expect(page.locator("#debug-panel .hud-value").first()).toHaveText("00:48.8");
+  await expect(page.locator("#debug-panel .hud-value").first()).toHaveText("01:07.5");
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
     document.dispatchEvent(new Event("visibilitychange"));

@@ -77,7 +77,7 @@ for (const viewport of [
         "ランの結果で獲得し、編成画面で恒久開放に使う。",
       );
       await expect(formation.locator(".resource-help")).toContainText(
-        "TP（灯火）：ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+        "TP（灯火）：ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
       );
       await expect(formation.locator(".resource-help")).toContainText(
         "MP（メガミックポイント）：ランの結果で獲得し、編成画面で恒久開放に使う。",
@@ -114,7 +114,7 @@ for (const viewport of [
       await expect(tp.locator(".info-value")).toHaveText("300");
       await expect(tp.locator(".info-unit")).toHaveText("TP");
       await expect(tp).toHaveAccessibleDescription(
-        "ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+        "ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
       );
       await expect(tp).toBeInViewport({ ratio: 1 });
       expect(await info.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
@@ -128,14 +128,14 @@ for (const viewport of [
       await menu.tap();
 
       await page.getByRole("button", { name: /^部隊2・/ }).tap();
-      const buy = page.getByRole("button", { name: /^増員/ });
+      const buy = page.getByRole("button", { name: /^出撃/ });
       await expect(buy.locator(".buy-unit")).toHaveText("TP");
       await expect(buy.locator(".control-text")).toHaveText("30");
-      await expect(buy).toHaveAccessibleName(/増員 30 TP（灯火）/);
+      await expect(buy).toHaveAccessibleName(/出撃 30 TP（灯火）/);
       const buttonBox = (await buy.boundingBox())!;
       expect(Math.min(buttonBox.width, buttonBox.height)).toBeGreaterThanOrEqual(40);
       await buy.tap();
-      const command = { type: "buy", squad: 2, node: "recruit" } as const;
+      const command = { type: "buy", squad: 2, node: "deploy" } as const;
       await expect
         .poll(() => page.evaluate(() => window.e2eResourceRun.commands))
         .toEqual([command]);
@@ -166,9 +166,12 @@ for (const viewport of [
       await expect(result.getByRole("heading", { name: "TPの内訳" })).toBeVisible();
       await expect(result.getByRole("heading", { name: "MP", exact: true })).toBeVisible();
       await expect(
-        result.getByText("TP（灯火）：ラン中の増員・強化・その場の復活に使う。持ち越さない。", {
-          exact: true,
-        }),
+        result.getByText(
+          "TP（灯火）：ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
+          {
+            exact: true,
+          },
+        ),
       ).toBeVisible();
       await expect(
         result.getByText(

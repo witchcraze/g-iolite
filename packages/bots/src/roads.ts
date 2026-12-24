@@ -129,6 +129,7 @@ export function createHoldRoads(): Bot {
       // The purchase comes first, as in "always gather and mix".
       let left = commandsLeft(v) - buys.length;
       for (let q = 2; q <= v.squads.length && left > 0; q++) {
+        if (!v.squads[q - 1]!.deployed) continue;
         const at = sent[q];
         const place = places[q - 2];
         if (at?.x === place?.x && at?.y === place?.y) {
