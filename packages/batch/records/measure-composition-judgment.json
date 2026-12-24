@@ -1,14 +1,14 @@
 {
   "measurement_format": 1,
   "purpose": "#415 composition judgment (trial only)",
-  "measured_at": "2026-12-24T18:54:14.180Z",
+  "measured_at": "2026-12-24T20:53:04.259Z",
   "sources": {
     "trial": {
       "kind": "experiment",
-      "commit": "8de1acd9e31e3b23f6a019cbb45b470a119a8132",
-      "tree": "411b64514bb2964566cc84010bad99250fddc07e",
+      "commit": "37eede3da4bb1b59cae507b4b05ef7d965be8734",
+      "tree": "074cb1ef98ac6d8773263ee126953472cda599cf",
       "input_objects": {
-        "packages/core/src": "284e15f26e07c347d58d0c096a778bd36bfbcc02",
+        "packages/core/src": "a36d085e8277a28c4d7c15b44b8ddb4307d94d90",
         "packages/bots/src": "8d71487ce55d3a5db836a24316bf9bcc9757bbfa",
         "packages/batch/src": "a89e7ec21d16d0b7e498d2269952543daa89eeb3",
         "packages/batch/configs": "addfc8ea75b3622e9c424dca45b754d846ba26c4",
@@ -28,12 +28,12 @@
         "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
         "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
         "packages/session/src": "adb603f457ac87052e67dd4b8a42b65209b664bf",
-        "packages/batch/experiments/composition-judgment.mjs": "37e728ec1b9747bf5a756086b692c47547848bf5",
+        "packages/batch/experiments/composition-judgment.mjs": "e91709e89677362e4dc4084d424f8c56618009af",
         "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db",
         "packages/batch/records/measure-squad-matchups.json": "1c037b2852b67f592133393d7c15e59d7221d007",
         "packages/batch/records/measure-job-tier-matchups.json": "397bcf2806d9a88707692d6f889c23260da7f2b1"
       },
-      "rules": 18,
+      "rules": 19,
       "runtime": "v26.15.1"
     }
   },
@@ -1124,10 +1124,18 @@
         "fast": 1
       },
       "first_changed_dispatch": {
-        "tick": 2151,
-        "squad": 2,
-        "nest": 2,
-        "profile": "fast"
+        "old": {
+          "tick": 2132,
+          "squad": 3,
+          "nest": 2,
+          "profile": "fast"
+        },
+        "new": {
+          "tick": 2151,
+          "squad": 2,
+          "nest": 2,
+          "profile": "fast"
+        }
       }
     },
     {
@@ -2112,7 +2120,9 @@
     "count": 54,
     "sha256": "a6ec666b4c508e9b5845ba6352132aba1bf54c54b300ed76cc875d72d26f83c6",
     "presets_sha256": "a404bc545f14f0c145568e95684805329f134fb210d000ba433d8120b8447f49",
-    "masked_equal": 4
+    "masked_equal": 4,
+    "paired_commands_equal": 19,
+    "paired_commands_changed": 1
   },
   "prior_evidence": [
     "#372 same HP, blade/splash pair appropriate vs inverse 8/8; sequential arrivals all ~10.9s",
