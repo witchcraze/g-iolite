@@ -84,6 +84,13 @@ export function createBot(
   }
 }
 
+/** Give the person only its own purchase candidates, then retain the pairing's
+ * command-ownership filter as the boundary for every returned command (#405).
+ */
+function gatherMixWithGoddesses(seats: readonly GoddessSeat[]): Bot {
+  return withGoddesses(createGatherMix(seats.map((seat) => seat.squad)), seats);
+}
+
 /**
  * createRunBot builds what plays one batch run: a single bot (createBot) or a
  * judge pairing from PAIR_KINDS, which switches the goddess on for some
@@ -106,7 +113,7 @@ export function createRunBot(
   seed: U64 | number | bigint | string,
 ): Bot {
   if (kind === BotKind.GatherMixGoddess) {
-    return withGoddesses(createGatherMix(), [
+    return gatherMixWithGoddesses([
       { bot: createGoddess(seed, { ...DEFAULT_GODDESS, squad: 1 }), squad: 1 },
     ]);
   }
@@ -131,7 +138,7 @@ export function createRunBot(
       reactMinSeconds: 1,
       reactMaxSeconds: 2,
     };
-    return withGoddesses(createGatherMix(), [{ bot: createGoddess(seed, raider), squad: 1 }]);
+    return gatherMixWithGoddesses([{ bot: createGoddess(seed, raider), squad: raider.squad }]);
   }
   return createBot(kind, setup, seed);
 }

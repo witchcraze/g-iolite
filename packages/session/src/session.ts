@@ -8,7 +8,10 @@ import {
   type BotKindValue,
 } from "@g-iolite/bots";
 import {
+  CommandType,
   EV_REJECT,
+  NodeName,
+  RULES_VERSION,
   TICKS_PER_SECOND,
   configSetup,
   createViewBuffer,
@@ -25,12 +28,14 @@ import {
 } from "@g-iolite/core";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
+  SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
   type AdjutantConfig,
   type AdjutantToggle,
   type CommandInput,
   type CommandSource,
   type EnqueueReceipt,
   type ExternalCommandSource,
+  type PlayMode,
   type SessionConfig,
   type SessionEvent,
   type SessionRejection,
@@ -195,6 +200,7 @@ function buildSquadAdjutant(kind: BotKindValue, setup: Setup, squad: number, bot
 export class Session {
   private readonly sim: Sim;
   private readonly setup: Setup;
+  private readonly playMode: PlayMode | undefined;
   private readonly viewBuf: ViewBuffer = createViewBuffer();
   private readonly maxCatchUpTicks: number;
   private speed: number;
@@ -217,6 +223,10 @@ export class Session {
     const maxCatchUpTicks = cfg.maxCatchUpTicks ?? DEFAULT_MAX_CATCH_UP_TICKS;
     assertValidSpeed(speed);
     assertValidMaxCatchUpTicks(maxCatchUpTicks);
+    if (cfg.playMode !== undefined && cfg.playMode !== "normal" && cfg.playMode !== "debug") {
+      throw new RangeError("session: invalid play mode");
+    }
+    this.playMode = cfg.playMode;
 
     this.speed = speed;
     this.maxCatchUpTicks = maxCatchUpTicks;
@@ -318,6 +328,7 @@ export class Session {
     const base = this.sim.replay();
     return {
       ...base,
+      ...(this.playMode !== undefined ? { play_mode: this.playMode } : {}),
       command_sources: [...this.commandSources],
       adjutant_log: this.adjutantLog.map((entry) => ({ ...entry })),
     };
@@ -682,6 +693,16 @@ export class Session {
         const adjCmds = adj.act(startView);
         for (let j = 0; j < adjCmds.length; j++) {
           const raw = adjCmds[j]!;
+          if (raw.type === CommandType.Buy && raw.node === NodeName.Deploy && raw.squad !== i + 1) {
+            this.bufferedSessionRejections.push({
+              tick,
+              type: raw.type,
+              squad: raw.squad,
+              node: raw.node,
+              reason: SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
+            });
+            continue;
+          }
           tickCmds.push({
             tick,
             type: raw.type,
@@ -710,7 +731,16 @@ export function replaySession(replay: SessionReplay): {
   readonly result: Result;
   readonly replay: SessionReplay;
 } {
-  const session = new Session({ seed: replay.seed, setup: replay.setup });
+  if (replay.rules_version !== RULES_VERSION) {
+    throw new RangeError(
+      `session: replay rules version ${replay.rules_version}, expected ${RULES_VERSION}`,
+    );
+  }
+  const session = new Session({
+    seed: replay.seed,
+    setup: replay.setup,
+    ...(replay.play_mode !== undefined ? { playMode: replay.play_mode } : {}),
+  });
   let cmdIdx = 0;
   let logIdx = 0;
 

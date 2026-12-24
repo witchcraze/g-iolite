@@ -45,7 +45,7 @@ test("FPS starts with a drawn View, and does not carry over to the next run (#33
   page,
 }) => {
   await page.addInitScript(holdStart);
-  await page.goto("/?seed=1&setup=first_state&debug");
+  await page.goto("/?mode=debug&seed=1&setup=first_state&debug");
   const fps = page.locator("#debug-panel .hud-value").last();
 
   for (let run = 0; run < 2; run++) {

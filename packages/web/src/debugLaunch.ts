@@ -1,0 +1,97 @@
+import { SETUP_PRESET_NAMES, isSetupPresetName, type SetupPresetName } from "@g-iolite/session";
+import { button } from "./dom.js";
+import { debugRunSearch, parseRunUrl } from "./url.js";
+
+/** Existing named setups, in the order the session exposes them. */
+const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
+  default: "標準（従来4職）",
+  first_play: "初回の状態（比較用）",
+  jobs_bronze: "ブロンズ4職の試遊",
+  jobs_silver: "シルバー4職の試遊",
+  jobs_gold: "ゴールド4職の試遊",
+  first_state: "開放前（戦士1人）",
+  squads_2: "部隊2つ",
+  squads_3: "部隊3つ",
+  squads_4: "部隊4つ",
+  members_2: "部隊4つ・2人まで",
+  members_3: "部隊4つ・3人まで",
+  members_4: "部隊4つ・4人まで",
+  members_5: "部隊4つ・5人まで",
+  start_loot_up_1: "初期TP 1段目",
+  income_up_1: "毎秒TP 1段目",
+  start_loot_up_2: "初期TP 2段目",
+  income_up_2: "毎秒TP 2段目",
+};
+
+interface DebugLaunchCallbacks {
+  readonly onStart: (search: string) => void;
+  readonly onNormal: () => void;
+}
+
+/** The debug launch has no ProfileStore, MP chart, account or game worker. */
+export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbacks): void {
+  const dialog = document.createElement("dialog");
+  dialog.className = "account-dialog debug-launch";
+  dialog.setAttribute("aria-labelledby", "debug-launch-title");
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+  });
+
+  const title = document.createElement("h2");
+  title.id = "debug-launch-title";
+  title.textContent = "デバッグモード";
+  const note = document.createElement("p");
+  note.textContent = "比較・再現用の試遊です。MPは獲得せず、通常のセーブや開放には影響しません。";
+  const form = document.createElement("form");
+  const setupLabel = document.createElement("label");
+  setupLabel.htmlFor = "debug-setup";
+  setupLabel.textContent = "試遊する準備";
+  const setup = document.createElement("select");
+  setup.id = setupLabel.htmlFor;
+  for (const name of SETUP_PRESET_NAMES) {
+    setup.add(new Option(PRESET_LABELS[name] + " (" + name + ")", name));
+  }
+  const seedLabel = document.createElement("label");
+  seedLabel.htmlFor = "debug-seed";
+  seedLabel.textContent = "シード（任意、未入力ならランごとに生成）";
+  const seed = document.createElement("input");
+  seed.id = seedLabel.htmlFor;
+  seed.type = "text";
+  seed.inputMode = "numeric";
+  seed.autocomplete = "off";
+  const detailsLabel = document.createElement("label");
+  detailsLabel.className = "debug-details";
+  const details = document.createElement("input");
+  details.type = "checkbox";
+  details.checked = true;
+  detailsLabel.append(details, "詳細デバッグ表示（数値・ログ・敵の道筋）");
+  const problem = document.createElement("p");
+  problem.setAttribute("role", "status");
+  const actions = document.createElement("div");
+  actions.className = "account-actions";
+  const start = document.createElement("button");
+  start.type = "submit";
+  start.className = "hud-button primary";
+  start.textContent = "試遊を始める";
+  actions.append(button("通常プレイへ", callbacks.onNormal), start);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = setup.value;
+    if (!isSetupPresetName(name)) {
+      problem.textContent = "試遊する準備を選んでください。";
+      return;
+    }
+    const search = debugRunSearch(name, seed.value, details.checked);
+    if (parseRunUrl(search).seedWasInvalid) {
+      problem.textContent = "シードは0以上の安全な範囲の整数を入力してください。";
+      seed.focus();
+      return;
+    }
+    callbacks.onStart(search);
+  });
+  form.append(setupLabel, setup, seedLabel, seed, detailsLabel, problem, actions);
+  dialog.append(title, note, form);
+  root.append(dialog);
+  dialog.showModal();
+  setup.focus({ preventScroll: true });
+}

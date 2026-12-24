@@ -19,6 +19,7 @@ import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from 
 import { ControlPanel, type ControlUiState, type SquadNumber } from "./controlPanel.js";
 import { DEFAULT_CONTROL_BINDINGS, nextSpeed, resolveKeyAction } from "./controls.js";
 import { DebugPanel } from "./debugPanel.js";
+import { showDebugLaunch } from "./debugLaunch.js";
 import { FormationScreen } from "./formation.js";
 import { attachHints } from "./hints.js";
 import { InfoPanel } from "./infoPanel.js";
@@ -32,7 +33,7 @@ import { TopDownRenderer } from "./renderer.js";
 import { ResultModalController } from "./resultModal.js";
 import { ProfileStore, SAVE_PROBLEM_LABELS, browserStorage } from "./save.js";
 import { SaveDialog } from "./saveDialog.js";
-import { generateRunSeed, isPickedRun, parseRunUrl } from "./url.js";
+import { generateRunSeed, parseRunUrl } from "./url.js";
 
 const FPS_WINDOW_MS = 500;
 
@@ -52,16 +53,27 @@ async function bootstrap(): Promise<void> {
   const modalRoot = requireElement("result-modal-root");
 
   const parsedUrl = parseRunUrl(window.location.search);
-  const store = new ProfileStore(browserStorage());
-  // A picked run is for tests: it neither uses the save nor shows the formation screen.
-  const picked: ProfileRun | null = isPickedRun(window.location.search)
-    ? {
-        setup: resolveSetupPreset(parsedUrl.setupPreset),
-        goddess: adjutantKindForPreset(parsedUrl.setupPreset),
-        adjutants: {},
-      }
-    : null;
-  const nextRun = (): ProfileRun => picked ?? runFromProfile(store.profile());
+  const isDebug = parsedUrl.mode === "debug";
+  const path = window.location.pathname;
+  if (isDebug && !parsedUrl.autoStart) {
+    // No game worker, renderer, profile or account until a trial starts.
+    showDebugLaunch(modalRoot, {
+      onStart: (search) => window.location.replace(path + search),
+      onNormal: () => window.location.replace(path),
+    });
+    return;
+  }
+  // A debug page has no normal-profile capability at all, including import,
+  // export, formation, account, or the reward path.
+  const store = isDebug ? null : new ProfileStore(browserStorage());
+  const nextRun: () => ProfileRun =
+    store === null
+      ? () => ({
+          setup: resolveSetupPreset(parsedUrl.setupPreset),
+          goddess: adjutantKindForPreset(parsedUrl.setupPreset),
+          adjutants: {},
+        })
+      : () => runFromProfile(store.profile());
   // The current profile has only one goddess kind; picked runs can use the old unnamed bot.
   const goddessKind = nextRun().goddess;
   const goddessName = goddessLabel(goddessKind);
@@ -78,6 +90,7 @@ async function bootstrap(): Promise<void> {
   let fpsWindowStart = performance.now();
   let rafId: number | null = null;
   let lastHudSyncAt = 0;
+  let disposed = false;
 
   let uiState: ControlUiState = { selectedSquad: 1, speed: 1, wholeMap: true };
 
@@ -108,6 +121,7 @@ async function bootstrap(): Promise<void> {
     const lead = resolveTuning(run.setup.tuning).tuning.nest_forecast_ticks;
     client.start({
       seed,
+      playMode: parsedUrl.mode,
       setup: run.setup,
       adjutants: run.adjutants,
       maxCatchUpTicks: Math.max(1, Math.min(DEFAULT_MAX_CATCH_UP_TICKS, lead)),
@@ -184,6 +198,11 @@ async function bootstrap(): Promise<void> {
       syncHud();
       return;
     }
+    if (state.view?.squads[squad - 1]?.deployed === false) {
+      noticeLog.push("warn", state.tick, `部隊${squad}は未出撃です（先に出撃してください）`);
+      syncHud();
+      return;
+    }
     if (client.sendCommand({ type: "move", squad, point })) {
       noticeLog.push("info", state.tick, `部隊${squad}へ移動を指示 (${point.x}, ${point.y})`);
       syncHud();
@@ -192,28 +211,37 @@ async function bootstrap(): Promise<void> {
 
   const resultModal = new ResultModalController(modalRoot, {
     onRestart: startByPress,
-    onOpenSave: () => saveDialog.show(),
-    ...(picked === null && {
+    ...(store !== null && {
+      onOpenSave: () => saveDialog?.show(),
       onOpenFormation: () => {
-        formation.show();
+        formation?.show();
         holdSecondPress();
       },
     }),
+    ...(isDebug && {
+      onDebugSettings: () => leavePage("?mode=debug"),
+      onNormalMode: () => leavePage(""),
+    }),
+    playMode: parsedUrl.mode,
   });
-  // A picked run adds nothing to the save, so it shows no stars.
+  const saveDialog = store === null ? null : new SaveDialog(modalRoot, store, () => leavePage(""));
+  const formation =
+    store === null || saveDialog === null
+      ? null
+      : new FormationScreen(modalRoot, store, {
+          onStart: startByPress,
+          onOpened: holdSecondPress,
+          onOpenSave: () => saveDialog.show(),
+          onOpenDebug: () => leavePage("?mode=debug"),
+        });
   const showResult = (result: Result, replay: SessionReplay | null): void =>
-    resultModal.show(result, replay, picked === null ? starsForRun(result) : null);
-  // Without the query: a picked run would not start from the save.
-  const saveDialog = new SaveDialog(modalRoot, store, () =>
-    window.location.assign(window.location.pathname),
-  );
-  const formation = new FormationScreen(modalRoot, store, {
-    onStart: startByPress,
-    onOpened: holdSecondPress,
-    onOpenSave: () => saveDialog.show(),
-  });
+    resultModal.show(
+      result,
+      replay,
+      store !== null && replay?.play_mode === "normal" ? starsForRun(result) : null,
+    );
 
-  const infoPanel = new InfoPanel(infoRoot);
+  const infoPanel = new InfoPanel(infoRoot, parsedUrl.mode);
   const controlPanel = new ControlPanel(
     controlRoot,
     {
@@ -254,6 +282,10 @@ async function bootstrap(): Promise<void> {
       },
       onToggleSquadAdjutant: toggleSquadAdjutant,
       onToggleAllAdjutants: toggleAllAdjutants,
+      ...(isDebug && {
+        onDebugSettings: () => leavePage("?mode=debug"),
+        onNormalMode: () => leavePage(""),
+      }),
     },
     goddessName,
   );
@@ -289,11 +321,17 @@ async function bootstrap(): Promise<void> {
         syncHud();
       },
       onEnded: (result, replay) => {
-        if (picked === null) {
+        if (store !== null && replay.play_mode === "normal") {
           const problem = store.update((profile) => applyRunResult(profile, result));
           if (problem !== null) {
             noticeLog.push("warn", result.end_tick, SAVE_PROBLEM_LABELS[problem]);
           }
+        } else if (store !== null) {
+          noticeLog.push(
+            "warn",
+            result.end_tick,
+            "通常ランとして確認できない結果はMPに加算しません。",
+          );
         }
         syncHud();
         showResult(result, replay);
@@ -406,7 +444,7 @@ async function bootstrap(): Promise<void> {
 
   const frame = (nowMs: number): void => {
     rafId = null;
-    if (document.hidden) {
+    if (disposed || document.hidden) {
       return;
     }
 
@@ -435,7 +473,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const startLoop = (): void => {
-    if (rafId === null && !document.hidden) {
+    if (!disposed && rafId === null && !document.hidden) {
       fpsFrameCount = 0;
       fpsWindowStart = performance.now();
       rafId = requestAnimationFrame(frame);
@@ -475,15 +513,38 @@ async function bootstrap(): Promise<void> {
   roomObserver.observe(stageRoot);
   roomObserver.observe(controlRoot);
 
-  window.addEventListener("beforeunload", () => {
+  const disposeApp = (): void => {
+    if (disposed) return;
+    disposed = true;
     stopLoop();
+    roomObserver.disconnect();
+    newsObserver.disconnect();
     client.dispose();
     renderer.destroy();
+  };
+  // Mode changes always create a fresh page/session. Stop the old worker
+  // before navigation rather than keeping an editable mode flag on a live run.
+  const leavePage = (search: string): void => {
+    try {
+      disposeApp();
+    } finally {
+      window.location.replace(path + search);
+    }
+  };
+  window.addEventListener("beforeunload", disposeApp);
+  window.addEventListener("pageshow", (event) => {
+    // A browser history cache may restore a page whose worker was disposed.
+    if (event.persisted && disposed) window.location.reload();
   });
 
   renderer.setSelectedSquad(uiState.selectedSquad);
-  if (picked === null) {
+  if (formation !== null) {
     formation.show();
+    if (parsedUrl.ignoredDebugParams) {
+      formation.notice(
+        "通常プレイでは試遊URLの指定を使用しません。デバッグモードを選ぶと試遊できます。",
+      );
+    }
   } else {
     startNewRun();
   }
@@ -497,18 +558,20 @@ async function bootstrap(): Promise<void> {
   syncHud();
   startLoop();
 
-  // Login is an extra on the side: the run above does not wait for it.
-  const account = new AccountController(controlPanel.menuRoot, modalRoot, (message) => {
-    noticeLog.push("warn", client.getState().tick, message);
-    syncHud();
-  });
-  const cleanHref = withoutLoginFailure(window.location.href);
-  if (cleanHref !== null) {
-    window.history.replaceState(null, "", cleanHref);
-    // The way back from a login has no query, so it leads to the formation screen.
-    formation.notice("ログインできませんでした。もう一度お試しください。");
+  // Login is a normal-mode capability only; a debug run does not even
+  // contact the account endpoint or offer login/logout/confirmation actions.
+  if (formation !== null) {
+    const account = new AccountController(controlPanel.menuRoot, modalRoot, (message) => {
+      noticeLog.push("warn", client.getState().tick, message);
+      syncHud();
+    });
+    const cleanHref = withoutLoginFailure(window.location.href);
+    if (cleanHref !== null) {
+      window.history.replaceState(null, "", cleanHref);
+      formation.notice("ログインできませんでした。もう一度お試しください。");
+    }
+    void account.start();
   }
-  void account.start();
 }
 
 bootstrap().catch((err: unknown) => {

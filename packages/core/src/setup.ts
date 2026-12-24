@@ -56,13 +56,17 @@ export interface Setup {
   readonly tuning?: TuningOverrides;
 }
 
+// The original test setup is also the implicit batch/search baseline. Adding
+// candidate content rows must not silently open new jobs in these old runs (#52).
+const DEFAULT_SETUP_JOBS = ["warrior", "archer", "mage", "priest"] as const;
+
 export function defaultSetup(): Setup {
   return {
     unlocked: {
-      jobs: tables.jobs.map((j) => j.name),
+      jobs: [...DEFAULT_SETUP_JOBS],
       abilities: tables.abilities.map((a) => a.name),
     },
-    squad_jobs: ["warrior", "archer", "mage", "priest"],
+    squad_jobs: [...DEFAULT_SETUP_JOBS],
     start: [
       { squad: 1, job: "warrior" },
       { squad: 1, job: "archer" },
@@ -178,7 +182,7 @@ export function moreSquadsTuning(squads: number): TuningOverrides {
  * moreSquadsSetup is unlock step 2 (prototype-spec §4.4, #143): the first
  * state with 2 to MAX_SQUADS squads open and moreSquadsTuning on top.
  * Everything else stays as in the first state, so a run still starts with one
- * adventurer in squad 1, and the other squads get theirs by recruiting. 【仮】
+ * adventurer in squad 1, and the other squads get theirs by deploying. 【仮】
  */
 export function moreSquadsSetup(squads: number): Setup {
   if (!Number.isSafeInteger(squads) || squads < 2 || squads > MAX_SQUADS) {
@@ -251,6 +255,8 @@ export interface ResolvedSetup {
   readonly squadLimit: number;
   readonly start: readonly Member[];
   readonly abilityOf: readonly number[];
+  /** Validated unlocked ability IDs, in table order. Includes unequipped abilities. */
+  readonly unlockedAbilities: readonly number[];
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
   readonly strongAllowed: boolean;
   /** Whether fast enemies mix in as the ring widens (enemy_kinds, #312). */
@@ -409,6 +415,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       squadLimit,
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),
       abilityOf,
+      unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
       apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],

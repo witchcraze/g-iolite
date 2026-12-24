@@ -1,0 +1,1242 @@
+{
+  "measurement_format": 1,
+  "purpose": "#390: 4系統×3階級、既存効果のみの職候補を等人数で比較",
+  "phase": "full",
+  "measured_at": "2026-12-24T11:52:28.457Z",
+  "sources": {
+    "base": {
+      "kind": "main",
+      "commit": "ba713ae9c4b8be19d56da2139a1edbcf42840f52",
+      "tree": "a9dd792d36247a17148b6f5e4b516f8d286ae2c7",
+      "input_objects": {
+        "packages/core/src": "68c16f5d8b2e2bf0db63c4e2488025ae947cef50",
+        "packages/bots/src": "cb6185051d1bc7f0ae44db386875a427517ee827",
+        "packages/batch/src": "046089efc2a5123a3e2c81044aba53c1cffd9664",
+        "packages/batch/configs": "addfc8ea75b3622e9c424dca45b754d846ba26c4",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f"
+      },
+      "rules": 14,
+      "runtime": "v26.15.1"
+    },
+    "stockJobs": {
+      "kind": "experiment",
+      "base": "base",
+      "sim_raw": "b4956cc4802f9a1dbbd7c297a6205e85a7972b87a6a1591d869e93e42dfa4da6",
+      "sim_fixture": "d59c6841cfded7fe13e9afce5a6699e5e328410259c34ddd3a1ac87f8c451d81",
+      "table_raw": "d1865e921428c943563b024bc64873e0264343c6e9143580f522095082f5546f",
+      "table_loaded": "d1865e921428c943563b024bc64873e0264343c6e9143580f522095082f5546f",
+      "table_json": "26a5fe4d0eea31edb8a58f7abdffe99d5a37c70d417939d7d7cbaad37a532b60"
+    },
+    "candidateJobs": {
+      "kind": "experiment",
+      "base": "base",
+      "sim_raw": "b4956cc4802f9a1dbbd7c297a6205e85a7972b87a6a1591d869e93e42dfa4da6",
+      "sim_fixture": "d59c6841cfded7fe13e9afce5a6699e5e328410259c34ddd3a1ac87f8c451d81",
+      "table_raw": "d1865e921428c943563b024bc64873e0264343c6e9143580f522095082f5546f",
+      "table_loaded": "367eba9a7630d974986a6b7e9071d76b07b4c79129074100fc20c162348b0b41",
+      "table_json": "8d5341f772e4ee9e9d50ac2e0b8c269cb079fac4e6f19583dbd4829eb30591d7"
+    },
+    "bishopHeal160": {
+      "kind": "experiment",
+      "base": "candidateJobs",
+      "sim_raw": "b4956cc4802f9a1dbbd7c297a6205e85a7972b87a6a1591d869e93e42dfa4da6",
+      "sim_fixture": "d59c6841cfded7fe13e9afce5a6699e5e328410259c34ddd3a1ac87f8c451d81",
+      "table_raw": "d1865e921428c943563b024bc64873e0264343c6e9143580f522095082f5546f",
+      "table_loaded": "7a9b2cfe04838ec8e26dff092936c9a69ea1c12ec4a173026e45b18564d0b865",
+      "table_json": "160885b35257e72916a4d8a3437ef944f40e5a80f126d979139f74b762226fd0",
+      "only_change": {
+        "job": "bishop",
+        "heal_amount": 160
+      }
+    },
+    "bronzeDiagnostic": {
+      "kind": "experiment",
+      "base": "candidateJobs",
+      "sim_raw": "b4956cc4802f9a1dbbd7c297a6205e85a7972b87a6a1591d869e93e42dfa4da6",
+      "sim_fixture": "8bebb550cedfbc9921c277788fe218fe28e7b43a610ed659c92279548cad9c4c",
+      "table_raw": "d1865e921428c943563b024bc64873e0264343c6e9143580f522095082f5546f",
+      "table_loaded": "367eba9a7630d974986a6b7e9071d76b07b4c79129074100fc20c162348b0b41",
+      "table_json": "8d5341f772e4ee9e9d50ac2e0b8c269cb079fac4e6f19583dbd4829eb30591d7",
+      "scope": "bronze-only: reachBounds job loop limited to original 4; not usable for candidate jobs or an adopted change"
+    }
+  },
+  "analysis": {
+    "script_sha256": "be032eb9bf913fbdbc0e47741b987cb8300080ad858e01dba3e92b38dd972e8a",
+    "provenance_sha256": "cbf3042266535a6a91a2566060e70220431fb5fbb45123e73105019d0ef982c8",
+    "probe_sha256": "2d8fa14ffcefa9a9e028f212f927ddd189d74f9943310ed99757ed5e0033ba00",
+    "prior_matchup_record_sha256": "6a5023ac29e260a244d1581157229f7b75900eded8bc084dad330ecfe065c2a5"
+  },
+  "reproduction": {
+    "host": "test -z \"$(git status --porcelain -- packages/core/src packages/bots/src packages/batch/src packages/batch/configs package-lock.json package.json tsconfig.json tsconfig.base.json packages/core/package.json packages/core/tsconfig.json packages/bots/package.json packages/bots/tsconfig.json packages/batch/package.json packages/batch/tsconfig.json)\" && mkdir -p .cache/357 && git rev-parse HEAD HEAD^{tree} HEAD:packages/core/src HEAD:packages/bots/src HEAD:packages/batch/src HEAD:packages/batch/configs HEAD:package-lock.json HEAD:package.json HEAD:tsconfig.json HEAD:tsconfig.base.json HEAD:packages/core/package.json HEAD:packages/core/tsconfig.json HEAD:packages/bots/package.json HEAD:packages/bots/tsconfig.json HEAD:packages/batch/package.json HEAD:packages/batch/tsconfig.json > .cache/357/source-objects.txt",
+    "commands": [
+      "docker compose run --rm node npm ci",
+      "docker compose run --rm node npx tsc -b",
+      "docker compose run --rm node node packages/batch/experiments/job-tier-matchups.mjs full"
+    ],
+    "notes": "base.commitのfresh checkout、記録と同版実験スクリプトを取得。raw SHA/全ケース/普通run対照を照合。候補tableは同commitの隔離overlay、本番とは区別。"
+  },
+  "candidate_table": [
+    {
+      "name": "knight",
+      "tier": 2,
+      "tag": 1,
+      "hp": 1200,
+      "attack": 110,
+      "range": 50,
+      "interval": 10,
+      "speed": 12,
+      "effects": [
+        {
+          "kind": 9,
+          "cond": 0,
+          "tag": 0,
+          "amount": 0,
+          "radius": 150,
+          "ticks": 0
+        }
+      ]
+    },
+    {
+      "name": "ranger",
+      "tier": 2,
+      "tag": 2,
+      "hp": 700,
+      "attack": 100,
+      "range": 180,
+      "interval": 10,
+      "speed": 17,
+      "effects": [
+        {
+          "kind": 4,
+          "cond": 0,
+          "tag": 48,
+          "amount": 40,
+          "radius": 0,
+          "ticks": 0
+        }
+      ]
+    },
+    {
+      "name": "sorcerer",
+      "tier": 2,
+      "tag": 4,
+      "hp": 650,
+      "attack": 95,
+      "range": 120,
+      "interval": 11,
+      "speed": 12,
+      "effects": [
+        {
+          "kind": 6,
+          "cond": 0,
+          "tag": 0,
+          "amount": 55,
+          "radius": 65,
+          "ticks": 0
+        }
+      ]
+    },
+    {
+      "name": "bishop",
+      "tier": 2,
+      "tag": 8,
+      "hp": 850,
+      "attack": 50,
+      "range": 60,
+      "interval": 10,
+      "speed": 13,
+      "effects": [
+        {
+          "kind": 10,
+          "cond": 0,
+          "tag": 0,
+          "amount": 130,
+          "radius": 180,
+          "ticks": 0
+        }
+      ]
+    },
+    {
+      "name": "paladin",
+      "tier": 3,
+      "tag": 1,
+      "hp": 1550,
+      "attack": 135,
+      "range": 65,
+      "interval": 10,
+      "speed": 11,
+      "effects": [
+        {
+          "kind": 9,
+          "cond": 0,
+          "tag": 0,
+          "amount": 0,
+          "radius": 200,
+          "ticks": 0
+        },
+        {
+          "kind": 6,
+          "cond": 0,
+          "tag": 0,
+          "amount": 20,
+          "radius": 50,
+          "ticks": 0
+        }
+      ]
+    },
+    {
+      "name": "bowmaster",
+      "tier": 3,
+      "tag": 2,
+      "hp": 850,
+      "attack": 125,
+      "range": 220,
+      "interval": 10,
+      "speed": 17,
+      "effects": [
+        {
+          "kind": 4,
+          "cond": 0,
+          "tag": 112,
+          "amount": 60,
+          "radius": 0,
+          "ticks": 0
+        }
+      ]
+    },
+    {
+      "name": "archmage",
+      "tier": 3,
+      "tag": 4,
+      "hp": 800,
+      "attack": 110,
+      "range": 140,
+      "interval": 11,
+      "speed": 12,
+      "effects": [
+        {
+          "kind": 6,
+          "cond": 0,
+          "tag": 0,
+          "amount": 70,
+          "radius": 85,
+          "ticks": 0
+        }
+      ]
+    },
+    {
+      "name": "saint",
+      "tier": 3,
+      "tag": 8,
+      "hp": 1000,
+      "attack": 65,
+      "range": 70,
+      "interval": 10,
+      "speed": 13,
+      "effects": [
+        {
+          "kind": 10,
+          "cond": 0,
+          "tag": 0,
+          "amount": 160,
+          "radius": 210,
+          "ticks": 0
+        },
+        {
+          "kind": 11,
+          "cond": 0,
+          "tag": 15,
+          "amount": 15,
+          "radius": 180,
+          "ticks": 0
+        }
+      ]
+    }
+  ],
+  "sensitivity": "pilotで支援の連戦処理不足が見えたbishopのみHeal130→160（他の値・追加効果不変）",
+  "families": [
+    [
+      "warrior",
+      "knight",
+      "paladin"
+    ],
+    [
+      "archer",
+      "ranger",
+      "bowmaster"
+    ],
+    [
+      "mage",
+      "sorcerer",
+      "archmage"
+    ],
+    [
+      "priest",
+      "bishop",
+      "saint"
+    ]
+  ],
+  "base_jobs": [
+    {
+      "name": "warrior",
+      "tier": 1,
+      "tag": 1,
+      "hp": 900,
+      "attack": 90,
+      "range": 50,
+      "interval": 10,
+      "speed": 14,
+      "effects": []
+    },
+    {
+      "name": "archer",
+      "tier": 1,
+      "tag": 2,
+      "hp": 550,
+      "attack": 75,
+      "range": 150,
+      "interval": 10,
+      "speed": 16,
+      "effects": []
+    },
+    {
+      "name": "mage",
+      "tier": 1,
+      "tag": 4,
+      "hp": 500,
+      "attack": 80,
+      "range": 100,
+      "interval": 11,
+      "speed": 12,
+      "effects": [
+        {
+          "kind": 6,
+          "cond": 0,
+          "tag": 0,
+          "amount": 40,
+          "radius": 50,
+          "ticks": 0
+        }
+      ]
+    },
+    {
+      "name": "priest",
+      "tier": 1,
+      "tag": 8,
+      "hp": 700,
+      "attack": 40,
+      "range": 50,
+      "interval": 10,
+      "speed": 13,
+      "effects": [
+        {
+          "kind": 10,
+          "cond": 0,
+          "tag": 0,
+          "amount": 100,
+          "radius": 150,
+          "ticks": 0
+        }
+      ]
+    }
+  ],
+  "config": {
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      101,
+      102,
+      103,
+      104
+    ],
+    "positions": "#372の同位置・同波（通常5形状）",
+    "warm": 80,
+    "horizon": 400,
+    "ticks_per_second": 10,
+    "input": "局所比較は同じ戦士1人（ブロンズ）＋候補1人、段1、追加能力なし、購入なし、移動1回。通常敵の初回総HP1200・名目一斉攻撃160/レーン。attritionは混成を80tick間隔で3回(合計HP3600)。nest/midboss/bossは2400HP、同一近距離・出現なし/護衛なし。タグ効果の確かめ用、実際の灯喰いtier/圧/護衛/報酬を再現しない。",
+    "carry": "通常比較はcarry0。fullのみ単体/密集で現行carry8の先頭seed1/101も比較。上位職専用上限・新しい範囲効果なし。",
+    "full_run": "goddess-loot600の現行tuning、tier別4職、初期部隊1に同じ2人、能力なし。gather_mix/ skilled_human各seed1/101。通常runのTP/敵/成長を変更しない。候補表内bronzeを階級比較の対照とする。別に元表・bronze-only bounds診断を照合し、未使用職追加による軌道近似の差を区別。少数対照、全体バランス判定にしない。"
+  },
+  "verification": {
+    "content_checks": [],
+    "same_tier_strict_upgrades": [],
+    "baseline_shared_wave_parity": [
+      ["warrior","single",1,"b237584c9ff68d90"],
+      ["warrior","single",2,"6f9c6725ff397597"],
+      ["warrior","single",3,"8f513bd1e20ad1d7"],
+      ["warrior","single",4,"870393d6844eac6f"],
+      ["warrior","single",101,"e9a9e7f47c2f2257"],
+      ["warrior","single",102,"900c297028997c03"],
+      ["warrior","single",103,"03509b2e358a8b03"],
+      ["warrior","single",104,"28ec692c0ec96dfa"],
+      ["warrior","packed",1,"0245b321dd15db75"],
+      ["warrior","packed",2,"c351b6e2a120b7e2"],
+      ["warrior","packed",3,"72988a4d50d808c4"],
+      ["warrior","packed",4,"56744d60cfb8f402"],
+      ["warrior","packed",101,"a5c44be01822355a"],
+      ["warrior","packed",102,"816eb48075b3614e"],
+      ["warrior","packed",103,"2648bfd8204e328a"],
+      ["warrior","packed",104,"c0c3075e98c345c7"],
+      ["warrior","dispersed",1,"2342ecac04a7a29c"],
+      ["warrior","dispersed",2,"72acf603e8554e92"],
+      ["warrior","dispersed",3,"e9d0d18f67ba24ff"],
+      ["warrior","dispersed",4,"304911fbf13a2bbd"],
+      ["warrior","dispersed",101,"47df3467736fd7f5"],
+      ["warrior","dispersed",102,"b3713dba391272d3"],
+      ["warrior","dispersed",103,"4f3401c9661a7c48"],
+      ["warrior","dispersed",104,"ad42b12449c66b8c"],
+      ["warrior","trickle",1,"bcd5936864028ab3"],
+      ["warrior","trickle",2,"1770093f951a2f48"],
+      ["warrior","trickle",3,"5962a2bc9a3d4e94"],
+      ["warrior","trickle",4,"dba9a14ea9678937"],
+      ["warrior","trickle",101,"dc197cd29d220900"],
+      ["warrior","trickle",102,"a67f1139a131837b"],
+      ["warrior","trickle",103,"b571f21c52e7164c"],
+      ["warrior","trickle",104,"1f6975955e216d05"],
+      ["warrior","mixed",1,"94c67c873b837798"],
+      ["warrior","mixed",2,"267b56c5750207e9"],
+      ["warrior","mixed",3,"faf16df897007725"],
+      ["warrior","mixed",4,"64b89e865bd60621"],
+      ["warrior","mixed",101,"00fe805b35a66a79"],
+      ["warrior","mixed",102,"26f4ab0122f4d236"],
+      ["warrior","mixed",103,"0abd8fdaaeaa780f"],
+      ["warrior","mixed",104,"5f30de1b010a0e6c"],
+      ["archer","single",1,"c26bfa1c69e5eca8"],
+      ["archer","single",2,"fd7470dbdaaf67e3"],
+      ["archer","single",3,"e10fe99afac6c403"],
+      ["archer","single",4,"eecc6098ec2db85b"],
+      ["archer","single",101,"f8235aad3e44554b"],
+      ["archer","single",102,"d9f393781ad6afe7"],
+      ["archer","single",103,"1047b65dd5ba5da7"],
+      ["archer","single",104,"c125e9f8c440a3ba"],
+      ["archer","packed",1,"f7c7c81b952d7bd6"],
+      ["archer","packed",2,"92cf379733721be5"],
+      ["archer","packed",3,"e06ccef25870b547"],
+      ["archer","packed",4,"6e67200a7a8003c1"],
+      ["archer","packed",101,"94fa848b8ffa3089"],
+      ["archer","packed",102,"96aa7af17f479d9d"],
+      ["archer","packed",103,"afa47f5fa9c1bf49"],
+      ["archer","packed",104,"4624705a8bbf9e54"],
+      ["archer","dispersed",1,"94a702c1992f57bb"],
+      ["archer","dispersed",2,"5bb137487cd3f5db"],
+      ["archer","dispersed",3,"0e6c718a85ac0fe8"],
+      ["archer","dispersed",4,"29dd298b734c7232"],
+      ["archer","dispersed",101,"42713fbf86e1d5b6"],
+      ["archer","dispersed",102,"95549f20d0b96170"],
+      ["archer","dispersed",103,"e54e16d877defdfc"],
+      ["archer","dispersed",104,"b824770379acb45b"],
+      ["archer","trickle",1,"5c78a600b393a01e"],
+      ["archer","trickle",2,"60e5eed38e3d74a5"],
+      ["archer","trickle",3,"f02b8f5d393e08cb"],
+      ["archer","trickle",4,"f5b84787e7fd4c25"],
+      ["archer","trickle",101,"0a3df3f6e671748d"],
+      ["archer","trickle",102,"2e4967b13657c35c"],
+      ["archer","trickle",103,"0bf76fc5388d256d"],
+      ["archer","trickle",104,"bf5dab4e1ee7e6f8"],
+      ["archer","mixed",1,"a12f953f25160caf"],
+      ["archer","mixed",2,"ece7ce360555ded5"],
+      ["archer","mixed",3,"42b9d34b55c69a00"],
+      ["archer","mixed",4,"0bfc800dd98714bd"],
+      ["archer","mixed",101,"9d057487fce1ea2a"],
+      ["archer","mixed",102,"abca1549ba9436ab"],
+      ["archer","mixed",103,"7d90b786e467a5d8"],
+      ["archer","mixed",104,"a42f2f2e8266899c"],
+      ["mage","single",1,"a3aac390d2ab30a5"],
+      ["mage","single",2,"b728699580e40d26"],
+      ["mage","single",3,"8f3e68e2dc4793ae"],
+      ["mage","single",4,"777b21346cdc609a"],
+      ["mage","single",101,"32ad6bf69d3930f2"],
+      ["mage","single",102,"723d6817dd8439fa"],
+      ["mage","single",103,"b4bac10c631a1ae2"],
+      ["mage","single",104,"d3baf181588980af"],
+      ["mage","packed",1,"6cc0784ce79afba1"],
+      ["mage","packed",2,"24e9a9a52a00542d"],
+      ["mage","packed",3,"27f45b95fc9a6304"],
+      ["mage","packed",4,"f01d13cad665c748"],
+      ["mage","packed",101,"e39ea07562571646"],
+      ["mage","packed",102,"2856fec98841eac1"],
+      ["mage","packed",103,"6918c7671027756c"],
+      ["mage","packed",104,"7efc9ab235114d0f"],
+      ["mage","dispersed",1,"671eaee901b9aa4c"],
+      ["mage","dispersed",2,"d86c07a81e1815cf"],
+      ["mage","dispersed",3,"39923b98ee00045f"],
+      ["mage","dispersed",4,"87160d5d07ec116b"],
+      ["mage","dispersed",101,"806dc9ee0e5441db"],
+      ["mage","dispersed",102,"93b7d61f20f94543"],
+      ["mage","dispersed",103,"d27b97468ca8d634"],
+      ["mage","dispersed",104,"fbac168779fd1f44"],
+      ["mage","trickle",1,"79935047014f372c"],
+      ["mage","trickle",2,"cedc9aeff2af24d3"],
+      ["mage","trickle",3,"6995c471f19ec2e8"],
+      ["mage","trickle",4,"fda8f6360e3ea3f0"],
+      ["mage","trickle",101,"d19d96c7e6de6913"],
+      ["mage","trickle",102,"966a679ed68d04b9"],
+      ["mage","trickle",103,"cc58bde8360e53f3"],
+      ["mage","trickle",104,"9d62b3a12610357e"],
+      ["mage","mixed",1,"1948d06575d965a1"],
+      ["mage","mixed",2,"c84b79215e940e21"],
+      ["mage","mixed",3,"7fbbf3e3e6e044d7"],
+      ["mage","mixed",4,"ed7fec7cb244db71"],
+      ["mage","mixed",101,"4b645f87e2fa0556"],
+      ["mage","mixed",102,"beaa8b03a94f7658"],
+      ["mage","mixed",103,"a675f127b27f84ed"],
+      ["mage","mixed",104,"7422b446e841de02"],
+      ["priest","single",1,"32ef072a5bc33a68"],
+      ["priest","single",2,"c93ad85ee0a02a57"],
+      ["priest","single",3,"05c6d983b077fbbf"],
+      ["priest","single",4,"a6c21e40df5019b7"],
+      ["priest","single",101,"947ea122187bd60b"],
+      ["priest","single",102,"90a1532f421800a7"],
+      ["priest","single",103,"b27845b3ca79f2fb"],
+      ["priest","single",104,"c8452e70e7dc6d8a"],
+      ["priest","packed",1,"4b60d5af628c341a"],
+      ["priest","packed",2,"3e808c9432c10959"],
+      ["priest","packed",3,"1fa6202b3343b617"],
+      ["priest","packed",4,"3d6751f03659046d"],
+      ["priest","packed",101,"aff63f07f3aafe34"],
+      ["priest","packed",102,"637cfaa9eab764cd"],
+      ["priest","packed",103,"19c6f7ab1ed35cdd"],
+      ["priest","packed",104,"9726743c424ed22c"],
+      ["priest","dispersed",1,"b2ce02fc673ce46b"],
+      ["priest","dispersed",2,"1a33baa76e5cc6aa"],
+      ["priest","dispersed",3,"756697ff66edc0d0"],
+      ["priest","dispersed",4,"98686a509a786bc1"],
+      ["priest","dispersed",101,"8682ff5b34532428"],
+      ["priest","dispersed",102,"d9dd9e25cfde76f8"],
+      ["priest","dispersed",103,"1990af4319fe7642"],
+      ["priest","dispersed",104,"c8ad52db802dc32a"],
+      ["priest","trickle",1,"d5254f53688af9be"],
+      ["priest","trickle",2,"a489c49e76db68f7"],
+      ["priest","trickle",3,"67bf8cfb81d8376a"],
+      ["priest","trickle",4,"bd95a1864cacefcb"],
+      ["priest","trickle",101,"bc62f44e4fee2272"],
+      ["priest","trickle",102,"0482b91ae576929a"],
+      ["priest","trickle",103,"83613f55008e0b19"],
+      ["priest","trickle",104,"28bd259b0277004e"],
+      ["priest","mixed",1,"9a9aba9c204d0416"],
+      ["priest","mixed",2,"d06a7d604ef51596"],
+      ["priest","mixed",3,"2b5ec38de896cf5b"],
+      ["priest","mixed",4,"e15ba5714e35f01b"],
+      ["priest","mixed",101,"391985a3421edea0"],
+      ["priest","mixed",102,"8fbd858987ecc94d"],
+      ["priest","mixed",103,"65410095d9453999"],
+      ["priest","mixed",104,"b1f4906a8673dacf"]
+    ],
+    "prior_372_summary_equal": [
+      "warrior:single",
+      "warrior:packed",
+      "warrior:dispersed",
+      "warrior:trickle",
+      "warrior:mixed",
+      "archer:single",
+      "archer:packed",
+      "archer:dispersed",
+      "archer:trickle",
+      "archer:mixed",
+      "mage:single",
+      "mage:packed",
+      "mage:dispersed",
+      "mage:trickle",
+      "mage:mixed",
+      "priest:single",
+      "priest:packed",
+      "priest:dispersed",
+      "priest:trickle",
+      "priest:mixed"
+    ],
+    "normal_control": [
+      {
+        "seed": 1,
+        "kind": "gather_mix",
+        "old_hash": "9afc0add4fbff12a",
+        "restored_hash": "9afc0add4fbff12a"
+      },
+      {
+        "seed": 101,
+        "kind": "gather_mix",
+        "old_hash": "b2b4a7705367c8dd",
+        "restored_hash": "b2b4a7705367c8dd"
+      },
+      {
+        "seed": 1,
+        "kind": "skilled_human",
+        "old_hash": "82edda87a3789621",
+        "restored_hash": "82edda87a3789621"
+      },
+      {
+        "seed": 101,
+        "kind": "skilled_human",
+        "old_hash": "ade09d0890822fa6",
+        "restored_hash": "ade09d0890822fa6"
+      }
+    ],
+    "unused_content_drift": [
+      {
+        "seed": 1,
+        "kind": "gather_mix",
+        "bounds": {
+          "stock": {
+            "nearRange": 300,
+            "topAdvSpeed": 32
+          },
+          "candidate": {
+            "nearRange": 325,
+            "topAdvSpeed": 34
+          },
+          "bronzeDiagnostic": {
+            "nearRange": 300,
+            "topAdvSpeed": 32
+          }
+        },
+        "stock": {
+          "hash": "9afc0add4fbff12a",
+          "score": 1891,
+          "end_tick": 6999,
+          "kills": 969
+        },
+        "bronzeInCandidateTable": {
+          "hash": "b4512ae1ca1e16e4",
+          "score": 1881,
+          "end_tick": 6995,
+          "kills": 965
+        },
+        "bishopHeal160": {
+          "kind": "experiment",
+          "base": "candidateJobs",
+          "sim_raw": "b4956cc4802f9a1dbbd7c297a6205e85a7972b87a6a1591d869e93e42dfa4da6",
+          "sim_fixture": "d59c6841cfded7fe13e9afce5a6699e5e328410259c34ddd3a1ac87f8c451d81",
+          "table_raw": "d1865e921428c943563b024bc64873e0264343c6e9143580f522095082f5546f",
+          "table_loaded": "7a9b2cfe04838ec8e26dff092936c9a69ea1c12ec4a173026e45b18564d0b865",
+          "table_json": "160885b35257e72916a4d8a3437ef944f40e5a80f126d979139f74b762226fd0",
+          "only_change": {
+            "job": "bishop",
+            "heal_amount": 160
+          }
+        },
+        "bronzeDiagnostic": {
+          "hash": "9afc0add4fbff12a",
+          "score": 1891,
+          "end_tick": 6999,
+          "kills": 969
+        },
+        "unchanged": false
+      },
+      {
+        "seed": 101,
+        "kind": "gather_mix",
+        "bounds": {
+          "stock": {
+            "nearRange": 300,
+            "topAdvSpeed": 32
+          },
+          "candidate": {
+            "nearRange": 325,
+            "topAdvSpeed": 34
+          },
+          "bronzeDiagnostic": {
+            "nearRange": 300,
+            "topAdvSpeed": 32
+          }
+        },
+        "stock": {
+          "hash": "b2b4a7705367c8dd",
+          "score": 1515,
+          "end_tick": 6640,
+          "kills": 818
+        },
+        "bronzeInCandidateTable": {
+          "hash": "2f36bdb677bcd040",
+          "score": 1520,
+          "end_tick": 6660,
+          "kills": 820
+        },
+        "bishopHeal160": {
+          "kind": "experiment",
+          "base": "candidateJobs",
+          "sim_raw": "b4956cc4802f9a1dbbd7c297a6205e85a7972b87a6a1591d869e93e42dfa4da6",
+          "sim_fixture": "d59c6841cfded7fe13e9afce5a6699e5e328410259c34ddd3a1ac87f8c451d81",
+          "table_raw": "d1865e921428c943563b024bc64873e0264343c6e9143580f522095082f5546f",
+          "table_loaded": "7a9b2cfe04838ec8e26dff092936c9a69ea1c12ec4a173026e45b18564d0b865",
+          "table_json": "160885b35257e72916a4d8a3437ef944f40e5a80f126d979139f74b762226fd0",
+          "only_change": {
+            "job": "bishop",
+            "heal_amount": 160
+          }
+        },
+        "bronzeDiagnostic": {
+          "hash": "b2b4a7705367c8dd",
+          "score": 1515,
+          "end_tick": 6640,
+          "kills": 818
+        },
+        "unchanged": false
+      },
+      {
+        "seed": 1,
+        "kind": "skilled_human",
+        "bounds": {
+          "stock": {
+            "nearRange": 300,
+            "topAdvSpeed": 32
+          },
+          "candidate": {
+            "nearRange": 325,
+            "topAdvSpeed": 34
+          },
+          "bronzeDiagnostic": {
+            "nearRange": 300,
+            "topAdvSpeed": 32
+          }
+        },
+        "stock": {
+          "hash": "82edda87a3789621",
+          "score": 8052,
+          "end_tick": 8515,
+          "kills": 2752
+        },
+        "bronzeInCandidateTable": {
+          "hash": "832385cf6163a67c",
+          "score": 6733,
+          "end_tick": 8090,
+          "kills": 2314
+        },
+        "bishopHeal160": {
+          "kind": "experiment",
+          "base": "candidateJobs",
+          "sim_raw": "b4956cc4802f9a1dbbd7c297a6205e85a7972b87a6a1591d869e93e42dfa4da6",
+          "sim_fixture": "d59c6841cfded7fe13e9afce5a6699e5e328410259c34ddd3a1ac87f8c451d81",
+          "table_raw": "d1865e921428c943563b024bc64873e0264343c6e9143580f522095082f5546f",
+          "table_loaded": "7a9b2cfe04838ec8e26dff092936c9a69ea1c12ec4a173026e45b18564d0b865",
+          "table_json": "160885b35257e72916a4d8a3437ef944f40e5a80f126d979139f74b762226fd0",
+          "only_change": {
+            "job": "bishop",
+            "heal_amount": 160
+          }
+        },
+        "bronzeDiagnostic": {
+          "hash": "82edda87a3789621",
+          "score": 8052,
+          "end_tick": 8515,
+          "kills": 2752
+        },
+        "unchanged": false
+      },
+      {
+        "seed": 101,
+        "kind": "skilled_human",
+        "bounds": {
+          "stock": {
+            "nearRange": 300,
+            "topAdvSpeed": 32
+          },
+          "candidate": {
+            "nearRange": 325,
+            "topAdvSpeed": 34
+          },
+          "bronzeDiagnostic": {
+            "nearRange": 300,
+            "topAdvSpeed": 32
+          }
+        },
+        "stock": {
+          "hash": "ade09d0890822fa6",
+          "score": 8724,
+          "end_tick": 8646,
+          "kills": 2956
+        },
+        "bronzeInCandidateTable": {
+          "hash": "cb238abce345a5fc",
+          "score": 8472,
+          "end_tick": 8580,
+          "kills": 2872
+        },
+        "bishopHeal160": {
+          "kind": "experiment",
+          "base": "candidateJobs",
+          "sim_raw": "b4956cc4802f9a1dbbd7c297a6205e85a7972b87a6a1591d869e93e42dfa4da6",
+          "sim_fixture": "d59c6841cfded7fe13e9afce5a6699e5e328410259c34ddd3a1ac87f8c451d81",
+          "table_raw": "d1865e921428c943563b024bc64873e0264343c6e9143580f522095082f5546f",
+          "table_loaded": "7a9b2cfe04838ec8e26dff092936c9a69ea1c12ec4a173026e45b18564d0b865",
+          "table_json": "160885b35257e72916a4d8a3437ef944f40e5a80f126d979139f74b762226fd0",
+          "only_change": {
+            "job": "bishop",
+            "heal_amount": 160
+          }
+        },
+        "bronzeDiagnostic": {
+          "hash": "ade09d0890822fa6",
+          "score": 8724,
+          "end_tick": 8646,
+          "kills": 2956
+        },
+        "unchanged": false
+      }
+    ],
+    "tag_checks": [
+      {
+        "name": "archer",
+        "profile": "nest",
+        "expected": 75,
+        "observed": [
+          75,
+          75,
+          75,
+          75,
+          75,
+          75,
+          75,
+          75
+        ]
+      },
+      {
+        "name": "archer",
+        "profile": "midboss",
+        "expected": 75,
+        "observed": [
+          75,
+          75,
+          75,
+          75,
+          75,
+          75,
+          75,
+          75
+        ]
+      },
+      {
+        "name": "archer",
+        "profile": "boss",
+        "expected": 75,
+        "observed": [
+          75,
+          75,
+          75,
+          75,
+          75,
+          75,
+          75,
+          75
+        ]
+      },
+      {
+        "name": "ranger",
+        "profile": "nest",
+        "expected": 140,
+        "observed": [
+          140,
+          140,
+          140,
+          140,
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      {
+        "name": "ranger",
+        "profile": "midboss",
+        "expected": 140,
+        "observed": [
+          140,
+          140,
+          140,
+          140,
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      {
+        "name": "ranger",
+        "profile": "boss",
+        "expected": 100,
+        "observed": [
+          100,
+          100,
+          100,
+          100,
+          100,
+          100,
+          100,
+          100
+        ]
+      },
+      {
+        "name": "bowmaster",
+        "profile": "nest",
+        "expected": 200,
+        "observed": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      {
+        "name": "bowmaster",
+        "profile": "midboss",
+        "expected": 200,
+        "observed": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      {
+        "name": "bowmaster",
+        "profile": "boss",
+        "expected": 200,
+        "observed": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      }
+    ],
+    "actual_effect_checks": [
+      {
+        "partner": "knight",
+        "expected": {
+          "tauntR": 150,
+          "splashPct": 0,
+          "healPct": 0
+        },
+        "actualTakenPM": [
+          1000,
+          1000
+        ]
+      },
+      {
+        "partner": "paladin",
+        "expected": {
+          "tauntR": 200,
+          "splashPct": 20,
+          "healPct": 0
+        },
+        "actualTakenPM": [
+          1000,
+          1000
+        ]
+      },
+      {
+        "partner": "bishop",
+        "expected": {
+          "tauntR": 0,
+          "splashPct": 0,
+          "healPct": 130
+        },
+        "actualTakenPM": [
+          1000,
+          1000
+        ]
+      },
+      {
+        "partner": "saint",
+        "expected": {
+          "tauntR": 0,
+          "splashPct": 0,
+          "healPct": 160
+        },
+        "actualTakenPM": [
+          850,
+          1000
+        ]
+      },
+      {
+        "partner": "sorcerer",
+        "expected": {
+          "tauntR": 0,
+          "splashPct": 55,
+          "healPct": 0
+        },
+        "actualTakenPM": [
+          1000,
+          1000
+        ]
+      },
+      {
+        "partner": "archmage",
+        "expected": {
+          "tauntR": 0,
+          "splashPct": 70,
+          "healPct": 0
+        },
+        "actualTakenPM": [
+          1000,
+          1000
+        ]
+      },
+      {
+        "partner": "warrior",
+        "blessingTakenPM": [
+          800,
+          1000
+        ]
+      },
+      {
+        "partner": "knight",
+        "blessingTakenPM": [
+          800,
+          1000
+        ]
+      },
+      {
+        "partner": "paladin",
+        "blessingTakenPM": [
+          800,
+          1000
+        ]
+      }
+    ],
+    "raw_sha256": "b63b1f79c4091fc6bcf330313e9ac15e373d6ac7154c006056ea4ef6d95a4892",
+    "encounter_rows": 936,
+    "full_runs": 12,
+    "independent_full_processes": 2,
+    "repeat_raw_sha256": "b63b1f79c4091fc6bcf330313e9ac15e373d6ac7154c006056ea4ef6d95a4892",
+    "pilot": {
+      "encounter_rows": 222,
+      "normal_runs": 4,
+      "raw_sha256": "0854e953e52e4a226bf414f09f84ce8c95be929670d044de15d04290717d024b",
+      "match_full_subset": true,
+      "reproduction": "docker compose run --rm node node packages/batch/experiments/job-tier-matchups.mjs pilot"
+    }
+  },
+  "metric_cols": [
+    "clear_n",
+    "clear_p50_ticks",
+    "min_clear_ticks",
+    "max_clear_ticks",
+    "kills",
+    "leaks",
+    "queued_enemy_ticks",
+    "dps",
+    "kills_per_10s",
+    "waste_permille",
+    "carry",
+    "splash",
+    "healed",
+    "incoming",
+    "downs",
+    "guild_loss",
+    "damage_companion",
+    "damage_candidate",
+    "heal_companion",
+    "heal_candidate",
+    "alive_companion_ticks",
+    "alive_candidate_ticks",
+    "first_hit_companion",
+    "first_hit_candidate",
+    "residual"
+  ],
+  "group_metric_cols": [
+    "clear_n",
+    "clear_p50_ticks",
+    "dps",
+    "healed",
+    "downs",
+    "leaks",
+    "damage_companion",
+    "damage_candidate",
+    "alive_companion_ticks",
+    "alive_candidate_ticks"
+  ],
+  "metric_notes": "p50は全seedまたはgroupsに明記した比較群（探索1〜4、確認101〜104、pilot外2〜4/102〜104）の値。clearのみ全滅/対象撃破完了seedに限定（n・min/max併記、失敗null）。DPSは実HP減少/波開始から全撃破/退場/400tickまで。余剰率は主打撃＋範囲に対する未消化分、carry二重加算なし（巣は対象外null）。damageは敵から軽減後の生ダメージ（過剰含む）、healは実HPに入った分、companion/candidateの別あり。alive ticksは各波開始以降のtick末標本。first_hitは初撃の生成ダメージ（carryや範囲による別ヒットではない）。タグ対象は特効の確認のみ。全seed同一資源の局面比較でありMP解放費や編成全体の合否スコアではない。",
+  "cases": [
+    {"name":"warrior","profile":"single","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,83,82,84,1,0,82,145,1,48,0,0,0,1280,1,0,960,320,0,0,62,83,90,90,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,83,143,0,1,0,960,320,62,83]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,83,145,0,1,0,960,320,62,83]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,83,145,0,1,0,960,320,62,83]}]},
+    {"name":"warrior","profile":"packed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,103,102,103,20,0,1130,117,19,333,0,0,0,776,0,0,776,0,0,0,103,103,90,90,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,103,117,0,0,0,776,0,103,103]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,102,117,0,0,0,736,0,102,102]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,103,117,0,0,0,776,0,103,103]}]},
+    {"name":"warrior","profile":"dispersed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,104,103,104,20,0,1150,115,19,333,0,0,0,744,0,0,744,0,0,0,104,104,90,90,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,103,115,0,0,0,736,0,103,103]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,104,115,0,0,0,744,0,104,104]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,104,115,0,0,0,744,0,104,104]}]},
+    {"name":"warrior","profile":"trickle","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,109,109,109,20,0,258,110,18,333,0,0,0,160,0,0,160,0,0,0,109,109,90,90,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,109,110,0,0,0,160,0,109,109]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,109,110,0,0,0,160,0,109,109]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,109,110,0,0,0,160,0,109,109]}]},
+    {"name":"warrior","profile":"mixed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,92,92,93,11,0,526,130,12,216,0,0,0,776,0,0,776,0,0,0,92,92,90,90,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,92,130,0,0,0,752,0,92,92]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,92,130,0,0,0,776,0,92,92]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,92,130,0,0,0,776,0,92,92]}]},
+    {"name":"warrior","profile":"attrition","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,17,16,2061,79,8,210,0,0,0,1840,2,816,912,904,0,0,93,163,90,90,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,79,0,2,16,912,904,93,163]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,75,0,2,16,912,904,91,152]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,79,0,2,16,912,904,93,163]}]},
+    {"name":"warrior","profile":"nest","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,131,131,131,0,0,0,183,0,null,0,0,0,0,0,0,0,0,0,0,131,131,90,90,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,131,183,0,0,0,0,0,131,131]}]},
+    {"name":"warrior","profile":"midboss","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,131,131,131,1,0,130,183,1,12,0,0,0,0,0,0,0,0,0,0,131,131,90,90,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,131,183,0,0,0,0,0,131,131]}]},
+    {"name":"warrior","profile":"boss","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,131,131,131,1,0,130,183,1,12,0,0,0,0,0,0,0,0,0,0,131,131,90,90,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,131,183,0,0,0,0,0,131,131]}]},
+    {"name":"archer","profile":"single","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,83,82,84,1,0,82,145,1,12,0,0,0,1280,1,0,960,320,0,0,62,83,90,75,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,83,143,0,1,0,960,320,62,83]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,83,145,0,1,0,960,320,62,83]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,83,145,0,1,0,960,320,62,83]}]},
+    {"name":"archer","profile":"packed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,102,102,102,20,0,1029,118,20,266,0,0,0,688,0,0,688,0,0,0,102,102,90,75,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,102,118,0,0,0,688,0,102,102]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,102,118,0,0,0,656,0,102,102]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,102,118,0,0,0,688,0,102,102]}]},
+    {"name":"archer","profile":"dispersed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,103,102,103,20,0,1040,117,19,266,0,0,0,656,0,0,656,0,0,0,103,103,90,75,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,103,117,0,0,0,656,0,103,103]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,103,117,0,0,0,656,0,103,103]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,103,117,0,0,0,656,0,103,103]}]},
+    {"name":"archer","profile":"trickle","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,109,104,109,20,0,222,110,18,266,0,0,0,72,0,0,72,0,0,0,109,109,90,75,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,104,110,0,0,0,72,0,104,104]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,109,110,0,0,0,72,0,109,109]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,109,110,0,0,0,72,0,109,109]}]},
+    {"name":"archer","profile":"mixed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,92,92,93,11,0,495,130,12,184,0,0,0,752,0,0,752,0,0,0,92,92,90,75,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,92,130,0,0,0,728,0,92,92]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,92,130,0,0,0,752,0,92,92]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,92,130,0,0,0,752,0,92,92]}]},
+    {"name":"archer","profile":"attrition","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,16,17,1909,71,7,179,0,0,0,1520,2,840,904,600,0,0,93,142,90,75,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,71,0,2,16,904,552,93,142]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,64,0,2,17,904,608,91,131]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,71,0,2,16,904,552,93,142]}]},
+    {"name":"archer","profile":"nest","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,141,141,141,0,0,0,170,0,null,0,0,0,0,0,0,0,0,0,0,141,141,90,75,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,141,170,0,0,0,0,0,141,141]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,141,170,0,0,0,0,0,141,141]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,141,170,0,0,0,0,0,141,141]}]},
+    {"name":"archer","profile":"midboss","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,141,141,141,1,0,140,170,1,0,0,0,0,0,0,0,0,0,0,0,141,141,90,75,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,141,170,0,0,0,0,0,141,141]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,141,170,0,0,0,0,0,141,141]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,141,170,0,0,0,0,0,141,141]}]},
+    {"name":"archer","profile":"boss","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,141,141,141,1,0,140,170,1,0,0,0,0,0,0,0,0,0,0,0,141,141,90,75,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,141,170,0,0,0,0,0,141,141]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,141,170,0,0,0,0,0,141,141]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,141,170,0,0,0,0,0,141,141]}]},
+    {"name":"mage","profile":"single","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,96,95,97,1,0,95,125,1,48,0,0,0,1440,1,0,960,480,0,0,62,96,90,80,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,96,124,0,1,0,960,480,62,96]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,96,125,0,1,0,960,480,62,96]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,96,125,0,1,0,960,480,62,96]}]},
+    {"name":"mage","profile":"packed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,72,63,82,20,0,772,164,27,338,0,708,0,480,0,0,480,0,0,0,72,72,90,80,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,63,164,0,0,0,472,0,63,63]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,72,164,0,0,0,496,0,72,72]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,72,164,0,0,0,472,0,72,72]}]},
+    {"name":"mage","profile":"dispersed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,73,63,83,20,0,810,164,27,317,0,644,0,480,0,0,480,0,0,0,73,73,90,80,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,64,164,0,0,0,488,0,64,64]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,74,162,0,0,0,464,0,74,74]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,73,164,0,0,0,472,0,73,73]}]},
+    {"name":"mage","profile":"trickle","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,109,109,109,20,0,244,110,18,344,0,128,0,120,0,0,120,0,0,0,109,109,90,80,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,109,110,0,0,0,128,0,109,109]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,109,110,0,0,0,120,0,109,109]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,109,110,0,0,0,120,0,109,109]}]},
+    {"name":"mage","profile":"mixed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,62,53,73,11,0,309,190,17,164,0,460,0,536,0,0,536,0,0,0,62,62,90,80,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,63,190,0,0,0,520,0,63,63]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,62,194,0,0,0,536,0,62,62]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,62,190,0,0,0,536,0,62,62]}]},
+    {"name":"mage","profile":"attrition","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,21,12,1330,105,10,178,0,892,0,1464,2,720,936,504,0,0,113,172,90,80,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,104,0,2,12,936,504,113,172]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,107,0,2,11,936,504,111,171]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,104,0,2,12,936,504,113,172]}]},
+    {"name":"mage","profile":"nest","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,144,144,144,0,0,0,167,0,null,0,0,0,0,0,0,0,0,0,0,144,144,90,80,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,144,167,0,0,0,0,0,144,144]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,144,167,0,0,0,0,0,144,144]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,144,167,0,0,0,0,0,144,144]}]},
+    {"name":"mage","profile":"midboss","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,144,144,144,1,0,143,167,1,28,0,0,0,0,0,0,0,0,0,0,144,144,90,80,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,144,167,0,0,0,0,0,144,144]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,144,167,0,0,0,0,0,144,144]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,144,167,0,0,0,0,0,144,144]}]},
+    {"name":"mage","profile":"boss","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,144,144,144,1,0,143,167,1,28,0,0,0,0,0,0,0,0,0,0,144,144,90,80,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,144,167,0,0,0,0,0,144,144]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,144,167,0,0,0,0,0,144,144]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,144,167,0,0,0,0,0,144,144]}]},
+    {"name":"priest","profile":"single","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[0,null,null,null,0,1,169,65,0,0,0,0,200,1920,2,480,1120,800,120,80,72,122,90,40,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,65,200,2,1,1120,800,72,122]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,65,200,2,1,1120,800,72,122]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,65,200,2,1,1120,800,72,122]}]},
+    {"name":"priest","profile":"packed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,273,273,303,20,0,2310,41,7,394,0,0,520,1736,1,0,1064,632,160,320,103,273,90,40,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,273,44,520,1,0,1104,624,103,273]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,292,41,520,1,0,1064,904,92,292]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,273,44,520,1,0,1104,632,103,273]}]},
+    {"name":"priest","profile":"dispersed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,274,273,294,20,0,2380,42,7,394,0,0,560,1744,1,0,1104,640,200,360,104,274,90,40,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,274,42,552,1,0,1096,640,103,274]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,274,42,560,1,0,1104,632,104,274]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,274,44,560,1,0,1104,632,104,274]}]},
+    {"name":"priest","profile":"trickle","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,174,163,193,20,0,895,65,11,447,0,0,288,624,0,0,624,0,288,0,174,174,90,40,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,174,65,288,0,0,624,0,174,174]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,173,65,288,0,0,624,0,173,173]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,174,65,288,0,0,624,0,174,174]}]},
+    {"name":"priest","profile":"mixed","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[7,183,142,213,11,0,887,66,6,241,0,0,320,1376,1,0,1080,296,160,160,92,183,90,40,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,173,66,320,1,0,1080,200,102,173]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[3,183,66,320,1,0,1080,296,92,183]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[5,183,66,320,1,0,1080,296,92,183]}]},
+    {"name":"priest","profile":"attrition","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,8,25,2549,42,4,225,0,0,200,1872,2,1224,1088,784,160,40,92,122,90,40,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,42,200,2,24,1088,784,92,122]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,40,200,2,25,1088,784,91,122]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,42,200,2,25,1088,784,92,122]}]},
+    {"name":"priest","profile":"nest","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,181,181,181,0,0,0,133,0,null,0,0,0,0,0,0,0,0,0,0,181,181,90,40,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,181,133,0,0,0,0,0,181,181]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,181,133,0,0,0,0,0,181,181]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,181,133,0,0,0,0,0,181,181]}]},
+    {"name":"priest","profile":"midboss","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,181,181,181,1,0,180,133,1,12,0,0,0,0,0,0,0,0,0,0,181,181,90,40,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,181,133,0,0,0,0,0,181,181]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,181,133,0,0,0,0,0,181,181]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,181,133,0,0,0,0,0,181,181]}]},
+    {"name":"priest","profile":"boss","cap":0,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,181,181,181,1,0,180,133,1,12,0,0,0,0,0,0,0,0,0,0,181,181,90,40,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,181,133,0,0,0,0,0,181,181]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,181,133,0,0,0,0,0,181,181]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,181,133,0,0,0,0,0,181,181]}]},
+    {"name":"knight","profile":"single","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,63,62,64,1,0,62,190,2,0,0,0,0,960,0,0,0,960,0,0,63,63,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,63,188,0,0,0,0,960,63,63]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,63,190,0,0,0,0,960,63,63]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,63,190,0,0,0,0,960,63,63]}]},
+    {"name":"knight","profile":"packed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,103,102,103,20,0,1130,117,19,400,0,0,0,776,0,0,0,776,0,0,103,103,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,103,117,0,0,0,0,776,103,103]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,102,117,0,0,0,0,736,102,102]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,103,117,0,0,0,0,776,103,103]}]},
+    {"name":"knight","profile":"dispersed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,104,103,104,20,0,1150,115,19,400,0,0,0,744,0,0,0,744,0,0,104,104,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,103,115,0,0,0,0,736,103,103]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,104,115,0,0,0,0,744,104,104]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,104,115,0,0,0,0,744,104,104]}]},
+    {"name":"knight","profile":"trickle","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,109,109,109,20,0,258,110,18,400,0,0,0,160,0,0,0,160,0,0,109,109,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,109,110,0,0,0,0,160,109,109]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,109,110,0,0,0,0,160,109,109]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,109,110,0,0,0,0,160,109,109]}]},
+    {"name":"knight","profile":"mixed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,83,82,83,11,0,497,145,13,250,0,0,0,768,0,0,0,768,0,0,83,83,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,83,145,0,0,0,0,744,83,83]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,83,145,0,0,0,0,768,83,83]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,83,145,0,0,0,0,768,83,83]}]},
+    {"name":"knight","profile":"attrition","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,19,12,1988,94,8,238,0,0,0,2184,2,624,912,1232,0,0,183,122,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,94,0,2,11,912,1224,183,122]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,92,0,2,12,912,1232,183,121]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,94,0,2,14,912,1224,183,122]}]},
+    {"name":"knight","profile":"nest","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,111,111,111,0,0,0,216,0,null,0,0,0,0,0,0,0,0,0,0,111,111,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,111,216,0,0,0,0,0,111,111]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,111,216,0,0,0,0,0,111,111]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,111,216,0,0,0,0,0,111,111]}]},
+    {"name":"knight","profile":"midboss","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,111,111,111,1,0,110,216,1,0,0,0,0,0,0,0,0,0,0,0,111,111,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,111,216,0,0,0,0,0,111,111]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,111,216,0,0,0,0,0,111,111]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,111,216,0,0,0,0,0,111,111]}]},
+    {"name":"knight","profile":"boss","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,111,111,111,1,0,110,216,1,0,0,0,0,0,0,0,0,0,0,0,111,111,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,111,216,0,0,0,0,0,111,111]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,111,216,0,0,0,0,0,111,111]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,111,216,0,0,0,0,0,111,111]}]},
+    {"name":"ranger","profile":"single","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,63,62,64,1,0,62,190,2,32,0,0,0,960,1,0,960,0,0,0,62,63,90,100,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,63,188,0,1,0,960,0,62,63]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,63,190,0,1,0,960,0,62,63]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,63,190,0,1,0,960,0,62,63]}]},
+    {"name":"ranger","profile":"packed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,101,101,101,20,0,1018,119,20,372,0,0,0,696,0,0,696,0,0,0,101,101,90,100,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,101,119,0,0,0,696,0,101,101]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,101,119,0,0,0,696,0,101,101]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,101,119,0,0,0,696,0,101,101]}]},
+    {"name":"ranger","profile":"dispersed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,101,101,101,20,0,1027,119,20,372,0,0,0,664,0,0,664,0,0,0,101,101,90,100,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,101,119,0,0,0,664,0,101,101]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,101,119,0,0,0,672,0,101,101]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,101,119,0,0,0,664,0,101,101]}]},
+    {"name":"ranger","profile":"trickle","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,109,109,109,20,0,211,110,18,372,0,0,0,72,0,0,72,0,0,0,109,109,90,100,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,109,110,0,0,0,72,0,109,109]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,109,110,0,0,0,72,0,109,109]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,109,110,0,0,0,72,0,109,109]}]},
+    {"name":"ranger","profile":"mixed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,83,82,83,11,0,460,145,13,259,0,0,0,744,0,0,744,0,0,0,83,83,90,100,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,83,145,0,0,0,720,0,83,83]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,83,145,0,0,0,744,0,83,83]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,83,145,0,0,0,744,0,83,83]}]},
+    {"name":"ranger","profile":"attrition","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,17,15,1866,86,8,246,0,0,0,1664,2,792,904,720,0,0,102,162,90,100,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,86,0,2,15,904,736,102,162]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,82,0,2,15,904,720,93,151]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,86,0,2,15,904,736,102,162]}]},
+    {"name":"ranger","profile":"nest","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,101,101,101,0,0,0,238,0,null,0,0,0,0,0,0,0,0,0,0,101,101,90,140,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,101,238,0,0,0,0,0,101,101]}]},
+    {"name":"ranger","profile":"midboss","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,101,101,101,1,0,100,238,1,51,0,0,0,0,0,0,0,0,0,0,101,101,90,140,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,101,238,0,0,0,0,0,101,101]}]},
+    {"name":"ranger","profile":"boss","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,121,121,121,1,0,120,198,1,28,0,0,0,0,0,0,0,0,0,0,121,121,90,100,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,121,198,0,0,0,0,0,121,121]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,121,198,0,0,0,0,0,121,121]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,121,198,0,0,0,0,0,121,121]}]},
+    {"name":"sorcerer","profile":"single","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,72,71,73,1,0,71,167,1,4,0,0,0,960,1,0,960,0,0,0,62,72,90,95,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,72,164,0,1,0,960,0,62,72]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,72,167,0,1,0,960,0,62,72]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,72,167,0,1,0,960,0,62,72]}]},
+    {"name":"sorcerer","profile":"packed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,71,63,72,20,0,745,169,28,491,0,888,0,472,0,0,472,0,0,0,71,71,90,95,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,63,169,0,0,0,472,0,63,63]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,71,169,0,0,0,496,0,71,71]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,71,169,0,0,0,472,0,71,71]}]},
+    {"name":"sorcerer","profile":"dispersed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,64,60,73,20,0,768,167,28,471,0,836,0,472,0,0,472,0,0,0,64,64,90,95,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,61,197,0,0,0,472,0,61,61]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,72,167,0,0,0,464,0,72,72]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,64,167,0,0,0,464,0,64,64]}]},
+    {"name":"sorcerer","profile":"trickle","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,114,109,114,20,0,275,105,18,515,0,572,0,136,0,0,136,0,0,0,114,114,90,95,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,114,105,0,0,0,136,0,114,114]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,114,105,0,0,0,136,0,114,114]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,114,105,0,0,0,136,0,114,114]}]},
+    {"name":"sorcerer","profile":"mixed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,60,49,63,11,0,294,200,18,302,0,544,0,536,0,0,536,0,0,0,60,60,90,95,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,60,200,0,0,0,520,0,60,60]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,53,200,0,0,0,536,0,53,53]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,60,200,0,0,0,536,0,60,60]}]},
+    {"name":"sorcerer","profile":"attrition","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,27,2,1058,123,11,313,0,1608,0,1624,2,264,952,672,0,0,122,193,90,95,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,121,0,2,1,952,672,122,193]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,123,0,2,2,936,672,113,192]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,123,0,2,2,952,672,122,193]}]},
+    {"name":"sorcerer","profile":"nest","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,131,131,131,0,0,0,183,0,null,0,0,0,0,0,0,0,0,0,0,131,131,90,95,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,131,183,0,0,0,0,0,131,131]}]},
+    {"name":"sorcerer","profile":"midboss","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,131,131,131,1,0,130,183,1,0,0,0,0,0,0,0,0,0,0,0,131,131,90,95,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,131,183,0,0,0,0,0,131,131]}]},
+    {"name":"sorcerer","profile":"boss","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,131,131,131,1,0,130,183,1,0,0,0,0,0,0,0,0,0,0,0,131,131,90,95,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,131,183,0,0,0,0,0,131,131]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,131,183,0,0,0,0,0,131,131]}]},
+    {"name":"bishop","profile":"single","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,122,121,123,1,0,121,98,1,24,0,0,325,1760,1,0,1120,640,195,130,72,122,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,122,98,325,1,0,1120,640,72,122]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,122,98,325,1,0,1120,640,72,122]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,122,98,325,1,0,1120,640,72,122]}]},
+    {"name":"bishop","profile":"packed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,281,281,291,20,0,2472,43,7,516,0,0,901,1816,1,0,1296,520,390,519,122,281,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,281,43,901,1,0,1296,520,122,281]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,281,41,845,1,0,1232,520,112,281]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,281,43,901,1,0,1296,520,122,281]}]},
+    {"name":"bishop","profile":"dispersed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,282,282,291,20,0,2492,43,7,516,0,0,876,1816,1,0,1272,544,365,503,125,282,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,282,43,868,1,0,1264,544,124,282]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,282,43,876,1,0,1280,536,125,282]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,282,43,876,1,0,1272,544,125,282]}]},
+    {"name":"bishop","profile":"trickle","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,184,173,202,20,0,988,65,11,524,0,0,502,704,0,0,704,0,502,0,184,184,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,184,65,502,0,0,704,0,184,184]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,183,65,495,0,0,680,0,183,183]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,184,65,502,0,0,704,0,184,184]}]},
+    {"name":"bishop","profile":"mixed","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,191,142,221,11,0,967,63,6,368,0,0,493,1408,1,0,1232,176,325,168,102,191,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,191,60,493,1,0,1216,176,103,191]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,191,63,493,1,0,1232,176,102,191]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,191,60,493,1,0,1232,176,102,191]}]},
+    {"name":"bishop","profile":"attrition","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,9,24,2648,39,4,369,0,0,325,2080,2,1224,1160,920,260,65,92,132,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,37,325,2,23,1160,920,92,132]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,39,325,2,24,1160,920,92,123]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,37,325,2,24,1160,920,92,123]}]},
+    {"name":"bishop","profile":"nest","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,171,171,171,0,0,0,140,0,null,0,0,0,0,0,0,0,0,0,0,171,171,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,171,140,0,0,0,0,0,171,171]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,171,140,0,0,0,0,0,171,171]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,171,140,0,0,0,0,0,171,171]}]},
+    {"name":"bishop","profile":"midboss","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,171,171,171,1,0,170,140,1,28,0,0,0,0,0,0,0,0,0,0,171,171,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,171,140,0,0,0,0,0,171,171]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,171,140,0,0,0,0,0,171,171]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,171,140,0,0,0,0,0,171,171]}]},
+    {"name":"bishop","profile":"boss","cap":0,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,171,171,171,1,0,170,140,1,28,0,0,0,0,0,0,0,0,0,0,171,171,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,171,140,0,0,0,0,0,171,171]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,171,140,0,0,0,0,0,171,171]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,171,140,0,0,0,0,0,171,171]}]},
+    {"name":"paladin","profile":"single","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,62,61,63,1,0,61,194,2,48,0,0,0,800,0,0,0,800,0,0,62,62,90,135,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,62,194,0,0,0,0,800,62,62]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,61,194,0,0,0,0,800,61,61]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,61,194,0,0,0,0,800,61,61]}]},
+    {"name":"paladin","profile":"packed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,91,82,93,20,0,999,132,22,563,0,753,0,664,0,0,0,664,0,0,91,91,90,135,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,91,130,0,0,0,0,664,91,91]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,83,132,0,0,0,0,640,83,83]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,91,132,0,0,0,0,640,91,91]}]},
+    {"name":"paladin","profile":"dispersed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,83,82,91,20,0,974,145,24,531,0,678,0,608,0,0,0,608,0,0,83,83,90,135,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,83,145,0,0,0,0,608,83,83]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,82,132,0,0,0,0,608,82,82]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,83,145,0,0,0,0,608,83,83]}]},
+    {"name":"paladin","profile":"trickle","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,109,109,109,20,0,239,110,18,473,0,27,0,88,0,0,0,88,0,0,109,109,90,135,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,109,110,0,0,0,0,88,109,109]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,109,110,0,0,0,0,80,109,109]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,109,110,0,0,0,0,88,109,109]}]},
+    {"name":"paladin","profile":"mixed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,61,61,73,11,0,386,197,18,333,0,411,0,584,0,0,0,584,0,0,61,61,90,135,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,61,197,0,0,0,0,560,61,61]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,61,194,0,0,0,0,584,61,61]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,61,194,0,0,0,0,584,61,61]}]},
+    {"name":"paladin","profile":"attrition","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[7,273,233,303,33,0,1182,127,12,340,0,1215,0,2048,1,0,480,1592,0,0,273,202,90,135,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[3,273,119,0,1,0,576,1552,262,192]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,273,127,0,1,0,416,1592,273,202]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[5,273,123,0,1,0,576,1568,273,202]}]},
+    {"name":"paladin","profile":"nest","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,101,101,101,0,0,0,238,0,null,0,0,0,0,0,0,0,0,0,0,101,101,90,135,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,101,238,0,0,0,0,0,101,101]}]},
+    {"name":"paladin","profile":"midboss","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,101,101,101,1,0,100,238,1,30,0,0,0,0,0,0,0,0,0,0,101,101,90,135,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,101,238,0,0,0,0,0,101,101]}]},
+    {"name":"paladin","profile":"boss","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,101,101,101,1,0,100,238,1,30,0,0,0,0,0,0,0,0,0,0,101,101,90,135,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,101,238,0,0,0,0,0,101,101]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,101,238,0,0,0,0,0,101,101]}]},
+    {"name":"bowmaster","profile":"single","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,53,52,54,1,0,52,226,2,0,0,0,0,800,0,0,800,0,0,0,53,53,90,125,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,53,222,0,0,0,800,0,53,53]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,53,226,0,0,0,800,0,53,53]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,53,226,0,0,0,800,0,53,53]}]},
+    {"name":"bowmaster","profile":"packed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,101,101,101,20,0,1018,119,20,451,0,0,0,696,0,0,696,0,0,0,101,101,90,125,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,101,119,0,0,0,696,0,101,101]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,101,119,0,0,0,696,0,101,101]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,101,119,0,0,0,696,0,101,101]}]},
+    {"name":"bowmaster","profile":"dispersed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,101,101,101,20,0,1027,119,20,451,0,0,0,664,0,0,664,0,0,0,101,101,90,125,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,101,119,0,0,0,664,0,101,101]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,101,119,0,0,0,672,0,101,101]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,101,119,0,0,0,664,0,101,101]}]},
+    {"name":"bowmaster","profile":"trickle","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,109,109,109,20,0,211,110,18,451,0,0,0,72,0,0,72,0,0,0,109,109,90,125,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,109,110,0,0,0,72,0,109,109]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,109,110,0,0,0,72,0,109,109]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,109,110,0,0,0,72,0,109,109]}]},
+    {"name":"bowmaster","profile":"mixed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,81,81,81,11,0,438,148,14,316,0,0,0,640,0,0,640,0,0,0,81,81,90,125,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,81,148,0,0,0,624,0,81,81]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,81,148,0,0,0,640,0,81,81]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,81,148,0,0,0,640,0,81,81]}]},
+    {"name":"bowmaster","profile":"attrition","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,19,13,1842,96,8,304,0,0,0,1800,2,600,912,856,0,0,103,173,90,125,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,96,0,2,13,912,856,103,182]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,95,0,2,13,912,856,102,172]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,96,0,2,14,912,888,103,173]}]},
+    {"name":"bowmaster","profile":"nest","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,81,81,81,0,0,0,296,0,null,0,0,0,0,0,0,0,0,0,0,81,81,90,200,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,81,296,0,0,0,0,0,81,81]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,81,296,0,0,0,0,0,81,81]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,81,296,0,0,0,0,0,81,81]}]},
+    {"name":"bowmaster","profile":"midboss","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,81,81,81,1,0,80,296,1,4,0,0,0,0,0,0,0,0,0,0,81,81,90,200,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,81,296,0,0,0,0,0,81,81]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,81,296,0,0,0,0,0,81,81]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,81,296,0,0,0,0,0,81,81]}]},
+    {"name":"bowmaster","profile":"boss","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,81,81,81,1,0,80,296,1,4,0,0,0,0,0,0,0,0,0,0,81,81,90,200,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,81,296,0,0,0,0,0,81,81]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,81,296,0,0,0,0,0,81,81]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,81,296,0,0,0,0,0,81,81]}]},
+    {"name":"archmage","profile":"single","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,63,62,64,1,0,62,190,2,0,0,0,0,960,1,0,960,0,0,0,62,63,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,63,188,0,1,0,960,0,62,63]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,63,190,0,1,0,960,0,62,63]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,63,190,0,1,0,960,0,62,63]}]},
+    {"name":"archmage","profile":"packed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,36,36,36,20,0,331,333,56,299,0,780,0,200,0,0,200,0,0,0,36,36,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,36,333,0,0,0,200,0,36,36]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,36,333,0,0,0,200,0,36,36]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,36,333,0,0,0,200,0,36,36]}]},
+    {"name":"archmage","profile":"dispersed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,37,36,37,20,0,351,324,54,299,0,780,0,136,0,0,136,0,0,0,37,37,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,37,324,0,0,0,128,0,37,37]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,37,324,0,0,0,144,0,37,37]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,37,324,0,0,0,144,0,37,37]}]},
+    {"name":"archmage","profile":"trickle","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,103,102,104,20,0,144,117,19,415,0,480,0,16,0,0,16,0,0,0,103,103,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,103,115,0,0,0,16,0,103,103]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,103,117,0,0,0,16,0,103,103]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,103,117,0,0,0,16,0,103,103]}]},
+    {"name":"archmage","profile":"mixed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,43,36,47,11,0,120,279,26,196,0,497,0,360,0,0,360,0,0,0,43,43,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,43,255,0,0,0,360,0,43,43]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,43,279,0,0,0,296,0,43,43]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,43,279,0,0,0,360,0,43,43]}]},
+    {"name":"archmage","profile":"attrition","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[8,218,203,219,33,0,386,165,15,192,0,1568,0,1096,1,0,936,160,0,0,193,218,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,218,165,0,1,0,928,160,182,218]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,207,165,0,1,0,944,80,193,207]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,218,165,0,1,0,936,160,182,218]}]},
+    {"name":"archmage","profile":"nest","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,122,122,122,0,0,0,197,0,null,0,0,0,0,0,0,0,0,0,0,122,122,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,122,197,0,0,0,0,0,122,122]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,122,197,0,0,0,0,0,122,122]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,122,197,0,0,0,0,0,122,122]}]},
+    {"name":"archmage","profile":"midboss","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,122,122,122,1,0,121,197,1,36,0,0,0,0,0,0,0,0,0,0,122,122,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,122,197,0,0,0,0,0,122,122]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,122,197,0,0,0,0,0,122,122]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,122,197,0,0,0,0,0,122,122]}]},
+    {"name":"archmage","profile":"boss","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,122,122,122,1,0,121,197,1,36,0,0,0,0,0,0,0,0,0,0,122,122,90,110,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,122,197,0,0,0,0,0,122,122]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,122,197,0,0,0,0,0,122,122]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,122,197,0,0,0,0,0,122,122]}]},
+    {"name":"saint","profile":"single","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,83,82,84,1,0,82,145,1,32,0,0,416,1088,0,0,1088,0,416,0,83,83,90,65,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,83,143,416,0,0,1088,0,83,83]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,83,145,416,0,0,1088,0,83,83]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,83,145,416,0,0,1088,0,83,83]}]},
+    {"name":"saint","profile":"packed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,103,102,103,20,0,1110,117,19,226,0,0,520,576,0,0,576,0,520,0,103,103,90,65,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,103,117,520,0,0,576,0,103,103]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,102,117,494,0,0,546,0,102,102]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,103,117,520,0,0,576,0,103,103]}]},
+    {"name":"saint","profile":"dispersed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"dispersed"},"sample_count":8,"metrics":[8,104,103,104,20,0,1130,115,19,226,0,0,458,552,0,0,552,0,458,0,104,104,90,65,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,103,115,452,0,0,546,0,103,103]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,104,115,458,0,0,552,0,104,104]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,104,115,458,0,0,552,0,104,104]}]},
+    {"name":"saint","profile":"trickle","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"trickle"},"sample_count":8,"metrics":[8,109,109,109,20,0,238,110,18,226,0,0,60,66,0,0,66,0,60,0,109,109,90,65,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,109,110,60,0,0,66,0,109,109]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,109,110,54,0,0,60,0,109,109]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,109,110,60,0,0,66,0,109,109]}]},
+    {"name":"saint","profile":"mixed","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"mixed"},"sample_count":8,"metrics":[8,93,92,93,11,0,537,129,12,140,0,0,416,710,0,0,710,0,416,0,93,93,90,65,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,93,129,416,0,0,686,0,93,93]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,93,129,416,0,0,710,0,93,93]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,93,129,416,0,0,710,0,93,93]}]},
+    {"name":"saint","profile":"attrition","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[5,340,340,370,33,0,2478,98,9,122,0,0,1664,2938,1,0,1856,1208,936,624,192,340,90,65,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[2,340,97,1248,1,0,1846,1272,192,252]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[3,340,98,1664,1,0,1856,992,192,340]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[4,340,97,1664,1,0,1846,1272,192,340]}]},
+    {"name":"saint","profile":"nest","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"nest"},"sample_count":8,"metrics":[8,151,151,151,0,0,0,159,0,null,0,0,0,0,0,0,0,0,0,0,151,151,90,65,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,151,159,0,0,0,0,0,151,151]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,151,159,0,0,0,0,0,151,151]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,151,159,0,0,0,0,0,151,151]}]},
+    {"name":"saint","profile":"midboss","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"midboss"},"sample_count":8,"metrics":[8,151,151,151,1,0,150,159,1,6,0,0,0,0,0,0,0,0,0,0,151,151,90,65,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,151,159,0,0,0,0,0,151,151]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,151,159,0,0,0,0,0,151,151]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,151,159,0,0,0,0,0,151,151]}]},
+    {"name":"saint","profile":"boss","cap":0,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"boss"},"sample_count":8,"metrics":[8,151,151,151,1,0,150,159,1,6,0,0,0,0,0,0,0,0,0,0,151,151,90,65,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,151,159,0,0,0,0,0,151,151]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,151,159,0,0,0,0,0,151,151]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,151,159,0,0,0,0,0,151,151]}]},
+    {"name":"bishop","profile":"single","cap":0,"variant":"heal160","source":"bishopHeal160","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"single"},"sample_count":8,"metrics":[8,102,101,103,1,0,101,118,1,16,0,0,400,1440,1,0,1280,160,320,80,82,102,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,102,117,400,1,0,1280,160,82,102]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,102,118,400,1,0,1280,160,82,102]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,102,118,400,1,0,1280,160,82,102]}]},
+    {"name":"bishop","profile":"packed","cap":0,"variant":"heal160","source":"bishopHeal160","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"packed"},"sample_count":8,"metrics":[8,202,202,202,20,0,2120,59,10,571,0,0,800,1528,0,0,1528,0,800,0,202,202,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[4,202,59,800,0,0,1528,0,202,202]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[4,202,59,800,0,0,1528,0,202,202]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[6,202,59,800,0,0,1528,0,202,202]}]},
+    {"name":"bishop","profile":"attrition","cap":0,"variant":"heal160","source":"bishopHeal160","role":"candidate","tier":2,"config":{"seeds":[1,2,3,4,101,102,103,104],"stage":1,"cap":0,"profile":"attrition"},"sample_count":8,"metrics":[0,null,null,null,9,23,2729,40,4,387,0,0,560,2320,2,1200,1280,1016,376,160,101,133,90,50,0],"groups":[{"name":"explore","seeds":[1,2,3,4],"metrics":[0,null,40,560,2,23,1280,1016,101,142]},{"name":"confirm","seeds":[101,102,103,104],"metrics":[0,null,39,560,2,24,1280,1016,93,133]},{"name":"outside_pilot","seeds":[2,3,4,102,103,104],"metrics":[0,null,40,560,2,23,1304,1016,101,133]}]},
+    {"name":"warrior","profile":"single","cap":8,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,83,83,84,1,0,82,143,1,48,0,0,0,1280,1,0,960,320,0,0,62,83,90,90,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,84,143,0,1,0,960,320,63,84]},{"name":"confirm","seeds":[101],"metrics":[1,83,145,0,1,0,960,320,62,83]}]},
+    {"name":"warrior","profile":"packed","cap":8,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,72,72,73,20,0,850,164,27,48,540,0,0,520,0,0,520,0,0,0,72,72,90,90,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,72,167,0,0,0,520,0,72,72]},{"name":"confirm","seeds":[101],"metrics":[1,73,164,0,0,0,552,0,73,73]}]},
+    {"name":"archer","profile":"single","cap":8,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,83,83,84,1,0,82,143,1,12,0,0,0,1280,1,0,960,320,0,0,62,83,90,75,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,84,143,0,1,0,960,320,63,84]},{"name":"confirm","seeds":[101],"metrics":[1,83,145,0,1,0,960,320,62,83]}]},
+    {"name":"archer","profile":"packed","cap":8,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,73,73,82,20,0,820,146,24,24,585,0,0,512,0,0,512,0,0,0,73,73,90,75,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,82,146,0,0,0,512,0,82,82]},{"name":"confirm","seeds":[101],"metrics":[1,73,164,0,0,0,536,0,73,73]}]},
+    {"name":"mage","profile":"single","cap":8,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,96,96,97,1,0,95,124,1,48,0,0,0,1440,1,0,960,480,0,0,62,96,90,80,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,97,124,0,1,0,960,480,63,97]},{"name":"confirm","seeds":[101],"metrics":[1,96,125,0,1,0,960,480,62,96]}]},
+    {"name":"mage","profile":"packed","cap":8,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,51,51,52,20,0,593,231,38,80,374,480,0,352,0,0,352,0,0,0,51,51,90,80,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,52,231,0,0,0,352,0,52,52]},{"name":"confirm","seeds":[101],"metrics":[1,51,235,0,0,0,352,0,51,51]}]},
+    {"name":"priest","profile":"single","cap":8,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[0,null,null,null,0,1,169,65,0,0,0,0,200,1920,2,480,1120,800,120,80,72,122,90,40,0],"groups":[{"name":"explore","seeds":[1],"metrics":[0,null,65,200,2,1,1120,800,73,123]},{"name":"confirm","seeds":[101],"metrics":[0,null,65,200,2,1,1120,800,72,122]}]},
+    {"name":"priest","profile":"packed","cap":8,"source":"candidateJobs","role":"baseline","tier":1,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,102,102,102,20,0,1090,118,20,48,520,0,200,712,0,0,712,0,200,0,102,102,90,40,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,102,118,200,0,0,712,0,102,102]},{"name":"confirm","seeds":[101],"metrics":[1,102,118,200,0,0,760,0,102,102]}]},
+    {"name":"knight","profile":"single","cap":8,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,63,63,64,1,0,62,188,2,0,0,0,0,960,0,0,0,960,0,0,63,63,90,110,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,64,188,0,0,0,0,960,64,64]},{"name":"confirm","seeds":[101],"metrics":[1,63,190,0,0,0,0,960,63,63]}]},
+    {"name":"knight","profile":"packed","cap":8,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,72,72,72,20,0,791,167,28,70,680,0,0,496,0,0,0,496,0,0,72,72,90,110,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,72,167,0,0,0,0,496,72,72]},{"name":"confirm","seeds":[101],"metrics":[1,72,167,0,0,0,0,528,72,72]}]},
+    {"name":"ranger","profile":"single","cap":8,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,63,63,64,1,0,62,188,2,32,0,0,0,960,1,0,960,0,0,0,62,63,90,100,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,64,188,0,1,0,960,0,63,64]},{"name":"confirm","seeds":[101],"metrics":[1,63,190,0,1,0,960,0,62,63]}]},
+    {"name":"ranger","profile":"packed","cap":8,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,63,63,63,20,0,670,190,32,32,680,0,0,408,0,0,408,0,0,0,63,63,90,100,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,63,190,0,0,0,416,0,63,63]},{"name":"confirm","seeds":[101],"metrics":[1,63,190,0,0,0,408,0,63,63]}]},
+    {"name":"sorcerer","profile":"single","cap":8,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,72,72,73,1,0,71,164,1,4,0,0,0,960,1,0,960,0,0,0,62,72,90,95,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,73,164,0,1,0,960,0,63,73]},{"name":"confirm","seeds":[101],"metrics":[1,72,167,0,1,0,960,0,62,72]}]},
+    {"name":"sorcerer","profile":"packed","cap":8,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,38,38,38,20,0,446,316,53,129,409,550,0,264,0,0,264,0,0,0,38,38,90,95,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,38,316,0,0,0,264,0,38,38]},{"name":"confirm","seeds":[101],"metrics":[1,38,316,0,0,0,288,0,38,38]}]},
+    {"name":"bishop","profile":"single","cap":8,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,122,122,123,1,0,121,98,1,24,0,0,325,1760,1,0,1120,640,195,130,72,122,90,50,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,123,98,325,1,0,1120,640,73,123]},{"name":"confirm","seeds":[101],"metrics":[1,122,98,325,1,0,1120,640,72,122]}]},
+    {"name":"bishop","profile":"packed","cap":8,"source":"candidateJobs","role":"candidate","tier":2,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,92,92,101,20,0,1025,119,20,48,570,0,260,664,0,0,664,0,260,0,92,92,90,50,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,92,130,260,0,0,664,0,92,92]},{"name":"confirm","seeds":[101],"metrics":[1,101,119,325,0,0,728,0,101,101]}]},
+    {"name":"paladin","profile":"single","cap":8,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,62,62,62,1,0,61,194,2,48,0,0,0,800,0,0,0,800,0,0,62,62,90,135,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,62,194,0,0,0,0,800,62,62]},{"name":"confirm","seeds":[101],"metrics":[1,62,194,0,0,0,0,800,62,62]}]},
+    {"name":"paladin","profile":"packed","cap":8,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,43,43,51,20,0,554,235,39,99,615,297,0,304,0,0,0,304,0,0,43,43,90,135,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,51,235,0,0,0,0,304,51,51]},{"name":"confirm","seeds":[101],"metrics":[1,43,279,0,0,0,0,328,43,43]}]},
+    {"name":"bowmaster","profile":"single","cap":8,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,53,53,54,1,0,52,222,2,0,0,0,0,800,0,0,800,0,0,0,53,53,90,125,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,54,222,0,0,0,800,0,54,54]},{"name":"confirm","seeds":[101],"metrics":[1,53,226,0,0,0,800,0,53,53]}]},
+    {"name":"bowmaster","profile":"packed","cap":8,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,53,53,53,20,0,584,226,38,0,775,0,0,344,0,0,344,0,0,0,53,53,90,125,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,53,226,0,0,0,344,0,53,53]},{"name":"confirm","seeds":[101],"metrics":[1,53,226,0,0,0,360,0,53,53]}]},
+    {"name":"archmage","profile":"single","cap":8,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,63,63,64,1,0,62,188,2,0,0,0,0,960,1,0,960,0,0,0,62,63,90,110,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,64,188,0,1,0,960,0,63,64]},{"name":"confirm","seeds":[101],"metrics":[1,63,190,0,1,0,960,0,62,63]}]},
+    {"name":"archmage","profile":"packed","cap":8,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,36,36,36,20,0,320,333,56,266,220,510,0,200,0,0,200,0,0,0,36,36,90,110,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,36,333,0,0,0,200,0,36,36]},{"name":"confirm","seeds":[101],"metrics":[1,36,333,0,0,0,200,0,36,36]}]},
+    {"name":"saint","profile":"single","cap":8,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"single"},"sample_count":2,"metrics":[2,83,83,84,1,0,82,143,1,32,0,0,416,1088,0,0,1088,0,416,0,83,83,90,65,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,84,143,416,0,0,1088,0,84,84]},{"name":"confirm","seeds":[101],"metrics":[1,83,145,416,0,0,1088,0,83,83]}]},
+    {"name":"saint","profile":"packed","cap":8,"source":"candidateJobs","role":"candidate","tier":3,"config":{"seeds":[1,101],"stage":1,"cap":8,"profile":"packed"},"sample_count":2,"metrics":[2,82,82,83,20,0,926,145,24,32,545,0,378,456,0,0,456,0,378,0,82,82,90,65,0],"groups":[{"name":"explore","seeds":[1],"metrics":[1,82,146,378,0,0,456,0,82,82]},{"name":"confirm","seeds":[101],"metrics":[1,83,145,416,0,0,474,0,83,83]}]}
+  ],
+  "full_run_context": [
+    {"tier":1,"seed":1,"kind":"gather_mix","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"b4512ae1ca1e16e4","score":1881,"length":6995,"won":false,"depth":4,"apex_kills":0,"downs":17,"arrivals":40,"balance_report_sha256":"47c2e2427745f8e12eac4716504a44e625b8c7bc2c28f52674da17731a0ae8f1","raw_sha256":"81e21641066d6cfb62955f86685d8e17b91c5c2745766cb2fc68483da21d3b40"},
+    {"tier":2,"seed":1,"kind":"gather_mix","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","knight","ranger","sorcerer","bishop"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["knight","ranger","sorcerer","bishop"],"start":[{"squad":1,"job":"knight"},{"squad":1,"job":"ranger"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"b18106ee66cf1aa8","score":4394,"length":8671,"won":false,"depth":4,"apex_kills":0,"downs":27,"arrivals":63,"balance_report_sha256":"8860243a5c7e4d320a92dc47b584db07b07b65ad9576fd294f1e81442ed241ea","raw_sha256":"801078e7f398dbaffa753049ad06864e7a3d6ccdd39e27505e810bdba99905fa"},
+    {"tier":3,"seed":1,"kind":"gather_mix","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"f75859c4fc20398d","score":5375,"length":9000,"won":true,"depth":4,"apex_kills":0,"downs":0,"arrivals":0,"balance_report_sha256":"e4bbb509ea0d7fff935de6cdc158be204d30125904353f4b672fed952e448fa8","raw_sha256":"76d287121fa2389dab8c5bbbd6be4f1ec94770331b78f655d5a4482ef23dad76"},
+    {"tier":1,"seed":101,"kind":"gather_mix","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"2f36bdb677bcd040","score":1520,"length":6660,"won":false,"depth":4,"apex_kills":0,"downs":14,"arrivals":34,"balance_report_sha256":"1f046b200eda178f733f387624a4a73bd1b13f4602b083e07be8a7624eca120d","raw_sha256":"708c8f222ae0481f69b22dcafbaaa5cf2fa585c1cc511ec9fdb546944a92a3b9"},
+    {"tier":2,"seed":101,"kind":"gather_mix","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","knight","ranger","sorcerer","bishop"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["knight","ranger","sorcerer","bishop"],"start":[{"squad":1,"job":"knight"},{"squad":1,"job":"ranger"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"2928bff07cc7c886","score":4870,"length":8842,"won":false,"depth":4,"apex_kills":0,"downs":29,"arrivals":42,"balance_report_sha256":"48a578f9f3efbea5c2fccca6377c3849b96701c6457ff79ae51666cb21f29fcc","raw_sha256":"c032d923739b09f6931ded4107799719fdb4f607b9e236c333cc2fda6e52ea44"},
+    {"tier":3,"seed":101,"kind":"gather_mix","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"edd71a6aa9e2fc39","score":5347,"length":9000,"won":true,"depth":4,"apex_kills":0,"downs":0,"arrivals":0,"balance_report_sha256":"85c6642da1647bd9b733057efab125963fb687475c2272756390b12f2a6705e6","raw_sha256":"21d627a2c224577ea049a18370b69e5c663b91cebf7487668a62033147fa3c4f"},
+    {"tier":1,"seed":1,"kind":"skilled_human","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"832385cf6163a67c","score":6733,"length":8090,"won":false,"depth":5,"apex_kills":1,"downs":51,"arrivals":50,"balance_report_sha256":"4e40265e1016d288bbf75738b556b7e99127bbff75acf8b7f5a067a1ce3ebdd0","raw_sha256":"88c9896a8182a17ed53016af121af89a30c1cb0463fa3fa897889d9d54295a03"},
+    {"tier":2,"seed":1,"kind":"skilled_human","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","knight","ranger","sorcerer","bishop"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["knight","ranger","sorcerer","bishop"],"start":[{"squad":1,"job":"knight"},{"squad":1,"job":"ranger"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"60b67b768e2eef3e","score":10342,"length":9000,"won":true,"depth":5,"apex_kills":1,"downs":22,"arrivals":0,"balance_report_sha256":"aeab366ad03a9cc9f845efc37928064438c958433e0332d77ebfceafd0cb2511","raw_sha256":"a2c8b18e92e86fd87ef6459fe43d226d038df36dc422459ff2cc9a259b7c5f97"},
+    {"tier":3,"seed":1,"kind":"skilled_human","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"01b65d9b69d47bf0","score":13523,"length":8600,"won":false,"depth":6,"apex_kills":2,"downs":10,"arrivals":0,"balance_report_sha256":"c3d4b170af10cf6c9827c1f7aad0e33ad2a006aca2293f64bafcf086ba263434","raw_sha256":"33202557c46cec8d90bf963313dd74aa8411a7e8d95864b4f10a318396b172c2"},
+    {"tier":1,"seed":101,"kind":"skilled_human","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"cb238abce345a5fc","score":8472,"length":8580,"won":false,"depth":5,"apex_kills":1,"downs":83,"arrivals":4,"balance_report_sha256":"e89608cad91ad772df8094e6a69ac2f81476376df25f41e71ea03eb379a08f11","raw_sha256":"0a557a917b4219438cba2b0ba9ebda5d1efd8bd069238c9b855eaa4062c41608"},
+    {"tier":2,"seed":101,"kind":"skilled_human","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","knight","ranger","sorcerer","bishop"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["knight","ranger","sorcerer","bishop"],"start":[{"squad":1,"job":"knight"},{"squad":1,"job":"ranger"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"9afc244e2278bb32","score":13395,"length":8929,"won":false,"depth":6,"apex_kills":2,"downs":69,"arrivals":5,"balance_report_sha256":"60a5859b13f8d3fbd5205d5376e6534e550a1ef503f9cefed39d9853776c4637","raw_sha256":"4eb7c534b082e3755f807a25f9ef04a1602e9ecdd614e02f72a60c44085ba680"},
+    {"tier":3,"seed":101,"kind":"skilled_human","setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"hash":"18bb336a59c2f25a","score":14739,"length":9000,"won":true,"depth":7,"apex_kills":3,"downs":49,"arrivals":0,"balance_report_sha256":"559eb0a47242e57322cf158dfa6941e9e82c1bd4baafbd257b6085dba12e5ee2","raw_sha256":"29f91be7789eab8984b72f663bd15e14f683daba26e635b8721806c3f4b046bc"}
+  ],
+  "playtest": {
+    "status": "not_run",
+    "observations": [],
+    "decision": "pending",
+    "questions": [
+      "同階級の4系統を使い分ける意味があるか。",
+      "上位の強さが体感できても下位・別系統の選択が死なないか。",
+      "支援・挑発・拠点特効の利点が見えるか。"
+    ]
+  },
+  "limitations": "固定迎撃・平地・段1・同人数。上位職の解放価格、複数能力枠、必殺技、転職、新規効果、変化後の敵/地形と部隊数/#388、女神判断・実端末・実試遊未検証。採用に向けた初回候補の比較で、#53の全体検証を置き換えない。",
+  "conclusion": [
+    "【候補表は既存の効果だけ】4ブロンズは一切変更せず、8候補は旧ID・系統タグ・現行単位（距離/秒間10tick/移動距離tick）を保持。checkContent・同階級strictUpgradesの指摘0（司祭Heal160感度表も同様）。これはデータ値の機械検査であり、実戦でどの職も上位互換にならない保証ではない。実coreの挑発半径、Splash率、回復倍率、聖職のGuardAura全職タグ・味方850‰/自身1000‰、既存blessingによるwarrior/knight/paladinへの800‰を確認。未実装の多対象全員回復/貫通/新しい効果は入れない。",
+    "【戦士と弓は単体でも別役割】同じ戦士1＋候補1で、単体1,200HPへの戦士→重騎士→聖騎士の殲滅p50は8.3→6.3→6.2秒、重/聖騎士は挑発により味方戦士の生被弾960→0/0、自身960/800、戦闘不能1→0/0。一方狩人も6.3秒だが味方への960被弾・戦闘不能1、弓聖は5.3秒・戦闘不能0。狩人は巣/中ボスへの実初撃140、ボス100（基本75）。弓聖は全3タグ200、2,400HPタグ付き目標8.1秒で大魔導士12.2秒より速い。静的対象（タグ付き敵は反撃0・護衛なし）は灯喰い攻略の代用ではないが、対重要目標特効は現行の既存DamageVsTagで成立する。",
+    "【魔法と敵構成の相性】密集20体・carry0では魔法7.2→魔導士7.1→大魔導士3.6秒（実効DPS164/169/333）。大魔導士は両seed群・pilot外も3.6秒。低HP60へのSplashが攻撃110×70%=77となり、上限4の副対象も1回で倒せる境界を越える。ゴールド同階級の聖騎士9.1/弓聖10.1/大司祭10.3秒と区別される。一方順次出現では3職10.9秒・魔導士11.4秒、大魔導士10.3秒。出現待ちや分散/混成ではAoEの価値が変わる。現行carry8感度（seed1/101）では密集で聖騎士4.3・弓聖5.3・大魔導士3.6秒、単体/範囲の差を小さくするため#356の方針どおり一律追加には慎重に。大魔導士の70%/半径85も採否保留、上位をすべて同じAoEにしない。",
+    "【支援は量より生存へのつながり】単体で僧侶0/8討伐・戦闘不能2に対し司祭8/8・12.2秒・回復325・戦闘不能1、大司祭8/8・8.3秒・回復416・戦闘不能0。密集では司祭回復901HPでも味方戦士の生被弾1,296、全滅28.1秒、戦闘不能1。3連戦は司祭0/8、大司祭5/8（探索2/4、確認3/4、pilot外4/6）、回復1,664HP・戦闘不能1。聖騎士7/8、大魔導士8/8、弓聖0/8で、単体/拠点に強い職と長期迎撃は別。司祭Heal130→160の一軸比較は密集28.1→20.2秒・不能1→0、単体12.2→10.2秒。一方3連戦回復325→560でも0/8のまま。支援職の追加倍率だけで連戦を解決したとはいえない。先に編成・敵構成・実際の役割で検証し、追加効果を増やさない。",
+    "【短い通常runの警戒点】同じ候補表のTP600比較はブロンズ/シルバー/ゴールド各4職、同初期人数とTP、能力なし。守るだけのゴールドはseed1/101とも15分生存・戦闘不能0・到達0・灯喰い撃破0、点5,375/5,347。上手い人役ゴールドは13,523/14,739点、灯喰い2/3、長さ860/900秒で攻撃判断の価値は残るが、守るだけで15分生存容易になる懸念は#53で必ず確認。2seedの探索で全段の合否・MP価格・解放順を決めない。",
+    "【#391: 未使用職追加で旧編成にも波及】候補表内のブロンズと元表のブロンズを区別。元表の通常core→候補8行追加（未開放/未出撃の追加職を一切使わず、同setup/input方策）でreachBoundsのnearRange/topAdvSpeed 300/32→325/34。実際に守るだけ/上手い人役×seed1/101の4/4 Runが相違。上手い人役seed1は旧8,052点・8,515tick→候補表6,733点・8,090tick。全contentから境界を取るfar-enemy stride近似の原因切り分けとして、同じ候補表でbronze-onlyに限りreachBoundsのloopを元4職にした診断版を用いると4/4のRun全項目/hashが元表と一致した。診断を上位職で使うことはできず、本番修正は#391。既存4行の値を維持しても旧ゲーム結果を保つ保証はないので、正式採用時は規則版/旧計測を再評価。局所戦の#372基準160行・共有20条件集計は一致。",
+    "【次の判断】候補は12職へ拡張する比較開始点、値の正式採用なし。#52/#53/#391に還元し、#161/#372の敵拠点構成、#373/#388の出撃枠、#374規模、#184能力枠/#155必殺の実装後に同予算・同seedで再測定。人の実試遊、UI、端末、女神の判断、職別解放価格は未確認。正式依存はIssue管理側（Connector未対応ならその旨明記）。"
+  ]
+}

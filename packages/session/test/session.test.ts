@@ -27,9 +27,41 @@ import {
   replaySession,
   resolveSetupPreset,
   type CommandInput,
+  type PlayMode,
+  type SessionReplay,
 } from "../src/index.js";
 
 describe("Session determinism and core parity", () => {
+  it("keeps normal/debug provenance outside the deterministic core and preserves unclassified replay", () => {
+    const results = ([undefined, "normal", "debug"] as const).map((playMode) => {
+      const session = createSession({
+        seed: 2,
+        setup: firstStateSetup(),
+        ...(playMode ? { playMode } : {}),
+      });
+      while (!session.over()) session.advanceBy(60_000);
+      const replay = session.replay();
+      expect(Object.hasOwn(replay, "play_mode")).toBe(playMode !== undefined);
+      expect(replay.play_mode).toBe(playMode);
+      const rebuilt = replaySession(JSON.parse(JSON.stringify(replay)) as SessionReplay);
+      expect(rebuilt.result).toEqual(session.result());
+      expect(rebuilt.replay).toEqual(replay);
+      return session.result();
+    });
+    expect(results[1]).toEqual(results[0]);
+    expect(results[2]).toEqual(results[0]);
+  });
+
+  it("rejects malformed replay provenance rather than treating it as normal", () => {
+    expect(() =>
+      createSession({ seed: 2, setup: firstStateSetup(), playMode: "invalid" as PlayMode }),
+    ).toThrow();
+    const session = createSession({ seed: 2, setup: firstStateSetup() });
+    expect(() =>
+      replaySession({ ...session.replay(), play_mode: "invalid" as PlayMode }),
+    ).toThrow();
+  });
+
   it("matches direct runSim hash for the same setup, seed, and command sequence", () => {
     const setup = defaultSetup();
     const seed = 42;
@@ -98,9 +130,9 @@ describe("Session determinism and core parity", () => {
 
     // Player recruits squad 2 while squad 1 is run by its goddess.
     session.advanceBy(100 * MS_PER_TICK);
-    expect(
-      session.enqueue({ type: CommandType.Buy, squad: 2, node: NodeName.Recruit }).queued,
-    ).toBe(true);
+    expect(session.enqueue({ type: CommandType.Buy, squad: 2, node: NodeName.Deploy }).queued).toBe(
+      true,
+    );
     session.advanceBy(100 * MS_PER_TICK);
 
     // Tick 300: squad 2 goddess on as well.
@@ -366,7 +398,7 @@ describe("Command ordering, player blocking on goddess squads, and source attrib
 
     // Case 2: Player enqueues for squad 2 while off, then enables squad 2 goddess before tick advances -> dropped in stepOneTick.
     const r2 = withBlocked.enqueue(
-      { type: CommandType.Buy, squad: 2, node: NodeName.Recruit },
+      { type: CommandType.Buy, squad: 2, node: NodeName.Deploy },
       "player",
     );
     expect(r2.queued).toBe(true);
@@ -561,15 +593,20 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
   });
 
   it("reports per-step core rejections without duplicating prior rejections and resolves setup presets", () => {
-    expect(resolveSetupPreset("default").unlocked.jobs).toHaveLength(4);
+    expect(resolveSetupPreset("default").unlocked.jobs).toEqual([
+      "warrior",
+      "archer",
+      "mage",
+      "priest",
+    ]);
     expect(resolveSetupPreset("first_play").unlocked.jobs).toEqual(["warrior", "archer"]);
 
     const session = createSession({ seed: 1, setup: resolveSetupPreset("default") });
-    // Empty squad upgrade -> rejected with empty_squad
+    // Empty squad upgrade -> rejected with not_deployed
     session.enqueue({ type: CommandType.Buy, squad: 2, node: "upgrade" });
     const r1 = session.stepOnce();
     expect(r1.rejections).toHaveLength(1);
-    expect(r1.rejections[0]!.reason).toBe("empty_squad");
+    expect(r1.rejections[0]!.reason).toBe("not_deployed");
 
     // Next tick with no rejection must not re-emit prior rejection
     const r2 = session.stepOnce();
@@ -579,7 +616,7 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     session.enqueue({ type: CommandType.Buy, squad: 2, node: "upgrade" });
     session.enqueue({ type: CommandType.Buy, squad: 1, node: "revive" });
     const r3 = session.advanceBy(3 * MS_PER_TICK);
-    expect(r3.rejections.map((r) => r.reason)).toEqual(["empty_squad", "nobody_downed"]);
+    expect(r3.rejections.map((r) => r.reason)).toEqual(["not_deployed", "nobody_downed"]);
     expect(session.stepOnce().rejections).toEqual([]);
   });
 
@@ -601,6 +638,55 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
     expect(isSetupPresetName("unknown")).toBe(false);
   });
 
+  it.each([
+    { name: "jobs_bronze", jobs: ["warrior", "archer", "mage", "priest"] },
+    { name: "jobs_silver", jobs: ["knight", "ranger", "sorcerer", "bishop"] },
+    { name: "jobs_gold", jobs: ["paladin", "bowmaster", "archmage", "saint"] },
+  ] as const)(
+    "keeps the #390 conditions and replays $name with all prepared jobs deployed",
+    ({ name, jobs }) => {
+      const setup = resolveSetupPreset(name);
+      const legacy = defaultSetup();
+      expect(setup).toEqual({
+        unlocked: {
+          jobs: [...new Set([...legacy.unlocked.jobs, ...jobs])],
+          abilities: legacy.unlocked.abilities,
+        },
+        squad_jobs: [...jobs],
+        start: [
+          { squad: 1, job: jobs[0] },
+          { squad: 1, job: jobs[1] },
+        ],
+        abilities: [],
+        tuning: { start_loot: 600, kill_score_depth_step_percent: 50, spawn_depth_step_percent: 5 },
+      });
+      const session = createSession({ seed: 1, setup });
+      expect(session.view().squads.map((q) => q.members)).toEqual([2, 0, 0, 0]);
+      for (let squad = 2; squad <= 4; squad++) {
+        expect(
+          session.enqueue({ type: CommandType.Buy, squad, node: NodeName.Deploy }).queued,
+        ).toBe(true);
+        const report = session.stepOnce();
+        expect(report.rejections).toEqual([]);
+        expect(
+          session
+            .view()
+            .adventurers.filter((a) => a.squad === squad)
+            .map((a) => a.job),
+        ).toEqual([jobs[squad - 1]]);
+      }
+      expect(session.view().squads.map((q) => q.deployed)).toEqual([true, true, true, true]);
+      while (!session.over()) session.advanceBy(60_000);
+      const replay = session.replay();
+      expect(replay.setup).toEqual(setup);
+      expect(replaySession(replay).result).toEqual(session.result());
+      expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(
+        session.result(),
+      );
+    },
+    20_000,
+  );
+
   it("runs the first_state preset with one squad and one goddess slot (#121)", () => {
     const setup = resolveSetupPreset("first_state");
     expect(setup.squad_jobs).toEqual(["warrior"]);
@@ -615,7 +701,7 @@ describe("Clock stepping, chunked catch-up, and speed control", () => {
 
     session.setAllSquadAdjutants({ kind: BotKind.Goddess });
     expect(session.getAdjutantSquads()).toEqual([true]);
-    session.enqueue({ type: CommandType.Buy, squad: 2, node: NodeName.Recruit }, "agent");
+    session.enqueue({ type: CommandType.Buy, squad: 2, node: NodeName.Deploy }, "agent");
     const r = session.stepOnce();
     expect(r.rejections.map((x) => x.reason)).toEqual(["unknown_squad"]);
     while (!session.over()) {

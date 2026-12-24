@@ -17,15 +17,54 @@ interface SetupPreset {
   readonly goddess: BotKindValue;
 }
 
+/** The #390 tier comparison's conditions, not an unlock-chart stage (#52).
+ * The first squad starts with two different jobs as in the original comparison.
+ * The other three squads deploy in their prepared order with the normal TP rules.
+ */
+function jobTierTrial(jobs: readonly [string, string, string, string]): Setup {
+  const base = defaultSetup();
+  return {
+    ...base,
+    unlocked: {
+      jobs: [...base.unlocked.jobs, ...jobs.filter((job) => !base.unlocked.jobs.includes(job))],
+      abilities: base.unlocked.abilities,
+    },
+    squad_jobs: [...jobs],
+    start: [
+      { squad: 1, job: jobs[0] },
+      { squad: 1, job: jobs[1] },
+    ],
+    abilities: [],
+    tuning: {
+      start_loot: 600,
+      kill_score_depth_step_percent: 50,
+      spawn_depth_step_percent: 5,
+    },
+  };
+}
+
 /**
  * The built-in setups by name, and the only list of them in code: a row here is
- * enough to start a run with `?setup=<name>` in the browser (#206). Names are
+ * enough to start a debug run with `?mode=debug&setup=<name>` (#206, #397). Names are
  * lowercase, since the URL is read without regard to case. README.md describes
  * them for people.
  */
 const SETUP_PRESETS = {
   default: { setup: defaultSetup, goddess: DEFAULT_ADJUTANT_KIND },
   first_play: { setup: firstPlaySetup, goddess: DEFAULT_ADJUTANT_KIND },
+  // Named non-persistent playtests; no MP unlock or new price.
+  jobs_bronze: {
+    setup: () => jobTierTrial(["warrior", "archer", "mage", "priest"]),
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
+  jobs_silver: {
+    setup: () => jobTierTrial(["knight", "ranger", "sorcerer", "bishop"]),
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
+  jobs_gold: {
+    setup: () => jobTierTrial(["paladin", "bowmaster", "archmage", "saint"]),
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
   // Unlock steps (prototype-spec §4.4). Names and values are 【仮】. The apprentice
   // goddess plays until stronger goddesses open at step 7 (#153, #143).
   // The state before any unlock (#121).

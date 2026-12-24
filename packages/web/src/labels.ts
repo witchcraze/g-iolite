@@ -1,6 +1,12 @@
 import type { RejectReasonValue, View } from "@g-iolite/core";
 import { MS_PER_TICK, type AdjutantConfig } from "@g-iolite/session";
 import type { LogLevel } from "./log.js";
+import {
+  abilityPresentation,
+  enemyLabel,
+  jobPresentation,
+  nodePresentation,
+} from "./contentPresentation.js";
 
 export const TICKS_PER_SECOND = 1000 / MS_PER_TICK;
 
@@ -9,7 +15,7 @@ export const RESOURCE_LABELS = {
   loot: {
     short: "TP",
     full: "灯火",
-    use: "ラン中の増員・強化・その場の復活に使う。持ち越さない。",
+    use: "ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
   },
   stars: {
     short: "MP",
@@ -41,46 +47,10 @@ export function goddessLabel(kind: AdjutantConfig["kind"]): string {
   return GODDESS_LABELS[kind] ?? "女神";
 }
 
-/** Provisional display names for jobs (0002 §6.3; unified table tracked in #42). */
-const JOB_LABELS: Readonly<Record<string, string>> = {
-  warrior: "戦士",
-  archer: "弓使い",
-  mage: "魔法使い",
-  priest: "僧侶",
-};
-
-/** Provisional display names for abilities (prototype-spec §4.4; unified table tracked in #42). */
-const ABILITY_LABELS: Readonly<Record<string, string>> = {
-  brace: "踏ん張り",
-  charge: "突撃",
-  taunt: "挑発",
-  snipe: "狙い撃ち",
-  pin: "牽制",
-  high_ground: "高所",
-  fireball: "火球",
-  burst: "爆散",
-  quick_cast: "詠唱短縮",
-  blessing: "加護",
-  heal: "癒し",
-  retreat: "離脱",
-};
-
-const NODE_LABELS: Readonly<Record<string, string>> = {
-  recruit: "増員",
-  upgrade: "強化",
-  revive: "その場の復活",
-};
-
 const ESCALATION_LABELS: Readonly<Record<string, string>> = {
   count: "出現数 +15%",
   interval: "出現間隔短縮",
   strong: "強い敵の割合増",
-};
-
-const APEX_KIND_LABELS: Readonly<Record<string, string>> = {
-  fortress: "守りの固い巣",
-  heavy: "重装の種族",
-  boss: "灯喰い（主）",
 };
 
 const REJECT_REASON_META: Readonly<
@@ -90,6 +60,10 @@ const REJECT_REASON_META: Readonly<
     label: "女神が操作中の部隊には命令できません（女神をオフにしてください）",
     level: "warn",
   },
+  adjutant_deploy_scope: { label: "担当外の部隊は出撃できません", level: "warn" },
+  not_deployed: { label: "未出撃の部隊です（先に出撃してください）", level: "warn" },
+  already_deployed: { label: "すでに出撃済みの部隊です", level: "warn" },
+  deploy_order: { label: "先に前の部隊を出撃させてください", level: "warn" },
   command_cap: {
     label: "手数の上限に達しました（毎分の上限超過）",
     level: "error",
@@ -137,15 +111,16 @@ const REJECT_REASON_META: Readonly<
 };
 
 export function jobLabel(job: string): string {
-  return JOB_LABELS[job] ?? job;
+  return jobPresentation(job)?.label ?? job;
 }
 
 export function abilityLabel(ability: string): string {
-  return ABILITY_LABELS[ability] ?? ability;
+  return abilityPresentation(ability)?.label ?? ability;
 }
 
 export function nodeLabel(node: string): string {
-  return NODE_LABELS[node] ?? node;
+  // Deploy is a purchase intent using the recruit content row, not a new content node.
+  return node === "deploy" ? "出撃" : (nodePresentation(node)?.label ?? node);
 }
 
 export function escalationLabel(escalation: string): string {
@@ -153,7 +128,7 @@ export function escalationLabel(escalation: string): string {
 }
 
 export function apexKindLabel(kind: string): string {
-  return APEX_KIND_LABELS[kind] ?? kind;
+  return enemyLabel(kind);
 }
 
 export function rejectReasonInfo(

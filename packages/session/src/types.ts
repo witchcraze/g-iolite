@@ -27,7 +27,13 @@ export type ExternalCommandSource = "player" | "agent";
  */
 export const SESSION_REJECT_ADJUTANT_ACTIVE = "adjutant_active" as const;
 
-export type SessionRejectReason = RejectReasonValue | typeof SESSION_REJECT_ADJUTANT_ACTIVE;
+/** A goddess cannot deploy a slot other than its assigned squad (#373). */
+export const SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE = "adjutant_deploy_scope" as const;
+
+export type SessionRejectReason =
+  | RejectReasonValue
+  | typeof SESSION_REJECT_ADJUTANT_ACTIVE
+  | typeof SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE;
 
 /**
  * Command rejection surfaced by a Session step (either from @g-iolite/core or from session ownership rules).
@@ -93,6 +99,9 @@ export interface AdjutantToggle {
   readonly bot_seed?: number;
 }
 
+/** Browser launch mode; descriptive outer metadata, never proof of eligibility. */
+export type PlayMode = "normal" | "debug";
+
 /**
  * Session-level replay extending core's Replay with outer metadata fields (0002 §4.1 & §8).
  * Core ignores outer fields, so a SessionReplay can be passed directly to core replay verification.
@@ -100,6 +109,8 @@ export interface AdjutantToggle {
 export interface SessionReplay extends Replay {
   readonly command_sources: CommandSource[];
   readonly adjutant_log: AdjutantToggle[];
+  /** Omitted by legacy/headless sessions: unclassified, not implicitly normal. */
+  readonly play_mode?: PlayMode;
 }
 
 /**
@@ -108,6 +119,8 @@ export interface SessionReplay extends Replay {
 export interface SessionConfig {
   readonly seed: number;
   readonly setup?: Setup;
+  /** Optional launch provenance. Not an input to the simulation or its state hash. */
+  readonly playMode?: PlayMode;
   /** Real-time speed multiplier (1 = 10 ticks/s). Must be finite and > 0. Defaults to 1. */
   readonly speed?: number;
   /**

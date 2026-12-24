@@ -1,5 +1,6 @@
 import type { SquadView, View } from "@g-iolite/core";
 import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
+import { jobPresentation, nodePresentation } from "./contentPresentation.js";
 import type { Speed } from "./controls.js";
 import { button, element, icon, resourceHelp, type IconName } from "./dom.js";
 import { jobLabel, nodeLabel, squadPower, RESOURCE_LABELS, resourceName } from "./labels.js";
@@ -15,6 +16,8 @@ export interface ControlCallbacks {
   readonly onWholeMap: () => void;
   readonly onToggleSquadAdjutant: (squad: SquadNumber) => void;
   readonly onToggleAllAdjutants: () => void;
+  readonly onDebugSettings?: () => void;
+  readonly onNormalMode?: () => void;
 }
 
 export interface ControlUiState {
@@ -77,6 +80,31 @@ export function purchaseStates(
   if (sq === undefined) {
     return null;
   }
+  if (!sq.deployed) {
+    const next = view.next_deploy_squad === squad;
+    const possible = next && view.deploy_cost > 0;
+    const affordable = possible && view.loot >= view.deploy_cost;
+    const unavailable: PurchaseState = {
+      possible: false,
+      affordable: false,
+      cost: "—",
+      text: "未出撃です（先に出撃してください）",
+    };
+    return {
+      recruit: {
+        possible,
+        affordable,
+        cost: possible ? String(view.deploy_cost) : "—",
+        text: !next
+          ? `先に部隊${view.next_deploy_squad}を出撃させてください`
+          : !possible
+            ? "冒険者の人数が上限です"
+            : `${jobLabel(sq.job)}1人を出張所に出撃${affordable ? "" : "（TP不足）"}`,
+      },
+      upgrade: unavailable,
+      revive: unavailable,
+    };
+  }
   // A squad at the setup's per-squad limit cannot recruit (#121), and nobody
   // can at the limit for all squads, where the View's cost is 0 (#199).
   const squadFull = view.squad_limit !== undefined && sq.members >= view.squad_limit;
@@ -129,6 +157,8 @@ export class ControlPanel {
   private readonly allGoddessBtn: HTMLButtonElement;
   private readonly resultBtn: HTMLButtonElement;
   private selectedSquad: SquadNumber = 1;
+  private recruitIntent: "deploy" | "recruit" = "recruit";
+  private readonly recruitLabel = element("span", "buy-action", "増員");
 
   constructor(
     root: HTMLElement,
@@ -151,11 +181,13 @@ export class ControlPanel {
     const buyRow = element("div", "control-group control-buys");
     for (const node of PURCHASES) {
       const part = pictureButton(
-        node,
+        nodePresentation(node)?.icon ?? node,
         "buy-btn",
-        () => callbacks.onBuyNode(node),
+        () => callbacks.onBuyNode(node === "recruit" ? this.recruitIntent : node),
         RESOURCE_LABELS.loot.short,
       );
+      if (node === "recruit")
+        part.btn.querySelector(".buy-caption .icon")?.replaceWith(this.recruitLabel);
       this.buys.set(node, part);
       buyRow.append(part.slot);
     }
@@ -189,8 +221,14 @@ export class ControlPanel {
         callbacks.onRestart();
       }),
       groundLegend(),
-      resourceHelp("loot", "stars"),
+      callbacks.onNormalMode === undefined ? resourceHelp("loot", "stars") : resourceHelp("loot"),
     );
+    if (callbacks.onDebugSettings !== undefined) {
+      this.menuEl.append(button("試遊の設定へ", callbacks.onDebugSettings));
+    }
+    if (callbacks.onNormalMode !== undefined) {
+      this.menuEl.append(button("通常プレイへ", callbacks.onNormalMode));
+    }
     // Only after a run, when the result was closed to look at the map.
     this.resultBtn = button("結果内訳", callbacks.onOpenResultModal, "hud-button primary");
     this.resultBtn.hidden = true;
@@ -223,21 +261,28 @@ export class ControlPanel {
         return;
       }
       const power = squadPower(view, squad);
-      part.textEl.textContent = power?.level ?? "—";
+      const next = view.next_deploy_squad === squad;
+      part.textEl.textContent = sq.deployed ? (power?.level ?? "—") : next ? "出撃待" : "未出撃";
+      part.btn.classList.toggle("next-deploy", next);
       countEl.textContent = sq.members > 1 ? `×${sq.members}` : "";
       part.btn.classList.toggle("all-down", sq.members > 0 && sq.downed >= sq.members);
       const { recruit } = purchaseStates(view, squad)!;
-      const canFill = running && !goddessOn && sq.members === 0;
+      const canFill = running && !goddessOn && !sq.deployed && next;
       part.btn.classList.toggle("can-fill", canFill && recruit.possible && recruit.affordable);
       setJob(part.btn, sq.job);
-      describe(part, squadText(squad, sq, power, goddessOn ? this.goddessName : null));
+      describe(part, squadText(squad, sq, power, goddessOn ? this.goddessName : null, next));
     });
 
     const goddessOn = Boolean(adjutantSquads[ui.selectedSquad - 1]);
     const states = view === null ? null : purchaseStates(view, ui.selectedSquad);
+    // Retain the intention displayed by this button until the next UI update:
+    // an already-deployed response must not turn a stale deploy click into a recruit.
+    this.recruitIntent =
+      view?.squads[ui.selectedSquad - 1]?.deployed === false ? "deploy" : "recruit";
+    this.recruitLabel.textContent = nodeLabel(this.recruitIntent);
     for (const [node, part] of this.buys) {
       const buy = states?.[node];
-      const label = nodeLabel(node);
+      const label = nodeLabel(node === "recruit" ? this.recruitIntent : node);
       part.textEl.textContent = buy?.cost ?? "—";
       part.btn.disabled = !running || goddessOn || buy === undefined || !buy.possible;
       part.btn.classList.toggle("affordable", !part.btn.disabled && buy!.affordable);
@@ -289,13 +334,12 @@ export class ControlPanel {
   }
 }
 
-const JOBS: readonly IconName[] = ["warrior", "archer", "mage", "priest"];
-
 /** Shows the squad's job as its picture; one that has none yet keeps the last. */
 function setJob(btn: HTMLElement, job: string): void {
   const picture = btn.querySelector(".icon");
-  if (picture !== null && JOBS.includes(job as IconName)) {
-    picture.className = `icon icon-${job}`;
+  const preset = jobPresentation(job);
+  if (picture !== null && preset !== undefined) {
+    picture.className = `icon icon-${preset.icon}`;
   }
 }
 
@@ -304,8 +348,12 @@ function squadText(
   sq: SquadView,
   power: ReturnType<typeof squadPower>,
   goddessName: string | null,
+  next: boolean,
 ): string {
-  const parts = [`部隊${squad}・${jobLabel(sq.job)}`, `${sq.members}人`];
+  const parts = [
+    `部隊${squad}・${jobLabel(sq.job)}`,
+    sq.deployed ? `${sq.members}人` : next ? "未出撃・次に出撃可" : "未出撃",
+  ];
   if (sq.downed > 0) {
     parts.push(`倒れている冒険者: ${sq.downed}人`);
   }

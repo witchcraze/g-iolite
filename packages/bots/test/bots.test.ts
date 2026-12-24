@@ -31,6 +31,7 @@ import {
   createRunBot,
   createFixed,
   createGoddess,
+  createGatherMix,
   defaultFixedScript,
   withGoddesses,
   type Bot,
@@ -103,7 +104,8 @@ describe("@g-iolite/bots", () => {
   }, 90_000);
 
   it("executes custom fixed script moves and buys in tick order", () => {
-    const setup = defaultSetup();
+    const base = defaultSetup();
+    const setup: Setup = { ...base, start: [...base.start, { squad: 2, job: "archer" }] };
     const bot = createFixed({
       moves: [
         { tick: 20, squad: 2, type: CommandType.Run, point: { x: 1000, y: 0 } },
@@ -158,8 +160,9 @@ describe("@g-iolite/bots", () => {
         v: ReturnType<ReturnType<typeof newSim>["view"]>,
         cmds: ReturnType<Bot["act"]>,
       ) => void,
+      setup: Setup = defaultSetup(),
     ): void {
-      const s = newSim({ seed, setup: defaultSetup() });
+      const s = newSim({ seed, setup });
       while (!s.over()) {
         const v = s.view();
         const cmds = bot.act(v);
@@ -169,15 +172,25 @@ describe("@g-iolite/bots", () => {
     }
 
     it("commands only her own squad", () => {
+      const base = defaultSetup();
+      const setup: Setup = {
+        ...base,
+        start: base.squad_jobs.map((job, i) => ({ job, squad: i + 1 })),
+      };
       for (const squad of [1, 2, 3, 4]) {
         const bot = createGoddess(5, { ...DEFAULT_GODDESS, squad });
         let n = 0;
-        play(bot, 11, (_v, cmds) => {
-          for (const c of cmds) {
-            expect(c.squad).toBe(squad);
-            n++;
-          }
-        });
+        play(
+          bot,
+          11,
+          (_v, cmds) => {
+            for (const c of cmds) {
+              expect(c.squad).toBe(squad);
+              n++;
+            }
+          },
+          setup,
+        );
         expect(n).toBeGreaterThan(0);
       }
     }, 30_000);
@@ -196,7 +209,11 @@ describe("@g-iolite/bots", () => {
           expect(v.tick - lastBuy).toBeGreaterThanOrEqual(interval);
           lastBuy = v.tick;
           const cost =
-            c.node === NodeName.Recruit ? v.recruit_cost : v.squads[c.squad - 1]!.upgrade_cost;
+            c.node === NodeName.Recruit
+              ? v.recruit_cost
+              : c.node === NodeName.Deploy
+                ? v.deploy_cost
+                : v.squads[c.squad - 1]!.upgrade_cost;
           expect(v.loot * 100).toBeGreaterThanOrEqual(cost * DEFAULT_GODDESS.buyReservePct);
         }
       });
@@ -510,7 +527,7 @@ describe("@g-iolite/bots", () => {
       const s = newSim({ seed: 4, setup });
       const v: View = s.view();
       // Squad 1 is full, so neither bot recruits into it; gather_mix may still
-      // recruit into squad 2 or upgrade, whichever is cheaper.
+      // deploy squad 2 or upgrade, whichever is cheaper.
       const gm = createRunBot(BotKind.GatherMix, setup, 1).act(v);
       expect(gm.length).toBe(1);
       expect(gm[0]!.node === NodeName.Recruit && gm[0]!.squad === 1).toBe(false);
@@ -518,6 +535,110 @@ describe("@g-iolite/bots", () => {
       expect(g).toEqual([{ tick: 0, type: CommandType.Buy, squad: 1, node: NodeName.Upgrade }]);
     });
   });
+});
+
+describe("owned purchase candidates for mixed goddess evaluations (#405)", () => {
+  it.each([BotKind.GatherMixGoddess, BotKind.SkilledMix])(
+    "%s deploys the next person-controlled slot instead of discarding the unowned cheapest upgrade",
+    (kind) => {
+      const setup = moreSquadsSetup(4);
+      const s = newSim({ seed: 1, setup });
+      const v = s.view();
+      const expected = { tick: v.tick, type: CommandType.Buy, squad: 2, node: NodeName.Deploy };
+      expect(v.next_deploy_squad).toBe(2);
+      expect(v.loot).toBeGreaterThanOrEqual(v.deploy_cost);
+      expect(v.squads[0]!.upgrade_cost).toBeLessThan(v.deploy_cost);
+      // The independent human strategy can buy the cheap squad-1 upgrade.
+      // In these pairings that squad belongs to the goddess, not the person.
+      expect(createRunBot(BotKind.GatherMix, setup, 1).act(v)).toEqual([
+        { tick: v.tick, type: CommandType.Buy, squad: 1, node: NodeName.Upgrade },
+      ]);
+      const cmds = createRunBot(kind, setup, 1).act(v);
+      expect(cmds[0]).toEqual(expected);
+      expect(cmds.slice(1).every((c) => c.squad === 1)).toBe(true);
+      expect(createRunBot(kind, setup, 1).act(v)).toEqual(cmds);
+      s.step(cmds);
+      expect(s.view().squads[1]!.deployed).toBe(true);
+      expect(s.view().next_deploy_squad).toBe(3);
+      expect(s.result().record.rejected).toEqual([]);
+      expect(s.result().record.loot_spent).toContainEqual({
+        node: NodeName.Deploy,
+        count: 1,
+        loot_centi: v.deploy_cost * 100,
+      });
+    },
+  );
+
+  it("respects the public TP, command cap, and next-slot deployment offers for the owned squads", () => {
+    const s = newSim({ seed: 1, setup: moreSquadsSetup(4) });
+    const v = s.view();
+    const buyer = createGatherMix([1]);
+    const deploy = { tick: v.tick, type: CommandType.Buy, squad: 2, node: NodeName.Deploy };
+    expect(buyer.act(v)).toEqual([deploy]);
+    expect(buyer.act({ ...v, loot: v.deploy_cost - 1 })).toEqual([]);
+    expect(buyer.act({ ...v, commands_used: v.command_cap })).toEqual([]);
+    // The next slot is not ours either. We cannot skip over it to deploy 3.
+    const laterBuyer = createGatherMix([1, 2]);
+    expect(laterBuyer.act(v)).toEqual([]);
+    s.step([deploy]);
+    const next = s.view();
+    expect(next.next_deploy_squad).toBe(3);
+    expect(laterBuyer.act(next)).toEqual([
+      { tick: next.tick, type: CommandType.Buy, squad: 3, node: NodeName.Deploy },
+    ]);
+  });
+
+  it("keeps the existing cheapest and equal-member tie order among permitted upgrades and recruits", () => {
+    const setup: Setup = {
+      ...moreMembersSetup(2),
+      squad_jobs: ["warrior", "warrior"],
+      start: [
+        { squad: 1, job: "warrior" },
+        { squad: 2, job: "warrior" },
+      ],
+    };
+    const v = newSim({ seed: 1, setup }).view();
+    const restricted = createGatherMix([1]);
+    expect(v.squads[0]!.upgrade_cost).toBe(v.squads[1]!.upgrade_cost);
+    expect(createGatherMix().act(v)).toEqual([
+      { tick: v.tick, type: CommandType.Buy, squad: 1, node: NodeName.Upgrade },
+    ]);
+    expect(restricted.act(v)).toEqual([
+      { tick: v.tick, type: CommandType.Buy, squad: 2, node: NodeName.Upgrade },
+    ]);
+    // Isolate the recruit offer by making upgrades unavailable in this public
+    // View. Both squads have the same members, so the first permitted one wins.
+    const recruits: View = {
+      ...v,
+      loot: Math.max(v.loot, v.recruit_cost),
+      squads: v.squads.map((sq) => ({ ...sq, upgrade_cost: 0 })),
+    };
+    expect(createGatherMix().act(recruits)).toEqual([
+      { tick: v.tick, type: CommandType.Buy, squad: 1, node: NodeName.Recruit },
+    ]);
+    expect(restricted.act(recruits)).toEqual([
+      { tick: v.tick, type: CommandType.Buy, squad: 2, node: NodeName.Recruit },
+    ]);
+    expect(createGatherMix([1, 2]).act(recruits)).toEqual([]);
+  });
+
+  it.each([BotKind.GatherMixGoddess, BotKind.SkilledMix])(
+    "%s gives the same command sequence on the same public Views and bot seed",
+    (kind) => {
+      const setup = moreSquadsSetup(4);
+      const s = newSim({ seed: 1, setup });
+      const a = createRunBot(kind, setup, 9);
+      const b = createRunBot(kind, setup, 9);
+      a.useTerrain?.(s.terrainView());
+      b.useTerrain?.(s.terrainView());
+      for (let i = 0; i < 300 && !s.over(); i++) {
+        const v = s.view();
+        const cmds = a.act(v);
+        expect(b.act(v)).toEqual(cmds);
+        s.step(cmds);
+      }
+    },
+  );
 });
 
 describe("raid estimates use each job's speed (#125)", () => {

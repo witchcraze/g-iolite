@@ -56,6 +56,9 @@ export function checkContent(s: ContentSet): string[] {
   );
 
   for (const j of s.jobs) {
+    if (!Number.isSafeInteger(j.tier) || j.tier < 1) {
+      add(`job "${j.name}": invalid tier ${j.tier}, expected a positive safe integer`);
+    }
     if (j.tag <= 0 || j.tag >= TAG_END) {
       add(`job "${j.name}": tag ${j.tag}`);
     }
@@ -373,8 +376,8 @@ function atLeast(a: readonly MetricValue[], b: readonly MetricValue[]): boolean 
   return true;
 }
 
-// StrictUpgrades lists every pair of rows of the same table where one row is
-// as good as the other in every value (prototype-spec §6.3, rule 02 §3).
+// StrictUpgrades lists pairs of rows in the same table and tier (when tiered)
+// where one row is as good as the other in every value (prototype-spec §6.3, rule 02 §3).
 export function strictUpgrades(s: ContentSet): string[] {
   const out: string[] = [];
   const checkPairs = (
@@ -382,10 +385,17 @@ export function strictUpgrades(s: ContentSet): string[] {
     n: number,
     name: (i: number) => string,
     vals: (i: number) => MetricValue[],
+    sameGroup: (i: number, j: number) => boolean = () => true,
   ): void => {
+    const values = Array.from({ length: n }, (_, i) => vals(i));
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
-        if (i !== j && atLeast(vals(i), vals(j)) && (i < j || !atLeast(vals(j), vals(i)))) {
+        if (
+          i !== j &&
+          sameGroup(i, j) &&
+          atLeast(values[i]!, values[j]!) &&
+          (i < j || !atLeast(values[j]!, values[i]!))
+        ) {
           out.push(`${table} "${name(i)}" is as good as "${name(j)}" in every value`);
         }
       }
@@ -396,6 +406,7 @@ export function strictUpgrades(s: ContentSet): string[] {
     s.jobs.length,
     (i) => s.jobs[i]!.name,
     (i) => jobValues(s.jobs[i]!),
+    (i, j) => s.jobs[i]!.tier === s.jobs[j]!.tier,
   );
   checkPairs(
     "ability",

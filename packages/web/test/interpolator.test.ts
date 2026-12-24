@@ -49,6 +49,7 @@ function makeView(overrides: Partial<View> = {}): View {
     point: { x: 0, y: 0 },
     job: "warrior",
     members: 1,
+    deployed: true,
     downed: 0,
     upgrade_cost: 10,
   };
@@ -70,6 +71,8 @@ function makeView(overrides: Partial<View> = {}): View {
     nest_ring: 2100,
     apexes: [],
     recruit_cost: 10,
+    next_deploy_squad: 0,
+    deploy_cost: 0,
     revive_cost: 15,
     commands_used: 0,
     command_cap: 30,

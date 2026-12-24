@@ -376,6 +376,28 @@ describe("profile (#167)", () => {
 });
 
 describe("run plan from a profile and a formation (#167)", () => {
+  it("does not open any #52 trial job through the existing MP chart", () => {
+    const profile = upToStage(LAST_OPEN_STAGE);
+    const range = value(openRange(profile));
+    expect(range.jobs).toEqual(["warrior", "archer", "mage", "priest"]);
+    for (const job of [
+      "knight",
+      "ranger",
+      "sorcerer",
+      "bishop",
+      "paladin",
+      "bowmaster",
+      "archmage",
+      "saint",
+    ]) {
+      expect(reasons(planRun(profile, { ...ONE_WARRIOR, squad_jobs: [job] }))).toContain(
+        MetaReason.LockedJob,
+      );
+      const setup = { ...defaultSetup(), squad_jobs: [job] };
+      expect(validateSetup(setup).join("\n")).toContain("not unlocked");
+    }
+  });
+
   // Add a row when a step gets its named setup (#143-#145, #173, #174).
   it("equals the named setup of each step that has one", () => {
     const named = [

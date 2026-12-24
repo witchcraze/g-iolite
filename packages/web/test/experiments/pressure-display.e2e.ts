@@ -120,7 +120,7 @@ async function startExact(page: Page, s: Scenario, setup: Setup, initial: View) 
       );
     };
   }, setup);
-  await startRender(page, "/?seed=" + s.seed + "&setup=" + s.preset);
+  await startRender(page, "/?mode=debug&seed=" + s.seed + "&setup=" + s.preset);
   expect(await page.evaluate(() => window.e2eRender.started!.setup)).toEqual(setup);
   expect(await page.evaluate(() => window.e2eRender.started!.view)).toEqual(initial);
 }

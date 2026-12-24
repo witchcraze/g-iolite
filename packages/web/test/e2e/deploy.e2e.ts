@@ -1,0 +1,495 @@
+import { runSim } from "@g-iolite/core";
+import { replaySession, resolveSetupPreset } from "@g-iolite/session";
+import type {
+  CommandInput,
+  WorkerRequest,
+  WorkerResponse,
+  SessionRejection,
+} from "@g-iolite/session";
+import { expect, test } from "@playwright/test";
+
+type State = Extract<WorkerResponse, { type: "started" | "tick" }>;
+type Ack = Extract<WorkerResponse, { type: "command_ack" }>;
+type Ended = Extract<WorkerResponse, { type: "ended" }>;
+
+/** Hooks real Worker messages to check the exact intention and resulting state. */
+declare global {
+  interface Window {
+    e2eDeploy: {
+      commands: CommandInput[];
+      acks: Ack[];
+      rejections: SessionRejection[];
+      state: State | null;
+      pauses: number[];
+      ended: boolean;
+      finished: Ended | null;
+    };
+    e2eFinishDeployment: (() => void) | null;
+    e2eAdvanceUntilDown: ((squad: number) => void) | null;
+  }
+}
+
+/**
+ * Let the real Worker run only while waiting for a purchase to take effect.
+ * An unassisted members_2 run at 4x can end in about 13 seconds of wall time;
+ * slow headless UI actions must not advance it to the end before the next buy.
+ * This changes only the test clock (and an optional fixed normal-run seed),
+ * not the production setup or commands.
+ */
+function traceDeployment(seed?: number): void {
+  const trace: Window["e2eDeploy"] = (window.e2eDeploy = {
+    commands: [],
+    acks: [],
+    rejections: [],
+    state: null,
+    pauses: [],
+    ended: false,
+    finished: null,
+  });
+  window.e2eFinishDeployment = null;
+  window.e2eAdvanceUntilDown = null;
+  const send = Worker.prototype.postMessage;
+  let goal: { squad: number; members: number } | { tick: number } | { downedSquad: number } | null =
+    null;
+  const speed = (worker: Worker, value: number) =>
+    send.call(worker, { type: "set_speed", speed: value } satisfies WorkerRequest);
+  Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+    if (message.type === "start") {
+      window.e2eFinishDeployment = () => speed(this, 60);
+      window.e2eAdvanceUntilDown = (squad) => {
+        goal = { downedSquad: squad };
+        speed(this, 4);
+      };
+      this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+        const data = event.data;
+        if (data.type === "command_ack") trace.acks.push(data);
+        if (data.type === "ended") {
+          trace.ended = true;
+          trace.finished = data;
+        }
+        if (data.type === "tick" || data.type === "ended") {
+          trace.rejections.push(...(data.rejections ?? []));
+        }
+        if (data.type === "started" || data.type === "tick") {
+          trace.state = data;
+          const reached =
+            goal !== null &&
+            ("members" in goal
+              ? data.view.squads[goal.squad - 1]!.members >= goal.members
+              : "tick" in goal
+                ? data.tick >= goal.tick
+                : data.view.squads[goal.downedSquad - 1]!.downed > 0);
+          if (reached) {
+            goal = null;
+            trace.pauses.push(data.tick);
+            speed(this, 0.001);
+          }
+        }
+      });
+      send.call(this, {
+        ...message,
+        config: { ...message.config, ...(seed === undefined ? {} : { seed }), speed: 0.001 },
+      });
+      return;
+    }
+    // Forward the actual UI command before advancing the clock. The Worker
+    // itself accepts, spends TP, deploys/recruits and emits the new View.
+    send.call(this, message);
+    if (message.type === "command") {
+      const cmd = message.command;
+      trace.commands.push(cmd);
+      if (cmd.type === "buy" && (cmd.node === "deploy" || cmd.node === "recruit")) {
+        goal = {
+          squad: cmd.squad,
+          members: (trace.state?.view.squads[cmd.squad - 1]?.members ?? 0) + 1,
+        };
+        speed(this, 1);
+      } else if (cmd.type === "buy" && (cmd.node === "upgrade" || cmd.node === "revive")) {
+        goal = { tick: trace.state!.tick + 1 };
+        speed(this, 1);
+      }
+    }
+    if (message.type === "set_squad_adjutant" && message.adjutant !== null) {
+      goal = { squad: message.squad, members: 1 };
+      speed(this, 1);
+    }
+  };
+}
+
+test("one purchase button deploys then recruits; the assigned goddess can deploy next (#388)", async ({
+  page,
+}) => {
+  await page.addInitScript(traceDeployment);
+  await page.goto("/?mode=debug&seed=2&setup=members_2");
+  const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
+  const purchase = () => page.locator(".buy-btn").first();
+  await expect(squad(2)).toHaveAccessibleName(/未出撃.*次に出撃可/);
+  const initial = await page.evaluate(() => window.e2eDeploy.state!.view);
+  expect(initial.loot).toBe(300);
+  expect(initial.squads.map((s) => s.members)).toEqual([1, 0, 0, 0]);
+  await squad(3).click();
+  await expect(purchase()).toBeDisabled();
+  await squad(2).click();
+  await expect(purchase()).toHaveAccessibleName(/^出撃/);
+  await expect(purchase().getByText("出撃", { exact: true })).toBeVisible();
+  const initialBox = await purchase().boundingBox();
+  await purchase().click();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eDeploy.acks))
+    .toMatchObject([{ queued: true }]);
+  await expect(squad(2)).toHaveAccessibleName(/戦士 1人/);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(1);
+  const deployed = await page.evaluate(() => window.e2eDeploy.state!.view);
+  expect(deployed.squads.map((s) => s.members)).toEqual([1, 1, 0, 0]);
+  expect(deployed.loot).toBe(initial.loot - initial.deploy_cost);
+  await expect(purchase()).toHaveAccessibleName(/^増員/);
+  await expect(purchase()).toBeEnabled();
+  expect(await purchase().boundingBox()).toEqual(initialBox);
+  await purchase().click();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eDeploy.acks))
+    .toMatchObject([{ queued: true }, { queued: true }]);
+  await expect(squad(2)).toHaveAccessibleName(/戦士 2人/);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(2);
+  const recruited = await page.evaluate(() => window.e2eDeploy.state!.view);
+  expect(recruited.squads.map((s) => s.members)).toEqual([1, 2, 0, 0]);
+  expect(recruited.loot).toBe(deployed.loot - deployed.recruit_cost);
+  await expect(purchase()).toHaveAccessibleName(/^増員.*上限/);
+  await expect(purchase()).toBeDisabled();
+  expect(await page.evaluate(() => window.e2eDeploy.commands)).toEqual([
+    { type: "buy", squad: 2, node: "deploy" },
+    { type: "buy", squad: 2, node: "recruit" },
+  ]);
+  await squad(3).click();
+  await expect(purchase()).toHaveAccessibleName(/^出撃/);
+  await page
+    .getByRole("button", { name: /^アイオライト: OFF/ })
+    .first()
+    .click();
+  await expect(purchase()).toBeDisabled();
+  await expect(purchase()).toHaveAccessibleName(/操作中/);
+  // The actual Worker advances and the assigned goddess purchases its first member.
+  await expect(squad(3)).toHaveAccessibleName(/戦士 1人/, { timeout: 10_000 });
+  await expect(squad(4)).toHaveAccessibleName(/次に出撃可/);
+  await expect(purchase()).toHaveAccessibleName(/^増員/);
+  await expect(purchase()).toBeDisabled();
+  const trace = await page.evaluate(() => window.e2eDeploy);
+  expect(trace.state?.view.squads.map((s) => s.deployed)).toEqual([true, true, true, false]);
+  expect(trace.state?.view.squads.map((s) => s.members)).toEqual([1, 2, 1, 0]);
+  expect(trace.state?.view.loot).toBe(recruited.loot - recruited.deploy_cost);
+  expect(trace.pauses).toHaveLength(3);
+  expect(trace.commands).toHaveLength(2);
+  expect(trace.rejections).toEqual([]);
+  expect(trace.ended).toBe(false);
+});
+
+test("squads_4: the real one-member stage deploys in order by person and goddess (#134)", async ({
+  page,
+}) => {
+  const saved = JSON.stringify({ schema_version: 2, stars: 777, opened: [], formation: null });
+  await page.addInitScript((text) => localStorage.setItem("g-iolite.profile", text), saved);
+  await page.addInitScript(traceDeployment);
+  await page.goto("/?mode=debug&seed=2&setup=squads_4");
+  const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
+  const purchase = () => page.locator(".buy-btn").first();
+  const view = () => page.evaluate(() => window.e2eDeploy.state!.view);
+  await expect(squad(2)).toHaveAccessibleName(/未出撃.*次に出撃可/);
+  const initial = await view();
+  expect(initial.squad_limit).toBe(1);
+  expect(initial.loot).toBe(300);
+  expect(initial.squads.map((q) => q.members)).toEqual([1, 0, 0, 0]);
+
+  await squad(3).click();
+  await expect(purchase()).toBeDisabled();
+  await expect(purchase()).toHaveAccessibleName(/先に部隊2を出撃/);
+  await expect(page.locator(".buy-btn").nth(1)).toBeDisabled();
+  expect(await page.evaluate(() => window.e2eDeploy.commands)).toEqual([]);
+  await squad(2).click();
+  await expect(purchase()).toHaveAccessibleName(/^出撃/);
+  await purchase().click();
+  await expect(squad(2)).toHaveAccessibleName(/戦士 1人/);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(1);
+  const two = await view();
+  expect(two.loot).toBe(initial.loot - initial.deploy_cost);
+  await expect(purchase()).toHaveAccessibleName(/^増員.*上限/);
+  await expect(purchase()).toBeDisabled();
+
+  await squad(3).click();
+  await expect(purchase()).toHaveAccessibleName(/^出撃/);
+  await page
+    .getByRole("button", { name: /^アイオライト: OFF/ })
+    .first()
+    .click();
+  await expect(purchase()).toBeDisabled();
+  await expect(squad(3)).toHaveAccessibleName(/戦士 1人/, { timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(2);
+  const three = await view();
+  expect(three.loot).toBe(two.loot - two.deploy_cost);
+  await expect(purchase()).toBeDisabled();
+  await page
+    .getByRole("button", { name: /^アイオライト: ON/ })
+    .first()
+    .click();
+  await expect(purchase()).toHaveAccessibleName(/^増員.*上限/);
+  await expect(purchase()).toBeDisabled();
+
+  await squad(4).click();
+  await expect(purchase()).toHaveAccessibleName(/^出撃/);
+  await purchase().click();
+  await expect(squad(4)).toHaveAccessibleName(/戦士 1人/);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(3);
+  const trace = await page.evaluate(() => window.e2eDeploy);
+  expect(trace.state?.view.squads.map((q) => q.members)).toEqual([1, 1, 1, 1]);
+  expect(trace.state?.view.squads.map((q) => q.deployed)).toEqual([true, true, true, true]);
+  expect(trace.state?.view.loot).toBe(three.loot - three.deploy_cost);
+  expect(trace.commands).toEqual([
+    { type: "buy", squad: 2, node: "deploy" },
+    { type: "buy", squad: 4, node: "deploy" },
+  ]);
+  expect(trace.rejections).toEqual([]);
+  await expect(purchase()).toHaveAccessibleName(/^増員.*上限/);
+  await expect(purchase()).toBeDisabled();
+  expect(trace.ended).toBe(false);
+
+  await page.evaluate(() => window.e2eFinishDeployment!());
+  await expect(page.getByRole("dialog", { name: "ラン結果の内訳" })).toBeVisible({
+    timeout: 40_000,
+  });
+  const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+  await expect(result.getByRole("heading", { name: "MP", exact: true })).toHaveCount(0);
+  await expect(result.getByRole("button", { name: "編成画面へ" })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(saved);
+  const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+  expect(finished.replay.play_mode).toBe("debug");
+  expect(finished.replay.setup).toEqual(resolveSetupPreset("squads_4"));
+  expect(
+    runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
+  ).toEqual(finished.result);
+  expect(replaySession(finished.replay).result).toEqual(finished.result);
+});
+
+test("normal stage-three chart opens the member and TP branches for the real Worker (#135)", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const save = {
+      schema_version: 2,
+      stars: 3000,
+      opened: ["squads_2", "squads_3", "squads_4"],
+      formation: null,
+    };
+    localStorage.setItem("g-iolite.profile", JSON.stringify(save));
+  });
+  await page.addInitScript(traceDeployment, 2);
+  await page.goto("/");
+  const formation = page.getByRole("dialog", { name: "編成画面" });
+  const opened = ["squad_limit_up_1", "start_loot_up_1", "squad_limit_up_2", "income_up_1"];
+  for (const id of opened) {
+    const item = formation.locator(`[data-item="${id}"]`);
+    await item.getByRole("button", { name: /開ける/ }).click();
+    await expect(item).toHaveAttribute("data-status", "open");
+  }
+  await expect(formation.getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
+    "MP：650",
+  );
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).opened),
+  ).toEqual(["squads_2", "squads_3", "squads_4", ...opened]);
+  await formation.getByRole("button", { name: "ランを始める" }).press("Enter");
+  await expect(page.getByRole("button", { name: /^部隊2・.*未出撃/ })).toBeVisible();
+  const view = () => page.evaluate(() => window.e2eDeploy.state!.view);
+  const initial = await view();
+  expect(initial.loot).toBe(600);
+  expect(initial.squad_limit).toBe(3);
+  expect(initial.squads.map((q) => q.members)).toEqual([1, 0, 0, 0]);
+  await page.getByRole("button", { name: /^部隊2・/ }).click();
+  await page.locator(".buy-btn").first().click();
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(1);
+  const deployed = await view();
+  expect(deployed.squads[1]!.members).toBe(1);
+  expect(deployed.loot).toBe(Math.trunc(600 + deployed.tick / 2 - initial.deploy_cost));
+});
+
+test("income_up_1: real stage-three TP income, member limit, upgrade and revival (#135)", async ({
+  page,
+}) => {
+  const saved = JSON.stringify({ schema_version: 2, stars: 777, opened: [], formation: null });
+  await page.addInitScript((text) => localStorage.setItem("g-iolite.profile", text), saved);
+  await page.addInitScript(traceDeployment);
+  await page.goto("/?mode=debug&seed=2&setup=income_up_1");
+  const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
+  const purchase = () => page.locator(".buy-btn").first();
+  const upgrade = page.getByRole("button", { name: /^強化/ });
+  const revive = page.getByRole("button", { name: /^その場の復活/ });
+  const view = () => page.evaluate(() => window.e2eDeploy.state!.view);
+  const paused = (n: number) =>
+    expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(n);
+  await expect(squad(2)).toHaveAccessibleName(/未出撃.*次に出撃可/);
+  const initial = await view();
+  expect(initial.tick).toBe(0);
+  expect(initial.loot).toBe(600);
+  expect(initial.squad_limit).toBe(3);
+  expect(initial.squads.map((q) => q.members)).toEqual([1, 0, 0, 0]);
+
+  await squad(2).click();
+  await expect(upgrade).toBeDisabled();
+  await expect(revive).toBeDisabled();
+  await expect(purchase()).toHaveAccessibleName(/^出撃/);
+  await purchase().click();
+  await paused(1);
+  const two = await view();
+  let spent = initial.deploy_cost;
+  expect(two.squads[1]!.members).toBe(1);
+  expect(two.loot).toBe(Math.trunc(600 + two.tick / 2 - spent));
+  for (const n of [2, 3]) {
+    await expect(purchase()).toHaveAccessibleName(/^増員/);
+    const before = await view();
+    await purchase().click();
+    await paused(n);
+    const after = await view();
+    spent += before.recruit_cost;
+    expect(after.squads[1]!.members).toBe(n);
+    expect(after.loot).toBe(Math.trunc(600 + after.tick / 2 - spent));
+  }
+  await expect(purchase()).toHaveAccessibleName(/^増員.*上限/);
+  await expect(purchase()).toBeDisabled();
+  const beforeUpgrade = await view();
+  const levels = beforeUpgrade.adventurers.filter((a) => a.squad === 2).map((a) => a.stage);
+  await upgrade.click();
+  await paused(4);
+  const upgraded = await view();
+  spent += beforeUpgrade.squads[1]!.upgrade_cost;
+  expect(upgraded.adventurers.filter((a) => a.squad === 2).map((a) => a.stage)).toEqual(
+    levels.map((lv) => lv + 1),
+  );
+  expect(upgraded.loot).toBe(Math.trunc(600 + upgraded.tick / 2 - spent));
+
+  // Now let the actual combat produce a downed adventurer. Pause only on
+  // the real View, before recovery time elapses, then exercise the UI revive.
+  await squad(1).click();
+  await expect(revive).toBeDisabled();
+  await page.evaluate(() => window.e2eAdvanceUntilDown!(1));
+  await expect
+    .poll(() => page.evaluate(() => window.e2eDeploy.pauses.length), { timeout: 25_000 })
+    .toBe(5);
+  const downed = await view();
+  expect(downed.squads[0]!.downed).toBe(1);
+  expect(downed.squads[0]!.deployed).toBe(true);
+  expect(downed.loot).toBeGreaterThanOrEqual(downed.revive_cost);
+  await expect(revive).toBeEnabled();
+  await revive.click();
+  await paused(6);
+  const trace = await page.evaluate(() => window.e2eDeploy);
+  expect(trace.state?.view.squads[0]!.downed).toBe(0);
+  expect(trace.commands).toEqual([
+    { type: "buy", squad: 2, node: "deploy" },
+    { type: "buy", squad: 2, node: "recruit" },
+    { type: "buy", squad: 2, node: "recruit" },
+    { type: "buy", squad: 2, node: "upgrade" },
+    { type: "buy", squad: 1, node: "revive" },
+  ]);
+  expect(trace.rejections).toEqual([]);
+  expect(trace.ended).toBe(false);
+  await page.evaluate(() => window.e2eFinishDeployment!());
+  const dialog = page.getByRole("dialog", { name: "ラン結果の内訳" });
+  await expect(dialog).toBeVisible({ timeout: 40_000 });
+  await expect(dialog.getByRole("heading", { name: "MP", exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(saved);
+  const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+  expect(finished.replay.play_mode).toBe("debug");
+  expect(finished.replay.setup).toEqual(resolveSetupPreset("income_up_1"));
+  expect(finished.result.record.loot_time_centi).toBe(finished.result.end_tick * 50);
+  expect(finished.result.record.loot_spent.find((x) => x.node === "revive")).toMatchObject({
+    count: 1,
+    loot_centi: downed.revive_cost * 100,
+  });
+  expect(
+    runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
+  ).toEqual(finished.result);
+  expect(replaySession(finished.replay).result).toEqual(finished.result);
+});
+
+const trialRows = [
+  {
+    name: "jobs_bronze",
+    labels: ["戦士", "弓使い", "魔法使い", "僧侶"],
+    jobs: ["warrior", "archer", "mage", "priest"],
+  },
+  {
+    name: "jobs_silver",
+    labels: ["重騎士", "狩人", "魔導士", "司祭"],
+    jobs: ["knight", "ranger", "sorcerer", "bishop"],
+  },
+  {
+    name: "jobs_gold",
+    labels: ["聖騎士", "弓聖", "大魔導士", "大司祭"],
+    jobs: ["paladin", "bowmaster", "archmage", "saint"],
+  },
+] as const;
+
+for (const { name, labels, jobs } of trialRows) {
+  test(`${name}: all four trial jobs run via real UI/Worker, replay without saving (#52)`, async ({
+    page,
+  }) => {
+    const saved = JSON.stringify({
+      schema_version: 2,
+      stars: 777,
+      opened: [],
+      formation: null,
+    });
+    await page.addInitScript((text) => localStorage.setItem("g-iolite.profile", text), saved);
+    await page.addInitScript(traceDeployment);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`/?mode=debug&seed=1&setup=${name}`);
+
+    const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
+    const purchase = () => page.locator(".buy-btn").first();
+    await expect(squad(1)).toHaveAccessibleName(new RegExp(labels[0]));
+    await expect(squad(2)).toHaveAccessibleName(/未出撃.*次に出撃可/);
+    const initial = await page.evaluate(() => window.e2eDeploy.state!.view);
+    expect(initial.loot).toBe(600);
+    expect(initial.squads.map((q) => q.members)).toEqual([2, 0, 0, 0]);
+    expect(initial.adventurers.map((a) => a.job)).toEqual(jobs.slice(0, 2));
+    for (let id = 1; id <= 4; id++) {
+      await expect(squad(id)).toHaveAccessibleName(new RegExp(labels[id - 1]!));
+      await expect(
+        squad(id).locator(`.icon-${["warrior", "archer", "mage", "priest"][id - 1]}`),
+      ).toHaveCount(1);
+    }
+    for (let id = 2; id <= 4; id++) {
+      await squad(id).click();
+      await expect(purchase()).toHaveAccessibleName(/^出撃/);
+      await purchase().click();
+      await expect(squad(id)).toHaveAccessibleName(new RegExp(`${labels[id - 1]} 1人`));
+      await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(id - 1);
+      const view = await page.evaluate(() => window.e2eDeploy.state!.view);
+      expect(view.adventurers.filter((a) => a.squad === id).map((a) => a.job)).toEqual([
+        jobs[id - 1],
+      ]);
+    }
+
+    const trace = await page.evaluate(() => window.e2eDeploy);
+    expect(trace.state?.view.squads.map((q) => q.deployed)).toEqual([true, true, true, true]);
+    expect(trace.commands).toEqual(
+      [2, 3, 4].map((id) => ({ type: "buy", squad: id, node: "deploy" })),
+    );
+    expect(trace.rejections).toEqual([]);
+    await page.evaluate(() => window.e2eFinishDeployment!());
+    const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+    await expect(result).toBeVisible({ timeout: 40_000 });
+    await expect(result.getByRole("heading", { name: "MP", exact: true })).toHaveCount(0);
+    await expect(result.getByRole("button", { name: "編成画面へ" })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(saved);
+    const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+    expect(finished.replay.setup).toEqual(resolveSetupPreset(name));
+    expect(
+      runSim(
+        { seed: finished.replay.seed, setup: finished.replay.setup },
+        finished.replay.commands,
+      ),
+    ).toEqual(finished.result);
+    expect(replaySession(finished.replay).result).toEqual(finished.result);
+    expect(errors).toEqual([]);
+  });
+}

@@ -122,20 +122,30 @@ export function buyCheapest(
 }
 
 /**
- * canRecruit reports whether the setup has the squad and it is below the
- * setup's per-squad limit (#121). The whole-party limit shows as
- * recruit_cost 0.
+ * An additional member can be bought in a deployed squad within its limit,
+ * or in the next undeployed slot as a deployment (#373). The whole-party
+ * limit shows as recruit_cost/deploy_cost 0.
  */
 export function canRecruit(v: View, squad: number): boolean {
   const sq = v.squads[squad - 1];
-  return sq !== undefined && (v.squad_limit === undefined || sq.members < v.squad_limit);
+  return (
+    sq !== undefined &&
+    (sq.deployed || v.next_deploy_squad === squad) &&
+    (v.squad_limit === undefined || sq.members < v.squad_limit)
+  );
 }
 
-/** recruit costs 0 (not for sale) for a squad canRecruit rules out. */
+/** One-member purchase offer, explicitly deploying the next empty slot when needed. */
 export function recruit(v: View, squad: number): Purchase {
+  const deploy = v.squads[squad - 1]?.deployed === false;
   return {
-    cmd: { tick: v.tick, type: CommandType.Buy, squad, node: NodeName.Recruit },
-    cost: canRecruit(v, squad) ? v.recruit_cost : 0,
+    cmd: {
+      tick: v.tick,
+      type: CommandType.Buy,
+      squad,
+      node: deploy ? NodeName.Deploy : NodeName.Recruit,
+    },
+    cost: canRecruit(v, squad) ? (deploy ? v.deploy_cost : v.recruit_cost) : 0,
   };
 }
 
