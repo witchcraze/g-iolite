@@ -9,7 +9,8 @@ import { NumberLayer, ShapeLayer, Shapes } from "./figures.js";
 import { HomeView, MapCamera, clampToWorld } from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 import { mapScale, type MapScale } from "./mapScale.js";
-import { drawGuild, drawNest, drawSpawnLight, houseSize } from "./mapArt.js";
+import { drawGuild, drawNest, drawNestProfile, drawSpawnLight, houseSize } from "./mapArt.js";
+import { NestCompositionLabels, type CompositionRect } from "./nestCompositionLabels.js";
 import { darknessAt, groundPicture, type GroundColors } from "./terrain.js";
 
 const COLOR_GRID = 0x1e293b;
@@ -105,6 +106,7 @@ export class TopDownRenderer {
   };
   private readonly targetScratch: MutablePoint = { x: 0, y: 0 };
   private readonly camera = new MapCamera();
+  private readonly compositionLabels: NestCompositionLabels;
   private readonly posScratch: MutablePoint = { x: 0, y: 0 };
   private terrain: TerrainView | null = null;
   /** The View and the open nests the drawn routes belong to. */
@@ -114,6 +116,7 @@ export class TopDownRenderer {
   private guildMax = 0;
   private scale: MapScale = mapScale();
   private newsBottom = 0;
+  private controlHeight = 0;
   private homeView: HomeView | null = null;
   private readonly debug: boolean;
   private initialized = false;
@@ -122,6 +125,7 @@ export class TopDownRenderer {
   constructor(host: HTMLElement, debug = false) {
     this.host = host;
     this.debug = debug;
+    this.compositionLabels = new NestCompositionLabels(host);
   }
 
   async init(): Promise<void> {
@@ -176,6 +180,7 @@ export class TopDownRenderer {
       return;
     }
     this.terrain = terrain;
+    this.compositionLabels.clear();
     this.crowd.setTerrain(terrain);
     this.guildMax = guildMax;
     this.scale = scale;
@@ -236,6 +241,7 @@ export class TopDownRenderer {
       return;
     }
     this.app.resize();
+    this.controlHeight = coveredBottom;
     this.camera.setViewport(this.app.screen.width, this.app.screen.height, coveredBottom);
     this.applyCamera();
     this.app.render();
@@ -246,12 +252,18 @@ export class TopDownRenderer {
     this.newsBottom = bottom;
   }
 
+  /** An explicitly enabled diagnostic panel also takes space over the map. */
+  setDetailsPanel(bounds: CompositionRect | null): void {
+    this.compositionLabels.setDetailsPanel(bounds);
+  }
+
   render(interpolator: SnapshotInterpolator, nowMs: number): void {
     if (!this.initialized || this.destroyed) {
       return;
     }
     const view = interpolator.getCurrentView();
     if (view === null) {
+      this.compositionLabels.clear();
       this.app.render();
       return;
     }
@@ -270,6 +282,14 @@ export class TopDownRenderer {
     this.drawNestsGuildAndForecasts(view, pulse, interpolator.combat.isHit("guild", 0));
     this.drawSquadOrders(view);
     this.drawFigures(view, interpolator, alpha, pulse, nowMs);
+    this.compositionLabels.render(
+      view,
+      this.camera,
+      this.app.screen.width,
+      this.app.screen.height,
+      this.newsBottom,
+      this.controlHeight,
+    );
     this.app.render();
   }
 
@@ -278,6 +298,7 @@ export class TopDownRenderer {
       return;
     }
     this.destroyed = true;
+    this.compositionLabels.clear();
     if (this.initialized) {
       this.light.destroy();
       this.app.destroy(true, { children: true });
@@ -376,6 +397,9 @@ export class TopDownRenderer {
     }
     for (const nest of view.nests) {
       drawNest(g, nest.pos, nest.small ? 300 : 440, nest.open, pulse);
+      if (nest.composition !== undefined) {
+        drawNestProfile(g, nest.pos, nest.composition.profile, this.world.scale.x);
+      }
     }
     const house = this.houseSize();
     drawGuild(g, view.guild, house, pulse);

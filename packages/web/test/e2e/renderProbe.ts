@@ -90,10 +90,10 @@ declare global {
  * The worker's real "started" reply supplies the terrain and first View. Only
  * subsequent tick messages are controlled, through the page's real RunClient.
  */
-export function installRenderProbe(live?: {
-  readonly job: string;
-  readonly hitKinds: readonly number[];
-}): void {
+export function installRenderProbe(
+  live?:
+    { readonly job: string; readonly hitKinds: readonly number[] } | { readonly forecast: true },
+): void {
   let app: Application | null = null;
   let inFrame = false;
   let paused = false;
@@ -387,14 +387,18 @@ export function installRenderProbe(live?: {
           paused = true;
           if (live === undefined) this.postMessage({ type: "stop" });
         } else if (live !== undefined && event.data.type === "tick" && probe.liveHit === null) {
-          // The extra-content test observes real worker ticks until the first
-          // attack by its new job. Let these messages reach the real client.
-          const ids = event.data.view.adventurers
-            .filter((adv) => adv.job === live.job)
-            .map((adv) => adv.id);
-          if (
-            event.data.events.some((ev) => live.hitKinds.includes(ev.kind) && ids.includes(ev.v1))
-          ) {
+          // Let real Worker ticks reach the real client until the requested
+          // first attack (extra content) or published composition forecast.
+          const tick = event.data;
+          const reached =
+            "forecast" in live
+              ? tick.view.markers.some((marker) => marker.kind_counts !== undefined)
+              : tick.events.some(
+                  (ev) =>
+                    live.hitKinds.includes(ev.kind) &&
+                    tick.view.adventurers.some((adv) => adv.job === live.job && adv.id === ev.v1),
+                );
+          if (reached) {
             probe.liveHit = event.data;
             this.postMessage({ type: "stop" });
           }
@@ -413,6 +417,11 @@ export async function startRender(
 ): Promise<void> {
   await page.addInitScript(installRenderProbe, live);
   await page.goto(url);
+  await waitForRender(page);
+}
+
+/** The chooser can also start the real renderer through a navigation. */
+export async function waitForRender(page: Page): Promise<void> {
   await expect(page.locator("#stage-root canvas")).toBeVisible();
   await page.waitForFunction(
     () => window.e2eRender?.started !== null && window.e2eRender?.worker,

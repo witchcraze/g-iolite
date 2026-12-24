@@ -512,6 +512,24 @@ async function bootstrap(): Promise<void> {
   newsObserver.observe(infoPanel.lasting);
   roomObserver.observe(stageRoot);
   roomObserver.observe(controlRoot);
+  // Only the explicit detailed mode has this extra panel. Its size changes as
+  // forecasts arrive or disappear; map labels should use the remaining space,
+  // without resizing the existing canvas or measuring the panel on every RAF.
+  const detailsObserver =
+    debugPanel === null || nextRun().setup.nest_composition !== true
+      ? null
+      : new ResizeObserver(() => {
+          const map = stageRoot.getBoundingClientRect();
+          const details = debugRoot.getBoundingClientRect();
+          renderer.setDetailsPanel({
+            x: details.left - map.left,
+            y: details.top - map.top,
+            w: details.width,
+            h: details.height,
+          });
+        });
+  detailsObserver?.observe(debugRoot);
+  detailsObserver?.observe(stageRoot);
 
   const disposeApp = (): void => {
     if (disposed) return;
@@ -519,6 +537,7 @@ async function bootstrap(): Promise<void> {
     stopLoop();
     roomObserver.disconnect();
     newsObserver.disconnect();
+    detailsObserver?.disconnect();
     client.dispose();
     renderer.destroy();
   };

@@ -65,6 +65,17 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
   const details = document.createElement("input");
   details.type = "checkbox";
   details.checked = true;
+  // The composition trial already puts its forecast on the map. On a small
+  // screen the detailed log would cover much of it. Leave an explicit user
+  // choice alone when the preparation changes, and keep the old default for
+  // every other preparation.
+  let detailsChosen = false;
+  details.addEventListener("change", () => {
+    detailsChosen = true;
+  });
+  setup.addEventListener("change", () => {
+    if (!detailsChosen) details.checked = setup.value !== "nest_composition_trial";
+  });
   detailsLabel.append(details, "詳細デバッグ表示（数値・ログ・敵の道筋）");
   const problem = document.createElement("p");
   problem.setAttribute("role", "status");
