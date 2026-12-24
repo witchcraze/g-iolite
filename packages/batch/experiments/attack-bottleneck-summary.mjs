@@ -2,9 +2,18 @@
 // Does not run or modify the game. Never publishes partial results as complete.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { Buffer } from "node:buffer";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { join, resolve } from "node:path";
 import process from "node:process";
 import { RULES_VERSION } from "@g-iolite/core";
 import { defaultContent } from "@g-iolite/core/content";
@@ -40,13 +49,87 @@ const gitCommand =
   refs.join(" ") +
   " > " +
   sourceFile;
+// A Git-less container can verify the fresh host command against the checkout
+// rather than trusting an old ignored file. Fail closed on unsupported layout.
+function checkoutHead() {
+  let gitDir = resolve(".git");
+  if (!lstatSync(gitDir).isDirectory()) {
+    const pointer = /^gitdir: (.+)$/.exec(readFileSync(gitDir, "utf8").trim());
+    assert(pointer, "unsupported .git pointer");
+    gitDir = resolve(pointer[1]);
+  }
+  const commonFile = join(gitDir, "commondir");
+  const common = existsSync(commonFile)
+    ? resolve(gitDir, readFileSync(commonFile, "utf8").trim())
+    : gitDir;
+  const head = readFileSync(join(gitDir, "HEAD"), "utf8").trim();
+  if (/^[0-9a-f]{40}$/.test(head)) return head;
+  const ref = /^ref: (refs\/heads\/.+)$/.exec(head)?.[1];
+  assert(ref && !ref.includes(".."), "unsupported symbolic HEAD");
+  for (const root of [gitDir, common]) {
+    const loose = join(root, ref);
+    if (existsSync(loose)) return readFileSync(loose, "utf8").trim();
+    const packed = join(root, "packed-refs");
+    if (existsSync(packed)) {
+      for (const line of readFileSync(packed, "utf8").split("\n")) {
+        const [oid, name] = line.split(" ");
+        if (name === ref) return oid;
+      }
+    }
+  }
+  throw Error("cannot verify HEAD; use an accessible Git checkout");
+}
+function workingObject(path) {
+  const st = lstatSync(path);
+  const oid = (type, bytes) =>
+    createHash("sha1")
+      .update(type + " " + bytes.length + "\0")
+      .update(bytes)
+      .digest("hex");
+  if (st.isDirectory()) {
+    const entries = readdirSync(path).map((name) => ({ name, ...workingObject(join(path, name)) }));
+    entries.sort((a, b) =>
+      Buffer.compare(
+        Buffer.from(a.name + (a.mode === "40000" ? "/" : "")),
+        Buffer.from(b.name + (b.mode === "40000" ? "/" : "")),
+      ),
+    );
+    const bytes = Buffer.concat(
+      entries.flatMap((e) => [
+        Buffer.from(e.mode + " " + e.name + "\0"),
+        Buffer.from(e.oid, "hex"),
+      ]),
+    );
+    return { mode: "40000", oid: oid("tree", bytes) };
+  }
+  if (st.isSymbolicLink())
+    return { mode: "120000", oid: oid("blob", Buffer.from(readlinkSync(path))) };
+  assert(st.isFile(), "unsupported source input: " + path);
+  return { mode: st.mode & 0o111 ? "100755" : "100644", oid: oid("blob", readFileSync(path)) };
+}
 function sourceObjects() {
+  const fromHost = existsSync(sourceFile)
+    ? readFileSync(sourceFile, "utf8").trim().split(/\s+/)
+    : undefined;
+  let hasGit = true;
+  try {
+    git("--version");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    hasGit = false;
+  }
   let lines;
-  if (existsSync(sourceFile)) {
-    lines = readFileSync(sourceFile, "utf8").trim().split(/\s+/);
-  } else {
+  if (hasGit) {
     assert.equal(git("status", "--porcelain", "--", ...paths), "", "dirty base sources");
     lines = git("rev-parse", ...refs).split(/\s+/);
+    if (fromHost)
+      assert.deepEqual(fromHost, lines, "stale host Git provenance; rerun the host command");
+  } else {
+    assert(fromHost, "Git unavailable; run the host provenance command");
+    lines = fromHost;
+    assert.equal(checkoutHead(), lines[0], "stale host Git HEAD; rerun the host command");
+    for (const [i, path] of paths.entries())
+      assert.equal(workingObject(path).oid, lines[i + 2], "dirty/stale source input: " + path);
   }
   assert.equal(lines.length, refs.length);
   assert(lines.every((s) => /^[0-9a-f]{40}$/.test(s)));
@@ -187,6 +270,13 @@ function resultWithoutWallTime(r) {
   delete data.ms;
   return data;
 }
+// end_tick is the tick of the terminal event. A fall at the exact boundary
+// has a terminal (dead) View, not a surviving end-of-minute observation.
+// The successful 15:00 finish is the only inclusive endpoint.
+function completeAt(r, minute) {
+  const tick = minute * 600;
+  return r.snaps[minute] && (r.end > tick || (r.won && r.end === tick));
+}
 function row(a, base) {
   const m = (fn, p = 50) => median(a.map(fn), p);
   const fell = a.filter((r) => r.fell >= 0 && !r.won);
@@ -226,7 +316,7 @@ function row(a, base) {
   const minutes = [],
     pairedMinutes = [];
   for (let i = 0; i < 15; i++) {
-    const active = a.filter((r) => r.end >= (i + 1) * 600 && r.snaps[i + 1]);
+    const active = a.filter((r) => completeAt(r, i + 1));
     if (active.length) {
       const values = active.map((r) => [...fields(r.minutes[i] ?? zeros), ...r.snaps[i + 1]]);
       minutes.push([
@@ -239,10 +329,7 @@ function row(a, base) {
     if (base) {
       const paired = a
         .map((r, idx) => [r, base[idx]])
-        .filter(
-          ([x, y]) =>
-            x.end >= (i + 1) * 600 && y.end >= (i + 1) * 600 && x.snaps[i + 1] && y.snaps[i + 1],
-        );
+        .filter(([x, y]) => completeAt(x, i + 1) && completeAt(y, i + 1));
       const diff = (f) => median(paired.map(([x, y]) => f(x) - f(y)));
       if (paired.length)
         pairedMinutes.push([
@@ -449,7 +536,7 @@ function assemble() {
     paired_minute_columns: pairedMinuteCols,
     cases,
     metric_notes: [
-      "分布は最近順位法。minuteのイベント数は完全に終えた600tick（60秒）の区間、endはその末尾のView。陥落組を除いたnを記録。paired_minutesは基準と候補が共に該当分を完了した同一seedだけ。全ラン率は個々の総数×600÷end_tickの切り捨て中央値。10 tick = 1秒。",
+      "分布は最近順位法。minuteのイベント数は完全に終えた600tick（60秒）の区間、endはその末尾のView。陥落組を除いたnを記録。end_tickが分境界と一致した陥落はその末尾の死亡Viewを含めず除外し、境界一致の勝利（15分終了）は含める。paired_minutesも同じ条件で基準と候補が共に完了した同一seedだけ。全ラン率は個々の総数×600÷end_tickの切り捨て中央値。10 tick = 1秒。",
       "attacksは敵への主打撃と巣への攻撃の合計、enemy_primary_attacksとnest_attacksに分けても記録。enemy_hitsは敵への主・carry・splash・burst打撃の合計（同じ敵への複数命中を含む）。raw_damageは敵への主・splash・burstの生成ダメージ（carryは主打撃の余剰再配分なので二重計上しない）。effective_damageは残存HPで頭打ちにした適用ダメージ、wasteはraw-effective。巣ダメージと回復は含まない。",
       "spawnは実物の敵（灯喰い含む）、spawn_weightは圧縮前相当の重み（1000=1体。spawn_cappedは別個体として出なかった数（重みへの組み込み・完全省略の両方））。spawn_hpは出現時HP、灯喰いtier補正込み。enemies/HPは時点の生存敵（灯喰い含む）。ギルド到達で消えたHPもあるため出現HPとダメージ差をそのまま残存HPとみなさない。",
       "nominal_apsは生存冒険者Viewのattack×10÷intervalの和（命中、休止、範囲、回復等を考慮しない近似）。interval-same-dpsは戦士/弓/魔法の基礎DPSを丸め誤差範囲に揃え、司祭は回復の交絡を避けて固定。splash-budgetは最大追加対象数×割合の上限を近似一致させるが実際の命中数・総ダメージは同じとは限らない。",
