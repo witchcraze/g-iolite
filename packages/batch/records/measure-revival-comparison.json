@@ -242,7 +242,7 @@
     "rows": 240,
     "raw_sha256": "696468b4894f18b8406169804f8cee1789e24197426e5a22cceb4798684b4ee7",
     "independent_full_processes": 2,
-    "review_annotation": {"initial_semantic_pairs_equal": 36, "state_hash_pairs_different": 36, "excluded": ["Result.hash", "Result.content_hash", "paid_opportunity_samples"], "review_rerun": "説明文変更後に1回の240ランの完走を観測したが、2回目はクラウド切断で中断し成果ログが失われたため証跡に加えない。元の2回独立実行・レビュー再現を測定証跡とする。説明文以外の差分がないこと、構文・SHAを照合。"},
+    "review_annotation": {"initial_semantic_pairs_equal": 36, "state_hash_pairs_different": 36, "excluded": ["Result.hash", "Result.content_hash", "paid_opportunity_samples"], "review_rerun": "説明文変更後に1回の240ランの完走を観測したが、2回目はクラウド切断で中断し成果ログが失われたため証跡に加えない。元の測定証跡は実装者が別プロセスで行った2回の戦闘再実行。独立レビュアーは保存した240行の生ログから独立再集計・照合を実施（戦闘の独立再実行なし）。説明文以外の差分がないこと、構文・SHAを照合。"},
     "repeat_raw_sha256": "696468b4894f18b8406169804f8cee1789e24197426e5a22cceb4798684b4ee7",
     "pilot": {
       "rows": 20,
