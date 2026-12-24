@@ -99,7 +99,10 @@ function full(seed, setup, name) {
     rangedFirst = null,
     rangedIncoming = 0,
     rangedFirstHit = null;
-  let recoveries = 0;
+  let recoveries = 0,
+    peakEnemies = 0,
+    enemyTicks = 0,
+    peakMarkers = 0;
   const down = new Map();
   let sim;
   sim = newSim({ seed, setup }, (tick, kind, a, b, c) => {
@@ -124,6 +127,9 @@ function full(seed, setup, name) {
   while (!sim.over()) {
     const view = sim.viewInto(buf);
     if (view.tick % 600 === 0) views.push(sha(js(view)));
+    peakEnemies = Math.max(peakEnemies, view.enemies.length);
+    peakMarkers = Math.max(peakMarkers, view.markers.length);
+    enemyTicks += view.enemies.length;
     for (const n of view.nests) maxPhase = Math.max(maxPhase, n.composition?.phase ?? 0);
     for (const m of view.markers) {
       if (m.kind_counts) {
@@ -167,6 +173,9 @@ function full(seed, setup, name) {
     maxPhase,
     rangedForecast,
     spawn_capped: rec.spawn_capped ?? 0,
+    peakEnemies,
+    peakMarkers,
+    enemyTicks,
     tp_income_centi: rec.loot_kills_centi + rec.loot_time_centi,
     tp_spent_centi: sum(rec.loot_spent.map((s) => s.loot_centi)),
     accepted: rec.commands_accepted,
@@ -420,6 +429,11 @@ if (!pilot) {
     "tp_income_centi",
     "tp_spent_centi",
     "rangedIncoming",
+    "peakEnemies",
+    "peakMarkers",
+    "enemyTicks",
+    "spawn_capped",
+    "cap_rejected",
   ];
   const summary = [];
   for (const bot of bots)
@@ -442,7 +456,44 @@ if (!pilot) {
         ),
       });
     }
-  writeFileSync(cache + "/runs.json", raw + "\n");
+  // Record exact bytes, and preserve rare outcome/command changes even if a
+  // group median is zero. Workload counts are structural proxies only.
+  const outcomeMetrics = metrics.filter(
+    (k) => !["rangedIncoming", "peakEnemies", "peakMarkers", "enemyTicks"].includes(k),
+  );
+  const changed = (older, newer) =>
+    older.flatMap((a) => {
+      const b = newer.find((r) => r.seed === a.seed);
+      assert(b);
+      const delta = Object.fromEntries(
+        outcomeMetrics.filter((k) => b[k] !== a[k]).map((k) => [k, b[k] - a[k]]),
+      );
+      const commandChanged = a.commands_sha !== b.commands_sha;
+      return Object.keys(delta).length || commandChanged
+        ? [
+            {
+              seed: a.seed,
+              bot: a.bot,
+              delta,
+              commandChanged,
+              old_commands: a.commands_sha,
+              new_commands: b.commands_sha,
+              rangedFirstHit: b.rangedFirstHit,
+            },
+          ]
+        : [];
+    });
+  const changedPairs = bots.flatMap((bot) =>
+    changed(
+      rows.filter((r) => r.bot === bot && r.condition === "old"),
+      rows.filter((r) => r.bot === bot && r.condition === "new"),
+    ),
+  );
+  const changedPolicy = changed(
+    rows.filter((r) => r.bot === "goddess_all" && r.condition === "new"),
+    rows.filter((r) => r.bot === "aware" && r.condition === "new"),
+  );
+  writeFileSync(cache + "/runs.json", raw);
   const record = {
     measurement_format: 1,
     purpose: "#416 ranged candidate, accelerated debug only",
@@ -464,6 +515,8 @@ if (!pilot) {
     },
     arena,
     summary,
+    changed_pairs: changedPairs,
+    changed_policy_pairs: changedPolicy,
     legacy: old.map(({ name, seed, bot, hash, result_sha, commands_sha, views_sha }) => ({
       name,
       seed,
@@ -487,6 +540,7 @@ if (!pilot) {
       "Accelerated depth/nest values and reduced stat growth only expose phases, not production balance.",
       "Local test injects stage0 existing rows into an isolated compiled core, no natural waves; no new attack mechanism.",
       "Attack distances are floor of Euclidean world distance at actual hit; local time measured from injection.",
+      "Peak enemies/markers and enemy-ticks are structural workload proxies, not measured CPU or device performance.",
       "No final enemy curve/price/balance or device performance conclusion. No human playtest.",
     ],
     playtest: { status: "not_run" },
