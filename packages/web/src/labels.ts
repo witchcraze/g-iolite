@@ -1,5 +1,5 @@
 import type { RejectReasonValue, View } from "@g-iolite/core";
-import { MS_PER_TICK } from "@g-iolite/session";
+import { MS_PER_TICK, type AdjutantConfig } from "@g-iolite/session";
 import type { LogLevel } from "./log.js";
 
 export const TICKS_PER_SECOND = 1000 / MS_PER_TICK;
@@ -28,6 +28,17 @@ export function resourceName(resource: ResourceName): string {
 
 export function resourceExplanation(resource: ResourceName): string {
   return `${resourceName(resource)}：${RESOURCE_LABELS[resource].use}`;
+}
+
+/** #370: only the initial goddess has a confirmed identity in the current game.
+ * The older, unnamed test-preset bot must not be given that person's name.
+ */
+const GODDESS_LABELS: Readonly<Partial<Record<AdjutantConfig["kind"], string>>> = {
+  apprentice_goddess: "アイオライト",
+};
+
+export function goddessLabel(kind: AdjutantConfig["kind"]): string {
+  return GODDESS_LABELS[kind] ?? "女神";
 }
 
 /** Provisional display names for jobs (0002 §6.3; unified table tracked in #42). */
@@ -145,10 +156,19 @@ export function apexKindLabel(kind: string): string {
   return APEX_KIND_LABELS[kind] ?? kind;
 }
 
-export function rejectReasonInfo(reason: RejectReasonValue | string): {
+export function rejectReasonInfo(
+  reason: RejectReasonValue | string,
+  goddessName = "女神",
+): {
   readonly label: string;
   readonly level: LogLevel;
 } {
+  if (reason === "adjutant_active" && goddessName !== "女神") {
+    return {
+      label: `${goddessName}が操作中の部隊には命令できません（オフにしてください）`,
+      level: REJECT_REASON_META.adjutant_active!.level,
+    };
+  }
   return REJECT_REASON_META[reason] ?? { label: `命令が却下されました (${reason})`, level: "warn" };
 }
 

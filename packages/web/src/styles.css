@@ -184,6 +184,15 @@ body,
   cursor: pointer;
 }
 
+.control-btn.named-goddess {
+  width: 80px;
+}
+
+.goddess-name {
+  font-size: 12px;
+  line-height: 1;
+}
+
 .control-btn > .icon:first-child,
 .buy-caption .icon {
   font-size: 17px;

@@ -69,6 +69,8 @@ for (const [name, viewport] of [
     const commands = await page.evaluate(() => window.e2eSpeedCommands);
     expect(commands).toHaveLength(1);
     expect(commands[0]).toMatchObject({ type: "move", squad: 1 });
+    // The old all-open test preset uses a different, unnamed bot; do not rename it.
+    await expect(page.getByText("アイオライト", { exact: true })).toHaveCount(0);
     await page
       .getByRole("button", { name: /^女神: OFF/ })
       .first()
