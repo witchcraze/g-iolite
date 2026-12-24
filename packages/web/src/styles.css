@@ -59,6 +59,57 @@ body,
   cursor: grabbing;
 }
 
+/* Read-only annotations of the trial's public nest composition, placed beside
+ * the corresponding map badge in CSS pixels. They never intercept map input. */
+.nest-composition-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.nest-composition-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  padding: 3px 5px;
+  border-radius: 4px;
+  border: 1px solid #94a3b8;
+  background: rgba(13, 18, 28, 0.93);
+  color: var(--text-main);
+  font-size: 11px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.nest-composition-card span:not([hidden]) {
+  display: block;
+}
+
+.nest-composition-profile {
+  font-weight: 700;
+}
+
+.nest-composition-planned {
+  border-top: 1px solid var(--panel-border);
+  padding-top: 2px;
+  margin-top: 2px;
+  color: #fecdd3;
+}
+
+.nest-composition-leader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1px;
+  background: #cbd5e1;
+  transform-origin: left center;
+}
+
 /*
  * What the game tells (infoPanel.ts), in one block at the top. It has nothing
  * to press, so that a click goes through to the map.
