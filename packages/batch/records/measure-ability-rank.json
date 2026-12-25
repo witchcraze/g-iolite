@@ -20,6 +20,24 @@
         "packages/batch/configs": "9b257ba7195a33fd08a39289a2a43b7df7069d7c",
         "scripts/ability-rank-check.mjs": "66bef2f6afd2db96ad2e1a93904b1ccdb3c877ac"
       }
+    },
+    "strict_checkpoint": {
+      "kind": "experiment",
+      "commit": "438c8455513d74f382607df0c0dfbf1c291ea538",
+      "tree": "d75b34bfc1aab281a6796b4040b818b516a17e66",
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "input_objects": {
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/src": "fdadc442341a2bd10923155c3d6ebfabd97c15c9",
+        "packages/session/src": "a0ffa936635f7a3033ba6738a8084f7b4fdcce33",
+        "packages/bots/src": "8666f9851d643661a20ae43a1ee6f3892006661b",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/batch/configs": "9b257ba7195a33fd08a39289a2a43b7df7069d7c",
+        "scripts/ability-rank-check.mjs": "3c218a963d4fe62886298e16615b245f51991516"
+      }
     }
   },
   "input_preparations": [
@@ -650,7 +668,40 @@
     "session_replays": 80,
     "digest": "ca7b2f477be5382d710b298320de869cc38de34272a5dc3c41912a9d041e5893",
     "wall_seconds": 186.343,
-    "repeated_full_measurement": false
+    "repeated_full_measurement": false,
+    "post_review_representative": {
+      "measured_at": "2026-12-25T11:15:31Z",
+      "old_source": "acquisition_checkpoint",
+      "new_source": "strict_checkpoint",
+      "runner_source": "strict_checkpoint",
+      "runner_sha256": "2117d268da4afac1d078c32120a5865f9162c75d89a600310b8387d444107b26",
+      "config": {
+        "preparations": [
+          "bronze",
+          "silver",
+          "gold",
+          "legacy_v2_gold_abilities"
+        ],
+        "roles": [
+          "reactive",
+          "skilled_human",
+          "apprentice_all"
+        ],
+        "seed": 1
+      },
+      "runs_each": 12,
+      "core_replays_each": 12,
+      "session_replays_each": 4,
+      "core_digest": "abcdffe00651a99a8a48e573081b431529c4730e4ab490a367b59d07dc2f66d7",
+      "summary_identical": true,
+      "before_full_digest": "5fb9efdc54462ade265516185deea9e68e7b1600469d0928babafb2383fbcfcf",
+      "after_full_digest": "32260fc3d2afd78356d83cd3adddff7e03f1b2e96d6b3ccdbe49e34e9119559d",
+      "before_stdout_sha256": "ee315c3d9cd61f82f277694813308621548614007836903710ef1246e98f46a0",
+      "after_stdout_sha256": "1cbab4f5ab958ad6a3dce54b59c3070450ae160612282694694156c4625f1c4f",
+      "old_reproduction": "On acquisition_checkpoint checkout, git show 438c8455513d74f382607df0c0dfbf1c291ea538:scripts/ability-rank-check.mjs > scripts/ability-rank-check.mjs ; npm run typecheck ; node scripts/ability-rank-check.mjs --representative",
+      "new_reproduction": "On strict_checkpoint checkout, npm run typecheck ; node scripts/ability-rank-check.mjs --representative",
+      "notes": "旧コードのbuild済distと新buildに同じ新runnerを使用。core_digestはsetup、seed、bot seed、result、実入力のdigest。旧新の外側込みdigestは正常origin全件・schema3 marker追加で変化（各新replayの完全一致を別途確認）。240全件の数値は旧checkpointのまま。"
+    }
   },
   "cases": [
     {

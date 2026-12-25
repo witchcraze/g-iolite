@@ -3,6 +3,7 @@ import {
   applyRunResult,
   openForNextRun,
   normalOriginFromProfile,
+  readProfile,
   runFromProfile,
   starsForRun,
   type CommandInput,
@@ -101,7 +102,9 @@ for (const viewport of [
       await expect(next).toContainText("MP 150・MPが足りない");
       await expect(next.getByRole("button", { name: /開ける/ })).toBeDisabled();
       const saved = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-      const opened = openForNextRun(START_SAVE, "squads_2");
+      const imported = readProfile(JSON.stringify(START_SAVE));
+      if (!imported.ok) throw new Error(JSON.stringify(imported.errors));
+      const opened = openForNextRun(imported.value, "squads_2");
       expect(await saved()).toEqual(opened);
       await page.reload();
       await expect(balance).toHaveText("MP：0");
