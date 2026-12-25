@@ -1,6 +1,6 @@
 import type { AdventurerView, EnemyView, Vec, View } from "@g-iolite/core";
-import { MS_PER_TICK, type SessionEvent } from "@g-iolite/session";
-import { CombatEffects, type CombatScene } from "./combat.js";
+import { EV_NEST_RETIRE, MS_PER_TICK, type SessionEvent } from "@g-iolite/session";
+import { CombatEffects, EV_NEST_DESTROY_KIND, type CombatScene } from "./combat.js";
 
 /** Event kind constant matching @g-iolite/core result.ts (cut trigger only). */
 export const EV_REVIVE_KIND = 10;
@@ -29,6 +29,7 @@ export class SnapshotInterpolator {
   private snapshotTimeMs = 0;
   private snapCurrentTick = true;
   private visible = true;
+  private frontRenewalTrial = false;
 
   private readonly prevAdvById = new Map<number, AdventurerView>();
   private readonly prevEnemyById = new Map<number, EnemyView>();
@@ -63,6 +64,13 @@ export class SnapshotInterpolator {
     this.tickDurationMs = this.normalTickMs / speed;
   }
 
+  /** In the explicit renewal trial, only an authoritative active-destruction
+   * event identifies a conquered origin. Missing snapshots/events cannot
+   * safely infer its identity from the aggregate destruction counter. */
+  setFrontRenewalTrial(active: boolean): void {
+    this.frontRenewalTrial = active;
+  }
+
   /** A hidden map retains its latest View and cumulative lights, not transient combat. */
   setVisible(visible: boolean): void {
     if (visible === this.visible) return;
@@ -86,6 +94,7 @@ export class SnapshotInterpolator {
     this.revivedAdvIds.clear();
     this.combat.clear();
     this.lostNests.length = 0;
+    this.frontRenewalTrial = false;
   }
 
   /**
@@ -128,7 +137,12 @@ export class SnapshotInterpolator {
     }
 
     if (this.prevView !== null && view.nests_destroyed > this.prevView.nests_destroyed) {
+      const retired = new Set(events.filter((e) => e.kind === EV_NEST_RETIRE).map((e) => e.v1));
+      const conquered = this.frontRenewalTrial
+        ? new Set(events.filter((e) => e.kind === EV_NEST_DESTROY_KIND).map((e) => e.v1))
+        : null;
       for (const n of this.prevView.nests) {
+        if (retired.has(n.id) || (conquered !== null && !conquered.has(n.id))) continue;
         if (!view.nests.some((next) => next.id === n.id)) this.lostNests.push({ ...n.pos });
       }
     }

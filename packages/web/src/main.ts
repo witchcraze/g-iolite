@@ -390,6 +390,7 @@ async function bootstrap(): Promise<void> {
     {
       onTerrain: (terrain) => {
         const { guildMax, setup } = client.getState();
+        interpolator.setFrontRenewalTrial(setup?.front_renewal_trial === true);
         renderer.startRun(terrain, guildMax, mapScale(setup?.tuning));
       },
       onSnapshot: (view, events, ticksAdvanced) => {
