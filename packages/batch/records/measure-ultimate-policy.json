@@ -1,0 +1,4052 @@
+{
+  "measurement_format": 1,
+  "purpose": "ultimate-policy-trials (#158)",
+  "measured_at": "2026-12-25T04:48:36Z",
+  "sources": {
+    "base": {
+      "kind": "main",
+      "commit": "d3e464e2b9780bb26b890f0acce5083248f0c129",
+      "tree": "85338629446dad84478eb6fb6a90a61436c1345d",
+      "rules": 24,
+      "input_objects": {
+        "packages/core/src": "d1c55699bcfe5401bbb457cfc739f0c7d80d630b",
+        "packages/bots/src": "b091e33c570cafcafa903bd3383a9fcc5b7fb453",
+        "packages/batch/src": "aec3f7e49f35c43e34bc74cd6789edd5275f441e",
+        "packages/session/src": "759dac161e1b3d6cc0b2e194a22006f089e6b9f1",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38"
+      },
+      "runtime": {
+        "node": "26.15.1",
+        "platform": "linux x64",
+        "environment": "Dot cloud; Docker unavailable"
+      }
+    },
+    "trial": {
+      "kind": "experiment",
+      "commit": "b53780d8bba9c2f2c7074e0c0d1bedfef8e5b515",
+      "tree": "7c0d8b36560160409009a1616f2a001a487a2153",
+      "rules": 24,
+      "input_objects": {
+        "packages/core/src": "d1c55699bcfe5401bbb457cfc739f0c7d80d630b",
+        "packages/bots/src": "16717ea0cfb816ecea42f884a5dde09594e65fa7",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/session/src": "69a257cd0a3254c5658ff4e771038b8535aa9e99",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "scripts/ultimate-policy-trial.mjs": "3bbb8e88302f481e92ea4c3d86f2c90812379119"
+      },
+      "runtime": {
+        "node": "26.15.1",
+        "platform": "linux x64",
+        "environment": "Dot cloud; Docker unavailable"
+      }
+    }
+  },
+  "summary": {
+    "total_runs": 4800,
+    "runs_with_cast_by_policy": {
+      "none": 0,
+      "immediate": 1600,
+      "situational": 1600
+    },
+    "casts_by_policy": {
+      "none": 0,
+      "immediate": 51410,
+      "situational": 41943
+    },
+    "casts_by_role_and_policy": {
+      "reactive": {
+        "none": 0,
+        "immediate": 9321,
+        "situational": 8273
+      },
+      "skilled_human": {
+        "none": 0,
+        "immediate": 18989,
+        "situational": 16752
+      },
+      "gather_mix_goddess": {
+        "none": 0,
+        "immediate": 4013,
+        "situational": 2391
+      },
+      "goddess_all": {
+        "none": 0,
+        "immediate": 19087,
+        "situational": 14527
+      }
+    },
+    "casts_by_job_and_policy": {
+      "knight": {
+        "immediate": 9122,
+        "situational": 7267
+      },
+      "ranger": {
+        "immediate": 7651,
+        "situational": 6305
+      },
+      "bishop": {
+        "immediate": 4167,
+        "situational": 3386
+      },
+      "sorcerer": {
+        "immediate": 5017,
+        "situational": 4385
+      },
+      "bowmaster": {
+        "immediate": 7844,
+        "situational": 6425
+      },
+      "paladin": {
+        "immediate": 8918,
+        "situational": 7011
+      },
+      "archmage": {
+        "immediate": 5267,
+        "situational": 4624
+      },
+      "saint": {
+        "immediate": 3424,
+        "situational": 2540
+      }
+    },
+    "situational_minus_immediate_score_increased_equal_decreased": [
+      697,
+      32,
+      871
+    ],
+    "cast_rejections_total": 0,
+    "maximum_commands_per_minute": 30
+  },
+  "metric_columns": {
+    "values": [
+      "runs",
+      "score_p10_p50_p90",
+      "won",
+      "end_tick_p50",
+      "depth_p50",
+      "nest_kills_total",
+      "hikui_kills_total",
+      "downs_p50",
+      "arrivals_p50",
+      "accepted_commands_p50",
+      "purchases_p50",
+      "move_run_p50",
+      "max_commands_per_minute",
+      "cap_rejections_all_types",
+      "casts_total",
+      "casts_p50",
+      "runs_with_cast",
+      "cast_rejections"
+    ],
+    "by_cast_job": [
+      "casts",
+      "single_target_casts",
+      "target_count_p50",
+      "effective_total_p50",
+      "effective_total_sum"
+    ],
+    "same_seed_deltas": [
+      "score_increased_equal_decreased",
+      "score_delta_p50",
+      "hikui_delta_p50",
+      "end_tick_delta_p50",
+      "purchases_delta_p50",
+      "cast_count_delta_p50"
+    ]
+  },
+  "cases": [
+    {
+      "name": "jobs_silver_ultimate-1",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "knight"
+            },
+            {
+              "squad": 1,
+              "job": "ranger"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ]
+        },
+        "bots": [
+          "reactive",
+          "ultimate_reactive_immediate",
+          "ultimate_reactive",
+          "skilled_human",
+          "ultimate_skilled_human_immediate",
+          "ultimate_skilled_human",
+          "gather_mix_goddess",
+          "ultimate_gather_mix_goddess_immediate",
+          "ultimate_gather_mix_goddess",
+          "goddess_all",
+          "ultimate_goddess_all_immediate",
+          "ultimate_goddess_all"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "effective_bot_seeds": {
+          "reactive": "16371180224515968467",
+          "ultimate_reactive_immediate": "16371180224515968467",
+          "ultimate_reactive": "16371180224515968467",
+          "skilled_human": "11008297452310979733",
+          "ultimate_skilled_human_immediate": "11008297452310979733",
+          "ultimate_skilled_human": "11008297452310979733",
+          "gather_mix_goddess": "1792012395749786516",
+          "ultimate_gather_mix_goddess_immediate": "1792012395749786516",
+          "ultimate_gather_mix_goddess": "1792012395749786516",
+          "goddess_all": "13628427907109306407",
+          "ultimate_goddess_all_immediate": "13628427907109306407",
+          "ultimate_goddess_all": "13628427907109306407"
+        }
+      },
+      "sample_count": 1200,
+      "reproduction": "mkdir -p .cache/158; node scripts/ultimate-policy-trial.mjs config jobs_silver_ultimate 1 100 > .cache/158/jobs_silver_ultimate-1.config.json; npm run sim -- batch -config .cache/158/jobs_silver_ultimate-1.config.json -workers 6 -runs .cache/158/jobs_silver_ultimate-1.jsonl -summary .cache/158/jobs_silver_ultimate-1-summary.json -code-version b53780d8bba9c2f2c7074e0c0d1bedfef8e5b515",
+      "runs_sha256": "a07e0877750fe7d76ffd4c15d757f2b5220de54e3647eded7078ae18888a9cf3",
+      "summary_sha256": "6444b1ba9dc4885204b1c2358e653068a491794ab55ee098f90da37535117c54",
+      "metrics": [
+        {
+          "bot": "reactive",
+          "values": [
+            100,
+            [
+              6911,
+              9844,
+              12051
+            ],
+            0,
+            7884,
+            7,
+            423,
+            251,
+            72,
+            8,
+            79,
+            63,
+            17,
+            21,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_reactive_immediate",
+          "values": [
+            100,
+            [
+              7854,
+              10407,
+              12824
+            ],
+            0,
+            7972,
+            7,
+            433,
+            276,
+            75,
+            9,
+            105,
+            65,
+            16,
+            21,
+            0,
+            2340,
+            23,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "knight": [
+              1126,
+              622,
+              1,
+              742,
+              1443896
+            ],
+            "ranger": [
+              1214,
+              1214,
+              1,
+              742,
+              2204639
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_reactive",
+          "values": [
+            100,
+            [
+              6977,
+              10194,
+              12635
+            ],
+            0,
+            7877,
+            7,
+            436,
+            282,
+            73,
+            10,
+            102,
+            65,
+            16,
+            21,
+            0,
+            2030,
+            21,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "knight": [
+              994,
+              296,
+              2,
+              1484,
+              1658475
+            ],
+            "ranger": [
+              1036,
+              1036,
+              1,
+              965,
+              2131256
+            ]
+          }
+        },
+        {
+          "bot": "skilled_human",
+          "values": [
+            100,
+            [
+              7900,
+              10433,
+              13018
+            ],
+            29,
+            8766,
+            6,
+            346,
+            179,
+            47,
+            0,
+            106,
+            77,
+            29,
+            25,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_skilled_human_immediate",
+          "values": [
+            100,
+            [
+              7975,
+              10634,
+              13132
+            ],
+            22,
+            8560,
+            6,
+            359,
+            202,
+            42,
+            0,
+            153,
+            77,
+            26,
+            25,
+            0,
+            4826,
+            49,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bishop": [
+              1031,
+              980,
+              1,
+              320,
+              744752
+            ],
+            "knight": [
+              1192,
+              647,
+              1,
+              548,
+              1122306
+            ],
+            "ranger": [
+              1327,
+              1327,
+              1,
+              439,
+              859715
+            ],
+            "sorcerer": [
+              1276,
+              632,
+              2,
+              728,
+              2293515
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_skilled_human",
+          "values": [
+            100,
+            [
+              8090,
+              11074,
+              13898
+            ],
+            20,
+            8721,
+            6,
+            351,
+            210,
+            52,
+            0,
+            148,
+            77,
+            26,
+            25,
+            0,
+            4338,
+            44,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bishop": [
+              909,
+              867,
+              1,
+              684,
+              867698
+            ],
+            "knight": [
+              1074,
+              344,
+              3,
+              1320,
+              1410942
+            ],
+            "ranger": [
+              1142,
+              1142,
+              1,
+              508,
+              841287
+            ],
+            "sorcerer": [
+              1213,
+              202,
+              3,
+              1484,
+              2853508
+            ]
+          }
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "values": [
+            100,
+            [
+              7103,
+              7754,
+              9027
+            ],
+            66,
+            9000,
+            4,
+            234,
+            39,
+            18,
+            0,
+            78,
+            65,
+            10,
+            22,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_gather_mix_goddess_immediate",
+          "values": [
+            100,
+            [
+              7128,
+              7829,
+              9054
+            ],
+            64,
+            9000,
+            4,
+            234,
+            48,
+            17,
+            0,
+            88,
+            65,
+            9,
+            22,
+            0,
+            1056,
+            11,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "knight": [
+              1056,
+              473,
+              2,
+              571,
+              850624
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_gather_mix_goddess",
+          "values": [
+            100,
+            [
+              7105,
+              7733,
+              9038
+            ],
+            64,
+            9000,
+            4,
+            235,
+            42,
+            19,
+            0,
+            85,
+            65,
+            8,
+            22,
+            0,
+            673,
+            7,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "knight": [
+              673,
+              252,
+              2,
+              736,
+              588312
+            ]
+          }
+        },
+        {
+          "bot": "goddess_all",
+          "values": [
+            100,
+            [
+              6335,
+              8774,
+              10355
+            ],
+            57,
+            9000,
+            5,
+            246,
+            112,
+            28,
+            0,
+            84,
+            66,
+            17,
+            17,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_goddess_all_immediate",
+          "values": [
+            100,
+            [
+              6142,
+              8893,
+              11474
+            ],
+            43,
+            8900,
+            5,
+            260,
+            143,
+            33,
+            0,
+            134,
+            67,
+            14,
+            23,
+            0,
+            4787,
+            49,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bishop": [
+              1050,
+              965,
+              1,
+              228,
+              601118
+            ],
+            "knight": [
+              1199,
+              597,
+              2,
+              524,
+              1035955
+            ],
+            "ranger": [
+              1301,
+              1301,
+              1,
+              439,
+              727615
+            ],
+            "sorcerer": [
+              1237,
+              589,
+              2,
+              612,
+              1896984
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_goddess_all",
+          "values": [
+            100,
+            [
+              6410,
+              8892,
+              10336
+            ],
+            45,
+            8856,
+            5,
+            254,
+            130,
+            29,
+            0,
+            119,
+            67,
+            16,
+            23,
+            0,
+            3663,
+            37,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bishop": [
+              792,
+              741,
+              1,
+              261,
+              515777
+            ],
+            "knight": [
+              908,
+              308,
+              3,
+              1134,
+              1005830
+            ],
+            "ranger": [
+              972,
+              972,
+              1,
+              421,
+              445710
+            ],
+            "sorcerer": [
+              991,
+              187,
+              3,
+              1271,
+              1876136
+            ]
+          }
+        }
+      ],
+      "same_seed_deltas": {
+        "reactive": {
+          "immediate_minus_none": [
+            [
+              63,
+              0,
+              37
+            ],
+            690,
+            0,
+            10,
+            2,
+            23
+          ],
+          "situational_minus_none": [
+            [
+              56,
+              0,
+              44
+            ],
+            254,
+            0,
+            -14,
+            1,
+            21
+          ],
+          "situational_minus_immediate": [
+            [
+              46,
+              3,
+              51
+            ],
+            -42,
+            0,
+            -18,
+            0,
+            -3
+          ]
+        },
+        "skilled_human": {
+          "immediate_minus_none": [
+            [
+              57,
+              2,
+              41
+            ],
+            109,
+            0,
+            0,
+            0,
+            49
+          ],
+          "situational_minus_none": [
+            [
+              63,
+              3,
+              34
+            ],
+            253,
+            0,
+            0,
+            1,
+            44
+          ],
+          "situational_minus_immediate": [
+            [
+              51,
+              1,
+              48
+            ],
+            4,
+            0,
+            0,
+            0,
+            -5
+          ]
+        },
+        "gather_mix_goddess": {
+          "immediate_minus_none": [
+            [
+              60,
+              8,
+              32
+            ],
+            12,
+            0,
+            0,
+            0,
+            11
+          ],
+          "situational_minus_none": [
+            [
+              41,
+              31,
+              28
+            ],
+            0,
+            0,
+            0,
+            0,
+            7
+          ],
+          "situational_minus_immediate": [
+            [
+              28,
+              9,
+              63
+            ],
+            -11,
+            0,
+            0,
+            0,
+            -4
+          ]
+        },
+        "goddess_all": {
+          "immediate_minus_none": [
+            [
+              61,
+              1,
+              38
+            ],
+            205,
+            0,
+            0,
+            1,
+            49
+          ],
+          "situational_minus_none": [
+            [
+              55,
+              3,
+              42
+            ],
+            15,
+            0,
+            0,
+            0,
+            37
+          ],
+          "situational_minus_immediate": [
+            [
+              45,
+              0,
+              55
+            ],
+            -44,
+            0,
+            0,
+            -1,
+            -11
+          ]
+        }
+      }
+    },
+    {
+      "name": "jobs_silver_ultimate-101",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "knight"
+            },
+            {
+              "squad": 1,
+              "job": "ranger"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ]
+        },
+        "bots": [
+          "reactive",
+          "ultimate_reactive_immediate",
+          "ultimate_reactive",
+          "skilled_human",
+          "ultimate_skilled_human_immediate",
+          "ultimate_skilled_human",
+          "gather_mix_goddess",
+          "ultimate_gather_mix_goddess_immediate",
+          "ultimate_gather_mix_goddess",
+          "goddess_all",
+          "ultimate_goddess_all_immediate",
+          "ultimate_goddess_all"
+        ],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "effective_bot_seeds": {
+          "reactive": "16371180224515968467",
+          "ultimate_reactive_immediate": "16371180224515968467",
+          "ultimate_reactive": "16371180224515968467",
+          "skilled_human": "11008297452310979733",
+          "ultimate_skilled_human_immediate": "11008297452310979733",
+          "ultimate_skilled_human": "11008297452310979733",
+          "gather_mix_goddess": "1792012395749786516",
+          "ultimate_gather_mix_goddess_immediate": "1792012395749786516",
+          "ultimate_gather_mix_goddess": "1792012395749786516",
+          "goddess_all": "13628427907109306407",
+          "ultimate_goddess_all_immediate": "13628427907109306407",
+          "ultimate_goddess_all": "13628427907109306407"
+        }
+      },
+      "sample_count": 1200,
+      "reproduction": "mkdir -p .cache/158; node scripts/ultimate-policy-trial.mjs config jobs_silver_ultimate 101 100 > .cache/158/jobs_silver_ultimate-101.config.json; npm run sim -- batch -config .cache/158/jobs_silver_ultimate-101.config.json -workers 6 -runs .cache/158/jobs_silver_ultimate-101.jsonl -summary .cache/158/jobs_silver_ultimate-101-summary.json -code-version b53780d8bba9c2f2c7074e0c0d1bedfef8e5b515",
+      "runs_sha256": "3e8ed4b8a28ef08b00ab766698021513fd7e5adb7d12a3a7d42bf137c3a4fb03",
+      "summary_sha256": "8da4d038e3fc60d78e35f06469d40b407433cfa77958b49a44d2e1ff9f9f1420",
+      "metrics": [
+        {
+          "bot": "reactive",
+          "values": [
+            100,
+            [
+              6828,
+              10174,
+              12300
+            ],
+            0,
+            7875,
+            7,
+            423,
+            263,
+            76,
+            10,
+            80,
+            64,
+            17,
+            21,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_reactive_immediate",
+          "values": [
+            100,
+            [
+              6903,
+              10468,
+              12954
+            ],
+            0,
+            7840,
+            7,
+            442,
+            285,
+            70,
+            10,
+            106,
+            65,
+            17,
+            21,
+            0,
+            2279,
+            23,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "knight": [
+              1101,
+              627,
+              1,
+              742,
+              1403501
+            ],
+            "ranger": [
+              1178,
+              1178,
+              1,
+              742,
+              2209545
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_reactive",
+          "values": [
+            100,
+            [
+              7606,
+              10443,
+              12739
+            ],
+            0,
+            7862,
+            7,
+            445,
+            277,
+            68,
+            9,
+            104,
+            65,
+            18,
+            21,
+            0,
+            2057,
+            21,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "knight": [
+              1006,
+              287,
+              2,
+              1484,
+              1728244
+            ],
+            "ranger": [
+              1051,
+              1051,
+              1,
+              872,
+              2114802
+            ]
+          }
+        },
+        {
+          "bot": "skilled_human",
+          "values": [
+            100,
+            [
+              8042,
+              11210,
+              13213
+            ],
+            17,
+            8710,
+            6,
+            354,
+            205,
+            47,
+            0,
+            105,
+            77,
+            26,
+            25,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_skilled_human_immediate",
+          "values": [
+            100,
+            [
+              8744,
+              11201,
+              14257
+            ],
+            21,
+            8600,
+            6,
+            357,
+            228,
+            49,
+            0,
+            154,
+            78,
+            25,
+            25,
+            0,
+            4877,
+            49,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bishop": [
+              1039,
+              1009,
+              1,
+              296,
+              729893
+            ],
+            "knight": [
+              1211,
+              649,
+              1,
+              571,
+              1210199
+            ],
+            "ranger": [
+              1337,
+              1337,
+              1,
+              439,
+              909598
+            ],
+            "sorcerer": [
+              1290,
+              626,
+              2,
+              742,
+              2526377
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_skilled_human",
+          "values": [
+            100,
+            [
+              8172,
+              10830,
+              13799
+            ],
+            12,
+            8590,
+            6,
+            365,
+            227,
+            47,
+            3,
+            148,
+            78,
+            25,
+            25,
+            0,
+            4272,
+            43,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bishop": [
+              885,
+              837,
+              1,
+              600,
+              874404
+            ],
+            "knight": [
+              1066,
+              351,
+              3,
+              1354,
+              1465723
+            ],
+            "ranger": [
+              1132,
+              1132,
+              1,
+              571,
+              880719
+            ],
+            "sorcerer": [
+              1189,
+              199,
+              3,
+              1484,
+              2850964
+            ]
+          }
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "values": [
+            100,
+            [
+              7109,
+              7544,
+              9046
+            ],
+            68,
+            9000,
+            4,
+            229,
+            42,
+            20,
+            0,
+            78,
+            65,
+            11,
+            22,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_gather_mix_goddess_immediate",
+          "values": [
+            100,
+            [
+              7091,
+              7745,
+              9148
+            ],
+            65,
+            9000,
+            4,
+            230,
+            52,
+            18,
+            0,
+            90,
+            65,
+            12,
+            22,
+            0,
+            1049,
+            11,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "knight": [
+              1049,
+              486,
+              2,
+              523,
+              842676
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_gather_mix_goddess",
+          "values": [
+            100,
+            [
+              7158,
+              7747,
+              9067
+            ],
+            68,
+            9000,
+            4,
+            230,
+            43,
+            20,
+            0,
+            87,
+            65,
+            12,
+            22,
+            0,
+            631,
+            6,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "knight": [
+              631,
+              239,
+              3,
+              878,
+              566156
+            ]
+          }
+        },
+        {
+          "bot": "goddess_all",
+          "values": [
+            100,
+            [
+              5982,
+              8750,
+              10490
+            ],
+            50,
+            8980,
+            5,
+            252,
+            135,
+            33,
+            0,
+            84,
+            66,
+            16,
+            22,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_goddess_all_immediate",
+          "values": [
+            100,
+            [
+              6247,
+              9020,
+              11132
+            ],
+            29,
+            8725,
+            6,
+            263,
+            171,
+            46,
+            9,
+            134,
+            67,
+            18,
+            24,
+            0,
+            4743,
+            49,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bishop": [
+              1047,
+              937,
+              1,
+              261,
+              684299
+            ],
+            "knight": [
+              1188,
+              603,
+              1,
+              476,
+              1020598
+            ],
+            "ranger": [
+              1294,
+              1294,
+              1,
+              439,
+              699991
+            ],
+            "sorcerer": [
+              1214,
+              558,
+              2,
+              728,
+              1995665
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_goddess_all",
+          "values": [
+            100,
+            [
+              6211,
+              8837,
+              11253
+            ],
+            38,
+            8762,
+            6,
+            252,
+            155,
+            41,
+            9,
+            121,
+            67,
+            17,
+            23,
+            0,
+            3679,
+            37,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bishop": [
+              800,
+              727,
+              1,
+              342,
+              603254
+            ],
+            "knight": [
+              915,
+              303,
+              3,
+              1142,
+              1046350
+            ],
+            "ranger": [
+              972,
+              972,
+              1,
+              439,
+              506955
+            ],
+            "sorcerer": [
+              992,
+              200,
+              3,
+              1263,
+              1917516
+            ]
+          }
+        }
+      ],
+      "same_seed_deltas": {
+        "reactive": {
+          "immediate_minus_none": [
+            [
+              55,
+              0,
+              45
+            ],
+            100,
+            0,
+            -10,
+            1,
+            23
+          ],
+          "situational_minus_none": [
+            [
+              57,
+              0,
+              43
+            ],
+            433,
+            0,
+            -9,
+            1,
+            21
+          ],
+          "situational_minus_immediate": [
+            [
+              47,
+              2,
+              51
+            ],
+            -3,
+            0,
+            0,
+            0,
+            -3
+          ]
+        },
+        "skilled_human": {
+          "immediate_minus_none": [
+            [
+              66,
+              1,
+              33
+            ],
+            204,
+            0,
+            0,
+            1,
+            49
+          ],
+          "situational_minus_none": [
+            [
+              49,
+              1,
+              50
+            ],
+            -6,
+            0,
+            0,
+            0,
+            43
+          ],
+          "situational_minus_immediate": [
+            [
+              43,
+              0,
+              57
+            ],
+            -164,
+            0,
+            -12,
+            0,
+            -6
+          ]
+        },
+        "gather_mix_goddess": {
+          "immediate_minus_none": [
+            [
+              63,
+              4,
+              33
+            ],
+            10,
+            0,
+            0,
+            0,
+            11
+          ],
+          "situational_minus_none": [
+            [
+              33,
+              37,
+              30
+            ],
+            0,
+            0,
+            0,
+            0,
+            6
+          ],
+          "situational_minus_immediate": [
+            [
+              33,
+              10,
+              57
+            ],
+            -3,
+            0,
+            0,
+            0,
+            -4
+          ]
+        },
+        "goddess_all": {
+          "immediate_minus_none": [
+            [
+              60,
+              0,
+              40
+            ],
+            74,
+            0,
+            0,
+            0,
+            49
+          ],
+          "situational_minus_none": [
+            [
+              54,
+              1,
+              45
+            ],
+            7,
+            0,
+            0,
+            0,
+            37
+          ],
+          "situational_minus_immediate": [
+            [
+              51,
+              0,
+              49
+            ],
+            4,
+            0,
+            0,
+            0,
+            -11
+          ]
+        }
+      }
+    },
+    {
+      "name": "jobs_gold_ultimate-1",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ]
+        },
+        "bots": [
+          "reactive",
+          "ultimate_reactive_immediate",
+          "ultimate_reactive",
+          "skilled_human",
+          "ultimate_skilled_human_immediate",
+          "ultimate_skilled_human",
+          "gather_mix_goddess",
+          "ultimate_gather_mix_goddess_immediate",
+          "ultimate_gather_mix_goddess",
+          "goddess_all",
+          "ultimate_goddess_all_immediate",
+          "ultimate_goddess_all"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "effective_bot_seeds": {
+          "reactive": "16371180224515968467",
+          "ultimate_reactive_immediate": "16371180224515968467",
+          "ultimate_reactive": "16371180224515968467",
+          "skilled_human": "11008297452310979733",
+          "ultimate_skilled_human_immediate": "11008297452310979733",
+          "ultimate_skilled_human": "11008297452310979733",
+          "gather_mix_goddess": "1792012395749786516",
+          "ultimate_gather_mix_goddess_immediate": "1792012395749786516",
+          "ultimate_gather_mix_goddess": "1792012395749786516",
+          "goddess_all": "13628427907109306407",
+          "ultimate_goddess_all_immediate": "13628427907109306407",
+          "ultimate_goddess_all": "13628427907109306407"
+        }
+      },
+      "sample_count": 1200,
+      "reproduction": "mkdir -p .cache/158; node scripts/ultimate-policy-trial.mjs config jobs_gold_ultimate 1 100 > .cache/158/jobs_gold_ultimate-1.config.json; npm run sim -- batch -config .cache/158/jobs_gold_ultimate-1.config.json -workers 6 -runs .cache/158/jobs_gold_ultimate-1.jsonl -summary .cache/158/jobs_gold_ultimate-1-summary.json -code-version b53780d8bba9c2f2c7074e0c0d1bedfef8e5b515",
+      "runs_sha256": "81dbd51d59733345470747c9cb694379164f148c91500397383fb440c336c545",
+      "summary_sha256": "e6209313f4d19b70ff6187377a6682634934636051c476dee787f5c183e96782",
+      "metrics": [
+        {
+          "bot": "reactive",
+          "values": [
+            100,
+            [
+              10236,
+              15071,
+              18359
+            ],
+            5,
+            8200,
+            8,
+            523,
+            347,
+            23,
+            0,
+            92,
+            74,
+            18,
+            22,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_reactive_immediate",
+          "values": [
+            100,
+            [
+              11562,
+              14445,
+              18635
+            ],
+            3,
+            8090,
+            8,
+            531,
+            369,
+            21,
+            0,
+            116,
+            74,
+            19,
+            22,
+            0,
+            2342,
+            24,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bowmaster": [
+              1230,
+              1230,
+              1,
+              965,
+              3309167
+            ],
+            "paladin": [
+              1112,
+              665,
+              1,
+              965,
+              2113175
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_reactive",
+          "values": [
+            100,
+            [
+              11347,
+              14511,
+              18570
+            ],
+            6,
+            8180,
+            8,
+            532,
+            358,
+            21,
+            0,
+            114,
+            74,
+            19,
+            22,
+            0,
+            2102,
+            21,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bowmaster": [
+              1080,
+              1080,
+              1,
+              1254,
+              3171470
+            ],
+            "paladin": [
+              1022,
+              343,
+              2,
+              1930,
+              2680176
+            ]
+          }
+        },
+        {
+          "bot": "skilled_human",
+          "values": [
+            100,
+            [
+              9341,
+              13523,
+              16850
+            ],
+            47,
+            8840,
+            7,
+            403,
+            263,
+            30,
+            0,
+            113,
+            85,
+            27,
+            26,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_skilled_human_immediate",
+          "values": [
+            100,
+            [
+              10395,
+              14533,
+              18490
+            ],
+            38,
+            8790,
+            7,
+            434,
+            296,
+            21,
+            0,
+            161,
+            90,
+            25,
+            26,
+            0,
+            4647,
+            48,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "archmage": [
+              1331,
+              599,
+              2,
+              1313,
+              4539204
+            ],
+            "bowmaster": [
+              1339,
+              1339,
+              1,
+              571,
+              1325274
+            ],
+            "paladin": [
+              1172,
+              633,
+              1,
+              690,
+              1778223
+            ],
+            "saint": [
+              805,
+              785,
+              1,
+              342,
+              529573
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_skilled_human",
+          "values": [
+            100,
+            [
+              10016,
+              13527,
+              17994
+            ],
+            33,
+            8570,
+            7,
+            436,
+            302,
+            22,
+            0,
+            153,
+            88,
+            24,
+            26,
+            0,
+            4045,
+            41,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "archmage": [
+              1259,
+              186,
+              3,
+              1958,
+              4847169
+            ],
+            "bowmaster": [
+              1129,
+              1129,
+              1,
+              571,
+              1151805
+            ],
+            "paladin": [
+              1002,
+              291,
+              3,
+              2119,
+              2347860
+            ],
+            "saint": [
+              655,
+              638,
+              1,
+              618,
+              619813
+            ]
+          }
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "values": [
+            100,
+            [
+              7168,
+              8167,
+              10296
+            ],
+            81,
+            9000,
+            4,
+            232,
+            59,
+            20,
+            0,
+            79,
+            65,
+            10,
+            22,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_gather_mix_goddess_immediate",
+          "values": [
+            100,
+            [
+              7240,
+              8833,
+              10446
+            ],
+            83,
+            9000,
+            5,
+            243,
+            71,
+            19,
+            0,
+            89,
+            66,
+            10,
+            22,
+            0,
+            937,
+            9,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "paladin": [
+              937,
+              332,
+              3,
+              1142,
+              1249803
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_gather_mix_goddess",
+          "values": [
+            100,
+            [
+              7206,
+              8796,
+              10311
+            ],
+            81,
+            9000,
+            5,
+            236,
+            63,
+            20,
+            0,
+            86,
+            65,
+            11,
+            22,
+            0,
+            540,
+            6,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "paladin": [
+              540,
+              169,
+              3,
+              1317,
+              778866
+            ]
+          }
+        },
+        {
+          "bot": "goddess_all",
+          "values": [
+            100,
+            [
+              8687,
+              12306,
+              14342
+            ],
+            76,
+            9000,
+            6,
+            305,
+            202,
+            17,
+            0,
+            96,
+            75,
+            21,
+            22,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_goddess_all_immediate",
+          "values": [
+            100,
+            [
+              10381,
+              12447,
+              14791
+            ],
+            82,
+            9000,
+            6,
+            311,
+            239,
+            14,
+            0,
+            146,
+            76,
+            19,
+            24,
+            0,
+            4806,
+            49,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "archmage": [
+              1312,
+              500,
+              3,
+              1484,
+              4199480
+            ],
+            "bowmaster": [
+              1359,
+              1359,
+              1,
+              522,
+              1076805
+            ],
+            "paladin": [
+              1227,
+              619,
+              1,
+              617,
+              1718228
+            ],
+            "saint": [
+              908,
+              857,
+              1,
+              250,
+              543573
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_goddess_all",
+          "values": [
+            100,
+            [
+              9166,
+              12280,
+              14657
+            ],
+            79,
+            9000,
+            6,
+            310,
+            222,
+            15,
+            0,
+            133,
+            75,
+            21,
+            24,
+            0,
+            3576,
+            36,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "archmage": [
+              1041,
+              194,
+              3,
+              1727,
+              3376183
+            ],
+            "bowmaster": [
+              993,
+              993,
+              1,
+              470,
+              717290
+            ],
+            "paladin": [
+              926,
+              302,
+              3,
+              1511,
+              1675710
+            ],
+            "saint": [
+              616,
+              572,
+              1,
+              325,
+              393042
+            ]
+          }
+        }
+      ],
+      "same_seed_deltas": {
+        "reactive": {
+          "immediate_minus_none": [
+            [
+              49,
+              0,
+              51
+            ],
+            -6,
+            0,
+            -60,
+            0,
+            24
+          ],
+          "situational_minus_none": [
+            [
+              52,
+              1,
+              47
+            ],
+            34,
+            0,
+            -40,
+            0,
+            21
+          ],
+          "situational_minus_immediate": [
+            [
+              54,
+              0,
+              46
+            ],
+            19,
+            0,
+            5,
+            0,
+            -3
+          ]
+        },
+        "skilled_human": {
+          "immediate_minus_none": [
+            [
+              67,
+              1,
+              32
+            ],
+            666,
+            0,
+            0,
+            3,
+            48
+          ],
+          "situational_minus_none": [
+            [
+              64,
+              1,
+              35
+            ],
+            775,
+            0,
+            0,
+            3,
+            41
+          ],
+          "situational_minus_immediate": [
+            [
+              55,
+              0,
+              45
+            ],
+            50,
+            0,
+            0,
+            0,
+            -6
+          ]
+        },
+        "gather_mix_goddess": {
+          "immediate_minus_none": [
+            [
+              70,
+              3,
+              27
+            ],
+            31,
+            0,
+            0,
+            0,
+            9
+          ],
+          "situational_minus_none": [
+            [
+              61,
+              11,
+              28
+            ],
+            5,
+            0,
+            0,
+            0,
+            6
+          ],
+          "situational_minus_immediate": [
+            [
+              38,
+              0,
+              62
+            ],
+            -16,
+            0,
+            0,
+            0,
+            -4
+          ]
+        },
+        "goddess_all": {
+          "immediate_minus_none": [
+            [
+              65,
+              1,
+              34
+            ],
+            246,
+            0,
+            0,
+            1,
+            49
+          ],
+          "situational_minus_none": [
+            [
+              61,
+              0,
+              39
+            ],
+            55,
+            0,
+            0,
+            1,
+            36
+          ],
+          "situational_minus_immediate": [
+            [
+              43,
+              0,
+              57
+            ],
+            -68,
+            0,
+            0,
+            0,
+            -12
+          ]
+        }
+      }
+    },
+    {
+      "name": "jobs_gold_ultimate-101",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ]
+        },
+        "bots": [
+          "reactive",
+          "ultimate_reactive_immediate",
+          "ultimate_reactive",
+          "skilled_human",
+          "ultimate_skilled_human_immediate",
+          "ultimate_skilled_human",
+          "gather_mix_goddess",
+          "ultimate_gather_mix_goddess_immediate",
+          "ultimate_gather_mix_goddess",
+          "goddess_all",
+          "ultimate_goddess_all_immediate",
+          "ultimate_goddess_all"
+        ],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "effective_bot_seeds": {
+          "reactive": "16371180224515968467",
+          "ultimate_reactive_immediate": "16371180224515968467",
+          "ultimate_reactive": "16371180224515968467",
+          "skilled_human": "11008297452310979733",
+          "ultimate_skilled_human_immediate": "11008297452310979733",
+          "ultimate_skilled_human": "11008297452310979733",
+          "gather_mix_goddess": "1792012395749786516",
+          "ultimate_gather_mix_goddess_immediate": "1792012395749786516",
+          "ultimate_gather_mix_goddess": "1792012395749786516",
+          "goddess_all": "13628427907109306407",
+          "ultimate_goddess_all_immediate": "13628427907109306407",
+          "ultimate_goddess_all": "13628427907109306407"
+        }
+      },
+      "sample_count": 1200,
+      "reproduction": "mkdir -p .cache/158; node scripts/ultimate-policy-trial.mjs config jobs_gold_ultimate 101 100 > .cache/158/jobs_gold_ultimate-101.config.json; npm run sim -- batch -config .cache/158/jobs_gold_ultimate-101.config.json -workers 6 -runs .cache/158/jobs_gold_ultimate-101.jsonl -summary .cache/158/jobs_gold_ultimate-101-summary.json -code-version b53780d8bba9c2f2c7074e0c0d1bedfef8e5b515",
+      "runs_sha256": "e4ab4c2ac1eb48c32558bc7ba784bcf7aba98d15c1cd7bb40e3aecc50c20f72f",
+      "summary_sha256": "9bd084a2d548b399bdcfea4a1e961c11e7a384478886d2541de1bb56cfbe87ef",
+      "metrics": [
+        {
+          "bot": "reactive",
+          "values": [
+            100,
+            [
+              11597,
+              15482,
+              19627
+            ],
+            9,
+            8250,
+            8,
+            526,
+            357,
+            25,
+            0,
+            96,
+            74,
+            20,
+            22,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_reactive_immediate",
+          "values": [
+            100,
+            [
+              11738,
+              15490,
+              19375
+            ],
+            6,
+            8150,
+            8,
+            543,
+            379,
+            23,
+            0,
+            117,
+            75,
+            20,
+            22,
+            0,
+            2360,
+            24,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bowmaster": [
+              1239,
+              1239,
+              1,
+              1129,
+              3677809
+            ],
+            "paladin": [
+              1121,
+              672,
+              1,
+              965,
+              2218620
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_reactive",
+          "values": [
+            100,
+            [
+              11565,
+              14815,
+              18852
+            ],
+            8,
+            8070,
+            8,
+            544,
+            367,
+            20,
+            0,
+            114,
+            74,
+            20,
+            22,
+            0,
+            2084,
+            21,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "bowmaster": [
+              1077,
+              1077,
+              1,
+              1254,
+              3298518
+            ],
+            "paladin": [
+              1007,
+              302,
+              2,
+              2021,
+              2819817
+            ]
+          }
+        },
+        {
+          "bot": "skilled_human",
+          "values": [
+            100,
+            [
+              10302,
+              14253,
+              17990
+            ],
+            45,
+            8870,
+            7,
+            415,
+            287,
+            25,
+            0,
+            115,
+            86,
+            27,
+            26,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_skilled_human_immediate",
+          "values": [
+            100,
+            [
+              10369,
+              14551,
+              18590
+            ],
+            40,
+            8700,
+            7,
+            439,
+            309,
+            20,
+            0,
+            163,
+            90,
+            26,
+            26,
+            0,
+            4639,
+            47,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "archmage": [
+              1323,
+              608,
+              2,
+              1254,
+              4587870
+            ],
+            "bowmaster": [
+              1330,
+              1330,
+              1,
+              571,
+              1174116
+            ],
+            "paladin": [
+              1168,
+              630,
+              1,
+              800,
+              1957041
+            ],
+            "saint": [
+              818,
+              803,
+              1,
+              328,
+              504175
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_skilled_human",
+          "values": [
+            100,
+            [
+              10506,
+              14665,
+              18564
+            ],
+            36,
+            8700,
+            7,
+            440,
+            311,
+            23,
+            0,
+            157,
+            91,
+            27,
+            26,
+            0,
+            4097,
+            42,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "archmage": [
+              1259,
+              183,
+              3,
+              2139,
+              5059368
+            ],
+            "bowmaster": [
+              1155,
+              1155,
+              1,
+              647,
+              1195417
+            ],
+            "paladin": [
+              1037,
+              320,
+              3,
+              2043,
+              2421377
+            ],
+            "saint": [
+              646,
+              620,
+              1,
+              492,
+              594224
+            ]
+          }
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "values": [
+            100,
+            [
+              7206,
+              8735,
+              10419
+            ],
+            88,
+            9000,
+            5,
+            226,
+            67,
+            20,
+            0,
+            82,
+            65,
+            15,
+            22,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_gather_mix_goddess_immediate",
+          "values": [
+            100,
+            [
+              7243,
+              9004,
+              10839
+            ],
+            86,
+            9000,
+            5,
+            237,
+            91,
+            18,
+            0,
+            91,
+            66,
+            14,
+            22,
+            0,
+            971,
+            10,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "paladin": [
+              971,
+              372,
+              3,
+              1070,
+              1302668
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_gather_mix_goddess",
+          "values": [
+            100,
+            [
+              7206,
+              8810,
+              10668
+            ],
+            85,
+            9000,
+            5,
+            228,
+            81,
+            19,
+            0,
+            87,
+            66,
+            14,
+            22,
+            0,
+            547,
+            6,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "paladin": [
+              547,
+              182,
+              3,
+              1142,
+              774225
+            ]
+          }
+        },
+        {
+          "bot": "goddess_all",
+          "values": [
+            100,
+            [
+              10245,
+              12396,
+              14575
+            ],
+            84,
+            9000,
+            6,
+            300,
+            227,
+            17,
+            0,
+            99,
+            75,
+            22,
+            26,
+            0,
+            0,
+            0,
+            0,
+            {}
+          ],
+          "by_cast_job": {}
+        },
+        {
+          "bot": "ultimate_goddess_all_immediate",
+          "values": [
+            100,
+            [
+              10398,
+              12538,
+              14759
+            ],
+            76,
+            9000,
+            6,
+            311,
+            251,
+            12,
+            0,
+            148,
+            77,
+            21,
+            30,
+            0,
+            4751,
+            48,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "archmage": [
+              1301,
+              493,
+              3,
+              1484,
+              4060053
+            ],
+            "bowmaster": [
+              1347,
+              1347,
+              1,
+              555,
+              1078640
+            ],
+            "paladin": [
+              1210,
+              622,
+              1,
+              636,
+              1688963
+            ],
+            "saint": [
+              893,
+              820,
+              1,
+              250,
+              512522
+            ]
+          }
+        },
+        {
+          "bot": "ultimate_goddess_all",
+          "values": [
+            100,
+            [
+              10283,
+              12461,
+              14701
+            ],
+            74,
+            9000,
+            6,
+            313,
+            227,
+            13,
+            0,
+            134,
+            76,
+            20,
+            29,
+            0,
+            3609,
+            36,
+            100,
+            {}
+          ],
+          "by_cast_job": {
+            "archmage": [
+              1065,
+              174,
+              3,
+              1803,
+              3510833
+            ],
+            "bowmaster": [
+              991,
+              991,
+              1,
+              492,
+              703663
+            ],
+            "paladin": [
+              930,
+              307,
+              3,
+              1484,
+              1720997
+            ],
+            "saint": [
+              623,
+              575,
+              1,
+              250,
+              429290
+            ]
+          }
+        }
+      ],
+      "same_seed_deltas": {
+        "reactive": {
+          "immediate_minus_none": [
+            [
+              50,
+              0,
+              50
+            ],
+            -21,
+            0,
+            -30,
+            0,
+            24
+          ],
+          "situational_minus_none": [
+            [
+              46,
+              0,
+              54
+            ],
+            -185,
+            0,
+            -50,
+            0,
+            21
+          ],
+          "situational_minus_immediate": [
+            [
+              48,
+              1,
+              51
+            ],
+            -18,
+            0,
+            0,
+            0,
+            -3
+          ]
+        },
+        "skilled_human": {
+          "immediate_minus_none": [
+            [
+              65,
+              0,
+              35
+            ],
+            364,
+            0,
+            0,
+            1,
+            47
+          ],
+          "situational_minus_none": [
+            [
+              64,
+              0,
+              36
+            ],
+            491,
+            0,
+            0,
+            1,
+            42
+          ],
+          "situational_minus_immediate": [
+            [
+              45,
+              0,
+              55
+            ],
+            -54,
+            0,
+            0,
+            0,
+            -5
+          ]
+        },
+        "gather_mix_goddess": {
+          "immediate_minus_none": [
+            [
+              71,
+              0,
+              29
+            ],
+            65,
+            0,
+            0,
+            0,
+            10
+          ],
+          "situational_minus_none": [
+            [
+              57,
+              16,
+              27
+            ],
+            6,
+            0,
+            0,
+            0,
+            6
+          ],
+          "situational_minus_immediate": [
+            [
+              28,
+              5,
+              67
+            ],
+            -24,
+            0,
+            0,
+            0,
+            -4
+          ]
+        },
+        "goddess_all": {
+          "immediate_minus_none": [
+            [
+              59,
+              0,
+              41
+            ],
+            110,
+            0,
+            0,
+            0,
+            48
+          ],
+          "situational_minus_none": [
+            [
+              58,
+              0,
+              42
+            ],
+            25,
+            0,
+            0,
+            0,
+            36
+          ],
+          "situational_minus_immediate": [
+            [
+              42,
+              1,
+              57
+            ],
+            -38,
+            0,
+            0,
+            0,
+            -12
+          ]
+        }
+      }
+    }
+  ],
+  "legacy_verification": {
+    "sample_count_per_source": 24,
+    "same_digest_including_inputs_result_and_summary": true,
+    "deterministic_sha256": "b1989df497b1fc0c26e2d23b9169b8caaec3e89719d534f6046c4a6682eeef3c",
+    "timing_ms": [
+      {
+        "preset": "default",
+        "bot": "reactive",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          277.66,
+          169.09
+        ],
+        "trial": [
+          224.44,
+          191.0
+        ]
+      },
+      {
+        "preset": "default",
+        "bot": "skilled_human",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          219.47,
+          170.81
+        ],
+        "trial": [
+          202.8,
+          202.9
+        ]
+      },
+      {
+        "preset": "default",
+        "bot": "gather_mix_goddess",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          156.73,
+          142.5
+        ],
+        "trial": [
+          136.98,
+          134.32
+        ]
+      },
+      {
+        "preset": "default",
+        "bot": "goddess_all",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          168.4,
+          157.94
+        ],
+        "trial": [
+          183.7,
+          154.94
+        ]
+      },
+      {
+        "preset": "squads_4",
+        "bot": "reactive",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          60.98,
+          23.34
+        ],
+        "trial": [
+          58.93,
+          28.81
+        ]
+      },
+      {
+        "preset": "squads_4",
+        "bot": "skilled_human",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          149.62,
+          72.57
+        ],
+        "trial": [
+          163.72,
+          62.97
+        ]
+      },
+      {
+        "preset": "squads_4",
+        "bot": "gather_mix_goddess",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          55.31,
+          50.94
+        ],
+        "trial": [
+          65.49,
+          46.47
+        ]
+      },
+      {
+        "preset": "squads_4",
+        "bot": "goddess_all",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          15.4,
+          16.38
+        ],
+        "trial": [
+          19.62,
+          16.64
+        ]
+      },
+      {
+        "preset": "jobs_silver_ultimate",
+        "bot": "reactive",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          279.65,
+          296.71
+        ],
+        "trial": [
+          396.45,
+          267.22
+        ]
+      },
+      {
+        "preset": "jobs_silver_ultimate",
+        "bot": "skilled_human",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          286.11,
+          277.65
+        ],
+        "trial": [
+          307.35,
+          297.83
+        ]
+      },
+      {
+        "preset": "jobs_silver_ultimate",
+        "bot": "gather_mix_goddess",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          222.08,
+          221.22
+        ],
+        "trial": [
+          226.55,
+          229.55
+        ]
+      },
+      {
+        "preset": "jobs_silver_ultimate",
+        "bot": "goddess_all",
+        "seeds": [
+          1,
+          101
+        ],
+        "base": [
+          262.65,
+          235.21
+        ],
+        "trial": [
+          256.43,
+          249.72
+        ]
+      }
+    ],
+    "reproduction": "Use base and trial separate checkouts; copy the trial commit scripts/ultimate-policy-trial.mjs unchanged to the base checkout, npm ci && npm run typecheck on each, then node scripts/ultimate-policy-trial.mjs legacy. Compare every row except ms.",
+    "measurement_script_sha256": "22213bb1d2e7ae225d7a76b2dc9ac3cd03995d9577726460c2eacdfc33071106"
+  },
+  "opportunity_diagnostics": {
+    "sample_count_per_repeat": 48,
+    "repeat_identical_except_ms": true,
+    "deterministic_sha256": "8d6f6b3c42189798868f8cc8bbeb081aeef2a87ab2e9b4cfec9aa277f08a198c",
+    "reproduction": "node scripts/ultimate-policy-trial.mjs diagnostics (twice; compare all rows except ms)",
+    "metrics": [
+      [
+        "jobs_silver_ultimate",
+        "reactive",
+        [
+          1,
+          101
+        ],
+        0,
+        0,
+        13406,
+        754,
+        0,
+        0,
+        [
+          7444,
+          8213
+        ],
+        [
+          308.66,
+          340.26
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "ultimate_reactive_immediate",
+        [
+          1,
+          101
+        ],
+        43,
+        0,
+        43,
+        0,
+        43,
+        0,
+        [
+          7790,
+          7363
+        ],
+        [
+          211.64,
+          133.17
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "ultimate_reactive",
+        [
+          1,
+          101
+        ],
+        39,
+        0,
+        1457,
+        77,
+        39,
+        2942,
+        [
+          7800,
+          7318
+        ],
+        [
+          173.08,
+          120.79
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "skilled_human",
+        [
+          1,
+          101
+        ],
+        0,
+        0,
+        25577,
+        1493,
+        0,
+        0,
+        [
+          9000,
+          8927
+        ],
+        [
+          265.37,
+          292.99
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "ultimate_skilled_human_immediate",
+        [
+          1,
+          101
+        ],
+        101,
+        0,
+        101,
+        0,
+        101,
+        0,
+        [
+          9000,
+          9000
+        ],
+        [
+          201.38,
+          260.15
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "ultimate_skilled_human",
+        [
+          1,
+          101
+        ],
+        88,
+        0,
+        2383,
+        124,
+        88,
+        7739,
+        [
+          8531,
+          8807
+        ],
+        [
+          214.52,
+          210.18
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "gather_mix_goddess",
+        [
+          1,
+          101
+        ],
+        0,
+        0,
+        1190,
+        149,
+        0,
+        0,
+        [
+          9000,
+          8650
+        ],
+        [
+          211.87,
+          210.66
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "ultimate_gather_mix_goddess_immediate",
+        [
+          1,
+          101
+        ],
+        22,
+        0,
+        22,
+        0,
+        22,
+        0,
+        [
+          9000,
+          8660
+        ],
+        [
+          212.95,
+          204.51
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "ultimate_gather_mix_goddess",
+        [
+          1,
+          101
+        ],
+        13,
+        0,
+        401,
+        38,
+        13,
+        7183,
+        [
+          9000,
+          8650
+        ],
+        [
+          196.83,
+          226.65
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "goddess_all",
+        [
+          1,
+          101
+        ],
+        0,
+        0,
+        27322,
+        1423,
+        0,
+        0,
+        [
+          9000,
+          9000
+        ],
+        [
+          264.22,
+          236.72
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "ultimate_goddess_all_immediate",
+        [
+          1,
+          101
+        ],
+        91,
+        0,
+        91,
+        0,
+        91,
+        0,
+        [
+          7693,
+          8281
+        ],
+        [
+          136.16,
+          165.24
+        ]
+      ],
+      [
+        "jobs_silver_ultimate",
+        "ultimate_goddess_all",
+        [
+          1,
+          101
+        ],
+        71,
+        0,
+        5033,
+        269,
+        71,
+        14112,
+        [
+          9000,
+          7937
+        ],
+        [
+          207.8,
+          189.45
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "reactive",
+        [
+          1,
+          101
+        ],
+        0,
+        0,
+        16460,
+        624,
+        0,
+        0,
+        [
+          8291,
+          8614
+        ],
+        [
+          287.89,
+          280.18
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "ultimate_reactive_immediate",
+        [
+          1,
+          101
+        ],
+        49,
+        0,
+        49,
+        0,
+        49,
+        0,
+        [
+          8230,
+          8230
+        ],
+        [
+          222.14,
+          200.91
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "ultimate_reactive",
+        [
+          1,
+          101
+        ],
+        39,
+        0,
+        1541,
+        53,
+        39,
+        3038,
+        [
+          8180,
+          7274
+        ],
+        [
+          207.08,
+          157.16
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "skilled_human",
+        [
+          1,
+          101
+        ],
+        0,
+        0,
+        25515,
+        1249,
+        0,
+        0,
+        [
+          8600,
+          9000
+        ],
+        [
+          340.11,
+          394.39
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "ultimate_skilled_human_immediate",
+        [
+          1,
+          101
+        ],
+        93,
+        0,
+        93,
+        0,
+        93,
+        0,
+        [
+          7880,
+          8830
+        ],
+        [
+          236.16,
+          253.98
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "ultimate_skilled_human",
+        [
+          1,
+          101
+        ],
+        80,
+        0,
+        2379,
+        123,
+        80,
+        9286,
+        [
+          7870,
+          9000
+        ],
+        [
+          220.71,
+          261.98
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "gather_mix_goddess",
+        [
+          1,
+          101
+        ],
+        0,
+        0,
+        1171,
+        144,
+        0,
+        0,
+        [
+          9000,
+          9000
+        ],
+        [
+          245.41,
+          221.25
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "ultimate_gather_mix_goddess_immediate",
+        [
+          1,
+          101
+        ],
+        19,
+        0,
+        19,
+        0,
+        19,
+        0,
+        [
+          9000,
+          9000
+        ],
+        [
+          221.29,
+          217.59
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "ultimate_gather_mix_goddess",
+        [
+          1,
+          101
+        ],
+        9,
+        0,
+        325,
+        32,
+        9,
+        9065,
+        [
+          9000,
+          9000
+        ],
+        [
+          220.62,
+          222.92
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "goddess_all",
+        [
+          1,
+          101
+        ],
+        0,
+        0,
+        28770,
+        1197,
+        0,
+        0,
+        [
+          9000,
+          9000
+        ],
+        [
+          313.72,
+          288.75
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "ultimate_goddess_all_immediate",
+        [
+          1,
+          101
+        ],
+        101,
+        0,
+        101,
+        0,
+        101,
+        0,
+        [
+          8920,
+          9000
+        ],
+        [
+          284.6,
+          257.25
+        ]
+      ],
+      [
+        "jobs_gold_ultimate",
+        "ultimate_goddess_all",
+        [
+          1,
+          101
+        ],
+        75,
+        0,
+        5839,
+        276,
+        75,
+        17134,
+        [
+          9000,
+          9000
+        ],
+        [
+          303.13,
+          245.88
+        ]
+      ]
+    ],
+    "columns": [
+      "preset",
+      "bot",
+      "seeds",
+      "casts",
+      "ultimate_rejected",
+      "readyTicks",
+      "disappears",
+      "observedCasts",
+      "waitTicks",
+      "end_ticks",
+      "ms_per_run"
+    ]
+  },
+  "scale_diagnostics": {
+    "sample_count_per_repeat": 6,
+    "repeat_identical_except_ms": true,
+    "deterministic_sha256": "4820d45298cd1663844e7af7d1fa64c49ea879c4fee31858c7ef680de75c07c8",
+    "reproduction": "node scripts/ultimate-policy-trial.mjs scale (twice; compare all rows except ms)",
+    "setup": "jobs_gold_ultimate with 20 repeated assigned jobs and all 20 starting members, squad_limit=2, start_loot=2500. Technical headless fixture, not normal launch or device benchmark.",
+    "metrics": [
+      {
+        "preset": "jobs_gold_ultimate",
+        "kind": "goddess_all",
+        "seed": 1,
+        "bot_seed": "13628427907109306407",
+        "end_tick": 9000,
+        "digest": "f61d126c8d9e8e312dfbd393d1d2cd5c6024e2e56afae961a8229c2904e50c7a",
+        "hash": "c1754eab93e7164a",
+        "ms": 587.6,
+        "casts": 0,
+        "ultimate_rejected": 0,
+        "max_commands_per_minute": 30,
+        "readyTicks": 42950,
+        "disappears": 4110,
+        "observedCasts": 0,
+        "waitTicks": 0
+      },
+      {
+        "preset": "jobs_gold_ultimate",
+        "kind": "goddess_all",
+        "seed": 101,
+        "bot_seed": "13628427907109306407",
+        "end_tick": 9000,
+        "digest": "8787e6ff1145b2f5559e3c9b9e5350f0ceedf912f71789328b99fffe572599e8",
+        "hash": "85a4560043000e51",
+        "ms": 687.25,
+        "casts": 0,
+        "ultimate_rejected": 0,
+        "max_commands_per_minute": 30,
+        "readyTicks": 42780,
+        "disappears": 3990,
+        "observedCasts": 0,
+        "waitTicks": 0
+      },
+      {
+        "preset": "jobs_gold_ultimate",
+        "kind": "ultimate_goddess_all_immediate",
+        "seed": 1,
+        "bot_seed": "13628427907109306407",
+        "end_tick": 9000,
+        "digest": "0e94141456af489089a160141f1f7da2be1ba7291aaaf127d5bb0f716a16f69c",
+        "hash": "c36099b2d40fa9e9",
+        "ms": 447.86,
+        "casts": 166,
+        "ultimate_rejected": 0,
+        "max_commands_per_minute": 30,
+        "readyTicks": 247,
+        "disappears": 67,
+        "observedCasts": 166,
+        "waitTicks": 5431
+      },
+      {
+        "preset": "jobs_gold_ultimate",
+        "kind": "ultimate_goddess_all_immediate",
+        "seed": 101,
+        "bot_seed": "13628427907109306407",
+        "end_tick": 9000,
+        "digest": "51bc3963f1d56cf20f194b1f558785106235e54b94286f942e706fdff045cc1b",
+        "hash": "33e82d7c87a2e2a7",
+        "ms": 421.11,
+        "casts": 159,
+        "ultimate_rejected": 0,
+        "max_commands_per_minute": 30,
+        "readyTicks": 223,
+        "disappears": 56,
+        "observedCasts": 159,
+        "waitTicks": 4497
+      },
+      {
+        "preset": "jobs_gold_ultimate",
+        "kind": "ultimate_goddess_all",
+        "seed": 1,
+        "bot_seed": "13628427907109306407",
+        "end_tick": 9000,
+        "digest": "c7c1b6e665e2f59b6b72f7da1d2ea1a0b3cfd245f2cc212b0133242872fe9c00",
+        "hash": "536f8af5fbd46351",
+        "ms": 452.78,
+        "casts": 124,
+        "ultimate_rejected": 0,
+        "max_commands_per_minute": 30,
+        "readyTicks": 9185,
+        "disappears": 950,
+        "observedCasts": 124,
+        "waitTicks": 32206
+      },
+      {
+        "preset": "jobs_gold_ultimate",
+        "kind": "ultimate_goddess_all",
+        "seed": 101,
+        "bot_seed": "13628427907109306407",
+        "end_tick": 9000,
+        "digest": "c8ea93161fc5c62ed4ca0a4f4e032b85da39b7e44c3dbf515e52bc603ee77818",
+        "hash": "4c6fa5218bcdb680",
+        "ms": 458.5,
+        "casts": 118,
+        "ultimate_rejected": 0,
+        "max_commands_per_minute": 30,
+        "readyTicks": 8860,
+        "disappears": 905,
+        "observedCasts": 118,
+        "waitTicks": 27169
+      }
+    ]
+  },
+  "metric_notes": {
+    "policy_roles": "各旧bot kindが技なし対照（同じ技許可Setupだが発動しない）、ultimate_*_immediate が即時型、ultimate_* が状況型。全て対応する旧kindと同じ実効bot seed。4つのcaseでそれぞれ同条件の3方策を並べる。シード1〜100と101〜200は別集計。",
+    "distributions": "p10/p50/p90、p50はbatch distOfと同じnearest-rank ceil(n*p/100)。end_tickの母集団は完走・陥落の全100ラン（10tick=1秒）、totalは全100ランの合計。",
+    "commands": "acceptedはResult.record.commands_accepted、purchasesはrun.purchase_ticksの長さ、move_runはaccepted-purchases-成功した必殺技。cap_rejections_all_typesには旧移動・購入の競合を含み、cast_rejectionsは必殺技のみ。max_commands_per_minuteは実際に受理された最大手数。",
+    "effects": "result.record.ultimatesのjob別の実効量（HP/欠損HPでclamp済み）と実対象数。回復とダメージは合算して総合威力としない。単体発動は必ずしも浪費ではなく、未公開の対象ID・種・名目威力から過剰率や確実なボス発動を推測しない。",
+    "opportunities": "seed1/101の少数別観測。readyTicksは各担当のreadyだった部隊×tickの延べ数、disappearsはreadyから非readyへCD再開なしに変化した回数（手数・使用者・対象などを含むため因果的な機会損失ではない）。waitTicksは最初にreadyを観測してから成功するまでの経過tickの合計、observedCastsは次ViewのCD再開で実測できた件数（最終tick発動を観測できないことがある）。msは観測込みの一括play時間。",
+    "verification": "全4,800ラン。基準と候補で旧24条件の結果・入力列・集計digest一致、別の代表48条件×2・20部隊6条件×2も時間値を除いて一致。診断digestは各rowのmsを除き、キーをsortした空白なしJSONのSHA-256。各runのdigestは結果・全入力列を含むplayのSHA-256。batchのJSONL/summaryのSHA-256は出所SHAのheaderも含む。全4,800の重複再実行はしていない。",
+    "timing": "旧比較は観測なしのplay全体（地図・準備・中核・View・判断・出力集計）の直列経過ms。試遊/20部隊の診断は観測込み。0002 §7.2の150msは目安で合格条件ではない。Dotクラウドの少数サンプルで端末性能や速度改善の保証ではない。"
+  },
+  "conclusion": "全4,800ラン完了、新方策3,200ランすべてで技を実使用、全8職合計93,353発・必殺技拒否0・最大30手/分。即時51,410発に対し状況型41,943発（18.4%減）。担当のみでは4,013→2,391発。銀1〜100の熟練人役は点中央値10,433→10,634→11,074、灯喰い撃破179→202→210、完走29→22→20。銀101〜200では点11,210→11,201→10,830で逆方向。金1〜100熟練人役は点13,523→14,533→13,527、灯喰い263→296→302、完走47→38→33。判断負荷・手数・攻略・敵圧の相互作用があり、状況型の一律優位や正式な釣り合いは主張しない。下位女神に低価値だが有効な場面での発動を許す本人方針も踏まえ、低価値発動率だけを最小化しない。",
+  "limitations": [
+    "CD・技性能・敵強化/報酬・女神の正式な階級差・通常の開放/強化は採用判定していない。標準女神の方策試遊であり、見習い・上位・超上位女神の比較は#91/#318、全段の釣り合いは#53/#162/#376で再評価。",
+    "本人追加方針（2026-12-25）：下位女神は低価値な有効場面での発動を許容し、上位女神との状況判断差・職だけを強化する選択の価値を残す。対象が皆無の実空撃ちは現行中核の拒否（CD・手数非消費）とは別の仕様判断。今回の中核・倍率・測定は変更しない。",
+    "実対象の個別情報やclamp前の名目威力は公開offerにない。診断上のready消失/待ち時間/単体発動や技別実効量は人が感じる操作判断の質を直接証明するものではない。",
+    "20部隊は全20人出撃済み・TP2500の技術fixtureで、通常の規模採用や実端末性能ではない。外部命令との全競合を排除する保証ではなく、既存の中核最終拒否を維持する。"
+  ],
+  "playtest": {
+    "status": "not_run",
+    "note": "新女神の明示debug起動・全ON・実Worker技イベント/記録・同版リプレイ・通常隔離は実ブラウザの自動テストで確認。人による戦闘の試遊や面白さ判断は未実施。"
+  }
+}
