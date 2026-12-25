@@ -12,7 +12,7 @@ import { measurementSource, SIMULATION_INPUT_PATHS } from "./measurement-source.
 import { createRunBot } from "@g-iolite/bots";
 import { botSeed, play } from "../dist/index.js";
 import { encounter } from "./squad-matchups.mjs";
-import { instrument, sha } from "./carry-comparison.mjs";
+import { guildProbeAnchors, instrument, sha } from "./carry-comparison.mjs";
 import {
   runSim,
   EV_ARRIVE,
@@ -46,6 +46,7 @@ function once(source, anchor, replacement) {
  * contact emits EV_ARRIVE too but does NOT lose remaining enemy HP.
  */
 export function instrumentFlow(rawSim, rawBatch) {
+  const guild = guildProbeAnchors(rawSim);
   let sim = instrument(rawSim, rawBatch).sim;
   const before = (anchor, statement) => {
     sim = once(sim, anchor, statement + "\n" + anchor);
@@ -53,10 +54,7 @@ export function instrumentFlow(rawSim, rawBatch) {
   const after = (anchor, statement) => {
     sim = once(sim, anchor, anchor + "\n" + statement);
   };
-  before(
-    "this.guildHP -= e.attack * this.tuning.guild_damage_ratio;",
-    "this.eventSink?.(this.tickNum,114,e.id,e.hp,e.weight);",
-  );
+  before(guild.arrival, "this.eventSink?.(this.tickNum,114,e.id,e.hp,e.weight);");
   before(
     "a.hp = Math.min(a.maxHP, a.hp + this.healed[i]);",
     "this.eventSink?.(this.tickNum,115,a.id,Math.min(a.maxHP-a.hp,this.healed[i]),0);",
