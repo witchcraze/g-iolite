@@ -5,6 +5,8 @@ import {
   EV_KILL,
   EV_GUILD_HIT,
   EV_NEST_DESTROY,
+  EV_NEST_RENEWAL_NOTICE,
+  EV_NEST_RETIRE,
 } from "@g-iolite/core";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -1056,6 +1058,112 @@ test("nest reward trial grants real Worker TP and keeps debug replay/save isolat
   expect(run!.result.record.loot_nests_centi).toBe(rewards.length * 8000);
   expect(replaySession(run!.replay).result).toEqual(run!.result);
   await expect(result(page)).toContainText("闇だまり攻略獲得");
+  await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
+  await assertIsolated(page);
+  expect(errors).toEqual([]);
+});
+
+test("front renewal trial real Worker announces, drains, replenishes, and isolates save (#500)", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await installFixedWorkerClock(page);
+  await page.goto("/?mode=normal&setup=front_renewal_trial&seed=1");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  expect((await starts(page))[0]!.setup?.front_renewal_trial).toBeUndefined();
+  await page.goto("/?mode=debug");
+  const chooserSetup = chooser(page).getByLabel("試遊する準備");
+  await expect(chooserSetup.locator('option[value="front_renewal_trial"]')).toContainText(
+    "旧内側の闇だまり更新",
+  );
+  await chooserSetup.selectOption("front_renewal_trial");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("1");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  const trial = resolveSetupPreset("front_renewal_trial");
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ seed: 1, setup: trial, playMode: "debug" }]);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await assertIsolated(page);
+  const reference = new Session({ seed: 1, setup: trial, playMode: "debug" });
+  reference.setAllSquadAdjutants({ kind: adjutantKindForPreset("front_renewal_trial") });
+  let notice: SessionEvent | undefined, retire: SessionEvent | undefined;
+  let noticeView: ReturnType<Session["view"]> | undefined,
+    cutoffView: ReturnType<Session["view"]> | undefined;
+  while (!reference.over() && retire === undefined) {
+    const report = reference.stepOnce();
+    const found = report.events.find((e) => e.kind === EV_NEST_RENEWAL_NOTICE);
+    if (notice === undefined && found !== undefined) {
+      notice = found;
+      noticeView = structuredClone(reference.view());
+    }
+    if (notice !== undefined && reference.view().tick === notice.v2 + 1)
+      cutoffView = structuredClone(reference.view());
+    retire = report.events.find((e) => e.kind === EV_NEST_RETIRE && e.v1 === notice?.v1);
+  }
+  expect(notice).toBeDefined();
+  expect(retire).toBeDefined();
+  expect(retire!.tick).toBeGreaterThan(notice!.v2);
+  expect(cutoffView!.nests.find((n) => n.id === notice!.v1)?.stop_reservations_at).toBe(notice!.v2);
+  await menu(page).click();
+  await page.getByRole("button", { name: "全女神 ON", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.adjutants))
+    .toEqual([true, true, true, true]);
+  await menu(page).click();
+  await page.evaluate(
+    (ms) => {
+      window.e2eMode.advance!(1);
+      window.e2eMode.advanceClockMs!(ms);
+    },
+    (notice!.tick + 1) * MS_PER_TICK,
+  );
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(notice!.tick + 1);
+  expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(noticeView);
+  const card = page.locator(`.nest-composition-card[data-nest-id="${notice!.v1}"]`);
+  await expect(card).toContainText("更新予告・予約停止まで");
+  await expect(card).toHaveAttribute("aria-label", /更新予告/);
+  await page.evaluate(
+    (ms) => window.e2eMode.advanceClockMs!(ms),
+    (notice!.v2 - notice!.tick) * MS_PER_TICK,
+  );
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(notice!.v2 + 1);
+  expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(cutoffView);
+  await expect(card).toContainText("更新待ち・残りの予約を排出");
+  await page.evaluate(
+    (ms) => window.e2eMode.advanceClockMs!(ms),
+    (retire!.tick - notice!.v2) * MS_PER_TICK,
+  );
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(retire!.tick + 1);
+  const after = await page.evaluate(() => window.e2eMode.latestState);
+  expect(after!.events).toContainEqual(retire);
+  expect(after!.view).toEqual(reference.view());
+  expect(after!.view.nests.some((n) => n.id === notice!.v1)).toBe(false);
+  expect(after!.view.nests.some((n) => !n.open && n.id > notice!.v1)).toBe(true);
+  await expect(card).toHaveCount(0);
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const [run] = await page.evaluate(() => window.e2eMode.ended);
+  expect(run!.replay.setup).toEqual(trial);
+  expect(run!.replay.play_mode).toBe("debug");
+  expect(
+    run!.result.record.nest_renewals?.some(
+      (n) => n.nest === notice!.v1 && n.end_kind === "natural",
+    ),
+  ).toBe(true);
+  expect(run!.result.record.nests_destroyed.some((n) => n.nest === notice!.v1)).toBe(false);
+  expect(replaySession(run!.replay).result).toEqual(run!.result);
   await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
   await assertIsolated(page);
   expect(errors).toEqual([]);

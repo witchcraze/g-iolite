@@ -84,7 +84,16 @@ export function nestTendency(nest: NestView): string {
     : `${NEST_PROFILE_LABELS[c.profile]}・傾向 ${kindBreakdown(c.kind_percent, "%")}・群れ率${c.swarm_percent}% 配分${c.allocation_weight}`;
 }
 
-export type ForecastKind = "apex" | "nest" | "spawn";
+/** The cutoff is about new reservations, not the exact disappearance time. */
+export function nestRenewalLabel(nest: NestView, tick: number): string {
+  const at = nest.stop_reservations_at;
+  if (at === undefined) return "";
+  return tick < at
+    ? `更新予告・予約停止まで${formatRemainingSeconds(at, tick)}`
+    : "更新待ち・残りの予約を排出";
+}
+
+export type ForecastKind = "apex" | "nest" | "spawn" | "renewal";
 
 export interface ForecastItem {
   readonly kind: ForecastKind;
@@ -125,6 +134,20 @@ export function extractForecasts(view: View): ForecastItem[] {
   }
 
   for (const nest of view.nests) {
+    if (nest.stop_reservations_at !== undefined) {
+      const targetTick = nest.stop_reservations_at;
+      const direction = compassDirection(nest.pos.x - gx, nest.pos.y - gy);
+      items.push({
+        kind: "renewal",
+        targetTick,
+        remainingTicks: Math.max(0, targetTick - view.tick),
+        remainingLabel: formatRemainingSeconds(targetTick, view.tick),
+        direction,
+        pos: nest.pos,
+        title: "闇だまり更新",
+        detail: `${direction}・#${nest.id}・${nestRenewalLabel(nest, view.tick)}`,
+      });
+    }
     if (nest.open) {
       continue;
     }
@@ -164,6 +187,7 @@ export function extractForecasts(view: View): ForecastItem[] {
     apex: 0,
     nest: 1,
     spawn: 2,
+    renewal: 3,
   };
   items.sort((a, b) => {
     if (a.remainingTicks !== b.remainingTicks) {

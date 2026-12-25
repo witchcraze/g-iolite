@@ -4,6 +4,8 @@ import type { Result } from "@g-iolite/core";
 import {
   EV_APEX_FORECAST,
   EV_DEPTH,
+  EV_NEST_RENEWAL_NOTICE,
+  EV_NEST_RETIRE,
   DEFAULT_MAX_CATCH_UP_TICKS,
   resolveTuning,
   adjutantKindForPreset,
@@ -388,6 +390,7 @@ async function bootstrap(): Promise<void> {
     {
       onTerrain: (terrain) => {
         const { guildMax, setup } = client.getState();
+        interpolator.setFrontRenewalTrial(setup?.front_renewal_trial === true);
         renderer.startRun(terrain, guildMax, mapScale(setup?.tuning));
       },
       onSnapshot: (view, events, ticksAdvanced) => {
@@ -405,6 +408,10 @@ async function bootstrap(): Promise<void> {
             );
           } else if (ev.kind === EV_NEST_DESTROY_KIND && ev.v3 > 0) {
             noticeLog.push("info", ev.tick, `闇だまり攻略 +${formatCentiLoot(ev.v3)} TP`);
+          } else if (ev.kind === EV_NEST_RENEWAL_NOTICE) {
+            noticeLog.push("info", ev.tick, `闇だまり #${ev.v1} 更新予告・60秒後に新規予約停止`);
+          } else if (ev.kind === EV_NEST_RETIRE) {
+            noticeLog.push("info", ev.tick, `闇だまり #${ev.v1} 自然終了（攻略報酬なし）`);
           } else if (ev.kind === EV_DEPTH) {
             noticeLog.push("info", ev.tick, `夜の深さが段 ${ev.v1} に上がりました`);
           }

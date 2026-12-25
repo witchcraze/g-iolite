@@ -1,7 +1,13 @@
 import type { EnemyKindAmounts, MarkerView, NestView, View } from "@g-iolite/core";
 import { Session, resolveSetupPreset } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
-import { extractForecasts, nestTendency, nextNestWaves, waveWeight } from "../src/forecasts.js";
+import {
+  extractForecasts,
+  nestRenewalLabel,
+  nestTendency,
+  nextNestWaves,
+  waveWeight,
+} from "../src/forecasts.js";
 
 const seed = 101;
 const trial = (): View =>
@@ -117,4 +123,20 @@ it("groups fourth-kind heads at the nearest actual tick without changing old lab
   expect(wave.kinds).toEqual({ normal: 1, strong: 1, fast: 0, ranged: 5 });
   expect(extractForecasts(view).find((x) => x.kind === "spawn")!.detail).toContain("遠2");
   expect(nestTendency(nest)).toContain("遠0%");
+});
+
+it("distinguishes front renewal reservation cutoff from natural disappearance (#500)", () => {
+  const base = trial(),
+    nest = { ...base.nests[0]!, stop_reservations_at: 600 };
+  expect(nestRenewalLabel(nest, 100)).toBe("更新予告・予約停止まで50.0秒");
+  expect(nestRenewalLabel(nest, 600)).toBe("更新待ち・残りの予約を排出");
+  expect(nestRenewalLabel(base.nests[0]!, 600)).toBe("");
+  const view = { ...base, tick: 600, nests: [nest] };
+  expect(extractForecasts(view).find((x) => x.kind === "renewal")).toMatchObject({
+    targetTick: 600,
+    remainingTicks: 0,
+    title: "闇だまり更新",
+    pos: nest.pos,
+  });
+  expect(extractForecasts({ ...view, nests: [] }).some((x) => x.kind === "renewal")).toBe(false);
 });
