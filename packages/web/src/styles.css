@@ -94,6 +94,11 @@ body,
   font-weight: 700;
 }
 
+.nest-composition-renewal {
+  font-weight: 700;
+  color: #fde68a;
+}
+
 .nest-composition-planned {
   border-top: 1px solid var(--panel-border);
   padding-top: 2px;

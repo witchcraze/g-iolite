@@ -120,6 +120,7 @@ const SETUP_KEYS: Readonly<Record<keyof Setup, true>> = {
   nest_composition: true,
   guild_attack_trial: true,
   nest_reward_trial: true,
+  front_renewal_trial: true,
   apex_kinds: true,
   no_boss: true,
   tuning: true,

@@ -125,6 +125,8 @@ import {
   EV_NEST_DESTROY,
   EV_NEST_FORECAST,
   EV_NEST_OPEN,
+  EV_NEST_RENEWAL_NOTICE,
+  EV_NEST_RETIRE,
   EV_RECRUIT,
   EV_REJECT,
   EV_REVIVE,
@@ -142,6 +144,7 @@ import {
   type EventKindValue,
   type EventSink,
   type NestRecord,
+  type NestRenewalRecord,
   type NodeSpend,
   type Rejection,
   type Replay,
@@ -280,6 +283,8 @@ interface Nest {
   detourField: (Field | null)[];
   /** Fixed at announcement, opt-in trial only. */
   profile?: NestProfile;
+  /** Trial-only notice record of this origin; it is immutable after notice except the outcome. */
+  renewal?: NestRenewalRecord;
 }
 
 interface Spawn {
@@ -374,6 +379,8 @@ export class Sim {
   private readonly abilityTpLevels?: number[][];
   private abilityTpBought = false;
   private pending: Spawn[] = [];
+  private frontRenewalStep = 0;
+  private renewingNest?: Nest;
 
   private nextAdvID = 0;
   private nextEnemyID = 0;
@@ -540,6 +547,7 @@ export class Sim {
       ...(this.setup.nestRewardTrial ? { loot_nests_centi: 0 } : {}),
       loot_spent: lootSpent,
       nests_destroyed: [],
+      ...(this.setup.frontRenewalTrial ? { nest_renewals: [], spawn_renewal_dropped: 0 } : {}),
       guild_fell_tick: -1,
       end_tick: -1,
       depth_ticks: [],
@@ -823,6 +831,13 @@ export class Sim {
     }
     if (this.setup.guildAttackTrial) fnvString(h, "guild_attack_trial");
     if (this.setup.nestRewardTrial) fnvString(h, "nest_reward_trial");
+    if (this.setup.frontRenewalTrial) {
+      fnvString(h, "front_renewal_trial");
+      fnvInt(h, this.frontRenewalStep);
+      fnvInt(h, this.renewingNest?.id ?? 0);
+      fnvInt(h, this.renewingNest?.renewal?.stop_reservations_at ?? 0);
+      fnvInt(h, this.rec.spawn_renewal_dropped ?? 0);
+    }
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i]!;
       fnvInt(h, e.id);
@@ -910,6 +925,12 @@ export class Sim {
           loot_centi: s.loot_centi,
         })),
         nests_destroyed: this.rec.nests_destroyed.map((n) => ({ ...n })),
+        ...(this.rec.nest_renewals !== undefined
+          ? {
+              nest_renewals: this.rec.nest_renewals.map((n) => ({ ...n })),
+              spawn_renewal_dropped: this.rec.spawn_renewal_dropped,
+            }
+          : {}),
         guild_fell_tick: this.rec.guild_fell_tick,
         end_tick: this.rec.end_tick,
         depth_ticks: [...this.rec.depth_ticks],
@@ -968,6 +989,9 @@ export class Sim {
         hp: n.hp,
         max_hp: n.maxHP,
         ...(n.profile !== undefined ? { composition: this.nestComposition(n.profile) } : {}),
+        ...(n.renewal !== undefined
+          ? { stop_reservations_at: n.renewal.stop_reservations_at }
+          : {}),
       });
     }
 
@@ -1164,6 +1188,11 @@ export class Sim {
         this.writeNestComposition(nv.composition, n.profile);
       } else if (nv.composition !== undefined) {
         delete nv.composition;
+      }
+      if (n.renewal !== undefined) {
+        nv.stop_reservations_at = n.renewal.stop_reservations_at;
+      } else if (nv.stop_reservations_at !== undefined) {
+        delete nv.stop_reservations_at;
       }
       nests[nestCount++] = nv;
     }
@@ -2312,7 +2341,53 @@ export class Sim {
     return this.enemies.length - 1;
   }
 
+  /** #500: serially announce one old inner origin on a widening; coalesce jumps while waiting. */
+  private updateFrontRenewal(): void {
+    const steps = this.ringSteps();
+    const widened = steps > this.frontRenewalStep;
+    this.frontRenewalStep = steps;
+    const waiting = this.renewingNest;
+    if (waiting !== undefined) {
+      if (
+        this.tickNum >= waiting.renewal!.stop_reservations_at &&
+        !this.pending.some((p) => p.nest === waiting.id)
+      ) {
+        // A natural end never calls credit/destroyNest. Existing enemies keep
+        // the origin and the detour data. The ordinary replenishment below
+        // announces the replacement at the current ring.
+        waiting.destroyed = true;
+        waiting.open = false;
+        waiting.hp = 0;
+        this.finishFrontRenewal(waiting, "natural");
+        this.event1(EV_NEST_RETIRE, waiting.id);
+      }
+      return;
+    }
+    if (!widened) return;
+    const chosen = this.nests.find(
+      (n) => !n.destroyed && n.open && (n.small || n.ring < this.ring()),
+    );
+    if (chosen === undefined) return;
+    const notice: NestRenewalRecord = {
+      nest: chosen.id,
+      notice_tick: this.tickNum,
+      stop_reservations_at: this.tickNum + TICKS_PER_MINUTE,
+    };
+    chosen.renewal = notice;
+    this.renewingNest = chosen;
+    this.rec.nest_renewals!.push(notice);
+    this.event2(EV_NEST_RENEWAL_NOTICE, chosen.id, notice.stop_reservations_at);
+  }
+
+  private finishFrontRenewal(n: Nest, kind: "natural" | "destroyed"): void {
+    if (this.renewingNest !== n) return;
+    n.renewal!.end_tick = this.tickNum;
+    n.renewal!.end_kind = kind;
+    this.renewingNest = undefined;
+  }
+
   private updateNests(): void {
+    if (this.setup.frontRenewalTrial) this.updateFrontRenewal();
     let live = 0;
     for (let i = 0; i < this.nests.length; i++) {
       const n = this.nests[i]!;
@@ -2379,8 +2454,11 @@ export class Sim {
         total = room;
       }
     }
-    this.rec.spawn_decided += total;
-    this.event2(EV_WINDOW, start, total);
+    if (!this.setup.frontRenewalTrial) {
+      this.rec.spawn_decided += total;
+      this.event2(EV_WINDOW, start, total);
+    }
+    const phaseBefore = this.compositionPhase;
 
     const counts = new Int32Array(open.length);
     if (this.rngMix !== undefined && total > 0) {
@@ -2408,6 +2486,35 @@ export class Sim {
         const idx = this.rngSpawn.intn(open.length);
         counts[idx] = counts[idx]! + 1;
       }
+    }
+    if (this.setup.frontRenewalTrial) {
+      // Draw exactly as before, then redistribute only the allocation of the
+      // draining origin in stable ID order. Weight and global cap are unchanged.
+      const waiting = this.renewingNest;
+      if (waiting !== undefined && this.tickNum >= waiting.renewal!.stop_reservations_at) {
+        const i = open.indexOf(waiting.id);
+        if (i >= 0) {
+          const overflow = counts[i]!;
+          counts[i] = 0;
+          const recipients = open.length - 1;
+          if (recipients === 0) {
+            // Do not carry into a later burst. No new wave was scheduled.
+            total -= overflow;
+            this.rec.spawn_renewal_dropped! += overflow;
+          } else {
+            let extra = overflow % recipients;
+            const share = Math.trunc(overflow / recipients);
+            for (let j = 0; j < open.length; j++) {
+              if (j === i) continue;
+              counts[j] = counts[j]! + share + (extra > 0 ? 1 : 0);
+              if (extra > 0) extra--;
+            }
+          }
+        }
+      }
+      if (total === 0) this.compositionPhase = phaseBefore;
+      this.rec.spawn_decided += total;
+      this.event2(EV_WINDOW, start, total);
     }
     const swarmPct = bandPercent(start, 20, 40, 60);
     const detourPct = bandPercent(start, 10, 25, 25);
@@ -3891,6 +3998,7 @@ export class Sim {
 
   private destroyNest(n: Nest): void {
     if (n.destroyed) return;
+    if (this.setup.frontRenewalTrial) this.finishFrontRenewal(n, "destroyed");
     n.destroyed = true;
     n.open = false;
     this.credit(n.id);
@@ -4047,6 +4155,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
+    ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: [...s.apex_kinds] } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),

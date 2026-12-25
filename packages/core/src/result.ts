@@ -9,7 +9,7 @@ export const FORMAT_VERSION = 5;
  * Integer version of the simulation rules and default content.
  * Bump whenever the same inputs produce a different result (docs/architecture/0002 §3.5).
  */
-export const RULES_VERSION = 30;
+export const RULES_VERSION = 31;
 
 export interface Rejection {
   readonly tick: number;
@@ -17,6 +17,15 @@ export interface Rejection {
   readonly type: CommandTypeValue;
   readonly node?: string;
   readonly reason: RejectReasonValue;
+}
+
+/** Explicit #500 trial: a notice stays pending until retirement or active destruction. */
+export interface NestRenewalRecord {
+  readonly nest: number;
+  readonly notice_tick: number;
+  readonly stop_reservations_at: number;
+  end_tick?: number;
+  end_kind?: "natural" | "destroyed";
 }
 
 export interface NestRecord {
@@ -59,6 +68,10 @@ export interface RunRecord {
   loot_nests_centi?: number;
   loot_spent: NodeSpend[];
   nests_destroyed: NestRecord[];
+  /** Notices, including those still outstanding when the run ends (#500 trial only). */
+  nest_renewals?: NestRenewalRecord[];
+  /** Heads discarded when the stopped nest is the only eligible origin (#500 trial only). */
+  spawn_renewal_dropped?: number;
   guild_fell_tick: number;
   end_tick: number;
   /** Tick at which depth i + 2 was reached (depth 1 is the start). */
@@ -142,6 +155,10 @@ export const EV_ULTIMATE_HEAL = 25; // (tick, kind, squad, adventurerId, effecti
 // Trial-only actual guild strike; unlike EV_ARRIVE, can repeat for a surviving enemy.
 export const EV_GUILD_HIT = 26; // (tick, kind, enemyId, rawDamage, effectiveDamage)
 
+// Trial-only, folded state changes, not active destruction.
+export const EV_NEST_RENEWAL_NOTICE = 27; // (tick, kind, nestId, stopReservationsAt)
+export const EV_NEST_RETIRE = 28; // (tick, kind, nestId)
+
 export type EventKindValue =
   | typeof EV_START
   | typeof EV_NEST_FORECAST
@@ -167,7 +184,9 @@ export type EventKindValue =
   | typeof EV_ULTIMATE_HIT
   | typeof EV_ULTIMATE_HIT_NEST
   | typeof EV_ULTIMATE_HEAL
-  | typeof EV_GUILD_HIT;
+  | typeof EV_GUILD_HIT
+  | typeof EV_NEST_RENEWAL_NOTICE
+  | typeof EV_NEST_RETIRE;
 
 /**
  * Primitive-argument callback for presentation events.

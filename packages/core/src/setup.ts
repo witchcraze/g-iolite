@@ -71,6 +71,8 @@ export interface Setup {
   readonly guild_attack_trial?: boolean;
   /** Explicit reward-timing playtest (#495), not a normal tuning or unlock. */
   readonly nest_reward_trial?: boolean;
+  /** Explicit front renewal playtest (#500) on the guild-attack control. */
+  readonly front_renewal_trial?: boolean;
   /**
    * The kinds a Hikui (灯喰い) may take (#160): "fortress", "heavy", "boss".
    * Omitted means all three, drawn as before.
@@ -301,6 +303,7 @@ export interface ResolvedSetup {
   readonly nestComposition: boolean;
   readonly guildAttackTrial: boolean;
   readonly nestRewardTrial: boolean;
+  readonly frontRenewalTrial: boolean;
   /** Explicit new candidate, only in an opt-in composition trial (#416). */
   readonly rangedAllowed: boolean;
   /** Whether fast enemies mix in as the ring widens (enemy_kinds, #312). */
@@ -526,6 +529,15 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   if (st.guild_attack_trial === true && st.nest_composition !== true) {
     add("guild_attack_trial requires nest_composition trial");
   }
+  if (st.front_renewal_trial !== undefined && typeof st.front_renewal_trial !== "boolean") {
+    add("front_renewal_trial must be true or false");
+  }
+  if (st.front_renewal_trial === true && st.guild_attack_trial !== true) {
+    add("front_renewal_trial requires guild_attack_trial");
+  }
+  if (st.front_renewal_trial === true && st.nest_reward_trial === true) {
+    add("front_renewal_trial and nest_reward_trial are separate playtests");
+  }
 
   const jobGrowth = resolveJobGrowth(tables.jobs, st.unlocked.jobs, st.job_levels);
   if (!jobGrowth.ok) {
@@ -607,6 +619,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       nestComposition: st.nest_composition === true,
       guildAttackTrial: st.guild_attack_trial === true,
       nestRewardTrial,
+      frontRenewalTrial: st.front_renewal_trial === true,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
       rangedAllowed,
       apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],
