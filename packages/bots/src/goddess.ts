@@ -15,6 +15,13 @@ import { BotRng } from "./rand.js";
 import { chooseAbilityTpPurchase } from "./abilityPurchase.js";
 import { compositionPenalty } from "./composition.js";
 import {
+  chooseHealEscort,
+  isHealingSquad,
+  sameEscort,
+  validEscort,
+  type HealEscortTarget,
+} from "./healEscort.js";
+import {
   DEFAULT_REACTIVE,
   HOME,
   RETARGET_DIST,
@@ -87,6 +94,8 @@ export interface GoddessParams {
   readonly hikuiWorth?: number;
   /** Explicit #478 debug profile only; absent keeps the original buy policy. */
   readonly abilityTpPurchase?: boolean;
+  /** #512 debug-only fixed-target support decision. No new command or stats. */
+  readonly healEscort?: boolean;
 }
 
 /** DEFAULT_GODDESS is the gentle M2 goddess (#107). Values are provisional. */
@@ -129,10 +138,12 @@ export const APPRENTICE_GODDESS: GoddessParams = {
 // A squad ordered to within this of the guild holds it. The small nest, the
 // closest raid target, is 8 s of walking (800) away.
 const HOLD_RADIUS = 300;
+const samePoint = (a: Vec, b: Vec): boolean => a.x === b.x && a.y === b.y;
 
 interface PendingMove {
   readonly tick: number;
   readonly to: Target;
+  readonly escort?: HealEscortTarget;
 }
 
 function checkParams(p: GoddessParams): void {
@@ -188,6 +199,11 @@ export function createGoddess(
   let out: Target = HOME;
   let outPos: Vec = { x: 0, y: 0 };
   let pending: PendingMove | undefined;
+  let escort: HealEscortTarget | undefined;
+  let desiredEscort: HealEscortTarget | undefined;
+  let escortReceipt:
+    | { point: Vec; order: "move" | "run"; previous?: HealEscortTarget; previousPos: Vec }
+    | undefined;
   let movePurpose: GoddessPurpose = "unknown";
   let pendingPurpose: GoddessPurpose = "unknown";
   let pendingDecisionTick = 0;
@@ -200,6 +216,7 @@ export function createGoddess(
   }
 
   function decide(v: View, budget?: GoddessBudget): Target {
+    desiredEscort = undefined;
     const members = v.squads[squad - 1]!.members;
     let alive = 0;
     let attack = 0;
@@ -272,6 +289,21 @@ export function createGoddess(
         if (trace !== undefined) movePurpose = danger ? "return_danger" : "return_losses";
         return HOME;
       }
+      if (escort !== undefined) {
+        if (
+          pos === undefined ||
+          holding === 0 ||
+          !isHealingSquad(v, squad) ||
+          !validEscort(v, squad, escort, budget) ||
+          tooRisky(v, escort.nest, alive)
+        ) {
+          if (trace !== undefined) movePurpose = "escort_return";
+          return HOME;
+        }
+        desiredEscort = escort;
+        if (trace !== undefined) movePurpose = "escort_continue";
+        return out;
+      }
       if (pos !== undefined && !(out.nest !== 0 && tooRisky(v, out.nest, alive))) {
         if (trace !== undefined) movePurpose = "raid_continue";
         return out;
@@ -295,6 +327,24 @@ export function createGoddess(
     }
 
     const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
+    // Only add an escort from an actual home order, and never open a guard
+    // hole or interrupt a normal active raid. All old logic below is intact.
+    const own = v.squads[squad - 1]!;
+    if (
+      params.healEscort === true &&
+      isHome(out) &&
+      holding > 0 &&
+      own.point.x === v.guild.x &&
+      own.point.y === v.guild.y
+    ) {
+      const candidate = chooseHealEscort(v, squad, from, alive, terrain, budget);
+      if (candidate !== undefined) {
+        desiredEscort = candidate;
+        if (trace !== undefined) movePurpose = "escort_heal";
+        return { nest: candidate.nest, enemy: 0 };
+      }
+    }
+
     // A small same-ID tie-break only: an assigned peer that could already
     // finish this nest within the existing raid-time threshold does not forbid
     // reinforcements. Do not widen the viable-target set or predict combat.
@@ -353,7 +403,31 @@ export function createGoddess(
    * never began, without asking whether anyone holds the guild.
    */
   function noticeDropped(v: View): void {
-    const p = v.squads[squad - 1]!.point;
+    const q = v.squads[squad - 1]!;
+    const p = q.point;
+    // Existing command admission is provisional. Confirm the resulting own
+    // order at the next observed tick. Failed return restores prior escort
+    // only if the squad really still has that order; failed departure is home.
+    if (escortReceipt !== undefined) {
+      if (q.order !== escortReceipt.order || !samePoint(p, escortReceipt.point)) {
+        const old = escortReceipt.previous;
+        if (old !== undefined && q.order === "move" && samePoint(p, escortReceipt.previousPos)) {
+          escort = old;
+          out = { nest: old.nest, enemy: 0 };
+          outPos = escortReceipt.previousPos;
+        } else {
+          escort = undefined;
+          out = HOME;
+          outPos = { ...v.guild };
+        }
+      }
+      escortReceipt = undefined;
+    }
+    if (escort !== undefined && (q.order !== "move" || !samePoint(p, outPos))) {
+      escort = undefined;
+      out = HOME;
+      outPos = { ...v.guild };
+    }
     const atGuild = p.x === v.guild.x && p.y === v.guild.y;
     if (!isHome(out) && atGuild && (outPos.x !== p.x || outPos.y !== p.y)) {
       out = HOME;
@@ -387,8 +461,16 @@ export function createGoddess(
             : movePurpose,
         tick: v.tick,
       });
-    } else if (pending === undefined || !sameTarget(pending.to, want)) {
-      pending = { tick: v.tick + delay(), to: want };
+    } else if (
+      pending === undefined ||
+      !sameTarget(pending.to, want) ||
+      !sameEscort(pending.escort, desiredEscort)
+    ) {
+      pending = {
+        tick: v.tick + delay(),
+        to: want,
+        ...(desiredEscort !== undefined ? { escort: desiredEscort } : {}),
+      };
       if (trace !== undefined) {
         pendingPurpose = movePurpose;
         pendingDecisionTick = v.tick;
@@ -410,10 +492,21 @@ export function createGoddess(
       trace?.({ phase: "move", purpose: "target_gone", tick: v.tick });
       return undefined;
     }
+    const previous = escort;
+    const previousPos = outPos;
+    escort = pending.escort;
     out = pending.to;
     outPos = { x: p.x, y: p.y };
     pending = undefined;
-    const command = { tick: v.tick, type: CommandType.Run, squad, point: outPos };
+    const type = escort !== undefined ? CommandType.Move : CommandType.Run;
+    if (escort !== undefined || previous !== undefined)
+      escortReceipt = {
+        point: outPos,
+        order: escort !== undefined ? "move" : "run",
+        previousPos,
+        ...(previous !== undefined ? { previous } : {}),
+      };
+    const command = { tick: v.tick, type, squad, point: outPos };
     trace?.({
       phase: "move",
       purpose: pendingPurpose,

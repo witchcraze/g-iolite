@@ -1,8 +1,9 @@
-import type {
-  GoddessTraceEntry,
-  SessionConfig,
-  WorkerRequest,
-  WorkerResponse,
+import {
+  replaySession,
+  type GoddessTraceEntry,
+  type SessionConfig,
+  type WorkerRequest,
+  type WorkerResponse,
 } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 import { installFixedWorkerClock } from "./fixedWorkerClock.js";
@@ -72,7 +73,7 @@ async function advance(page: Page, ms: number, target: number): Promise<void> {
     .poll(() => page.evaluate(() => window.shared318.tick), { timeout: 25_000 })
     .toBeGreaterThanOrEqual(target);
 }
-function capacity(replay: Ended["replay"]): void {
+function capacity(replay: Ended["replay"], limit = 6): void {
   const ids = new Map<number, string>();
   let i = 0;
   const counts = new Map<string, number>();
@@ -87,7 +88,7 @@ function capacity(replay: Ended["replay"]): void {
     const key = `${id}:${Math.trunc(c.tick / 600)}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  expect(Math.max(0, ...counts.values())).toBeLessThanOrEqual(6);
+  expect(Math.max(0, ...counts.values())).toBeLessThanOrEqual(limit);
 }
 
 test("4 squads, explicit tactical profile: real Worker diagnostics, replay and shared limit", async ({
@@ -260,3 +261,42 @@ test("ability TP profile is an isolated explicit debug chooser option, with real
     ),
   ).toBe(true);
 });
+
+for (const [trial, id] of [
+  ["shared_escort_control", "trial_escort_control"],
+  ["shared_escort", "trial_escort"],
+] as const) {
+  test(`explicit ${trial}: Worker identity and shared capacity survive replay`, async ({
+    page,
+  }) => {
+    await installFixedWorkerClock(page);
+    await page.addInitScript(hook);
+    await page.goto(
+      `/?mode=debug&setup=jobs_silver_ultimate_goddess&seed=1&goddess=${trial}&debug`,
+    );
+    await ready(page, 4);
+    expect(
+      await page.evaluate(() =>
+        Object.values(window.shared318.starts[0]!.adjutants!).map((c) => c?.goddess_id),
+      ),
+    ).toEqual(Array(4).fill(id));
+    await page.evaluate(() => window.shared318.advance!(1_000_000));
+    await expect(page.getByRole("dialog", { name: "ラン結果の内訳" })).toBeVisible({
+      timeout: 30_000,
+    });
+    const observed = await page.evaluate(() => ({
+      errors: window.shared318.errors,
+      ended: window.shared318.ended,
+      rows: window.shared318.rows,
+    }));
+    expect(observed.errors).toEqual([]);
+    expect(observed.ended).toHaveLength(1);
+    const { replay, result } = observed.ended[0]!;
+    expect(replay.adjutant_log.every((e) => e.goddess_id === id && e.profile_version === 1)).toBe(
+      true,
+    );
+    capacity(replay, 10);
+    expect(replaySession(replay)).toEqual({ replay, result });
+    expect(observed.rows.some((r) => r.kind === id && r.outcome === "accepted")).toBe(true);
+  });
+}

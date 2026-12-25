@@ -249,6 +249,17 @@ describe("URL parsing and run seed generation", () => {
     ).toBeUndefined();
   });
 
+  it("only opts into the escort twins in explicit debug", () => {
+    for (const name of ["shared_escort_control", "shared_escort"] as const) {
+      expect(
+        parseRunUrl(debugRunSearch("jobs_silver_ultimate_goddess", "1", true, name)),
+      ).toMatchObject({ mode: "debug", goddessTrial: name });
+      const normal = parseRunUrl(`?mode=normal&goddess=${name}`);
+      expect(normal.goddessTrial).toBeUndefined();
+      expect(normal.ignoredDebugParams).toBe(true);
+    }
+  });
+
   it("named roster growth uses only fixed known choices in explicit debug mode", () => {
     const search = debugRunSearch("stage7_goddess_trial", "1", true, {
       id: "mica",
