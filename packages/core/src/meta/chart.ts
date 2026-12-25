@@ -99,6 +99,12 @@ export const JOB_BRANCHES: readonly JobBranch[] = [
   },
 ];
 
+/** Ordered job IDs by acquisition lineage, from basic to highest.
+ * A fresh read-only projection for presentation, not an unlock or selection rule. */
+export function jobLineages(): readonly (readonly string[])[] {
+  return JOB_BRANCHES.map((branch) => [branch.job, ...branch.upper]);
+}
+
 /** The job whose branch opens `ability`, or undefined if unknown. */
 export function abilityOwner(ability: string): string | undefined {
   for (const branch of JOB_BRANCHES) {
