@@ -9,6 +9,8 @@ import {
 } from "@g-iolite/core";
 import { BotKind, commandsLeft, type Bot, type BotKindValue } from "./types.js";
 
+import type { GoddessPurpose, GoddessTraceSink } from "./goddessTrace.js";
+
 export type UltimatePolicy = "immediate" | "situational";
 interface UltimateTrial {
   readonly base: BotKindValue;
@@ -133,6 +135,7 @@ export function withUltimatePolicy(
   squads: readonly number[],
   policy: UltimatePolicy,
   reactionTicks: number,
+  trace?: GoddessTraceSink,
 ): Bot {
   const chargedAt = squads.map(() => -1);
   const eligibleAt = squads.map(() => -1);
@@ -150,22 +153,52 @@ export function withUltimatePolicy(
         if (u === undefined || !q!.deployed || q!.downed >= q!.members || u.remaining_ticks > 0) {
           chargedAt[i] = -1;
           eligibleAt[i] = -1;
+          if (u !== undefined)
+            trace?.({
+              phase: "ultimate",
+              purpose:
+                !q!.deployed || q!.downed >= q!.members
+                  ? "ultimate_unavailable"
+                  : "ultimate_cooldown",
+              tick: v.tick,
+            });
           continue;
         }
         if (chargedAt[i] === -1) chargedAt[i] = v.tick;
         // The current offer may vanish before a slower goddess reacts. Keep
         // the first observed opportunity for this charge; any later cast still
         // evaluates the *current* offer and never remembers a target identity.
-        if (u.target_count <= 0 || u.effective_total <= 0) continue;
+        if (u.target_count <= 0 || u.effective_total <= 0) {
+          trace?.({ phase: "ultimate", purpose: "ultimate_no_offer", tick: v.tick });
+          continue;
+        }
         if (eligibleAt[i] === -1) eligibleAt[i] = v.tick;
-        if (!u.ready) continue;
+        if (!u.ready) {
+          trace?.({ phase: "ultimate", purpose: "ultimate_not_ready", tick: v.tick });
+          continue;
+        }
+        let purpose: GoddessPurpose = "ultimate_immediate";
         if (policy === "situational") {
-          if (v.tick - eligibleAt[i]! < reactionTicks) continue;
+          if (v.tick - eligibleAt[i]! < reactionTicks) {
+            trace?.({ phase: "ultimate", purpose: "reaction_wait", tick: v.tick });
+            continue;
+          }
           const waited = v.tick - chargedAt[i]! >= WAIT_TICKS + reactionTicks;
           const ending = RUN_TICKS - v.tick <= WAIT_TICKS;
-          if (!waited && !ending && !worthwhile(v, squad)) continue;
+          if (!waited && !ending && !worthwhile(v, squad)) {
+            trace?.({ phase: "ultimate", purpose: "ultimate_wait_effect", tick: v.tick });
+            continue;
+          }
+          if (trace !== undefined)
+            purpose = waited
+              ? "ultimate_waited"
+              : ending
+                ? "ultimate_ending"
+                : "ultimate_worthwhile";
         }
-        (candidates ??= []).push({ tick: v.tick, type: CommandType.Ultimate, squad });
+        const command = { tick: v.tick, type: CommandType.Ultimate, squad };
+        (candidates ??= []).push(command);
+        trace?.({ phase: "ultimate", purpose, tick: v.tick, decidedTick: v.tick, command });
       }
       if (candidates !== undefined) appendBotUltimate(v, ordinary, candidates);
       return ordinary;
