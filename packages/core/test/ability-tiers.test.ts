@@ -88,7 +88,15 @@ describe("v3 ability acquisition migration (#453)", () => {
     "retains all twelve old purchases, MP, formation and no upper jobs (v%s)",
     (schema_version) => {
       const migrated = value(readProfile(JSON.stringify({ ...original, schema_version })));
-      expect(migrated).toEqual({ ...original, schema_version: 3, legacy_abilities: LEGACY });
+      expect(migrated).toEqual({
+        ...original,
+        schema_version: 4,
+        legacy_abilities: LEGACY,
+        formation: {
+          ...original.formation,
+          goddess_ids: original.formation.squad_jobs.map(() => "iolite"),
+        },
+      });
       const range = value(openRange(migrated));
       expect(range.jobs).toEqual(["warrior", "archer", "mage", "priest"]);
       const plan = value(planRun(migrated, migrated.formation!));
@@ -122,7 +130,7 @@ describe("v3 ability acquisition migration (#453)", () => {
       },
     };
     const migrated = value(readProfile(JSON.stringify(multi)));
-    expect(migrated.formation).toEqual(multi.formation);
+    expect(migrated.formation).toEqual({ ...multi.formation, goddess_ids: ["iolite", "iolite"] });
     expect(migrated.opened).toEqual(multi.opened);
     expect(migrated.stars).toBe(multi.stars);
     expect(migrated.legacy_abilities).toEqual(
@@ -171,7 +179,8 @@ describe("v3 ability acquisition migration (#453)", () => {
     // The current chart structurally permits it, but the historical schema did not.
     expect(checkProfile(raw, newer)).toEqual([]);
     expect(readProfile(JSON.stringify({ ...raw, schema_version: 2 }), newer).ok).toBe(false);
-    expect(readProfile(JSON.stringify({ ...raw, schema_version: 3 }), newer).ok).toBe(true);
+    expect(readProfile(JSON.stringify({ ...raw, schema_version: 3 }), newer).ok).toBe(false);
+    expect(readProfile(JSON.stringify({ ...raw, schema_version: 4 }), newer).ok).toBe(true);
     const formerlyWaiting = defaultChart().map((item) =>
       item.id === "ability_slots_2"
         ? { ...item, effect: { kind: "squads", count: 4 } as const }

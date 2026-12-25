@@ -28,7 +28,12 @@ const SAVE: SavedProfile = {
   schema_version: PROFILE_SCHEMA_VERSION,
   stars: 12,
   opened: ["squads_2"],
-  formation: { squad_jobs: ["warrior", "warrior"], abilities: [], goddess_squads: [2] },
+  formation: {
+    squad_jobs: ["warrior", "warrior"],
+    abilities: [],
+    goddess_squads: [2],
+    goddess_ids: ["iolite", "iolite"],
+  },
 };
 const RUN = { score: 400, score_nests: 50, score_apex: 0 };
 
@@ -99,9 +104,27 @@ describe("saved profile (#207)", () => {
     ["a missing formation", undefined],
     ["a formation of another shape", { squad_jobs: "warrior" }],
     ["a broken ability", { ...SAVE.formation, abilities: [null] }],
-    ["a job that is not open", { ...SAVE.formation, squad_jobs: ["mage"] }],
-    ["more squads than are open", { ...SAVE.formation, squad_jobs: Array(3).fill("warrior") }],
-    ["a job that cannot become text", { ...SAVE.formation, squad_jobs: [{ toString: 1 }] }],
+    [
+      "a job that is not open",
+      { ...SAVE.formation, squad_jobs: ["mage"], goddess_ids: ["iolite"], goddess_squads: [] },
+    ],
+    [
+      "more squads than are open",
+      {
+        ...SAVE.formation,
+        squad_jobs: Array(3).fill("warrior"),
+        goddess_ids: ["iolite", "iolite", "iolite"],
+      },
+    ],
+    [
+      "a job that cannot become text",
+      {
+        ...SAVE.formation,
+        squad_jobs: [{ toString: 1 }],
+        goddess_ids: ["iolite"],
+        goddess_squads: [],
+      },
+    ],
   ])("drops only the formation for %s", (_name, formation) => {
     expect(value(readProfile(JSON.stringify({ ...SAVE, formation })))).toEqual({
       ...SAVE,

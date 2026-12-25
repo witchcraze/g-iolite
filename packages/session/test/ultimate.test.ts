@@ -271,7 +271,10 @@ describe("normal profile techniques (#450)", () => {
     );
     expect(() => session.setSquadAdjutant(1, { kind: BotKind.Goddess })).toThrow(/normal profile/);
     expect(() =>
-      session.setSquadAdjutant(1, { kind: BotKind.ApprenticeGoddess, bot_seed: 0 }),
+      session.setSquadAdjutant(1, {
+        ...runFromProfile(paid()).assignedAdjutants![1]!,
+        bot_seed: 0,
+      }),
     ).toThrow(/derived goddess seed/);
     expect(() => session.setCustomSquadAdjutant(1, { act: () => [] })).toThrow(/custom adjutants/);
     session.enqueue(cast(1));
@@ -329,7 +332,8 @@ describe("normal profile techniques (#450)", () => {
       expect(casts.length).toBeGreaterThan(0);
       expect(casts.every((c) => c.squad === 1 || c.squad === 2)).toBe(true);
       expect(replay.commands.filter((c) => c.type === "ultimate")).toHaveLength(casts.length);
-      expect(replay.adjutant_log.map((e) => e.kind)).toEqual(Array(4).fill("apprentice_goddess"));
+      expect(replay.adjutant_log.map((e) => e.kind)).toEqual(Array(4).fill("profiled_goddess"));
+      expect(replay.adjutant_log.map((e) => e.goddess_id)).toEqual(Array(4).fill("iolite"));
     });
 
     it("reconstructs ordinary goddess technique decisions through Session replay", () => {

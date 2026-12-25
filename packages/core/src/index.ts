@@ -174,3 +174,11 @@ export {
   ABILITY_GROWTH_MAX_MP_LEVEL,
   type AbilityGrowthRow,
 } from "./ability-growth.js";
+
+// Shared identity metadata only; bots retain all goddess decision policies.
+export {
+  MAX_GODDESS_GROWTH_LEVEL,
+  goddessIdentities,
+  type GoddessId,
+  type GoddessTier,
+} from "./content/goddessCatalog.js";

@@ -34,6 +34,8 @@ export {
   starsForRun,
   tuningChanges,
   withGoddess,
+  withAssignedGoddess,
+  openGoddesses,
   withJobAbility,
   withJobAbilityAt,
   withSquadJob,
@@ -105,3 +107,5 @@ export {
   type GoddessRole,
   type ResolvedRosterGoddess,
 } from "@g-iolite/bots";
+
+export type { GoddessId, GoddessEntitlement } from "@g-iolite/core/meta";

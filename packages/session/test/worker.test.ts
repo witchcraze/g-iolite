@@ -10,6 +10,8 @@ import {
   deriveAdjutantSeed,
   firstProfile,
   normalOriginFromProfile,
+  openForNextRun,
+  withAssignedGoddess,
   resolveSetupPreset,
   replaySession,
   type WorkerClock,
@@ -150,6 +152,54 @@ describe("SessionWorkerHost", () => {
       type: "started",
       setup: resolveSetupPreset("first_state"),
     });
+    host.dispose();
+  });
+
+  it("times assigned goddess toggles at FIFO boundaries and never enables an unassigned seat", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+    const p = withAssignedGoddess(
+      openForNextRun({ ...firstProfile(), stars: 3 }, "squads_2"),
+      2,
+      null,
+    );
+    const normalOrigin = normalOriginFromProfile(p);
+    port.receive({
+      type: "start",
+      config: { seed: 2, playMode: "normal", normalOrigin, maxCatchUpTicks: 2 },
+    });
+    expect(port.sent.at(-1)).toMatchObject({ type: "started", adjutantSquads: [false, false] });
+    clock.nowMs = 550;
+    port.receive({ type: "set_assigned_goddesses", enabled: true });
+    expect(latestTick(port)).toMatchObject({ tick: 2 });
+    port.receive({
+      type: "command",
+      requestId: 71,
+      command: { type: CommandType.Move, squad: 1, point: { x: 100, y: 0 } },
+    });
+    expect(ack(port, 71)).toBeUndefined();
+    drainCatchUp(clock);
+    expect(port.sent.findLast((m) => m.type === "adjutant_state")).toMatchObject({
+      adjutantSquads: [true, false],
+    });
+    expect(ack(port, 71)).toMatchObject({ queued: false, scheduledTick: 5 });
+    port.receive({ type: "set_assigned_goddesses", squad: 2, enabled: true });
+    expect(port.sent.at(-1)).toMatchObject({
+      type: "error",
+      message: expect.stringMatching(/no assigned goddess/),
+    });
+    port.receive({ type: "set_assigned_goddesses", enabled: false });
+    expect(port.sent.at(-1)).toMatchObject({
+      type: "adjutant_state",
+      adjutantSquads: [false, false],
+    });
+    port.receive({
+      type: "command",
+      requestId: 72,
+      command: { type: CommandType.Move, squad: 1, point: { x: 100, y: 0 } },
+    });
+    expect(ack(port, 72)).toMatchObject({ queued: true, scheduledTick: 5 });
     host.dispose();
   });
 

@@ -6,6 +6,7 @@ import {
   type GoddessProfile,
   type GoddessGrowthLevels,
 } from "@g-iolite/bots";
+import type { GoddessEntitlement } from "@g-iolite/core/meta";
 import { MAX_SQUADS } from "@g-iolite/core";
 import type { AdjutantConfig, PlayMode } from "./types.js";
 
@@ -146,4 +147,38 @@ export function debugRosterAdjutants(
       reaction_level: resolved.growth.reaction,
     };
   return configs;
+}
+
+/** Normal assignment derived from the purchased meta plan, never debug input. */
+export function normalRosterAdjutant(entitlement: GoddessEntitlement): AdjutantConfig {
+  return {
+    kind: PROFILED_GODDESS_KIND,
+    goddess_id: entitlement.id,
+    profile_version: GODDESS_ROSTER_VERSION,
+    capacity_level: entitlement.capacity,
+    reaction_level: entitlement.reaction,
+  };
+}
+
+/** Only the exact per-seat entitlement can enter a normal Session. */
+export function resolveNormalProfiledAdjutant(
+  config: AdjutantConfig,
+  expected: AdjutantConfig | null,
+): GoddessProfile {
+  if (
+    expected === null ||
+    config.kind !== expected.kind ||
+    config.goddess_id !== expected.goddess_id ||
+    config.profile_version !== expected.profile_version ||
+    config.capacity_level !== expected.capacity_level ||
+    config.reaction_level !== expected.reaction_level
+  ) {
+    throw new RangeError(
+      "session: normal profile requires its assigned goddess, not a debug trial or other configuration",
+    );
+  }
+  return resolveRosterGoddess(expected.goddess_id!, expected.profile_version!, {
+    capacity: expected.capacity_level!,
+    reaction: expected.reaction_level!,
+  }).profile;
 }

@@ -90,6 +90,8 @@ describe("unlock chart checks (#167)", () => {
       "6 job_level",
       "6 ability_level",
       "7 goddess_rank",
+      "7 goddess_level",
+      "7 goddess",
     ]);
   });
 
@@ -107,6 +109,9 @@ describe("unlock chart checks (#167)", () => {
         start_loot,
         loot_per_tick,
         Object.values(r.abilitySlots).reduce((sum, cap) => sum + cap, 0),
+        r.goddessRank,
+        r.goddesses.length,
+        r.goddesses.reduce((sum, g) => sum + g.capacity + g.reaction, 0),
       ];
     };
     const opened: string[] = [];
@@ -258,7 +263,7 @@ describe("profile (#167)", () => {
 
   it("does not sell items whose content is undecided, even with everything before them", () => {
     const all: Profile = { ...upToStage(LAST_OPEN_STAGE), stars: 1_000_000 };
-    const waiting = defaultChart().filter((i) => !all.opened.includes(i.id));
+    const waiting = defaultChart().filter((i) => !isAvailable(i));
     expect(waiting.length).toBeGreaterThan(0);
     for (const i of waiting) {
       expect(reasons(openItem(all, i.id)), i.id).toEqual([MetaReason.NotAvailable]);
@@ -344,7 +349,7 @@ describe("profile (#167)", () => {
     for (const i of items) {
       p = value(openItem(p, i.id));
     }
-    expect(p).toEqual(upToStage(LAST_OPEN_STAGE));
+    expect(p).toEqual(upToStage(7));
   });
 
   it("reports damaged data instead of throwing", () => {
@@ -602,7 +607,11 @@ describe("run plan from a profile and a formation (#167)", () => {
     expect(runSim({ seed: 7, setup: a.setup })).toEqual(runSim({ seed: 7, setup: b.setup }));
     expect(a.setup.squad_jobs).toEqual(["priest", "archer", "mage"]);
     expect(a.setup.start).toEqual([{ squad: 1, job: "priest" }]);
-    expect(a.goddess).toEqual({ rank: 1, squads: [1, 3] });
+    expect(a.goddess).toEqual({
+      rank: 1,
+      squads: [1, 3],
+      assignments: Array(3).fill({ id: "iolite", capacity: 0, reaction: 0 }),
+    });
   });
 
   it("puts each opened step into the setup, and the core accepts it", () => {

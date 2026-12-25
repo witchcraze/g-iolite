@@ -1,4 +1,5 @@
 import type { TuningKey } from "../tuning.js";
+import { goddessChartItems, type GoddessChartEffect } from "./goddessChart.js";
 import { V2_REQUIREMENTS } from "./legacy.js";
 
 /**
@@ -15,7 +16,7 @@ export type ChartEffect =
   | { readonly kind: "lineage_ability_slots"; readonly lineage: string; readonly slots: 2 | 3 }
   | { readonly kind: "job_level"; readonly job: string; readonly level: number }
   | { readonly kind: "ability_level"; readonly ability: string; readonly level: number }
-  | { readonly kind: "goddess_rank"; readonly rank: number };
+  | GoddessChartEffect;
 
 export type ChartEffectKind = ChartEffect["kind"];
 
@@ -26,13 +27,11 @@ export type ChartEffectKind = ChartEffect["kind"];
  *  - ability_slots: legacy global slot purchase; never available. #174 uses
  *    the lineage_ability_slots effect instead (same saved IDs remain invalid).
  *  - job_level, ability_level: what a level raises is undecided (#148, #175)
- *  - goddess_rank: what a rank changes is undecided (#91, #154)
  */
 export const WAITING_EFFECTS: readonly ChartEffectKind[] = [
   "ability_slots",
   "job_level",
   "ability_level",
-  "goddess_rank",
 ];
 
 export interface ChartItem {
@@ -312,9 +311,8 @@ const DEFAULT_CHART: Chart = [
   ...jobLevelItems,
   ...abilityLevelItems,
 
-  // Stage 7: rank of the goddess, above the apprentice (rank 1) (#91).
-  // Goddess unlocks join these requirements in #319.
-  item(7, "goddess_rank_2", 8000, ids(jobLevelItems), { kind: "goddess_rank", rank: 2 }),
+  // Stage 7: independent goddess branch, reached from the common trunk (#319).
+  ...goddessChartItems(),
 ];
 
 export function defaultChart(): Chart {
