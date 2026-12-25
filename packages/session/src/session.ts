@@ -15,6 +15,7 @@ import {
   type Bot,
   type BotKindValue,
   type GoddessTraceSink,
+  type GoddessProfile,
 } from "@g-iolite/bots";
 import {
   CommandType,
@@ -729,9 +730,18 @@ export class Session {
     requireUltimateTrial(this.setup);
   }
 
-  private checkAbilityTpProfile(optedIn: boolean | undefined): void {
-    if (optedIn === true && (this.playMode !== "debug" || this.setup.ability_tp_trial !== true)) {
+  private checkTrialProfile(params: GoddessProfile["params"] | undefined): void {
+    if (
+      params?.abilityTpPurchase === true &&
+      (this.playMode !== "debug" || this.setup.ability_tp_trial !== true)
+    ) {
       throw new RangeError("session: ability TP purchase profile requires debug ability_tp_trial");
+    }
+    if (
+      params?.localIntercept === true &&
+      (this.playMode !== "debug" || this.setup.ranged_standoff_trial !== "standoff")
+    ) {
+      throw new RangeError("session: local intercept profile requires debug ranged_standoff_trial");
     }
   }
 
@@ -744,7 +754,7 @@ export class Session {
         ? resolveNormalProfiledAdjutant(config, this.normalAssignments[squad - 1] ?? null)
         : resolveProfiledAdjutant(config, this.playMode);
     this.checkUltimateAdjutant(config.kind);
-    this.checkAbilityTpProfile(profile?.params.abilityTpPurchase);
+    this.checkTrialProfile(profile?.params);
     const derived = deriveAdjutantSeed(this.setup, squad);
     const botSeed = config.bot_seed !== undefined ? config.bot_seed : derived;
     assertValidBotSeed(botSeed);
@@ -840,7 +850,7 @@ export class Session {
         throw new RangeError("session: normal profile requires assigned goddess toggles");
       }
       const profile = resolveProfiledAdjutant(config, this.playMode);
-      this.checkAbilityTpProfile(profile?.params.abilityTpPurchase);
+      this.checkTrialProfile(profile?.params);
       if (profile !== undefined)
         checkGoddessSetting(new Map(this.goddessSettings), config, profile);
       if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
@@ -894,7 +904,7 @@ export class Session {
         config === undefined ? undefined : resolveProfiledAdjutant(config, this.playMode);
       if (config === undefined || profile === undefined)
         throw new RangeError("session: invalid profiled seat assignment");
-      this.checkAbilityTpProfile(profile.params.abilityTpPurchase);
+      this.checkTrialProfile(profile.params);
       checkGoddessSetting(settings, config, profile);
       if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
     }

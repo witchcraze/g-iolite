@@ -129,6 +129,7 @@ const GODDESS_LABELS: Readonly<Record<GoddessTrialName, string>> = {
   shared_basic: "同一ID・基本判断",
   split_basic: "2つのID・同じ基本判断",
   shared_tactical: "同一ID・相性/守備/技判断",
+  shared_local_intercept: "局所迎撃の試遊（同一ID）",
   shared_ability_tp: "同一ID・戦況別TP投資（部隊別能力試遊）",
   shared_escort_control: "回復同行の対照（同一ID）",
   shared_escort: "回復同行の試遊（同一ID）",
@@ -167,6 +168,7 @@ const GODDESS_GROUPS: Readonly<Record<GoddessTrialName, "shared" | "twins">> = {
   shared_basic: "shared",
   split_basic: "shared",
   shared_tactical: "shared",
+  shared_local_intercept: "twins",
   shared_ability_tp: "shared",
   shared_escort_control: "twins",
   shared_escort: "twins",
@@ -177,6 +179,8 @@ const GODDESS_GROUPS: Readonly<Record<GoddessTrialName, "shared" | "twins">> = {
 const GODDESS_NOTES: Partial<Record<GoddessTrialName, string>> = {
   split_basic: "対照：同一ID・基本判断。同じ判断で共有手数の分担だけが異なります。",
   shared_tactical: "対照：同一ID・基本判断。手数/反応を揃えて判断を比較。",
+  shared_local_intercept:
+    "対照：同一ID・相性/守備/技判断。遠撃ち試遊の準備のみ、1部隊の局所前進・帰還候補。手数/反応は同じ。通常採用前。",
   shared_ability_tp: "対照：同一ID・基本判断。部隊別能力TP強化の準備のみ選択可。",
   shared_escort_control: "対照／候補は同じ手数と反応。準備・シードも揃えて比較。",
   shared_escort: "対照：回復同行の対照（同一ID）。通常採用は保留。",
@@ -298,13 +302,21 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
   };
   goddess.addEventListener("change", updateGoddessSummary);
   const tpOption = Array.from(goddess.options).find((opt) => opt.value === "shared_ability_tp")!;
-  const updateTpChoice = () => {
+  const interceptOption = Array.from(goddess.options).find(
+    (opt) => opt.value === "shared_local_intercept",
+  )!;
+  const updateTrialChoices = () => {
     tpOption.disabled = setup.value !== "ability_tp_trial";
-    if (tpOption.disabled && goddess.value === tpOption.value) goddess.value = "";
+    interceptOption.disabled = setup.value !== "ranged_standoff_trial";
+    if (
+      (tpOption.disabled && goddess.value === tpOption.value) ||
+      (interceptOption.disabled && goddess.value === interceptOption.value)
+    )
+      goddess.value = "";
     updateGoddessSummary();
   };
-  setup.addEventListener("change", updateTpChoice);
-  updateTpChoice();
+  setup.addEventListener("change", updateTrialChoices);
+  updateTrialChoices();
   const roster = goddessRoster();
   const growthFields = document.createElement("div");
   growthFields.hidden = true;

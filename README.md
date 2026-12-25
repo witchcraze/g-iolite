@@ -170,6 +170,7 @@ docker compose run --rm node npm run build:web
 - [女神の戦況別TP投資](http://localhost:4173/?mode=debug&setup=ability_tp_trial&goddess=shared_ability_tp&seed=1&debug)：同一ID・基本判断と同じ手数/反応の新試遊プロフィール。装備能力の効用と基礎強化・増員・出撃・復活、TP保留を比較する候補。通常ロースターや旧女神を変更しない。
 - [遠距離の新敵](http://localhost:4173/?mode=debug&setup=ranged_enemy_trial)：新種確認用の進行早送り準備。通常のバランス値ではない。
 - [8部隊の順次出撃](http://localhost:4173/?mode=debug&setup=squads_8_trial)：4職×2、空枠を順番に出撃させて複数方面や操作を試す。通常の開放上限は4部隊のまま。「複数選択」→番号を加除→地図またはGで一括移動を試せる。未出撃・全滅・女神ONを除外、個別のMoveを番号順に送信（1隊1手・既存共通枠、部分受付あり）し送信後に個別操作へ戻る。通常では未実装。
+- 遠撃ちへの局所迎撃（#569、試遊候補）：[相性/守備判断の対照](http://localhost:4173/?mode=debug&setup=ranged_standoff_trial&goddess=shared_tactical&seed=1&debug) / [局所前進の候補](http://localhost:4173/?mode=debug&setup=ranged_standoff_trial&goddess=shared_local_intercept&seed=1&debug)。同じ共有六手/分・反応3〜6秒、遠撃ちに対し一部隊だけ短く固定前進・帰還を判断する。帰還も通常の枠・反応内、枠不足で遅れる。開始時に女神ON（固定実測#569の既被弾局面からONする条件とは別）。正式採用・人の試遊は未済、通常MP・保存なし。
 - [8部隊・同じ女神IDの共有手数](http://localhost:4173/?mode=debug&setup=squads_8_trial&goddess=shared_basic&seed=1&debug)：同じ女神が全担当する仮の共有枠。`goddess=split_basic` で同性能の別IDへ交互に分担、`goddess=shared_tactical` で容量・反応を同じに判断だけ変更できる。
 - [段7・マイカの仮育成試遊](http://localhost:4173/?mode=debug&setup=stage7_goddess_trial&goddess=mica&capacity=2&reaction=1&seed=1&debug)：共有手数Lv2・反応Lv1で4部隊を担当する。9人の名前と仮の判断部品を設定画面から比較できる。段6の正式育成・女神の正式値は未採用。通常の女神購入・選択とは別の明示試遊。
 

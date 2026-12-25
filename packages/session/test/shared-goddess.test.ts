@@ -89,6 +89,42 @@ describe("profiled Session boundary", () => {
     expect(() => replaySession({ ...replay, play_mode: "normal" })).toThrow(/debug/);
     expect(() => replaySession(altered({ enabled: false }))).toThrow(/toggle/);
   });
+  it("local intercept is only the explicit standoff debug profile with the unchanged tactical capacity and reaction", () => {
+    const candidate = debugGoddessTrialAdjutants("shared_local_intercept", 4);
+    const local = resolveProfiledAdjutant(candidate[1]!, "debug")!;
+    const control = resolveProfiledAdjutant(tactical, "debug")!;
+    const { localIntercept, ...params } = local.params;
+    expect(localIntercept).toBe(true);
+    expect({ ...local, id: control.id, params }).toEqual(control);
+    expect(local.capacity).toBe(6);
+    expect([local.params.reactMinSeconds, local.params.reactMaxSeconds]).toEqual([3, 6]);
+    expect(() => new Session({ seed: 1, adjutants: candidate })).toThrow(/debug/);
+    for (const preset of [
+      "ranged_early_trial",
+      "default",
+      "stage4_bronze_cancelled_wave_payout",
+    ] as const) {
+      const setup = resolveSetupPreset(preset);
+      const s = new Session({ seed: 1, setup, playMode: "debug" });
+      expect(() => s.setSquadAdjutant(1, candidate[1]!)).toThrow(/ranged_standoff_trial/);
+      expect(() => s.setAllSquadAdjutants(candidate[1]!)).toThrow(/ranged_standoff_trial/);
+      expect(() => s.setProfiledSquadAdjutants(candidate)).toThrow(/ranged_standoff_trial/);
+      expect(s.getAdjutantSquads()).toEqual([false, false, false, false]);
+    }
+    const setup = resolveSetupPreset("ranged_standoff_trial");
+    const s = new Session({ seed: 1, setup, playMode: "debug", adjutants: candidate });
+    expect(s.getAdjutantSquads()).toEqual([true, true, true, true]);
+    expect(
+      s.replay().adjutant_log.every((e) => e.goddess_id === local.id && e.profile_version === 1),
+    ).toBe(true);
+    expect(() =>
+      replaySession({ ...s.replay(), setup: resolveSetupPreset("ranged_early_trial") }),
+    ).toThrow(/ranged_standoff_trial/);
+    expect(() => replaySession({ ...s.replay(), play_mode: "normal" })).toThrow();
+    s.setAllSquadAdjutants(null);
+    s.setProfiledSquadAdjutants(candidate);
+    expect(s.getAdjutantSquads()).toEqual([true, true, true, true]);
+  });
   it("does not reset the exhausted ID on all-off/on, same-ID seat reassignment; another ID has its own capacity", () => {
     const s = new Session({
       seed: 1,

@@ -1,3 +1,4 @@
+import type { LocalInterceptDirective } from "./localIntercept.js";
 import {
   CommandType,
   NodeName,
@@ -33,6 +34,8 @@ export interface GoddessBudget {
   readonly ownedSeats?: readonly number[];
   /** Trial purchase reserves only; does not enable coordinated movement. */
   readonly purchaseSeats?: readonly number[];
+  /** Explicit one-seat local intercept trial. Shared planner alone owns its lifecycle. */
+  readonly localIntercept?: LocalInterceptDirective;
 }
 
 export interface BudgetedBot extends Bot {

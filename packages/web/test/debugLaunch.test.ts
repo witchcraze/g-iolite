@@ -76,7 +76,9 @@ describe("native grouped debug choices", () => {
       ["", ...GODDESS_TRIAL_NAMES, ...goddessRoster().map((r) => r.id)].sort(),
     );
     for (const goddess of GODDESS_TRIAL_NAMES) {
-      expect(parseRunUrl(debugRunSearch("ability_tp_trial", "7", false, goddess))).toMatchObject({
+      const setup =
+        goddess === "shared_local_intercept" ? "ranged_standoff_trial" : "ability_tp_trial";
+      expect(parseRunUrl(debugRunSearch(setup, "7", false, goddess))).toMatchObject({
         goddessTrial: goddess,
         explicitSeed: 7,
       });
@@ -84,6 +86,18 @@ describe("native grouped debug choices", () => {
     expect(
       parseRunUrl("?mode=debug&setup=default&goddess=shared_ability_tp").goddessTrialWasInvalid,
     ).toBe(true);
+    expect(
+      parseRunUrl("?mode=debug&setup=ranged_early_trial&goddess=shared_local_intercept")
+        .goddessTrialWasInvalid,
+    ).toBe(true);
+    expect(
+      parseRunUrl(
+        "?mode=debug&setup=stage4_bronze_cancelled_wave_payout&goddess=shared_local_intercept",
+      ).goddessTrialWasInvalid,
+    ).toBe(true);
+    expect(
+      parseRunUrl("?mode=normal&setup=ranged_standoff_trial&goddess=shared_local_intercept"),
+    ).toMatchObject({ mode: "normal", ignoredDebugParams: true, setupPreset: "default" });
     for (const entry of goddessRoster()) {
       const selection = { id: entry.id, growth: { capacity: 2, reaction: 1 } };
       expect(parseRunUrl(debugRunSearch("default", "7", true, selection))).toMatchObject({

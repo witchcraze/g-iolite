@@ -66,6 +66,14 @@ const multifrontControl: GoddessProfile = {
   ultimate: "situational",
   coordinate: true,
 };
+// #569 freezes exactly the existing same-capacity tactical profile.
+const tactical: GoddessProfile = {
+  ...basic,
+  id: "trial_tactical",
+  params: { ...basic.params, compositionJudgment: true },
+  ultimate: "situational",
+  coordinate: true,
+};
 const identities: Readonly<Record<string, GoddessProfile>> = {
   trial_multifront_control: multifrontControl,
   trial_multifront: {
@@ -86,12 +94,11 @@ const identities: Readonly<Record<string, GoddessProfile>> = {
     id: "trial_ability_tp",
     params: { ...basic.params, abilityTpPurchase: true },
   },
-  trial_tactical: {
-    ...basic,
-    id: "trial_tactical",
-    params: { ...basic.params, compositionJudgment: true },
-    ultimate: "situational",
-    coordinate: true,
+  trial_tactical: tactical,
+  trial_local_intercept: {
+    ...tactical,
+    id: "trial_local_intercept",
+    params: { ...tactical.params, localIntercept: true },
   },
 };
 
@@ -142,6 +149,7 @@ export const GODDESS_TRIAL_NAMES = [
   "shared_basic",
   "split_basic",
   "shared_tactical",
+  "shared_local_intercept",
   "shared_ability_tp",
   "shared_escort_control",
   "shared_escort",
@@ -178,11 +186,13 @@ export function debugGoddessTrialAdjutants(
               ? "trial_escort"
               : name === "shared_ability_tp"
                 ? "trial_ability_tp"
-                : name === "shared_tactical"
-                  ? "trial_tactical"
-                  : name === "split_basic" && q % 2 === 0
-                    ? "trial_basic_b"
-                    : "trial_basic_a";
+                : name === "shared_local_intercept"
+                  ? "trial_local_intercept"
+                  : name === "shared_tactical"
+                    ? "trial_tactical"
+                    : name === "split_basic" && q % 2 === 0
+                      ? "trial_basic_b"
+                      : "trial_basic_a";
     configs[q] = {
       kind: PROFILED_GODDESS_KIND,
       goddess_id: id,

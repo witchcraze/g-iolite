@@ -1777,3 +1777,61 @@ for (const preset of ["ranged_early_trial", "ranged_standoff_trial"] as const)
     await assertIsolated(page);
     expect(errors).toEqual([]);
   });
+
+test("local intercept profile is only an explicit standoff choice; real Worker/replay/save boundary (#569)", async ({
+  page,
+}) => {
+  await installFixedWorkerClock(page);
+  await page.goto("/?mode=debug");
+  const launch = chooser(page);
+  const setup = launch.getByLabel("試遊する準備");
+  const goddess = launch.getByLabel("女神の試遊設定（仮性能）");
+  const option = goddess.locator('option[value="shared_local_intercept"]');
+  await expect(option).toBeDisabled();
+  await setup.selectOption("ranged_early_trial");
+  await expect(option).toBeDisabled();
+  await setup.selectOption("ranged_standoff_trial");
+  await expect(option).toBeEnabled();
+  await goddess.selectOption("shared_local_intercept");
+  await setup.selectOption("stage4_bronze_cancelled_wave_payout");
+  await expect(goddess).toHaveValue("");
+  await expect(option).toBeDisabled();
+  await setup.selectOption("ranged_standoff_trial");
+  await goddess.selectOption("shared_local_intercept");
+  await expect(launch.locator("#debug-goddess-summary")).toContainText("局所前進・帰還候補");
+  await launch.getByLabel(/シード/).fill("1");
+  await launch.getByRole("checkbox", { name: /詳細デバッグ表示/ }).check();
+  await launch.getByRole("button", { name: "試遊を始める" }).click();
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  const [started] = await page.evaluate(() => window.e2eMode.started);
+  const [cfg] = await starts(page);
+  expect(cfg!.playMode).toBe("debug");
+  expect(cfg!.setup?.ranged_standoff_trial).toBe("standoff");
+  expect(cfg!.setup?.cancelled_wave_payout_trial).toBeUndefined();
+  expect(cfg!.adjutants).toEqual(debugGoddessTrialAdjutants("shared_local_intercept", 4));
+  expect(started!.adjutantSquads).toEqual([true, true, true, true]);
+  await assertIsolated(page);
+  await page.evaluate(() => {
+    window.e2eMode.advance!(1);
+    window.e2eMode.advanceClockMs!(1_000_000);
+  });
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const [ended] = await page.evaluate(() => window.e2eMode.ended);
+  expect(ended!.replay.play_mode).toBe("debug");
+  expect(
+    ended!.replay.adjutant_log.every(
+      (e) => e.goddess_id === "trial_local_intercept" && e.profile_version === 1,
+    ),
+  ).toBe(true);
+  expect(ended!.replay.adjutant_log).toHaveLength(4);
+  const counts = new Map<number, number>();
+  for (const [i, c] of ended!.replay.commands.entries()) {
+    if (ended!.replay.command_sources[i] !== "adjutant") continue;
+    const minute = Math.trunc(c.tick / 600);
+    counts.set(minute, (counts.get(minute) ?? 0) + 1);
+  }
+  expect(counts.size).toBeGreaterThan(0);
+  expect(Math.max(...counts.values())).toBeLessThanOrEqual(6);
+  expect(replaySession(ended!.replay)).toEqual({ result: ended!.result, replay: ended!.replay });
+  await assertIsolated(page);
+});
