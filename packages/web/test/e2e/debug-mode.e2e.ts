@@ -1105,7 +1105,30 @@ test("individual ultimate growth stays in debug and casts through the real Worke
   await assertIsolated(page);
 });
 
-test("ability TP trial uses the real control panel and Worker without normal storage (#479)", async ({
+function abilityTpControls(page: Page, reference: Session) {
+  const squad = (n: number) => page.getByRole("button", { name: new RegExp(`^部隊${n}・`) });
+  const ability = (label: string) =>
+    page.getByRole("button", { name: new RegExp(`^${label} TP強化`) });
+  const advance = async (ticks: number) => {
+    await page.evaluate((ms) => {
+      window.e2eMode.advance!(1);
+      window.e2eMode.advanceClockMs!(ms);
+    }, ticks * MS_PER_TICK);
+    await expect
+      .poll(() => page.evaluate(() => window.e2eMode.latestState?.tick))
+      .toBe(reference.tick());
+    expect(await page.evaluate(() => window.e2eMode.latestState!.view)).toEqual(reference.view());
+  };
+  const buy = async (button: ReturnType<typeof ability>, q: number, node: string) => {
+    await button.click();
+    reference.enqueue({ type: "buy", squad: q, node }, "player");
+    expect(reference.stepOnce().rejections).toEqual([]);
+    await advance(1);
+  };
+  return { squad, ability, advance, buy };
+}
+
+test("ability TP trial separates real purchases and deployment at phone and PC widths (#479)", async ({
   page,
 }) => {
   await page.route("**/api/me", (route) =>
@@ -1140,25 +1163,7 @@ test("ability TP trial uses the real control panel and Worker without normal sto
     ready: true,
   });
   const reference = new Session({ seed: 1, setup, playMode: "debug" });
-  const squad = (n: number) => page.getByRole("button", { name: new RegExp(`^部隊${n}・`) });
-  const ability = (label: string) =>
-    page.getByRole("button", { name: new RegExp(`^${label} TP強化`) });
-  const advance = async (ticks: number) => {
-    await page.evaluate((ms) => {
-      window.e2eMode.advance!(1);
-      window.e2eMode.advanceClockMs!(ms);
-    }, ticks * MS_PER_TICK);
-    await expect
-      .poll(() => page.evaluate(() => window.e2eMode.latestState?.tick))
-      .toBe(reference.tick());
-    expect(await page.evaluate(() => window.e2eMode.latestState!.view)).toEqual(reference.view());
-  };
-  const buy = async (button: ReturnType<typeof ability>, q: number, node: string) => {
-    await button.click();
-    reference.enqueue({ type: "buy", squad: q, node }, "player");
-    expect(reference.stepOnce().rejections).toEqual([]);
-    await advance(1);
-  };
+  const { squad, ability, buy } = abilityTpControls(page, reference);
   await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv0\/4・4 TP.*購入可/);
   await expect(ability("狙い撃ち")).toContainText("特効加算 115→135%");
   const goddess = page.locator(".goddess-btn");
@@ -1197,34 +1202,50 @@ test("ability TP trial uses the real control panel and Worker without normal sto
   await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv1\/4/);
   expect(reference.view().squads[1]!.members).toBe(2);
 
-  // A real battle loss at a deterministic tick provides the revival boundary.
+  await assertIsolated(page);
+});
+
+test("ability TP trial inherits growth on recruitment and revival and replays the real Worker (#479)", async ({
+  page,
+}) => {
+  await installFixedWorkerClock(page);
+  const setup = resolveSetupPreset("ability_tp_trial");
+  const reference = new Session({ seed: 1, setup, playMode: "debug" });
+  await page.goto("/?mode=debug&setup=ability_tp_trial&seed=1");
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  const { ability, buy, advance } = abilityTpControls(page, reference);
+  await buy(ability("狙い撃ち"), 1, "ability_upgrade:snipe");
+  await buy(page.locator(".buy-btn").first(), 1, "recruit");
+  await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv1\/4/);
+  expect(reference.view().squads[0]!.members).toBe(3);
+
+  // Find a real loss in deterministic 50-tick checkpoints instead of producing
+  // and comparing thousands of unused intermediate View snapshots on a CI CPU.
   const beforeDown = reference.tick();
-  while (
-    !reference.over() &&
-    !reference
-      .view()
-      .squads.slice(0, 2)
-      .some((q) => q.downed > 0)
-  ) {
-    reference.stepOnce();
+  while (!reference.over() && reference.view().squads[0]!.downed === 0) {
+    reference.advanceBy(50 * MS_PER_TICK);
   }
   expect(reference.over()).toBe(false);
+  const downed = reference.view().squads[0]!.downed;
+  expect(downed).toBeGreaterThan(0);
   await advance(reference.tick() - beforeDown);
-  const q = reference.view().squads.findIndex((row) => row.downed > 0) + 1;
-  await squad(q).click();
-  await buy(page.getByRole("button", { name: /^その場の復活/ }), q, "revive");
+  await buy(page.getByRole("button", { name: /^その場の復活/ }), 1, "revive");
+  expect(reference.view().squads[0]!.downed).toBeLessThan(downed);
   await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv1\/4/);
-  while (!reference.over()) reference.stepOnce();
+  while (!reference.over()) reference.advanceBy(60_000);
   // Oversupply elapsed time to permit the terminal tick despite any fractional
   // clock remainder. The full reference result and replay must still be exact.
   await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   const [ended] = await page.evaluate(() => window.e2eMode.ended);
   expect(ended!.replay.setup.ability_tp_trial).toBe(true);
+  expect(ended!.replay.commands).toEqual(reference.replay().commands);
+  expect(ended!.replay.commands).toHaveLength(3);
   expect(ended!.result.record.loot_spent).toContainEqual({
     node: "ability_upgrade:snipe",
-    count: 2,
-    loot_centi: 800,
+    count: 1,
+    loot_centi: 400,
   });
   expect(ended!.result).toEqual(reference.result());
   expect(replaySession(ended!.replay).result).toEqual(ended!.result);
