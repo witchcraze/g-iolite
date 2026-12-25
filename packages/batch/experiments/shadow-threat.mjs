@@ -5,7 +5,17 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import process from "node:process";
 import console from "node:console";
-import { defaultContent, MAX_DEPTH, TICKS_PER_SECOND as TPS } from "@g-iolite/core";
+import {
+  defaultContent,
+  MAX_DEPTH,
+  resolveTuning,
+  EV_ARRIVE,
+  EV_DOWN,
+  EV_ULTIMATE_HEAL,
+  EV_GUILD_HIT,
+  EV_ULTIMATE_HIT,
+  TICKS_PER_SECOND as TPS,
+} from "@g-iolite/core";
 import { makeFlowProbe, observeRunFlow, FLOW_COLUMNS } from "./combat-flow.mjs";
 import { measurementSource, SIMULATION_INPUT_PATHS } from "./measurement-source.mjs";
 import { sha } from "./carry-comparison.mjs";
@@ -382,14 +392,14 @@ function fixed(core) {
     pendingAfter: sim.pending.length,
   };
 }
-function projectionFixture(base, candidate) {
+function projectionFixture(base, candidate, setup = prior.setups[0].setup) {
   const rows = [];
   for (const [label, core] of [
     ["baseline", base],
     ["projected", candidate],
   ]) {
     const events = [];
-    const sim = core.newSim({ seed: 42, setup: prior.setups[0].setup }, (...a) => events.push(a));
+    const sim = core.newSim({ seed: 42, setup }, (...a) => events.push(a));
     sim.depth = 4;
     sim.shadowDepth = 5;
     sim.shadowGauge = 0;
@@ -509,16 +519,241 @@ function comparePairs(a, b) {
     };
   });
 }
+// #526: one new arm only. Reuse #506 and #523 immutable aggregate records;
+// the old pressure-only per-seed minute trajectories were not retained.
+const shadowRecordPath = "packages/batch/records/measure-shadow-threat.json";
+const interactionDir = ".cache/526";
+function pressureSetup(setup) {
+  const t = resolveTuning(setup.tuning).tuning;
+  assert.equal(t.apex_overflow_drain_mult, 3);
+  const next = { ...setup, tuning: { ...setup.tuning, apex_overflow_drain_mult: 2 } };
+  assert.deepEqual(resolveTuning(next.tuning).tuning, { ...t, apex_overflow_drain_mult: 2 });
+  return next;
+}
+function interactionDecorate(s) {
+  const projected = decorate(s, true);
+  const anchor =
+    "this.eventSink?.(this.tickNum,112,Math.min(Math.max(0,this.guildHP),apexDrain(this.apexStanding,this.overflowing(),this.tuning)),0,0);";
+  return once(
+    projected,
+    anchor,
+    anchor.replace(",0,0);", ",this.apexStanding,Number(this.overflowing()));"),
+  );
+}
+function pressureFixed(core, mult) {
+  const setup = mult === 2 ? pressureSetup(prior.setups[0].setup) : prior.setups[0].setup;
+  const sim = core.newSim({ seed: 42, setup });
+  const steps = [];
+  const pressure = () => {
+    const hp = sim.guildHP;
+    sim.apexPressure();
+    steps.push([
+      sim.apexStanding,
+      sim.announced.length,
+      Number(sim.overflowing()),
+      hp - sim.guildHP,
+    ]);
+    sim.tickNum += TPS;
+  };
+  sim.tickNum = TPS;
+  sim.depth = 4;
+  sim.announceApex(4, 0);
+  sim.appearApexes();
+  pressure();
+  sim.depth = 7;
+  sim.announceApex(7, 0);
+  sim.appearApexes();
+  pressure();
+  sim.depth = 10;
+  sim.announceApex(10, TPS);
+  pressure();
+  sim.appearApexes();
+  pressure();
+  sim.enemies.find((e) => e.tier === 10).hp = 0;
+  sim.removeDead();
+  pressure();
+  assert.deepEqual(steps, [
+    [1, 0, 0, 4],
+    [2, 0, 0, 8],
+    [2, 1, 1, 8 * mult],
+    [3, 0, 1, 12 * mult],
+    [2, 0, 0, 8],
+  ]);
+  return steps;
+}
+function oldArms() {
+  const raw = readFileSync(shadowRecordPath, "utf8"),
+    record = JSON.parse(raw);
+  assert.equal(sha(raw), "e2bf496c522eb483b1c1b82dc24bdb310838384db97dc963b05df8e8d4777755");
+  assert.equal(record.source.commit, "e5c6e494521317de7f726530e30cde7d37e89f7a");
+  assert.equal(record.base.source.commit, BASE_SOURCE);
+  assert.equal(record.checks.baseRowsSha256, BASE_ROWS_SHA);
+  assert.equal(
+    record.checks.candidateRowsSha256,
+    "de4c08acd2ae45087871d04bf1464ede7bf7560037600ccd42ca834fc3846e76",
+  );
+  assert.equal(record.compiled.raw, priorFlow.compiled.raw);
+  assert.deepEqual(priorFlow.preps, prior.setups);
+  const cols = priorFlow.pair_columns,
+    exposure = [];
+  const rows = [];
+  for (const p of record.pairs) {
+    const old = priorFlow.paired_rows.find(
+      (x) => x[0] === p.prep && x[1] === p.role && x[2] === p.seed,
+    );
+    assert(old);
+    const from = (x) => Object.fromEntries(cols.map((k, i) => [k, x[i]]));
+    const a = from(old[3]),
+      b = from(old[4]);
+    for (const k of cols.slice(0, 11)) assert.equal(a[k], p.base.result[k], k);
+    for (const k of cols.slice(19, 30)) assert.equal(a[k], p.base.totals[k], k);
+    assert.equal(a.enemyHp, p.base.endpoint[record.columns.stock.indexOf("enemyHp")]);
+    assert.equal(a.guildHp, p.base.endpoint[record.columns.stock.indexOf("guildHp")]);
+    if (p.role === "defense") {
+      const before = a.apexes.map((x) => x[4]);
+      assert(before.every((x) => x === -1));
+      assert.deepEqual(b.apexes, a.apexes);
+      const extraTicks = b.end_tick - a.end_tick;
+      const t = resolveTuning(prior.setups.find((x) => x.id === p.prep).setup.tuning).tuning;
+      exposure.push({
+        prep: p.prep,
+        seed: p.seed,
+        extraTicks,
+        baseDepth: a.depth,
+        pressureDepth: b.depth,
+        baseKills: a.kills,
+        pressureKills: b.kills,
+        baseSpawnHP: a.spawnHp,
+        pressureSpawnHP: b.spawnHp,
+        baseShadowBirthMax: p.base.shadow.depthStageRange.maxShadowStage,
+        extraTimeGaugeLowerBound: Math.floor(extraTicks / TPS) * t.depth_per_second,
+      });
+    }
+    rows.push({ p, pressure: b });
+  }
+  assert.equal(rows.length, 12);
+  assert(
+    exposure.length === 4 &&
+      exposure.every(
+        (e) =>
+          e.extraTicks > 0 &&
+          e.pressureSpawnHP > e.baseSpawnHP &&
+          e.pressureDepth === e.baseDepth &&
+          e.baseShadowBirthMax >= e.baseDepth,
+      ),
+  );
+  return { record, rows, exposure };
+}
+function extension(start) {
+  const data = {
+    spawnHp: 0,
+    removed: 0,
+    contacts: 0,
+    guildArrivals: 0,
+    guildPersistent: 0,
+    guildDrain: 0,
+    allyDamage: 0,
+    heal: 0,
+    reviveHP: 0,
+    downs: 0,
+    exposedWeight: 0,
+  };
+  return {
+    event(t, k, a, b, c) {
+      // Strictly after the reference end boundary. The fall event at the new
+      // endpoint can still occur in this interval; report elapsed ticks too.
+      if (t <= start) return;
+      if (k === 109) data.spawnHp += a;
+      if (k === 107) data.removed += a;
+      if (k === 108) data.removed += b;
+      if (k === EV_ULTIMATE_HIT) data.removed += c;
+      if (k === EV_ARRIVE) data.contacts++;
+      if (k === 111) data.guildArrivals += a;
+      if (k === EV_GUILD_HIT) data.guildPersistent += c;
+      if (k === 112) data.guildDrain += a;
+      if (k === 116) data.allyDamage += b;
+      if (k === 115) data.heal += b;
+      if (k === EV_ULTIMATE_HEAL) data.heal += c;
+      if (k === 119) data.reviveHP += a;
+      if (k === EV_DOWN) data.downs++;
+      if (k === 121 && b > a) data.exposedWeight += c;
+    },
+    finish(end) {
+      const ticks = Math.max(0, end - start);
+      return {
+        start,
+        end,
+        ticks,
+        counts: data,
+        perSecond: Object.fromEntries(
+          Object.entries(data).map(([k, v]) => [k, ticks ? (v * TPS) / ticks : null]),
+        ),
+      };
+    },
+  };
+}
+function interactionRow(p, pressure, combo, pressureData, extensionData, record) {
+  const keys = priorFlow.pair_columns
+    .slice(0, 10)
+    .concat(priorFlow.pair_columns.slice(19, 32))
+    .filter((k) => k !== "won");
+  const compact = (r) => ({
+    ...r.result,
+    ...r.totals,
+    enemyHp: r.endpoint[record.columns.stock.indexOf("enemyHp")],
+    guildHp: r.endpoint[record.columns.stock.indexOf("guildHp")],
+  });
+  const a = compact(p.base),
+    b = pressure,
+    c = compact(p.candidate),
+    d = {
+      ...combo.result,
+      ...combo.combatTotals,
+      enemyHp: combo.windows.at(-1).end.enemyHp,
+      guildHp: combo.windows.at(-1).end.guildHp,
+    };
+  const interaction = Object.fromEntries(keys.map((k) => [k, d[k] - c[k] - b[k] + a[k]]));
+  assert(Object.values(interaction).every(Number.isFinite));
+  const commonMinutes = Math.floor(
+    Math.max(0, Math.min(...[a, b, c, d].map((r) => r.end_tick - (r.won ? 0 : 1)))) / minute,
+  );
+  const common = p.common.slice(0, commonMinutes).map((w, i) => ({
+    tick: (i + 1) * minute,
+    baseStock: w[0],
+    shadowStock: w[1],
+    comboStock: record.columns.stock.map((k) => combo.windows[i].end[k]),
+    baseFlow: w[2],
+    shadowFlow: w[3],
+    comboFlow: record.columns.flow.map((k) => combo.windows[i].flow[k]),
+  }));
+  return {
+    prep: p.prep,
+    role: p.role,
+    seed: p.seed,
+    base: a,
+    pressure: b,
+    shadow: c,
+    combo: d,
+    interaction,
+    commonMinutes,
+    common,
+    pressureOnlyCommonWindowUnavailable: true,
+    pressureData,
+    extensionData,
+    shadowExposure: combo.shadow,
+  };
+}
 mkdirSync(dir, { recursive: true });
 const mode = process.argv[2];
 const identity =
-  mode === "fixed" || mode === "projection-fixed"
+  mode === "fixed" || mode === "projection-fixed" || mode === "interaction-fixed"
     ? null
     : measurementSource({
         inputPaths: [
           ...SIMULATION_INPUT_PATHS,
           priorPath,
           priorFlowPath,
+          ...(mode === "interaction" ? [shadowRecordPath] : []),
           ...[
             "shadow-threat",
             "combat-flow",
@@ -642,7 +877,97 @@ try {
         ),
       );
     }
-  } else throw Error("expected fixed/observe/projection-fixed/compare");
+  } else if (mode === "interaction-fixed" || mode === "interaction") {
+    const old = oldArms();
+    const proj3 = await makeFlowProbe(join(tmp, "projection3"), (s) => decorate(s, true));
+    const combo = await makeFlowProbe(join(tmp, "combo"), interactionDecorate);
+    const fixture2 = projectionFixture(
+      probe.core,
+      combo.core,
+      pressureSetup(prior.setups[0].setup),
+    );
+    const fixture3 = projectionFixture(probe.core, proj3.core);
+    // Birth/reward/other type fixtures must be identical independent of pressure.
+    assert.deepEqual(fixture2, fixture3);
+    const pressure3 = pressureFixed(proj3.core, 3),
+      pressure2 = pressureFixed(combo.core, 2);
+    const checks = { fixture2, pressure3, pressure2, exposure: old.exposure };
+    if (mode === "interaction-fixed") console.log(JSON.stringify(checks));
+    else {
+      assert.equal(proj3.overlay, old.record.compiled.overlay);
+      const rows = [];
+      for (const { p, pressure } of old.rows) {
+        const setup = pressureSetup(prior.setups.find((x) => x.id === p.prep).setup);
+        const o = observer(),
+          extShadow = extension(p.candidate.result.end_tick),
+          extPressure = extension(pressure.end_tick);
+        const pd = { overflowDamage: 0, nonOverflowDamage: 0, downs: 0 };
+        const r = observeRunFlow(combo.core, setup, p.role, p.seed, true, false, {
+          ...o,
+          replay: combo.core.runSim,
+          event(...args) {
+            o.event(...args);
+            extShadow.event(...args);
+            extPressure.event(...args);
+            if (args[1] === 112) pd[args[4] ? "overflowDamage" : "nonOverflowDamage"] += args[2];
+            if (args[1] === EV_DOWN) pd.downs++;
+          },
+        });
+        for (const w of r.windows)
+          assert.deepEqual(
+            [w.enemyHpResidual, w.enemyCountResidual, w.allyHpResidual, w.guildResidual],
+            [0, 0, 0, 0],
+          );
+        const totals = Object.fromEntries(
+          FLOW_COLUMNS.map((k) => [k, r.windows.reduce((n, w) => n + w.flow[k], 0)]),
+        );
+        assert.equal(pd.overflowDamage + pd.nonOverflowDamage, totals.guildDrain);
+        const row = { ...r, shadow: o.data(), combatTotals: totals };
+        rows.push(
+          interactionRow(
+            p,
+            pressure,
+            row,
+            pd,
+            {
+              afterShadow: extShadow.finish(r.result.end_tick),
+              afterPressure: extPressure.finish(r.result.end_tick),
+            },
+            old.record,
+          ),
+        );
+      }
+      const result = {
+        source: identity,
+        inputs: {
+          shadowSource: old.record.source.commit,
+          shadowRecordSha: sha(readFileSync(shadowRecordPath, "utf8")),
+          pressureSource: priorFlow.source.commit,
+          pressureRowsSha: priorFlow.rows_sha256,
+        },
+        compiled: { raw: combo.raw, overlay: combo.overlay, projected3: proj3.overlay },
+        fixed: checks,
+        rows,
+        checks: { sha: sha(JSON.stringify(rows)), replay: rows.length },
+      };
+      mkdirSync(interactionDir, { recursive: true });
+      writeFileSync(join(interactionDir, "compare.json"), JSON.stringify(result) + "\n");
+      console.log(
+        JSON.stringify(
+          rows.map((r) => [
+            r.prep,
+            r.role,
+            r.seed,
+            r.interaction,
+            r.combo.end_tick,
+            r.shadowExposure.p90,
+            r.extensionData.afterShadow,
+          ]),
+        ),
+      );
+    }
+  } else
+    throw Error("expected fixed/observe/projection-fixed/compare/interaction-fixed/interaction");
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
