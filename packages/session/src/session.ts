@@ -5,6 +5,9 @@ import {
   createBot,
   createGoddess,
   createUltimateGoddess,
+  createProfiledGoddess,
+  SharedGoddessPlanner,
+  type SharedGoddessSeat,
   appendBotUltimate,
   requireUltimateTrial,
   ultimateTrial,
@@ -33,6 +36,7 @@ import {
   type ViewBuffer,
 } from "@g-iolite/core";
 import { GoddessTrace } from "./goddessTrace.js";
+import { PROFILED_GODDESS_KIND, resolveProfiledAdjutant } from "./goddessProfiles.js";
 import { planRun, readProfile } from "@g-iolite/core/meta";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
@@ -324,6 +328,9 @@ export class Session {
   private bufferedSessionRejections: SessionRejection[] = [];
   private emittedCoreRejectCount = 0;
   private readonly goddessTrace: GoddessTrace | undefined;
+  /** Lazily allocated only for explicit profile trials; never reset on seat toggles. */
+  private sharedPlanner: SharedGoddessPlanner | undefined;
+  private profiledSeats: Array<SharedGoddessSeat | null> | undefined;
 
   constructor(cfg: SessionConfig, legacyReplay?: typeof LEGACY_NORMAL_REPLAY) {
     const speed = cfg.speed ?? 1;
@@ -593,9 +600,11 @@ export class Session {
       this.goddessTrace?.resetSeat(squad);
       this.adjutants[idx] = null;
       this.adjutantKinds[idx] = null;
+      if (this.profiledSeats !== undefined) this.profiledSeats[idx] = null;
       this.adjutantLog.push({ tick: this.sim.tick(), squad, enabled: false });
       return;
     }
+    const profile = resolveProfiledAdjutant(config, this.playMode);
     this.checkUltimateAdjutant(config.kind);
     const botSeed =
       config.bot_seed !== undefined ? config.bot_seed : deriveAdjutantSeed(this.setup, squad);
@@ -603,14 +612,28 @@ export class Session {
     if (this.normalOrigin !== undefined && botSeed !== deriveAdjutantSeed(this.setup, squad)) {
       throw new RangeError("session: normal profile requires its derived goddess seed");
     }
-    this.adjutants[idx] = buildSquadAdjutant(
-      config.kind,
-      this.setup,
-      squad,
-      botSeed,
-      this.normalUltimate(),
-      this.goddessTrace?.sink(squad, config.kind),
-    );
+    if (profile !== undefined) {
+      const bot = createProfiledGoddess(
+        botSeed,
+        profile,
+        squad,
+        this.goddessTrace?.sink(squad, profile.id),
+      );
+      this.sharedPlanner ??= new SharedGoddessPlanner();
+      this.profiledSeats ??= new Array<SharedGoddessSeat | null>(this.adjutants.length).fill(null);
+      this.profiledSeats[idx] = { squad, profile, bot };
+      this.adjutants[idx] = bot;
+    } else {
+      this.adjutants[idx] = buildSquadAdjutant(
+        config.kind,
+        this.setup,
+        squad,
+        botSeed,
+        this.normalUltimate(),
+        this.goddessTrace?.sink(squad, config.kind),
+      );
+      if (this.profiledSeats !== undefined) this.profiledSeats[idx] = null;
+    }
     this.goddessTrace?.resetSeat(squad);
     this.adjutants[idx]!.useTerrain?.(this.sim.terrainView());
     this.adjutantKinds[idx] = config.kind;
@@ -620,6 +643,9 @@ export class Session {
       enabled: true,
       kind: config.kind,
       bot_seed: botSeed,
+      ...(profile !== undefined
+        ? { goddess_id: profile.id, profile_version: profile.version }
+        : {}),
     });
   }
 
@@ -631,8 +657,9 @@ export class Session {
     if (this.sim.over()) {
       return;
     }
-    if (config !== null && config.bot_seed !== undefined) {
-      assertValidBotSeed(config.bot_seed);
+    if (config !== null) {
+      resolveProfiledAdjutant(config, this.playMode);
+      if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
     }
     for (let q = 1; q <= this.adjutants.length; q++) {
       const idx = q - 1;
@@ -640,9 +667,32 @@ export class Session {
         if (this.adjutants[idx] !== null) {
           this.setSquadAdjutant(q, null);
         }
-      } else if (this.adjutants[idx] === null || this.adjutantKinds[idx] !== config.kind) {
+      } else if (
+        this.adjutants[idx] === null ||
+        this.adjutantKinds[idx] !== config.kind ||
+        (config.kind === PROFILED_GODDESS_KIND &&
+          this.profiledSeats?.[idx]?.profile.id !== config.goddess_id)
+      ) {
         this.setSquadAdjutant(q, config);
       }
+    }
+  }
+
+  /** Atomically restore all seats of an explicit debug trial (possibly distinct IDs). */
+  setProfiledSquadAdjutants(configs: Readonly<Record<number, AdjutantConfig>>): void {
+    if (this.sim.over()) return;
+    if (this.playMode !== "debug" || Object.keys(configs).length !== this.adjutants.length)
+      throw new RangeError("session: profiled assignment requires every debug seat");
+    for (let q = 1; q <= this.adjutants.length; q++) {
+      const config = configs[q];
+      if (config === undefined || resolveProfiledAdjutant(config, this.playMode) === undefined)
+        throw new RangeError("session: invalid profiled seat assignment");
+      if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
+    }
+    for (let q = 1; q <= this.adjutants.length; q++) {
+      const config = configs[q]!;
+      if (this.profiledSeats?.[q - 1]?.profile.id !== config.goddess_id)
+        this.setSquadAdjutant(q, config);
     }
   }
 
@@ -667,18 +717,22 @@ export class Session {
       this.goddessTrace?.resetSeat(squad);
       this.adjutants[idx] = null;
       this.adjutantKinds[idx] = null;
+      if (this.profiledSeats !== undefined) this.profiledSeats[idx] = null;
       this.adjutantLog.push({ tick: this.sim.tick(), squad, enabled: false });
       return;
     }
     if (this.normalOrigin !== undefined) {
       throw new RangeError("session: normal profile does not take custom adjutants");
     }
+    if (meta?.kind === PROFILED_GODDESS_KIND)
+      throw new RangeError("session: custom adjutant cannot claim a profiled goddess identity");
     if (meta?.kind !== undefined) this.checkUltimateAdjutant(meta.kind);
     if (meta?.bot_seed !== undefined) {
       assertValidBotSeed(meta.bot_seed);
     }
     this.goddessTrace?.resetSeat(squad);
     this.adjutants[idx] = bot;
+    if (this.profiledSeats !== undefined) this.profiledSeats[idx] = null;
     bot.useTerrain?.(this.sim.terrainView());
     this.adjutantKinds[idx] = meta?.kind ?? null;
     this.adjutantLog.push({
@@ -912,9 +966,18 @@ export class Session {
     if (hasAdjutant) {
       const startView = this.sim.viewInto(this.viewBuf);
       let candidates: Command[] | undefined;
+      const profiled = this.profiledSeats?.filter(
+        (seat): seat is SharedGoddessSeat => seat !== null,
+      );
+      const useShared = profiled !== undefined && profiled.length > 0;
+      const externalCount = tickCmds.length;
+      // Legacy bot calls and return order are unchanged. When profile trials
+      // coexist, remember which seat issued each ordinary command (custom
+      // legacy bots may issue a command whose squad differs from the seat).
+      const legacySeats = useShared ? ([] as number[]) : undefined;
       for (let i = 0; i < this.adjutants.length; i++) {
         const adj = this.adjutants[i];
-        if (adj === null || adj === undefined) {
+        if (adj === null || adj === undefined || this.profiledSeats?.[i] != null) {
           continue;
         }
         const adjCmds = adj.act(startView);
@@ -967,11 +1030,51 @@ export class Session {
             (candidates ??= []).push(command);
           } else {
             tickCmds.push(command);
+            legacySeats?.push(i + 1);
             this.commandSources.push("adjutant");
           }
         }
       }
-      if (candidates !== undefined && appendBotUltimate(startView, tickCmds, candidates)) {
+      if (useShared) {
+        const plan = this.sharedPlanner!.plan(startView, profiled, tickCmds.length);
+        const actualByRaw = new Map<Command, Command>();
+        const ordinary: { seat: number; command: Command }[] = legacySeats!.map((seat, i) => ({
+          seat,
+          command: tickCmds[externalCount + i]!,
+        }));
+        for (const { squad, command: raw } of plan.commands) {
+          const command = { tick, ...cloneCommandInput(raw) };
+          actualByRaw.set(raw, command);
+          this.goddessTrace?.returned(
+            squad,
+            this.profiledSeats![squad - 1]!.profile.id,
+            tick,
+            raw,
+            command,
+          );
+          if (raw.type === CommandType.Ultimate) (candidates ??= []).push(command);
+          else {
+            ordinary.push({ seat: squad, command });
+            this.commandSources.push("adjutant");
+          }
+        }
+        // Stable insertion order within each seat; external -> seat ordinary
+        // -> single ultimate arbitration is preserved, despite rotating admission.
+        const ordered = ordinary
+          .map((entry, i) => ({ ...entry, i }))
+          .sort((a, b) => a.seat - b.seat || a.i - b.i);
+        tickCmds.splice(
+          externalCount,
+          tickCmds.length - externalCount,
+          ...ordered.map((entry) => entry.command),
+        );
+        if (candidates !== undefined && appendBotUltimate(startView, tickCmds, candidates))
+          this.commandSources.push("adjutant");
+        const submitted = new Set<Command>();
+        for (const entry of plan.commands)
+          if (tickCmds.includes(actualByRaw.get(entry.command)!)) submitted.add(entry.command);
+        this.sharedPlanner!.commit(plan, submitted);
+      } else if (candidates !== undefined && appendBotUltimate(startView, tickCmds, candidates)) {
         this.commandSources.push("adjutant");
       }
     }
@@ -997,6 +1100,26 @@ export function replaySession(replay: SessionReplay): {
   if (replay.rules_version !== RULES_VERSION) {
     throw new RangeError(
       `session: replay rules version ${replay.rules_version}, expected ${RULES_VERSION}`,
+    );
+  }
+  // Validate new identity metadata even if malformed playback would never
+  // reach that toggle. Old replay shapes remain unchanged.
+  for (const entry of replay.adjutant_log) {
+    if (
+      entry.kind !== PROFILED_GODDESS_KIND &&
+      entry.goddess_id === undefined &&
+      entry.profile_version === undefined
+    )
+      continue;
+    if (!entry.enabled || entry.kind === undefined)
+      throw new RangeError("session: invalid profiled replay toggle");
+    resolveProfiledAdjutant(
+      {
+        kind: entry.kind,
+        ...(entry.goddess_id !== undefined ? { goddess_id: entry.goddess_id } : {}),
+        ...(entry.profile_version !== undefined ? { profile_version: entry.profile_version } : {}),
+      },
+      replay.play_mode,
     );
   }
   let origin = replay.normal_origin;
@@ -1053,6 +1176,8 @@ export function replaySession(replay: SessionReplay): {
       const entry = replay.adjutant_log[logIdx]!;
       logIdx++;
       if (!entry.enabled) {
+        if (entry.goddess_id !== undefined || entry.profile_version !== undefined)
+          throw new RangeError("session: disabled toggle cannot carry a goddess identity");
         session.setSquadAdjutant(entry.squad, null);
       } else {
         if (entry.kind === undefined) {
@@ -1061,6 +1186,10 @@ export function replaySession(replay: SessionReplay): {
         session.setSquadAdjutant(entry.squad, {
           kind: entry.kind,
           ...(entry.bot_seed !== undefined ? { bot_seed: entry.bot_seed } : {}),
+          ...(entry.goddess_id !== undefined ? { goddess_id: entry.goddess_id } : {}),
+          ...(entry.profile_version !== undefined
+            ? { profile_version: entry.profile_version }
+            : {}),
         });
       }
     }
@@ -1087,6 +1216,8 @@ export function replaySession(replay: SessionReplay): {
     session.stepOnce();
   }
 
+  if (replay.adjutant_log.slice(logIdx).some((e) => e.kind === PROFILED_GODDESS_KIND))
+    throw new RangeError("session: unreached profiled replay toggle");
   const rebuilt = session.replay();
   if (oldOrigin !== undefined) {
     // Preserve the old wire metadata only on replay reconstruction. It is

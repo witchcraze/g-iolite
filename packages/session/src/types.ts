@@ -92,6 +92,9 @@ export interface SessionEvent {
 export interface AdjutantConfig {
   readonly kind: BotKindValue;
   readonly bot_seed?: number;
+  /** Explicit debug-only profile identity and registry version; both required. */
+  readonly goddess_id?: string;
+  readonly profile_version?: number;
 }
 
 /**
@@ -103,6 +106,8 @@ export interface AdjutantToggle {
   readonly enabled: boolean;
   readonly kind?: BotKindValue;
   readonly bot_seed?: number;
+  readonly goddess_id?: string;
+  readonly profile_version?: number;
 }
 
 /** Browser launch mode; descriptive outer metadata, never proof of eligibility. */
