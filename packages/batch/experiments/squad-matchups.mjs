@@ -126,7 +126,7 @@ function wavePlan(profile, seed, lane, place) {
   });
 }
 
-function encounter(core, seed, partners, kinds, cap, posts) {
+export function encounter(core, seed, partners, kinds, cap, posts, onEvent) {
   assert.equal(partners.length, kinds.length);
   assert.deepEqual(
     [...posts].sort((a, b) => a - b),
@@ -146,6 +146,7 @@ function encounter(core, seed, partners, kinds, cap, posts) {
     incoming = 0,
     leakedHp = 0;
   const s = core.newSim({ seed, setup: setupFor(partners, cap) }, (tick, kind, a, b, c) => {
+    onEvent?.(tick, kind, a, b, c);
     if (kind === 101) {
       generated += b;
       main += c;
