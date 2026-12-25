@@ -3,6 +3,8 @@ import {
   MS_PER_TICK,
   Session,
   adjutantKindForPreset,
+  normalOriginFromProfile,
+  runFromProfile,
   replaySession,
   resolveSetupPreset,
   starsForRun,
@@ -716,7 +718,7 @@ test("12 and 20 slots render and toggle their actual high-numbered Worker assign
   }
 });
 
-test("opens and saves upper jobs through normal MP, then actually deploys and replays them (#173)", async ({
+test("opens and saves upper jobs through normal MP, deploys and casts by person and goddess (#173, #450)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
@@ -757,6 +759,7 @@ test("opens and saves upper jobs through normal MP, then actually deploys and re
     await page.waitForTimeout(500);
   };
   await expect(row("job_knight")).toContainText("MP 2400");
+  await expect(row("job_knight")).toContainText("必殺技も開放（追加購入なし）");
   await expect(row("job_paladin")).toHaveAttribute("data-status", "locked");
   await expect(row("job_ranger")).toHaveAttribute("data-status", "locked");
   await expect(dialog.getByRole("combobox", { name: "部隊1の職" })).toHaveCount(0);
@@ -795,6 +798,11 @@ test("opens and saves upper jobs through normal MP, then actually deploys and re
       goddess_squads: [],
     },
   });
+  // The page initially had only bronze jobs. The same page must already
+  // show techniques after purchase, without relying on a navigation.
+  await dialog.getByRole("button", { name: "ランを始める" }).click();
+  await expect(page.locator(".ultimate-btn")).toHaveAccessibleName(/聖騎士.*準備中/);
+  // No fixed worker time has passed; reload the saved profile for the real run.
   await page.reload();
   await expect(first).toHaveValue("paladin");
   await expect(second).toHaveValue("ranger");
@@ -815,10 +823,16 @@ test("opens and saves upper jobs through normal MP, then actually deploys and re
     start: [{ squad: 1, job: "paladin" }],
     abilities: [{ job: "ranger", ability: "brace" }],
   });
-  expect(initial.setup.ultimate_jobs).toBeUndefined();
+  expect(initial.setup.ultimate_jobs).toEqual(["ranger", "paladin"]);
   expect(initial.setup.ability_slots).toBeUndefined();
   expect(initial.setup.nest_composition).toBeUndefined();
-  expect(initial.view.squads.every((q) => q.ultimate === undefined)).toBe(true);
+  expect(initial.view.squads.map((q) => q.ultimate?.job)).toEqual([
+    "paladin",
+    "ranger",
+    undefined,
+    undefined,
+  ]);
+  await expect(page.locator(".ultimate-btn")).toHaveAccessibleName(/聖騎士.*準備中/);
   await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
   await page.waitForTimeout(500);
   await squad(2).click();
@@ -835,13 +849,77 @@ test("opens and saves upper jobs through normal MP, then actually deploys and re
     await page.evaluate(() => window.e2eDeploy.state!.view.adventurers.map((a) => a.job)),
   ).toEqual(["paladin", "ranger"]);
   expect(await page.evaluate(() => window.e2eDeploy.rejections)).toEqual([]);
-  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), (RUN_TICKS - 1) * MS_PER_TICK);
+  const run = runFromProfile(saved);
+  const origin = normalOriginFromProfile(saved);
+  const oracle = new Session({
+    seed: 1,
+    playMode: "normal",
+    setup: run.setup,
+    normalOrigin: origin,
+    adjutants: run.adjutants,
+  });
+  oracle.enqueue({ type: "buy", squad: 2, node: "deploy" });
+  oracle.stepOnce();
+  // Stop the real Worker at the first ready offer found by the deterministic
+  // Session, rather than racing a transient window at wall-clock speed.
+  while (oracle.tick() < 1200 && !oracle.over() && !oracle.view().squads[0]!.ultimate?.ready) {
+    oracle.stepOnce();
+  }
+  expect(oracle.view().squads[0]!.ultimate?.ready).toBe(true);
+  const readyTick = oracle.tick();
+  await squad(3).click();
+  await expect(page.locator(".ultimate-btn")).toBeHidden();
+  await squad(1).click();
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), (readyTick - 1) * MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.tick)).toBe(readyTick);
+  expect(await page.evaluate(() => window.e2eDeploy.state!.view.squads[0]!.ultimate)).toEqual(
+    oracle.view().squads[0]!.ultimate,
+  );
+  const skill = page.locator(".ultimate-btn");
+  await expect(skill).toBeEnabled();
+  await expect(skill).toHaveAccessibleName(/聖騎士.*発動可/);
+  await skill.click();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eDeploy.acks))
+    .toMatchObject([
+      { queued: true, scheduledTick: 0 },
+      { queued: true, scheduledTick: readyTick },
+    ]);
+  oracle.enqueue({ type: "ultimate", squad: 1 });
+  oracle.stepOnce();
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.tick)).toBe(readyTick + 1);
+  await expect(skill).toBeDisabled();
+  await squad(2).click();
+  await page.locator(".goddess-btn").click();
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.adjutants?.[1])).toBe(true);
+  await expect(skill).toBeDisabled();
+  await expect(skill).toHaveAccessibleName(/狩人.*女神ON/);
+  oracle.setSquadAdjutant(2, { kind: "apprentice_goddess" });
+  while (!oracle.over()) oracle.advanceBy(60_000);
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), RUN_TICKS * MS_PER_TICK);
   const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
   await expect(result).toBeVisible({ timeout: 40_000 });
   await expect(result.getByRole("button", { name: "リプレイ保存" })).toHaveCount(0);
   const finished = await page.evaluate(() => window.e2eDeploy.finished!);
   expect(finished.replay.play_mode).toBe("normal");
   expect(finished.replay.setup).toEqual(initial.setup);
+  expect(finished.replay.normal_origin).toEqual(origin);
+  expect(finished.replay.normal_origin).not.toHaveProperty("stars");
+  expect(finished.result).toEqual(oracle.result());
+  expect(finished.replay).toEqual(oracle.replay());
+  expect(finished.result.record.ultimates).toMatchObject([
+    { tick: readyTick, squad: 1, job: "paladin", effective_total: expect.any(Number) },
+    { squad: 2, job: "ranger", effective_total: expect.any(Number) },
+  ]);
+  expect(
+    finished.replay.commands.flatMap((c, i) =>
+      c.type === "ultimate" ? [finished.replay.command_sources[i]] : [],
+    ),
+  ).toEqual(["player", "adjutant"]);
+  await expect(result.getByText("必殺技の発動回数", { exact: true }).locator("+ *")).toHaveText(
+    "2",
+  );
   expect(
     runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
   ).toEqual(finished.result);

@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   Session,
   firstProfile,
+  normalOriginFromProfile,
   openForNextRun,
   readProfile,
   replaySession,
@@ -254,11 +255,16 @@ describe("ordinary upper job unlock and stage-4 trial parity (#173)", () => {
       abilities: [{ job: "paladin", ability: "brace" }],
     });
     expect(run.setup.unlocked.jobs).toEqual(["warrior", "knight", "paladin"]);
-    expect(run.setup.ultimate_jobs).toBeUndefined();
+    expect(run.setup.ultimate_jobs).toEqual(["paladin"]);
     expect(run.setup.ability_slots).toBeUndefined();
     expect(run.setup.nest_composition).toBeUndefined();
     expect(
-      new Session({ seed: 1, setup: run.setup, playMode: "normal" }).view().squads[0]!.ultimate,
-    ).toBeUndefined();
+      new Session({
+        seed: 1,
+        setup: run.setup,
+        playMode: "normal",
+        normalOrigin: normalOriginFromProfile(restored.value),
+      }).view().squads[0]!.ultimate,
+    ).toMatchObject({ job: "paladin", ready: false, remaining_ticks: 600 });
   });
 });

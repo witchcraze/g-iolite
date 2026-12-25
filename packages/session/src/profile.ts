@@ -11,7 +11,7 @@ import {
   type Formation,
   type SavedProfile,
 } from "@g-iolite/core/meta";
-import type { SessionConfig } from "./types.js";
+import type { NormalRunOrigin, SessionConfig } from "./types.js";
 
 // Clients reach the saved profile through this package, since they do not
 // import core runtime code (0002 §2, §4.4).
@@ -20,6 +20,7 @@ export {
   applyRunResult,
   defaultChart,
   isAvailable,
+  normalJobHasUltimate,
   openItem,
   readProfile,
   starsForRun,
@@ -114,6 +115,19 @@ export function tuningChanges(id: string): TuningChange[] {
     from: before[key],
     to: after[key],
   }));
+}
+
+/** Keep only the inputs to ordinary Setup generation. No MP or profile identity
+ * is sent to the Worker or stored in technique-enabled replays. */
+export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin {
+  const formation = formationOf(profile);
+  return {
+    opened: [...profile.opened],
+    formation: {
+      squad_jobs: [...formation.squad_jobs],
+      abilities: formation.abilities.map(({ job, ability }) => ({ job, ability })),
+    },
+  };
 }
 
 /** Expects a profile that readProfile accepted. */

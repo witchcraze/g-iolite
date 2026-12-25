@@ -1,4 +1,5 @@
 import type { BotKindValue } from "@g-iolite/bots";
+import type { Formation } from "@g-iolite/core/meta";
 import type {
   CommandTypeValue,
   EventKindValue,
@@ -106,6 +107,15 @@ export interface AdjutantToggle {
 /** Browser launch mode; descriptive outer metadata, never proof of eligibility. */
 export type PlayMode = "normal" | "debug";
 
+/** Minimal ordinary launch inputs. The Session derives the Setup itself; no
+ * trial tuning, skill flags, wallet balance or account identity comes from here.
+ * Local profile-derived metadata, not authenticated proof of purchases. The
+ * goddess ON/OFF state stays in the separately recorded adjutant_log. */
+export interface NormalRunOrigin {
+  readonly opened: readonly string[];
+  readonly formation: Pick<Formation, "squad_jobs" | "abilities">;
+}
+
 /**
  * Session-level replay extending core's Replay with outer metadata fields (0002 §4.1 & §8).
  * Core ignores outer fields, so a SessionReplay can be passed directly to core replay verification.
@@ -115,6 +125,8 @@ export interface SessionReplay extends Replay {
   readonly adjutant_log: AdjutantToggle[];
   /** Omitted by legacy/headless sessions: unclassified, not implicitly normal. */
   readonly play_mode?: PlayMode;
+  /** Required to reconstruct new normal technique-enabled runs; absent in old records. */
+  readonly normal_origin?: NormalRunOrigin;
 }
 
 /**
@@ -125,6 +137,8 @@ export interface SessionConfig {
   readonly setup?: Setup;
   /** Optional launch provenance. Not an input to the simulation or its state hash. */
   readonly playMode?: PlayMode;
+  /** Ordinary launch inputs; when present, Setup must match a fresh validated normal plan. */
+  readonly normalOrigin?: NormalRunOrigin;
   /** Real-time speed multiplier (1 = 10 ticks/s). Must be finite and > 0. Defaults to 1. */
   readonly speed?: number;
   /**

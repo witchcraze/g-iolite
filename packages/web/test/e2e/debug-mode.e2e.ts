@@ -279,7 +279,7 @@ for (const preset of ["jobs_silver_ultimate", "jobs_gold_ultimate"] as const) {
         window.e2eMode.started[0]!.view.squads.some((q) => "ultimate" in q),
       ),
     ).toBe(false);
-    await expect(page.locator(".ultimate-btn")).toHaveCount(0);
+    await expect(page.locator(".ultimate-btn")).toBeHidden();
   });
 }
 

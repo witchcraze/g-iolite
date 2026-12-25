@@ -12,6 +12,7 @@ export {
 export { checkChart } from "./check.js";
 export {
   firstFormation,
+  normalJobHasUltimate,
   openRange,
   planRun,
   setupUpTo,

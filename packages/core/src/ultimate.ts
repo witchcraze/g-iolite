@@ -1,4 +1,4 @@
-/** Initial #155 debug trial. The normal game never opts into these values. */
+/** Initial #155 trial values, also used by ordinary upper jobs in #450. */
 export const ULTIMATE_CD_TICKS = 600;
 
 export interface UltimateDef {

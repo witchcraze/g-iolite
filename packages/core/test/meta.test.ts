@@ -450,7 +450,9 @@ describe("run plan from a profile and a formation (#167)", () => {
       });
       expect(plan.setup.unlocked.abilities).toEqual([]);
       expect(plan.setup.ability_slots).toBeUndefined();
-      expect(plan.setup.ultimate_jobs).toBeUndefined();
+      expect(plan.setup.ultimate_jobs).toEqual([silver, gold]);
+      // Buying a job without selecting it leaves the old bronze-only run unchanged.
+      expect(value(planRun(pGold, ONE_WARRIOR)).setup.ultimate_jobs).toBeUndefined();
       expect(validateSetup(plan.setup)).toEqual([]);
       expect(reasons(openItem({ ...pSilver, stars: 4799 }, `job_${gold}`))).toContain(
         MetaReason.NotEnoughStars,
@@ -496,7 +498,9 @@ describe("run plan from a profile and a formation (#167)", () => {
       let p: Profile = { stars: 100_000, opened: [] };
       for (const id of buyIds) p = value(openItem(p, id));
       const plan = value(planRun(p, { squad_jobs: jobs, abilities: [], goddess_squads: [] }));
-      expect(setup).toEqual(plan.setup);
+      expect(plan.setup).toEqual(
+        tier === JobTier.Bronze ? setup : { ...setup, ultimate_jobs: jobs },
+      );
       expect(setup.start).toEqual([{ squad: 1, job: jobs[0] }]);
       expect(setup.unlocked.jobs).toHaveLength(4 * tier);
       expect(setup.tuning).toEqual(setupUpTo("income_up_1").tuning);
