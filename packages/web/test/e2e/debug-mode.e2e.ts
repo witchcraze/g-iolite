@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   replaySession,
   resolveSetupPreset,
@@ -32,6 +35,7 @@ declare global {
       rangedForecast?: Ticked;
       rangedSeen?: Ticked;
       maxPhase?: number;
+      latestTick?: number;
       saved: () => string | null;
       advance?: (speed?: number) => void;
     };
@@ -91,6 +95,7 @@ function hookMode({
           trace.firstForecast = event.data;
         }
         if (event.data.type === "tick") {
+          trace.latestTick = event.data.tick;
           const v = event.data.view;
           trace.maxPhase = Math.max(
             trace.maxPhase ?? 0,
@@ -133,6 +138,64 @@ async function assertIsolated(page: Page): Promise<void> {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(hookMode, { key: PROFILE_KEY, save: SAVE, termKey: TERMINATIONS });
 });
+
+for (const setup of ["default", "first_state"] as const) {
+  test(`downloaded ${setup} replay matches the real Worker result through the CLI (#201)`, async ({
+    page,
+  }) => {
+    // No optional detail panel is necessary: the explicit debug mode alone enables export.
+    await page.goto(`/?mode=debug&seed=1&setup=${setup}`);
+    await expect(page.locator(".debug-mode-badge")).toBeVisible();
+    await expect(page.getByRole("button", { name: "リプレイ保存" })).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+    if (setup === "default") {
+      // Real player command, then actual goddess commands. Do not start her before
+      // the player command reaches the core, since ON deliberately blocks it.
+      await page.locator(".buy-btn").nth(1).click();
+      await page.evaluate(() => window.e2eMode.advance!(1));
+      await expect
+        .poll(() => page.evaluate(() => window.e2eMode.latestTick ?? 0))
+        .toBeGreaterThan(0);
+      await page.evaluate(() => window.e2eMode.advance!(0.001));
+      await menu(page).click();
+      await page.getByRole("button", { name: "全女神 ON", exact: true }).click();
+      await menu(page).click();
+    }
+    await page.evaluate(() => window.e2eMode.advance!());
+    await expect(result(page)).toBeVisible({ timeout: 30_000 });
+    const [ended] = await page.evaluate(() => window.e2eMode.ended);
+    if (setup === "default") {
+      expect(ended!.replay.command_sources).toContain("player");
+      expect(ended!.replay.command_sources).toContain("adjutant");
+    }
+    const downloaded = page.waitForEvent("download");
+    await result(page).getByRole("button", { name: "リプレイ保存" }).click();
+    const file = await downloaded;
+    expect(file.suggestedFilename()).toBe("g-iolite-replay.json");
+    const path = (await file.path())!;
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(ended!.replay);
+    const cli = fileURLToPath(new URL("../../../batch/dist/cli.js", import.meta.url));
+    const report = JSON.parse(
+      execFileSync(process.execPath, [cli, "replay", "-input", path], { encoding: "utf8" }),
+    );
+    expect(report).toEqual({
+      status: "match",
+      expected_hash: ended!.result.hash,
+      actual_hash: ended!.result.hash,
+      differences: [],
+      result: ended!.result,
+    });
+    expect(
+      execFileSync(process.execPath, [cli, "replay", "-input", path, "-breakdown"], {
+        encoding: "utf8",
+      }),
+    ).toContain("verification: match");
+    await assertIsolated(page);
+    await result(page).getByRole("button", { name: "もう一度遊ぶ" }).click();
+    await expect(result(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: "リプレイ保存" })).toHaveCount(0);
+  });
+}
 
 test("multi-slot trial lists actual equipment and starts the isolated debug setup (#184)", async ({
   page,

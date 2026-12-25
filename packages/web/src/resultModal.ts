@@ -32,6 +32,7 @@ export class ResultModalController {
   private open = false;
   private previouslyFocused: HTMLElement | null = null;
   private restartBtnEl!: HTMLButtonElement;
+  private replayBtnEl?: HTMLButtonElement;
   private currentResult: Result | null = null;
   private currentReplay: SessionReplay | null = null;
   private currentStars: RunStars | null = null;
@@ -85,6 +86,7 @@ export class ResultModalController {
   reset(): void {
     this.currentResult = null;
     this.currentReplay = null;
+    if (this.replayBtnEl !== undefined) this.replayBtnEl.hidden = true;
     this.currentStars = null;
     this.hide();
   }
@@ -160,6 +162,11 @@ export class ResultModalController {
       this.hide();
       this.callbacks.onRestart();
     });
+    if (this.callbacks.playMode === "debug") {
+      this.replayBtnEl = button("リプレイ保存", () => this.downloadReplay());
+      this.replayBtnEl.hidden = true;
+      actionRow.append(this.replayBtnEl);
+    }
     const { onOpenSave, onDebugSettings, onNormalMode } = this.callbacks;
     if (onOpenSave !== undefined) {
       actionRow.append(button("セーブデータ", onOpenSave));
@@ -223,7 +230,40 @@ export class ResultModalController {
     }
   }
 
+  private downloadReplay(): void {
+    const replay = this.currentReplay;
+    if (!this.open || this.callbacks.playMode !== "debug" || replay?.play_mode !== "debug") return;
+    // Only the session replay, never the profile or a new storage/network path.
+    const data: SessionReplay = {
+      format_version: replay.format_version,
+      rules_version: replay.rules_version,
+      seed: replay.seed,
+      setup: replay.setup,
+      commands: replay.commands,
+      hash: replay.hash,
+      ...(replay.content_hash !== undefined ? { content_hash: replay.content_hash } : {}),
+      checkpoints: replay.checkpoints,
+      command_sources: replay.command_sources,
+      adjutant_log: replay.adjutant_log,
+      play_mode: replay.play_mode,
+    };
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 2) + "\n"], { type: "application/json" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "g-iolite-replay.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    // Let the browser start the download before releasing its URL.
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
   private render(): void {
+    if (this.replayBtnEl !== undefined) {
+      this.replayBtnEl.hidden = this.currentReplay?.play_mode !== "debug";
+    }
     const res = this.currentResult;
     if (res === null) {
       return;
