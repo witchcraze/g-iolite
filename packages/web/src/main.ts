@@ -45,6 +45,7 @@ import { DEFAULT_CONTROL_BINDINGS, nextSpeed, resolveKeyAction } from "./control
 import { DebugPanel } from "./debugPanel.js";
 import { showDebugLaunch } from "./debugLaunch.js";
 import { FormationScreen } from "./formation.js";
+import { planGroupMove, toggleGroupSquad } from "./groupMove.js";
 import { attachHints } from "./hints.js";
 import { InfoPanel } from "./infoPanel.js";
 import { SnapshotInterpolator } from "./interpolator.js";
@@ -85,6 +86,7 @@ async function bootstrap(): Promise<void> {
 
   const parsedUrl = parseRunUrl(window.location.search);
   const isDebug = parsedUrl.mode === "debug";
+  const groupMoveTrial = isDebug && parsedUrl.setupPreset === "squads_8_trial";
   const path = window.location.pathname;
   if (isDebug && !parsedUrl.autoStart) {
     // No game worker, renderer, profile or account until a trial starts.
@@ -169,6 +171,8 @@ async function bootstrap(): Promise<void> {
   const startNewRun = (): void => {
     const seed = parsedUrl.explicitSeed ?? generateRunSeed();
     const run = nextRun();
+    uiState = { ...uiState, groupSelection: undefined, groupLastSubmission: undefined };
+    renderer.setSelectedSquad(uiState.selectedSquad);
     if (uiState.selectedSquad > run.setup.squad_jobs.length) {
       uiState = { ...uiState, selectedSquad: 1 };
       renderer.setSelectedSquad(1);
@@ -204,8 +208,27 @@ async function bootstrap(): Promise<void> {
     if (!Number.isSafeInteger(squad) || squad < 1 || squad > squadCountOf(client.getState())) {
       return;
     }
-    uiState = { ...uiState, selectedSquad: squad };
-    renderer.setSelectedSquad(squad);
+    if (uiState.groupSelection !== undefined) {
+      const groupSelection = toggleGroupSquad(uiState.groupSelection, squad);
+      uiState = { ...uiState, groupSelection };
+      renderer.setGroupSelection(groupSelection);
+    } else {
+      uiState = { ...uiState, selectedSquad: squad };
+      renderer.setSelectedSquad(squad);
+    }
+    syncHud();
+  };
+
+  const toggleGroupMove = (): void => {
+    if (!groupMoveTrial || client.getState().status !== "running") return;
+    if (uiState.groupSelection === undefined) {
+      const groupSelection = [uiState.selectedSquad];
+      uiState = { ...uiState, groupSelection, groupLastSubmission: undefined };
+      renderer.setGroupSelection(groupSelection);
+    } else {
+      uiState = { ...uiState, groupSelection: undefined, groupLastSubmission: undefined };
+      renderer.setSelectedSquad(uiState.selectedSquad);
+    }
     syncHud();
   };
 
@@ -219,7 +242,11 @@ async function bootstrap(): Promise<void> {
 
   const toggleSquadAdjutant = (squad: SquadNumber): void => {
     const state = client.getState();
-    if (state.status !== "running" || squad > squadCountOf(state)) {
+    if (
+      uiState.groupSelection !== undefined ||
+      state.status !== "running" ||
+      squad > squadCountOf(state)
+    ) {
       return;
     }
     if (!hasGoddessAssignment(state, squad)) {
@@ -240,7 +267,7 @@ async function bootstrap(): Promise<void> {
 
   const toggleAllAdjutants = (): void => {
     const state = client.getState();
-    if (state.status !== "running") {
+    if (uiState.groupSelection !== undefined || state.status !== "running") {
       return;
     }
     const nextEnabled = !allAdjutantsOn(state);
@@ -257,6 +284,24 @@ async function bootstrap(): Promise<void> {
   const issueMoveCommand = (point: { readonly x: number; readonly y: number }): void => {
     const state = client.getState();
     if (state.status !== "running") {
+      return;
+    }
+    if (uiState.groupSelection !== undefined) {
+      const { targets, skipped } = planGroupMove(state, uiState.groupSelection);
+      const sent = targets.filter((squad) => client.sendCommand({ type: "move", squad, point }));
+      const excluded = skipped.length ? `・除外: ${skipped.join("、")}` : "";
+      const groupLastSubmission = `一括移動: ${sent.length}隊へ送信（受付は別）${excluded}`;
+      noticeLog.push(
+        sent.length && !skipped.length ? "info" : "warn",
+        state.tick,
+        groupLastSubmission,
+      );
+      uiState = { ...uiState, groupLastSubmission };
+      if (sent.length !== 0) {
+        uiState = { ...uiState, groupSelection: undefined };
+        renderer.setSelectedSquad(uiState.selectedSquad);
+      }
+      syncHud();
       return;
     }
     const squad = uiState.selectedSquad;
@@ -321,10 +366,11 @@ async function bootstrap(): Promise<void> {
       onRestart: startByPress,
       onNextSpeed: changeSpeed,
       onSelectSquad: selectSquad,
+      ...(groupMoveTrial && { onToggleGroupMove: toggleGroupMove }),
       onWholeMap: () => renderer.goHome(),
       onBuyNode: (node) => {
         const state = client.getState();
-        if (state.status !== "running") {
+        if (uiState.groupSelection !== undefined || state.status !== "running") {
           return;
         }
         const squad = uiState.selectedSquad;
@@ -351,6 +397,7 @@ async function bootstrap(): Promise<void> {
         onUltimate: (squad: number) => {
           const state = client.getState();
           if (
+            uiState.groupSelection === undefined &&
             state.status === "running" &&
             squad === uiState.selectedSquad &&
             !state.adjutantSquads[squad - 1] &&
@@ -437,6 +484,8 @@ async function bootstrap(): Promise<void> {
         syncHud();
       },
       onEnded: (result, replay) => {
+        uiState = { ...uiState, groupSelection: undefined, groupLastSubmission: undefined };
+        renderer.setSelectedSquad(uiState.selectedSquad);
         if (store !== null && isCurrentNormalReplay(replay)) {
           const problem = store.update((profile) => applyRunResult(profile, result));
           if (problem !== null) {
@@ -526,6 +575,11 @@ async function bootstrap(): Promise<void> {
       return;
     }
     if (resultModal.isOpen()) {
+      return;
+    }
+    if (event.key === "Escape" && uiState.groupSelection !== undefined) {
+      event.preventDefault();
+      toggleGroupMove();
       return;
     }
     const action = resolveKeyAction(event.key, DEFAULT_CONTROL_BINDINGS, {
