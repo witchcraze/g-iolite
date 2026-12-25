@@ -1933,7 +1933,8 @@
     "direct_event_amount_p50_early_late": "Early ticks <1800 and later ticks >=1800, order: raw EV_ADV_HIT (ordinary direct/carry), EV_ADV_HIT_NEST, EV_ENEMY_HIT. Not actual net total HP loss, and not complete splash or technique damage. Ordinary heal has no equivalent event; fixed fixture demonstrates priest/saint intrinsic maximum and aura-tag mitigation.",
     "at_tick1800": "View at exact minute boundary if the run survives to that tick; sample count given. HP ratio is sum live-party HP / sum live-party maximum HP, permille; composition and upgrades differ. Not direct healing amount.",
     "last_minute_snapshot": "Last available whole-minute boundary before run end, not final state or equal duration. Attack-per-second is current potential based on public View/base attack and interval; no target count, uptime, or heal guarantee.",
-    "wall_ms": "Sequential Node wall time from performance.now for batch play (including observer) and separate input replay (including event tracing). No warmed/control benchmark, CPU load isolation or real-device performance guarantee. Different ending ticks confound runtime."
+    "wall_ms": "Sequential Node wall time from performance.now for batch play (including observer) and separate input replay (including event tracing). No warmed/control benchmark, CPU load isolation or real-device performance guarantee. Different ending ticks confound runtime.",
+    "attack_per_second_p50": "Batch attackPerSecond sums public View attack × ticks per second / interval for every adventurer, including downed members. This is a potential attack measure, not actual damage per second or healing; does not count hit eligibility, target count or uptime."
   },
   "checks": {
     "full_cases": 90,
