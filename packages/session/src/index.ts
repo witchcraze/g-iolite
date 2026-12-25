@@ -70,6 +70,7 @@ export {
   type CommandSource,
   type EnqueueReceipt,
   type ExternalCommandSource,
+  type GoddessTraceEntry,
   type NormalRunOrigin,
   type PlayMode,
   type SessionConfig,

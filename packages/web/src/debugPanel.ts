@@ -1,3 +1,4 @@
+import type { GoddessTraceEntry } from "@g-iolite/session";
 import type { View } from "@g-iolite/core";
 import type { RunClientState } from "./client.js";
 import { button, element } from "./dom.js";
@@ -11,6 +12,80 @@ const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
   info: "INFO",
 };
 const LOG_ROWS = 12;
+const GODDESS_ROWS = 12;
+const GODDESS_LIMIT = 60;
+
+const PURPOSE_LABELS: Readonly<Record<GoddessTraceEntry["purpose"], string>> = {
+  unknown: "目的不明",
+  guard_danger: "脅威が大きいため守備",
+  guard_strength: "出撃条件未達（人数・守備）",
+  guard_no_target: "有効な攻略目標なし",
+  target_gone: "目標消失",
+  return_danger: "脅威のため帰還",
+  return_losses: "生存者不足のため帰還",
+  return_risky: "攻略先の危険のため帰還",
+  return_no_target: "次の攻略目標なし・帰還",
+  raid_nest: "闇だまり攻略",
+  raid_hikui: "灯喰い攻略",
+  raid_continue: "攻略継続",
+  track_hikui: "灯喰い追跡",
+  not_deployed: "未出撃",
+  reaction_wait: "反応待ち",
+  command_capacity: "手数不足",
+  purchase_interval: "購入間隔待ち",
+  no_purchase: "購入候補なし",
+  tp_reserve: "TP購入条件不足",
+  buy_cheapest: "最安購入候補",
+  ultimate_cooldown: "必殺技準備中",
+  ultimate_unavailable: "必殺技・出撃/生存条件不足",
+  ultimate_no_offer: "必殺技・有効対象なし",
+  ultimate_not_ready: "必殺技・使用不可",
+  ultimate_wait_effect: "必殺技・効果待ち",
+  ultimate_immediate: "必殺技・即時",
+  ultimate_worthwhile: "必殺技・効果条件達成",
+  ultimate_waited: "必殺技・待機上限",
+  ultimate_ending: "必殺技・終盤",
+};
+
+const OUTCOME_LABELS: Readonly<Record<GoddessTraceEntry["outcome"], string>> = {
+  waiting: "見送り",
+  accepted: "受理",
+  rejected: "core拒否",
+  scope_rejected: "担当外拒否",
+  bot_arbitration: "bot内調停で未提出",
+  session_arbitration: "Session調停で未提出",
+  unknown: "受付不明",
+};
+
+function goddessRow(entry: GoddessTraceEntry): HTMLElement {
+  const command = entry.command;
+  const action =
+    command === undefined
+      ? entry.phase
+      : `${command.type}${command.node === undefined ? "" : ":" + command.node}`;
+  const target = entry.target?.nest
+    ? ` 巣${entry.target.nest}`
+    : entry.target?.enemy
+      ? ` 敵${entry.target.enemy}`
+      : command?.point
+        ? ` (${command.point.x},${command.point.y})`
+        : "";
+  const index = entry.index === undefined ? "" : ` #${entry.index}`;
+  const decision =
+    entry.decidedTick !== undefined && entry.decidedTick !== entry.tick
+      ? ` 判断tick${entry.decidedTick}`
+      : "";
+  const squad =
+    command !== undefined && command.squad !== entry.seat ? `→部隊${command.squad}` : "";
+  return element("div", "log-row goddess-decision-row", [
+    element("span", "log-time", `${formatGameTime(entry.tick)} (tick${entry.tick})`),
+    element(
+      "span",
+      "log-msg",
+      `${entry.kind} 部隊${entry.seat}${squad} ${action}${target} ${PURPOSE_LABELS[entry.purpose]}${decision} [${OUTCOME_LABELS[entry.outcome]}${index}${entry.rejection === undefined ? "" : " " + entry.rejection}]`,
+    ),
+  ]);
+}
 
 /**
  * What only testing needs, shown with ?debug: the exact numbers, the frame
@@ -19,6 +94,8 @@ const LOG_ROWS = 12;
 export class DebugPanel {
   private readonly values = new Map<string, HTMLElement>();
   private readonly rowsEl = element("div", "log-list");
+  private readonly goddessRowsEl = element("div", "log-list");
+  private readonly goddessRows: GoddessTraceEntry[] = [];
   private readonly filterBtns = new Map<LogLevel, HTMLButtonElement>();
 
   constructor(root: HTMLElement, log: NoticeLog) {
@@ -47,7 +124,29 @@ export class DebugPanel {
       this.filterBtns.set(level, btn);
       filters.append(btn);
     }
-    root.append(grid, filters, this.rowsEl);
+    this.goddessRowsEl.setAttribute("aria-label", "女神の判断ログ");
+    root.append(
+      grid,
+      filters,
+      this.rowsEl,
+      element("div", "hud-label", "女神の判断（最新）"),
+      this.goddessRowsEl,
+    );
+  }
+
+  appendGoddessDecisions(decisions: readonly GoddessTraceEntry[]): void {
+    this.goddessRows.push(...decisions.slice(-GODDESS_LIMIT));
+    if (this.goddessRows.length > GODDESS_LIMIT) {
+      this.goddessRows.splice(0, this.goddessRows.length - GODDESS_LIMIT);
+    }
+    this.goddessRowsEl.replaceChildren(
+      ...this.goddessRows.slice(-GODDESS_ROWS).reverse().map(goddessRow),
+    );
+  }
+
+  clearGoddessDecisions(): void {
+    this.goddessRows.length = 0;
+    this.goddessRowsEl.replaceChildren();
   }
 
   update(state: RunClientState, log: NoticeLog, fps: number): void {

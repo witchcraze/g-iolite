@@ -2,6 +2,7 @@ import {
   Session,
   SessionWorkerHost,
   type SessionReplay,
+  type GoddessTraceEntry,
   type WorkerClock,
   type WorkerMessagePort,
   type WorkerRequest,
@@ -323,3 +324,35 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     ]);
   });
 });
+
+it("forwards only explicit debug goddess decisions through structured clone, and not after stop or restart", () => {
+  const { clientPort, workerPort } = createStructuredClonePortPair();
+  const clock = new FakeWorkerClock();
+  const host = new SessionWorkerHost(workerPort, clock);
+  const seen: GoddessTraceEntry[] = [];
+  const client = new RunClient(clientPort, {
+    onGoddessDecisions: (rows) => seen.push(...rows),
+  });
+  client.start({ seed: 1, playMode: "debug", traceGoddessDecisions: true });
+  expect(client.setSquadAdjutant(1, true)).toBe(true);
+  clock.step(100);
+  expect(seen.some((d) => d.seat === 1 && d.outcome === "waiting")).toBe(true);
+  const count = seen.length;
+  client.stop();
+  clock.step(60_000);
+  expect(seen).toHaveLength(count);
+  client.start({ seed: 1, playMode: "debug" });
+  expect(client.setSquadAdjutant(1, true)).toBe(true);
+  clock.step(60_000);
+  expect(seen).toHaveLength(count);
+  client.start({ seed: 1, playMode: "debug", traceGoddessDecisions: true });
+  expect(client.setSquadAdjutant(1, true)).toBe(true);
+  clock.step(100);
+  expect(seen.slice(count).every((row) => row.tick === 0)).toBe(true);
+  expect(seen.length).toBeGreaterThan(count);
+  clock.step(1_000_000);
+  expect(client.getState().status).toBe("ended");
+  expect(client.getState().replay).not.toHaveProperty("goddessDecisions");
+  client.dispose();
+  host.dispose();
+}, 20_000);

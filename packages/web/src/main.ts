@@ -12,6 +12,7 @@ import {
   resolveSetupPreset,
   runFromProfile,
   starsForRun,
+  type GoddessTraceEntry,
   type NormalRunOrigin,
   type ProfileRun,
   type SessionReplay,
@@ -130,12 +131,14 @@ async function bootstrap(): Promise<void> {
     fpsWindowStart = performance.now();
     resultModal.reset();
     noticeLog.clear();
+    debugPanel?.clearGoddessDecisions();
     // Even when the tab sleeps, send at least one View during every nest forecast.
     // That leaves its location available for the streetlight after it disappears.
     const lead = resolveTuning(run.setup.tuning).tuning.nest_forecast_ticks;
     client.start({
       seed,
       playMode: parsedUrl.mode,
+      ...(isDebug && parsedUrl.debug ? { traceGoddessDecisions: true } : {}),
       setup: run.setup,
       adjutants: run.adjutants,
       ...(run.normalOrigin !== undefined ? { normalOrigin: run.normalOrigin } : {}),
@@ -347,6 +350,12 @@ async function bootstrap(): Promise<void> {
         }
         syncHud();
       },
+      ...(debugPanel !== null
+        ? {
+            onGoddessDecisions: (decisions: readonly GoddessTraceEntry[]) =>
+              debugPanel.appendGoddessDecisions(decisions),
+          }
+        : {}),
       onRejections: (rejections, tick) => {
         for (const rej of rejections) {
           const info = rejectReasonInfo(rej.reason, goddessName);

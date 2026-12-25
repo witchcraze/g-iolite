@@ -27,6 +27,7 @@ import {
   type Target,
 } from "./reactive.js";
 import { commandsLeft, recruit, upgrade, type Bot, type Purchase } from "./types.js";
+import type { GoddessPurpose, GoddessTraceSink } from "./goddessTrace.js";
 import { appendBotUltimate, withUltimatePolicy, type UltimatePolicy } from "./ultimate.js";
 
 /**
@@ -158,6 +159,7 @@ function checkParams(p: GoddessParams): void {
 export function createGoddess(
   seed: U64 | number | bigint | string,
   params: GoddessParams = DEFAULT_GODDESS,
+  trace?: GoddessTraceSink,
 ): Bot {
   checkParams(params);
   const rng = new BotRng(seed);
@@ -170,6 +172,9 @@ export function createGoddess(
   let out: Target = HOME;
   let outPos: Vec = { x: 0, y: 0 };
   let pending: PendingMove | undefined;
+  let movePurpose: GoddessPurpose = "unknown";
+  let pendingPurpose: GoddessPurpose = "unknown";
+  let pendingDecisionTick = 0;
   let nextBuy = 0;
   let buyWaiting = false;
   let buyAt = 0;
@@ -238,12 +243,18 @@ export function createGoddess(
     if (!isHome(out)) {
       const pos = targetPos(v, out);
       if (danger || alive * 2 < members) {
+        if (trace !== undefined) movePurpose = danger ? "return_danger" : "return_losses";
         return HOME;
       }
       if (pos !== undefined && !(out.nest !== 0 && tooRisky(v, out.nest, alive))) {
+        if (trace !== undefined) movePurpose = "raid_continue";
         return out;
       }
       if (pos !== undefined || !safe || alive === 0) {
+        if (trace !== undefined) {
+          movePurpose =
+            pos !== undefined ? "return_risky" : !safe ? "return_danger" : "return_losses";
+        }
         return HOME;
       }
     } else if (
@@ -251,11 +262,14 @@ export function createGoddess(
       !mayHeadOut(v, alive, members, holding) ||
       (params.leavesHolder === true && holding === 0)
     ) {
+      if (trace !== undefined) {
+        movePurpose = !safe ? "guard_danger" : "guard_strength";
+      }
       return HOME;
     }
 
     const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
-    return bestTarget(
+    const target = bestTarget(
       v,
       from,
       alive,
@@ -267,6 +281,17 @@ export function createGoddess(
       alone?.maxTravel,
       params.compositionJudgment === true ? compositionPenalty(v, squad) : undefined,
     );
+    if (trace !== undefined) {
+      movePurpose =
+        target.nest !== 0
+          ? "raid_nest"
+          : target.enemy !== 0
+            ? "raid_hikui"
+            : isHome(out)
+              ? "guard_no_target"
+              : "return_no_target";
+    }
+    return target;
   }
 
   function tooRisky(v: View, nest: number, alive: number): boolean {
@@ -300,28 +325,70 @@ export function createGoddess(
       const p = targetPos(v, want);
       if (p !== undefined && want.enemy !== 0 && !within(p, outPos, RETARGET_DIST) && left > 0) {
         outPos = { x: p.x, y: p.y };
-        return { tick: v.tick, type: CommandType.Run, squad, point: outPos };
+        const command = { tick: v.tick, type: CommandType.Run, squad, point: outPos };
+        trace?.({
+          phase: "move",
+          purpose: "track_hikui",
+          tick: v.tick,
+          decidedTick: v.tick,
+          command,
+          target: want,
+        });
+        return command;
       }
+      trace?.({
+        phase: "move",
+        purpose:
+          p !== undefined && want.enemy !== 0 && !within(p, outPos, RETARGET_DIST) && left <= 0
+            ? "command_capacity"
+            : movePurpose,
+        tick: v.tick,
+      });
     } else if (pending === undefined || !sameTarget(pending.to, want)) {
       pending = { tick: v.tick + delay(), to: want };
+      if (trace !== undefined) {
+        pendingPurpose = movePurpose;
+        pendingDecisionTick = v.tick;
+      }
     }
 
     if (pending === undefined || v.tick < pending.tick || left <= 0) {
+      if (pending !== undefined)
+        trace?.({
+          phase: "move",
+          purpose: left <= 0 ? "command_capacity" : "reaction_wait",
+          tick: v.tick,
+        });
       return undefined;
     }
     const p = targetPos(v, pending.to);
     if (p === undefined) {
       pending = undefined;
+      trace?.({ phase: "move", purpose: "target_gone", tick: v.tick });
       return undefined;
     }
     out = pending.to;
     outPos = { x: p.x, y: p.y };
     pending = undefined;
-    return { tick: v.tick, type: CommandType.Run, squad, point: outPos };
+    const command = { tick: v.tick, type: CommandType.Run, squad, point: outPos };
+    trace?.({
+      phase: "move",
+      purpose: pendingPurpose,
+      tick: v.tick,
+      decidedTick: pendingDecisionTick,
+      command,
+      target: out,
+    });
+    return command;
   }
 
   function buy(v: View, left: number): Command | undefined {
     if (left <= 0 || v.tick < nextBuy) {
+      trace?.({
+        phase: "buy",
+        purpose: left <= 0 ? "command_capacity" : "purchase_interval",
+        tick: v.tick,
+      });
       return undefined;
     }
     const cands: Purchase[] = [recruit(v, squad), upgrade(v, squad)];
@@ -334,6 +401,11 @@ export function createGoddess(
     }
     if (best === undefined || v.loot * 100 < best.cost * params.buyReservePct) {
       buyWaiting = false;
+      trace?.({
+        phase: "buy",
+        purpose: best === undefined ? "no_purchase" : "tp_reserve",
+        tick: v.tick,
+      });
       return undefined;
     }
     // The same reaction delay as her moves, set by her personality
@@ -343,10 +415,19 @@ export function createGoddess(
       buyAt = v.tick + delay();
     }
     if (v.tick < buyAt) {
+      trace?.({ phase: "buy", purpose: "reaction_wait", tick: v.tick });
       return undefined;
     }
     buyWaiting = false;
     nextBuy = v.tick + buyInterval;
+    // The cheapest purchase is re-evaluated at issuance, not held from buyAt.
+    trace?.({
+      phase: "buy",
+      purpose: "buy_cheapest",
+      tick: v.tick,
+      decidedTick: v.tick,
+      command: best.cmd,
+    });
     return best.cmd;
   }
 
@@ -366,6 +447,8 @@ export function createGoddess(
       const m = v.squads[squad - 1]!.deployed ? move(v, left) : undefined;
       if (m !== undefined) {
         cmds.push(m);
+      } else if (!v.squads[squad - 1]!.deployed) {
+        trace?.({ phase: "move", purpose: "not_deployed", tick: v.tick });
       }
       const b = buy(v, left - cmds.length);
       if (b !== undefined) {
@@ -381,12 +464,14 @@ export function createUltimateGoddess(
   seed: U64 | number | bigint | string,
   params: GoddessParams,
   policy: UltimatePolicy,
+  trace?: GoddessTraceSink,
 ): Bot {
   return withUltimatePolicy(
-    createGoddess(seed, params),
+    createGoddess(seed, params, trace),
     [params.squad],
     policy,
     params.reactMinSeconds * TICKS_PER_SECOND,
+    trace,
   );
 }
 
