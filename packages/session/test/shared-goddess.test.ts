@@ -329,3 +329,63 @@ describe("#512 escort twin debug identities", () => {
     },
   );
 });
+
+describe("#522 multifront twin debug identities", () => {
+  it("freezes equal Mica v1 capacity, reaction and only the new judgment flag; normal rejects trial IDs", () => {
+    const cfgA = debugGoddessTrialAdjutants("shared_multifront_control", 1)[1]!;
+    const cfgB = debugGoddessTrialAdjutants("shared_multifront", 1)[1]!;
+    const a = resolveProfiledAdjutant(cfgA, "debug")!,
+      b = resolveProfiledAdjutant(cfgB, "debug")!;
+    const mica = resolveRosterGoddess("mica", 1, { capacity: 0, reaction: 0 }).profile;
+    expect(a).toEqual({ ...mica, id: cfgA.goddess_id });
+    expect(b).toEqual({
+      ...a,
+      id: cfgB.goddess_id,
+      params: { ...a.params, disperseCoveredNests: true },
+    });
+    expect(mica.params.disperseCoveredNests).toBeUndefined();
+    for (const cfg of [cfgA, cfgB]) {
+      expect(() => new Session({ seed: 1, adjutants: { 1: cfg } })).toThrow(/debug/);
+      expect(
+        () =>
+          new Session({
+            seed: 1,
+            playMode: "normal",
+            normalOrigin: normalOriginFromProfile(firstProfile()),
+            adjutants: { 1: cfg },
+          }),
+      ).toThrow();
+    }
+  });
+  it.each(["shared_multifront_control", "shared_multifront"] as const)(
+    "replays %s with per-ID 14 shared submissions",
+    (name) => {
+      const base = resolveSetupPreset("nest_composition_trial");
+      const setup = {
+        ...base,
+        squad_limit: 1,
+        start: base.squad_jobs.map((job, i) => ({ job, squad: i + 1 })),
+        tuning: { ...base.tuning, guild_durability: 500 },
+      };
+      const session = new Session({
+        seed: 1,
+        setup,
+        playMode: "debug",
+        adjutants: debugGoddessTrialAdjutants(name, 4),
+      });
+      while (!session.over()) session.advanceBy(60_000);
+      const replay = session.replay(),
+        result = session.result();
+      expect(replaySession(replay)).toEqual({ replay, result });
+      expect(replay.adjutant_log.map((a) => a.goddess_id)).toEqual(
+        Array(4).fill(debugGoddessTrialAdjutants(name, 1)[1]!.goddess_id),
+      );
+      const minutes = new Map<number, number>();
+      for (const cmd of replay.commands) {
+        const m = Math.trunc(cmd.tick / 600);
+        minutes.set(m, (minutes.get(m) ?? 0) + 1);
+      }
+      expect([...minutes.values()].every((n) => n <= 14)).toBe(true);
+    },
+  );
+});

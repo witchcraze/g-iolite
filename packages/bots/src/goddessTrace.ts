@@ -14,6 +14,7 @@ export type GoddessPurpose =
   | "return_risky"
   | "return_no_target"
   | "raid_nest"
+  | "raid_disperse"
   | "raid_hikui"
   | "raid_continue"
   | "escort_heal"

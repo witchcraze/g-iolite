@@ -300,3 +300,36 @@ for (const [trial, id] of [
     expect(observed.rows.some((r) => r.kind === id && r.outcome === "accepted")).toBe(true);
   });
 }
+
+for (const [trial, id] of [
+  ["shared_multifront_control", "trial_multifront_control"],
+  ["shared_multifront", "trial_multifront"],
+] as const) {
+  test(`explicit ${trial}: real Worker eight-seat shared identity and replay`, async ({ page }) => {
+    await installFixedWorkerClock(page);
+    await page.addInitScript(hook);
+    await page.goto(`/?mode=debug&setup=squads_8_trial&seed=1&goddess=${trial}&debug`);
+    await ready(page, 8);
+    const cfg = await page.evaluate(() => window.shared318.starts[0]!);
+    expect(cfg.playMode).toBe("debug");
+    expect(Object.values(cfg.adjutants!).map((c) => c?.goddess_id)).toEqual(Array(8).fill(id));
+    await page.evaluate(() => window.shared318.advance!(1_000_000));
+    await expect(page.getByRole("dialog", { name: "ラン結果の内訳" })).toBeVisible({
+      timeout: 30_000,
+    });
+    const observed = await page.evaluate(() => ({
+      errors: window.shared318.errors,
+      ended: window.shared318.ended,
+      rows: window.shared318.rows,
+    }));
+    expect(observed.errors).toEqual([]);
+    expect(observed.ended).toHaveLength(1);
+    const { replay, result } = observed.ended[0]!;
+    expect(replay.adjutant_log.every((e) => e.goddess_id === id && e.profile_version === 1)).toBe(
+      true,
+    );
+    capacity(replay, 14);
+    expect(replaySession(replay)).toEqual({ replay, result });
+    expect(observed.rows.some((r) => r.kind === id && r.outcome === "accepted")).toBe(true);
+  });
+}
