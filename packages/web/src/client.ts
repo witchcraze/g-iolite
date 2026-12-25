@@ -6,6 +6,7 @@ import {
   type AdjutantConfig,
   type CommandInput,
   type ExternalCommandSource,
+  type GoddessTraceEntry,
   type SessionConfig,
   type SessionEvent,
   type SessionRejection,
@@ -83,6 +84,7 @@ export interface RunClientCallbacks {
     events: readonly SessionEvent[],
     ticksAdvanced: number,
   ) => void;
+  readonly onGoddessDecisions?: (decisions: readonly GoddessTraceEntry[]) => void;
   readonly onRejections?: (rejections: readonly SessionRejection[], tick: number) => void;
   readonly onEnded?: (result: Result, replay: SessionReplay, view: View) => void;
   readonly onError?: (message: string) => void;
@@ -369,6 +371,7 @@ export class RunClient {
           tick: raw.tick,
           view: raw.view,
         });
+        if (raw.goddessDecisions !== undefined) this.forwardGoddessDecisions(raw.goddessDecisions);
         this.callbacks.onSnapshot?.(raw.view, raw.events, raw.ticksAdvanced);
         if (raw.rejections !== undefined && raw.rejections.length > 0) {
           this.callbacks.onRejections?.(raw.rejections, raw.tick);
@@ -394,6 +397,7 @@ export class RunClient {
           replay: raw.replay,
           error: null,
         });
+        if (raw.goddessDecisions !== undefined) this.forwardGoddessDecisions(raw.goddessDecisions);
         this.callbacks.onSnapshot?.(raw.view, raw.events, ticksAdvanced);
         if (raw.rejections !== undefined && raw.rejections.length > 0) {
           this.callbacks.onRejections?.(raw.rejections, raw.tick);
@@ -415,6 +419,16 @@ export class RunClient {
       case "command_ack": {
         break;
       }
+    }
+  }
+
+  private forwardGoddessDecisions(decisions: readonly GoddessTraceEntry[] | undefined): void {
+    if (
+      this.lastConfig?.playMode === "debug" &&
+      this.lastConfig.traceGoddessDecisions === true &&
+      decisions?.length
+    ) {
+      this.callbacks.onGoddessDecisions?.(decisions);
     }
   }
 

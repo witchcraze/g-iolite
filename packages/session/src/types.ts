@@ -1,6 +1,7 @@
-import type { BotKindValue } from "@g-iolite/bots";
+import type { BotKindValue, GoddessPhase, GoddessPurpose } from "@g-iolite/bots";
 import type { Formation } from "@g-iolite/core/meta";
 import type {
+  Command,
   CommandTypeValue,
   EventKindValue,
   RejectReasonValue,
@@ -129,6 +130,29 @@ export interface SessionReplay extends Replay {
   readonly normal_origin?: NormalRunOrigin;
 }
 
+/** Bounded, debug-only selected decisions and wait-state transitions. */
+export interface GoddessTraceEntry {
+  readonly tick: number;
+  readonly seat: number;
+  readonly kind: string;
+  readonly phase: GoddessPhase;
+  readonly purpose: GoddessPurpose;
+  readonly decidedTick?: number;
+  readonly target?: { readonly nest: number; readonly enemy: number };
+  readonly command?: Command;
+  /** Tick-local final core input index, absent for anything never submitted. */
+  readonly index?: number;
+  readonly outcome:
+    | "waiting"
+    | "accepted"
+    | "rejected"
+    | "scope_rejected"
+    | "bot_arbitration"
+    | "session_arbitration"
+    | "unknown";
+  readonly rejection?: SessionRejectReason;
+}
+
 /**
  * Configuration for starting a real-time or clock-driven run session.
  */
@@ -137,6 +161,8 @@ export interface SessionConfig {
   readonly setup?: Setup;
   /** Optional launch provenance. Not an input to the simulation or its state hash. */
   readonly playMode?: PlayMode;
+  /** Only true in explicit debug play enables the optional diagnostics. */
+  readonly traceGoddessDecisions?: boolean;
   /** Ordinary launch inputs; when present, Setup must match a fresh validated normal plan. */
   readonly normalOrigin?: NormalRunOrigin;
   /** Real-time speed multiplier (1 = 10 ticks/s). Must be finite and > 0. Defaults to 1. */
@@ -165,6 +191,7 @@ export interface SessionStepReport {
   readonly events: readonly SessionEvent[];
   /** Command rejections recorded by core or session ownership checks during this step. */
   readonly rejections: readonly SessionRejection[];
+  readonly goddessDecisions?: readonly GoddessTraceEntry[];
   readonly result?: Result;
   readonly replay?: SessionReplay;
 }

@@ -242,3 +242,10 @@ export {
   withUltimatePolicy,
   type UltimatePolicy,
 } from "./ultimate.js";
+
+export type {
+  GoddessDecision,
+  GoddessPhase,
+  GoddessPurpose,
+  GoddessTraceSink,
+} from "./goddessTrace.js";

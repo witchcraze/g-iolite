@@ -9,7 +9,9 @@ import { stage4JobSetup, stage5AbilitySetup } from "@g-iolite/core/meta";
 import { describe, expect, it } from "vitest";
 import {
   Session,
+  defaultChart,
   firstProfile,
+  isAvailable,
   normalOriginFromProfile,
   openForNextRun,
   readProfile,
@@ -272,6 +274,59 @@ describe("ordinary upper job unlock and stage-4 trial parity (#173)", () => {
 });
 
 describe("ordinary lineage slots (#174)", () => {
+  it.each(["normal", "debug"] as const)(
+    "preserves multi-slot %s commands and partial results with the diagnostic flag on or off (#174/#451)",
+    (playMode) => {
+      const comparison = resolveSetupPreset("stage5_slots_3");
+      const profile: SavedProfile = {
+        ...firstProfile(),
+        opened: defaultChart()
+          .filter(isAvailable)
+          .map((item) => item.id),
+        formation: {
+          squad_jobs: comparison.squad_jobs,
+          abilities: comparison.abilities,
+          goddess_squads: [1, 2, 3, 4],
+        },
+      };
+      const normal = runFromProfile(profile);
+      const config =
+        playMode === "normal"
+          ? {
+              seed: 1,
+              playMode,
+              setup: normal.setup,
+              adjutants: normal.adjutants,
+              normalOrigin: normalOriginFromProfile(profile),
+            }
+          : {
+              seed: 1,
+              playMode,
+              setup: comparison,
+              adjutants: { 1: { kind: "ultimate_goddess" as const } },
+            };
+      const run = (trace: boolean) => {
+        const session = new Session({ ...config, traceGoddessDecisions: trace });
+        let observed = 0;
+        while (!session.over() && session.tick() < 1200) {
+          const report = session.advanceBy(60_000);
+          if (playMode === "debug" && trace) {
+            observed += report.goddessDecisions?.length ?? 0;
+          } else expect(report).not.toHaveProperty("goddessDecisions");
+        }
+        if (playMode === "debug" && trace) expect(observed).toBeGreaterThan(0);
+        const replay = session.replay();
+        expect(replay.setup.ability_slots?.paladin).toBe(3);
+        expect(replay.commands.length).toBeGreaterThan(0);
+        expect(replay).not.toHaveProperty("goddessDecisions");
+        if (playMode === "normal") expect(replay.normal_origin).toEqual(config.normalOrigin);
+        else expect(replay).not.toHaveProperty("normal_origin");
+        return { replay, result: session.result() };
+      };
+      expect(run(true)).toEqual(run(false));
+    },
+  );
+
   it.each([1, 2, 3] as const)(
     "names the same stage-5 slots-%i comparison in debug presets",
     (cap) => {

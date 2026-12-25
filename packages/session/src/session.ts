@@ -10,6 +10,7 @@ import {
   ultimateTrial,
   type Bot,
   type BotKindValue,
+  type GoddessTraceSink,
 } from "@g-iolite/bots";
 import {
   CommandType,
@@ -31,6 +32,7 @@ import {
   type View,
   type ViewBuffer,
 } from "@g-iolite/core";
+import { GoddessTrace } from "./goddessTrace.js";
 import { planRun } from "@g-iolite/core/meta";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
@@ -257,6 +259,7 @@ function buildSquadAdjutant(
   squad: number,
   botSeed: number,
   normalUltimate: boolean,
+  trace?: GoddessTraceSink,
 ): Bot {
   const trial = ultimateTrial(kind);
   if (trial !== undefined) {
@@ -264,22 +267,22 @@ function buildSquadAdjutant(
       throw new RangeError("session: ultimate trial adjutant must be a single-squad goddess");
     }
     requireUltimateTrial(setup);
-    return createUltimateGoddess(botSeed, { ...DEFAULT_GODDESS, squad }, trial.policy);
+    return createUltimateGoddess(botSeed, { ...DEFAULT_GODDESS, squad }, trial.policy, trace);
   }
   if (kind === BotKind.Goddess) {
-    return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad });
+    return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad }, trace);
   }
   if (kind === BotKind.CompositionGoddess) {
     if (setup.nest_composition !== true) {
       throw new RangeError("session: composition_goddess requires nest_composition trial");
     }
-    return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad, compositionJudgment: true });
+    return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad, compositionJudgment: true }, trace);
   }
   if (kind === BotKind.ApprenticeGoddess) {
     const params = { ...APPRENTICE_GODDESS, squad };
     return normalUltimate
-      ? createUltimateGoddess(botSeed, params, "situational")
-      : createGoddess(botSeed, params);
+      ? createUltimateGoddess(botSeed, params, "situational", trace)
+      : createGoddess(botSeed, params, trace);
   }
   return createBot(kind, cloneSetup(setup), botSeed);
 }
@@ -311,6 +314,7 @@ export class Session {
   private bufferedEvents: SessionEvent[] = [];
   private bufferedSessionRejections: SessionRejection[] = [];
   private emittedCoreRejectCount = 0;
+  private readonly goddessTrace: GoddessTrace | undefined;
 
   constructor(cfg: SessionConfig) {
     const speed = cfg.speed ?? 1;
@@ -373,6 +377,10 @@ export class Session {
         `session: more than ${NORMAL_MAX_SQUADS} squads require debug play mode`,
       );
     }
+    this.goddessTrace =
+      this.playMode === "debug" && cfg.traceGoddessDecisions === true
+        ? new GoddessTrace()
+        : undefined;
     this.adjutants = Array.from({ length: n }, () => null);
     this.adjutantKinds = Array.from({ length: n }, () => null);
 
@@ -555,6 +563,7 @@ export class Session {
       if (this.adjutants[idx] === null) {
         return;
       }
+      this.goddessTrace?.resetSeat(squad);
       this.adjutants[idx] = null;
       this.adjutantKinds[idx] = null;
       this.adjutantLog.push({ tick: this.sim.tick(), squad, enabled: false });
@@ -573,7 +582,9 @@ export class Session {
       squad,
       botSeed,
       this.normalUltimate(),
+      this.goddessTrace?.sink(squad, config.kind),
     );
+    this.goddessTrace?.resetSeat(squad);
     this.adjutants[idx]!.useTerrain?.(this.sim.terrainView());
     this.adjutantKinds[idx] = config.kind;
     this.adjutantLog.push({
@@ -626,6 +637,7 @@ export class Session {
       if (this.adjutants[idx] === null) {
         return;
       }
+      this.goddessTrace?.resetSeat(squad);
       this.adjutants[idx] = null;
       this.adjutantKinds[idx] = null;
       this.adjutantLog.push({ tick: this.sim.tick(), squad, enabled: false });
@@ -638,6 +650,7 @@ export class Session {
     if (meta?.bot_seed !== undefined) {
       assertValidBotSeed(meta.bot_seed);
     }
+    this.goddessTrace?.resetSeat(squad);
     this.adjutants[idx] = bot;
     bot.useTerrain?.(this.sim.terrainView());
     this.adjutantKinds[idx] = meta?.kind ?? null;
@@ -707,6 +720,7 @@ export class Session {
         view: this.sim.view(),
         events,
         rejections,
+        ...this.traceReport(rejections),
         result,
         replay: this.replay(),
       };
@@ -748,6 +762,7 @@ export class Session {
       view: this.sim.view(),
       events,
       rejections,
+      ...this.traceReport(rejections),
       ...(over ? { result, replay: this.replay() } : {}),
     };
   }
@@ -768,6 +783,7 @@ export class Session {
         view: this.sim.view(),
         events,
         rejections,
+        ...this.traceReport(rejections),
         result,
         replay: this.replay(),
       };
@@ -791,6 +807,7 @@ export class Session {
       view: this.sim.view(),
       events,
       rejections,
+      ...this.traceReport(rejections),
       ...(over ? { result, replay: this.replay() } : {}),
     };
   }
@@ -821,6 +838,14 @@ export class Session {
       }
     }
     return out;
+  }
+
+  private traceReport(
+    rejections: readonly SessionRejection[],
+  ): Pick<SessionStepReport, "goddessDecisions"> | undefined {
+    return this.goddessTrace === undefined
+      ? undefined
+      : { goddessDecisions: this.goddessTrace.drain(rejections) };
   }
 
   private stepOneTick(): void {
@@ -869,6 +894,14 @@ export class Session {
         for (let j = 0; j < adjCmds.length; j++) {
           const raw = adjCmds[j]!;
           if (raw.type === CommandType.Buy && raw.node === NodeName.Deploy && raw.squad !== i + 1) {
+            this.goddessTrace?.returned(
+              i + 1,
+              this.adjutantKinds[i] ?? "custom",
+              tick,
+              raw,
+              raw,
+              SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
+            );
             this.bufferedSessionRejections.push({
               tick,
               type: raw.type,
@@ -879,6 +912,14 @@ export class Session {
             continue;
           }
           if (raw.type === CommandType.Ultimate && raw.squad !== i + 1) {
+            this.goddessTrace?.returned(
+              i + 1,
+              this.adjutantKinds[i] ?? "custom",
+              tick,
+              raw,
+              raw,
+              SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
+            );
             this.bufferedSessionRejections.push({
               tick,
               type: raw.type,
@@ -889,14 +930,16 @@ export class Session {
           }
           // Only technique-aware trial policies and the normal apprentice
           // participate in arbitration. Preserve older/custom commands.
+          const command = { tick, ...cloneCommandInput(raw) };
+          this.goddessTrace?.returned(i + 1, this.adjutantKinds[i] ?? "custom", tick, raw, command);
           if (
             raw.type === CommandType.Ultimate &&
             (ultimateTrial(this.adjutantKinds[i] ?? "") !== undefined ||
               (this.normalUltimate() && this.adjutantKinds[i] === BotKind.ApprenticeGoddess))
           ) {
-            (candidates ??= []).push({ tick, ...cloneCommandInput(raw) });
+            (candidates ??= []).push(command);
           } else {
-            tickCmds.push({ tick, ...cloneCommandInput(raw) });
+            tickCmds.push(command);
             this.commandSources.push("adjutant");
           }
         }
@@ -906,7 +949,9 @@ export class Session {
       }
     }
 
+    const eventStart = this.bufferedEvents.length;
     this.sim.step(tickCmds);
+    this.goddessTrace?.finishTick(tickCmds, this.bufferedEvents, eventStart);
   }
 }
 
