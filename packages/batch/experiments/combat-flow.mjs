@@ -393,7 +393,11 @@ export function observeRunFlow(
   const result = sim.result();
   observe?.finish?.(result);
   if (replay)
-    assert.deepEqual(runSim(cfg, sim.inputs()), result, "observation changed normal replay");
+    assert.deepEqual(
+      (observe?.replay ?? runSim)(cfg, sim.inputs()),
+      result,
+      "observation changed replay",
+    );
   if (checkBatch) {
     assert(
       role === "early" || role === "defense",
