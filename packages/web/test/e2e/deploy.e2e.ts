@@ -1060,3 +1060,100 @@ test("ordinary MP lineage slots can be purchased, inherited, edited and replayed
   expect(comparison.setup).toEqual(resolveSetupPreset("stage5_slots_3"));
   expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(savedAfter);
 });
+
+test("rank-conditioned purchase and legacy ability survive normal Worker and reload (#453)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    if (localStorage.getItem("g-iolite.profile") === null) {
+      localStorage.setItem(
+        "g-iolite.profile",
+        JSON.stringify({
+          schema_version: 2,
+          stars: 10000,
+          opened: [
+            "squads_2",
+            "squads_3",
+            "squads_4",
+            "squad_limit_up_1",
+            "squad_limit_up_2",
+            "job_archer",
+            "ability_brace",
+            "ability_charge",
+          ],
+          formation: {
+            squad_jobs: ["warrior", "archer"],
+            abilities: [{ job: "archer", ability: "charge" }],
+            goddess_squads: [],
+          },
+        }),
+      );
+    }
+  });
+  await installFixedWorkerClock(page);
+  await page.addInitScript(traceDeployment, { fixedClock: true, seed: 2 });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "編成画面" });
+  const row = (id: string) => dialog.locator(`[data-item="${id}"]`);
+  const purchase = async (id: string) => {
+    await expect(row(id)).toHaveAttribute("data-status", "available");
+    await row(id)
+      .getByRole("button", { name: /開ける/ })
+      .click();
+    await expect(row(id)).toHaveAttribute("data-status", "open");
+    // Opening an item remounts the chart; respect the existing 500ms press guard.
+    await page.waitForTimeout(500);
+  };
+  await expect(row("ability_charge")).toHaveAttribute("data-status", "open");
+  await expect(row("ability_charge")).toContainText("旧購入済み（取得条件の経過措置）");
+  await expect(row("ability_taunt")).toHaveAttribute("data-status", "locked");
+  await expect(row("ability_taunt")).toContainText("職：重騎士");
+  const archer = dialog.locator("#formation-ability-archer");
+  await expect(archer).toHaveValue("charge");
+  await expect(archer.locator('option[value="taunt"]')).toHaveCount(0);
+  await purchase("job_knight");
+  await purchase("ability_taunt");
+  const warrior = dialog.locator("#formation-ability-warrior");
+  await warrior.selectOption("taunt");
+  await expect(archer).toHaveValue("charge");
+  await expect(row("job_paladin")).not.toHaveAttribute("data-status", "open");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+  expect(saved).toMatchObject({
+    schema_version: 3,
+    stars: 5000,
+    legacy_abilities: ["ability_charge"],
+  });
+  await page.reload();
+  await expect(archer).toHaveValue("charge");
+  await expect(warrior).toHaveValue("taunt");
+  await dialog.getByRole("button", { name: "ランを始める" }).click();
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
+  const initial = await page.evaluate(() => window.e2eDeploy.state!);
+  if (initial.type !== "started") throw new Error("normal Worker initial view missing");
+  expect(initial.setup).toEqual(runFromProfile(saved).setup);
+  expect(initial.setup.ultimate_jobs).toBeUndefined();
+  expect(initial.setup.abilities).toEqual([
+    { job: "warrior", ability: "taunt" },
+    { job: "archer", ability: "charge" },
+  ]);
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), RUN_TICKS * MS_PER_TICK);
+  const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+  await expect(result).toBeVisible({ timeout: 30_000 });
+  const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+  expect(finished.replay.normal_origin).toEqual(normalOriginFromProfile(saved));
+  expect(replaySession(finished.replay)).toEqual({
+    replay: finished.replay,
+    result: finished.result,
+  });
+  expect(
+    runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
+  ).toEqual(finished.result);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+  expect(after).toEqual({ ...saved, stars: saved.stars + starsForRun(finished.result).total });
+  await page.goto("/?mode=debug&setup=stage5_slots_3&seed=2");
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!))).toEqual(
+    after,
+  );
+});

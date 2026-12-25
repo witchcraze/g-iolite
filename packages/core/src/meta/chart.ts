@@ -1,4 +1,5 @@
 import type { TuningKey } from "../tuning.js";
+import { V2_REQUIREMENTS } from "./legacy.js";
 
 /**
  * What an opened item changes in the next run. Values are absolute, not
@@ -56,7 +57,8 @@ export const LAST_STAGE = 7;
 
 /**
  * Job branches of prototype-spec §4.4 ("開放チャートの幹と枝", "アビリティと枠の順"):
- * each job opens its first ability, then the other two in any order. Warrior is
+ * each lineage opens its Bronze ability, then Silver and Gold abilities when
+ * the matching jobs open. Warrior is
  * open from stage 1, so its branch starts directly from the trunk (3 per squad).
  */
 export interface JobBranch {
@@ -113,6 +115,26 @@ export function abilityOwner(ability: string): string | undefined {
 export function jobBranchAbilities(job: string): readonly string[] {
   const branch = JOB_BRANCHES.find((b) => b.job === job);
   return branch === undefined ? [] : [branch.first, ...branch.rest];
+}
+
+/** The job rank required to purchase an ability, not an equipment restriction.
+ * Keep the lineage's original display/trial equipment ordering separately.
+ */
+export function abilityRankJob(ability: string): string | undefined {
+  const silver = ["taunt", "pin", "quick_cast", "heal"];
+  for (const branch of JOB_BRANCHES) {
+    if (branch.first === ability) return branch.job;
+    if (branch.rest.includes(ability)) return branch.upper[silver.includes(ability) ? 0 : 1];
+  }
+  return undefined;
+}
+
+/** The extra prerequisite introduced in profile schema 3. */
+export function abilityRankRequirement(id: string): string | undefined {
+  if (!id.startsWith("ability_")) return undefined;
+  const ability = id.slice("ability_".length);
+  const rank = abilityRankJob(ability);
+  return rank !== undefined && rank !== abilityOwner(ability) ? `job_${rank}` : undefined;
 }
 
 function item(
@@ -201,7 +223,13 @@ const abilityItems: Chart = JOB_BRANCHES.flatMap((b) => {
   return [
     item(5, firstId, 2000, [firstReq], { kind: "ability", ability: b.first }),
     ...b.rest.map((ability) =>
-      item(5, `ability_${ability}`, 2600, [firstId], { kind: "ability", ability }),
+      item(
+        5,
+        `ability_${ability}`,
+        abilityRankJob(ability) === b.upper[1] ? 5000 : 2600,
+        [firstId, abilityRankRequirement(`ability_${ability}`)!],
+        { kind: "ability", ability },
+      ),
     ),
   ];
 });
@@ -210,7 +238,7 @@ const jobLevelItems: Chart = JOB_BRANCHES.map((b) =>
   item(
     6,
     `job_level_${b.job}_1`,
-    4000,
+    5500,
     [b.first, ...b.rest].map((ability) => `ability_${ability}`),
     { kind: "job_level", job: b.job, level: 1 },
   ),
@@ -218,11 +246,17 @@ const jobLevelItems: Chart = JOB_BRANCHES.map((b) =>
 
 const abilityLevelItems: Chart = JOB_BRANCHES.flatMap((b) =>
   [b.first, ...b.rest].map((ability) =>
-    item(6, `ability_level_${ability}_1`, 3500, [`ability_${ability}`], {
-      kind: "ability_level",
-      ability,
-      level: 1,
-    }),
+    item(
+      6,
+      `ability_level_${ability}_1`,
+      abilityRankJob(ability) === b.upper[1] ? 5500 : 3500,
+      [`ability_${ability}`],
+      {
+        kind: "ability_level",
+        ability,
+        level: 1,
+      },
+    ),
   ),
 );
 
@@ -266,11 +300,10 @@ const DEFAULT_CHART: Chart = [
 
   // Stage 4: jobs (#146). Stage 5: abilities and second slot (#147).
   ...jobItems,
-  ...abilityItems,
-  // Append after the former available items: their setupUpTo prefixes and
-  // saved IDs keep their old meaning. Stages describe branch depth rather
-  // than a mandatory global purchase order. The costs are trial values.
   ...upperJobItems,
+  ...abilityItems,
+  // Stages describe branch depth rather than mandatory global purchase order.
+  // The costs (including the unavailable stage-6 items) are trial values.
   ...lineageSlotItems,
   // Retired global waiting item: preserve its ID and rejection, not a migration.
   item(5, "ability_slots_2", 6000, ids(jobItems), { kind: "ability_slots", slots: 2 }),
@@ -286,6 +319,17 @@ const DEFAULT_CHART: Chart = [
 
 export function defaultChart(): Chart {
   return DEFAULT_CHART;
+}
+
+/** Historical schema-2 ownership and prefix order. Not a purchase chart.
+ * The only changed prerequisites are the additional rank requirements.
+ */
+export function legacyChartV2(): Chart {
+  return Object.entries(V2_REQUIREMENTS).map(([id, requires]) => {
+    const it = DEFAULT_CHART.find((row) => row.id === id);
+    if (it === undefined) throw new Error(`core: historic chart item "${id}" is unavailable`);
+    return { ...it, requires };
+  });
 }
 
 /** Whether a run can take the item's effect today; false while its content is undecided. */

@@ -236,6 +236,27 @@ describe("URL parsing and run seed generation", () => {
     host.dispose();
   });
 
+  it("profiled goddess trial is explicit debug-only and accepts only known unambiguous choices", () => {
+    for (const search of [
+      "?goddess=shared_basic",
+      "?mode=normal&goddess=shared_tactical",
+      "?mode=debug&mode=normal&goddess=split_basic",
+    ]) {
+      const parsed = parseRunUrl(search);
+      expect(parsed.mode).toBe("normal");
+      expect(parsed.ignoredDebugParams).toBe(true);
+      expect(parsed.goddessTrial).toBeUndefined();
+    }
+    expect(parseRunUrl(debugRunSearch("squads_20_trial", "1", false, "split_basic"))).toMatchObject(
+      { mode: "debug", goddessTrial: "split_basic", setupPreset: "squads_20_trial" },
+    );
+    for (const search of [
+      "?mode=debug&goddess=__proto__",
+      "?mode=debug&goddess=shared_basic&goddess=shared_basic",
+    ])
+      expect(parseRunUrl(search)).toMatchObject({ goddessTrialWasInvalid: true });
+  });
+
   it("does not take the name of an object's built-in property for a setup (#206)", () => {
     for (const name of ["constructor", "tostring", "__proto__"]) {
       expect(parseRunUrl(`?mode=debug&setup=${name}`)).toMatchObject({

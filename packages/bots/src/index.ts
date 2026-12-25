@@ -249,3 +249,12 @@ export type {
   GoddessPurpose,
   GoddessTraceSink,
 } from "./goddessTrace.js";
+
+export {
+  SharedGoddessPlanner,
+  createProfiledGoddess,
+  type GoddessProfile,
+  type SharedGoddessSeat,
+  type SharedGoddessPlan,
+} from "./sharedGoddess.js";
+export type { BudgetedBot, GoddessBudget } from "./types.js";

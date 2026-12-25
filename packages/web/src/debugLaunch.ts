@@ -1,5 +1,8 @@
 import {
   SETUP_PRESET_NAMES,
+  GODDESS_TRIAL_NAMES,
+  isGoddessTrialName,
+  type GoddessTrialName,
   isSetupPresetName,
   resolveSetupPreset,
   type SetupPresetName,
@@ -14,6 +17,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   first_play: "初回の状態（比較用）",
   jobs_bronze: "ブロンズ4職の試遊",
   nest_composition_trial: "闇だまり別の敵構成（試遊）",
+  guild_attack_trial: "速敵の拠点優先・到達後も攻撃（試遊）",
   ranged_enemy_trial: "進行早送り・新種確認（試遊）",
   jobs_silver: "シルバー4職の試遊",
   jobs_gold: "ゴールド4職の試遊",
@@ -23,6 +27,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   jobs_gold_ultimate_goddess: "ゴールド4職・女神の必殺技判断（試遊）",
   ability_slots_trial: "階級別アビリティ枠（試遊）",
   squads_8_trial: "8部隊の順次出撃（試遊）",
+  squads_20_trial: "20部隊の順次出撃（試遊）",
   first_state: "開放前（戦士1人）",
   squads_2: "部隊2つ",
   squads_3: "部隊3つ",
@@ -96,6 +101,18 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
   seed.type = "text";
   seed.inputMode = "numeric";
   seed.autocomplete = "off";
+  const goddessLabel = document.createElement("label");
+  goddessLabel.htmlFor = "debug-goddess";
+  goddessLabel.textContent = "女神の共有手数（仮設定）";
+  const goddess = document.createElement("select");
+  goddess.id = goddessLabel.htmlFor;
+  goddess.add(new Option("従来の女神（通常比較）", ""));
+  const goddessLabels: Readonly<Record<GoddessTrialName, string>> = {
+    shared_basic: "同一ID・基本判断",
+    split_basic: "2つのID・同じ基本判断",
+    shared_tactical: "同一ID・相性/守備/技判断",
+  };
+  for (const name of GODDESS_TRIAL_NAMES) goddess.add(new Option(goddessLabels[name], name));
   const detailsLabel = document.createElement("label");
   detailsLabel.className = "debug-details";
   const details = document.createElement("input");
@@ -113,8 +130,10 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     if (!detailsChosen)
       details.checked =
         setup.value !== "nest_composition_trial" &&
+        setup.value !== "guild_attack_trial" &&
         setup.value !== "ranged_enemy_trial" &&
-        setup.value !== "squads_8_trial";
+        setup.value !== "squads_8_trial" &&
+        setup.value !== "squads_20_trial";
   });
   detailsLabel.append(details, "詳細デバッグ表示（数値・ログ・敵の道筋）");
   const problem = document.createElement("p");
@@ -133,7 +152,12 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
       problem.textContent = "試遊する準備を選んでください。";
       return;
     }
-    const search = debugRunSearch(name, seed.value, details.checked);
+    const search = debugRunSearch(
+      name,
+      seed.value,
+      details.checked,
+      isGoddessTrialName(goddess.value) ? goddess.value : undefined,
+    );
     if (parseRunUrl(search).seedWasInvalid) {
       problem.textContent = "シードは0以上の安全な範囲の整数を入力してください。";
       seed.focus();
@@ -141,7 +165,18 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     }
     callbacks.onStart(search);
   });
-  form.append(setupLabel, setup, equipment, seedLabel, seed, detailsLabel, problem, actions);
+  form.append(
+    setupLabel,
+    setup,
+    equipment,
+    seedLabel,
+    seed,
+    goddessLabel,
+    goddess,
+    detailsLabel,
+    problem,
+    actions,
+  );
   dialog.append(title, note, form);
   root.append(dialog);
   dialog.showModal();

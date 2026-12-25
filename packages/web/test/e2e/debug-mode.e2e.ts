@@ -1,3 +1,4 @@
+import { defaultContent, EV_SPAWN, EV_ARRIVE, EV_KILL, EV_GUILD_HIT } from "@g-iolite/core";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -44,6 +45,7 @@ declare global {
       latestState?: Ticked;
       advanceClockMs?: (ms: number) => void;
       ultimateEvents?: SessionEvent[];
+      guildTrialEvents?: SessionEvent[];
       ultimateCommands?: CommandInput[];
       adjutants?: readonly boolean[];
       saved: () => string | null;
@@ -100,6 +102,11 @@ function hookMode({
         if (event.data.type === "tick" || event.data.type === "ended") {
           for (const ev of event.data.events) {
             if (ev.kind >= 22 && ev.kind <= 25) (trace.ultimateEvents ??= []).push(ev);
+            if (
+              message.config.setup?.guild_attack_trial === true &&
+              [5, 11, 13, 26].includes(ev.kind)
+            )
+              (trace.guildTrialEvents ??= []).push(ev);
           }
         }
         if (event.data.type === "ended") trace.ended.push(event.data);
@@ -852,4 +859,109 @@ test("explicit ultimate goddess trial casts inside the real Worker and replays (
       (a) => a?.kind !== "ultimate_goddess",
     ),
   ).toBe(true);
+});
+
+test("guild attack trial isolates the real Worker and distinguishes surviving contact, strike and later kill (#463)", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await installFixedWorkerClock(page);
+  await page.goto("/?mode=normal&setup=guild_attack_trial&seed=101");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  expect((await starts(page))[0]!.setup?.guild_attack_trial).toBeUndefined();
+  await page.goto("/?mode=debug");
+  const setup = chooser(page).getByLabel("試遊する準備");
+  await expect(setup.locator('option[value="guild_attack_trial"]')).toContainText("速敵の拠点優先");
+  await setup.selectOption("guild_attack_trial");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("1");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  const trial = resolveSetupPreset("guild_attack_trial");
+  // Choose the first real surviving fast strike using the same public inputs.
+  // Stop on its tick, not at a wall-clock delay or a synthesized View.
+  const reference = new Session({ seed: 1, setup: trial, playMode: "debug" });
+  reference.setAllSquadAdjutants({ kind: "composition_goddess" });
+  let striking: SessionEvent | undefined;
+  while (!reference.over() && striking === undefined) {
+    const step = reference.stepOnce();
+    striking = step.events.find(
+      (e) =>
+        e.kind === EV_GUILD_HIT &&
+        e.v3 > 0 &&
+        step.view.enemies.some((enemy) => enemy.id === e.v1 && enemy.kind === "fast"),
+    );
+  }
+  expect(striking).toBeDefined();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ seed: 1, setup: trial, playMode: "debug" }]);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await assertIsolated(page);
+  await menu(page).click();
+  await page.getByRole("button", { name: "全女神 ON", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.adjutants))
+    .toEqual([true, true, true, true]);
+  await menu(page).click();
+  await page.evaluate((ms) => {
+    window.e2eMode.advance!(1);
+    window.e2eMode.advanceClockMs!(ms);
+  }, striking!.tick * MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(striking!.tick);
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(striking!.tick + 1);
+  const strikeView = await page.evaluate(() => window.e2eMode.latestState);
+  expect(strikeView!.events).toContainEqual(striking);
+  expect(strikeView!.view.enemies.some((e) => e.id === striking!.v1 && e.kind === "fast")).toBe(
+    true,
+  );
+  expect(strikeView!.view).toEqual(reference.view());
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const { ended, guildTrialEvents } = await page.evaluate(() => ({
+    ended: window.e2eMode.ended,
+    guildTrialEvents: window.e2eMode.guildTrialEvents ?? [],
+  }));
+  const [run] = ended;
+  expect(run!.replay.setup).toEqual(trial);
+  expect(run!.replay.play_mode).toBe("debug");
+  const contact = new Set<number>();
+  const hits = new Map<number, number[]>();
+  const fast = new Set<number>();
+  const fastKind = defaultContent().enemies.findIndex((e) => e.name === "fast");
+  let postContactKill = false;
+  for (const ev of guildTrialEvents) {
+    if (ev.kind === EV_SPAWN && ev.v2 >> 8 === fastKind) fast.add(ev.v1);
+    if (ev.kind === EV_ARRIVE) {
+      expect(contact.has(ev.v1)).toBe(false);
+      contact.add(ev.v1);
+    }
+    if (ev.kind === EV_GUILD_HIT) {
+      expect(contact.has(ev.v1)).toBe(true);
+      const ticks = hits.get(ev.v1) ?? [];
+      ticks.push(ev.tick);
+      hits.set(ev.v1, ticks);
+      expect(ev.v3).toBeGreaterThanOrEqual(0);
+      expect(ev.v3).toBeLessThanOrEqual(ev.v2);
+    }
+    if (ev.kind === EV_KILL && contact.has(ev.v1)) postContactKill = true;
+  }
+  expect([...hits.keys()].some((id) => fast.has(id))).toBe(true);
+  expect(postContactKill).toBe(true);
+  expect(contact.size).toBe(run!.result.record.arrivals);
+  expect(replaySession(run!.replay).result).toEqual(run!.result);
+  await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
+  await assertIsolated(page);
+  expect(errors).toEqual([]);
 });

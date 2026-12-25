@@ -5,6 +5,9 @@ import {
   createBot,
   createGoddess,
   createUltimateGoddess,
+  createProfiledGoddess,
+  SharedGoddessPlanner,
+  type SharedGoddessSeat,
   appendBotUltimate,
   requireUltimateTrial,
   ultimateTrial,
@@ -33,7 +36,8 @@ import {
   type ViewBuffer,
 } from "@g-iolite/core";
 import { GoddessTrace } from "./goddessTrace.js";
-import { planRun } from "@g-iolite/core/meta";
+import { PROFILED_GODDESS_KIND, resolveProfiledAdjutant } from "./goddessProfiles.js";
+import { planRun, readProfile } from "@g-iolite/core/meta";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
@@ -105,6 +109,9 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
   if (setup.nest_composition === true) {
     h = fnv1aUpdate(h, "nest_composition:1|");
   }
+  if (setup.guild_attack_trial === true) {
+    h = fnv1aUpdate(h, "guild_attack_trial:1|");
+  }
   if (setup.apex_kinds !== undefined) {
     h = fnv1aUpdate(h, `apex_kinds:${listKey(setup.apex_kinds)}|`);
   }
@@ -163,6 +170,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: copyList(s.enemy_kinds) } : {}),
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: copyList(s.ultimate_jobs) } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
+    ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
@@ -171,7 +179,13 @@ function cloneSetup(s: Setup): Setup {
 
 function copyNormalOrigin(origin: NormalRunOrigin): NormalRunOrigin {
   return {
+    ...(origin.ability_schema_version !== undefined
+      ? { ability_schema_version: origin.ability_schema_version }
+      : {}),
     opened: [...origin.opened],
+    ...(origin.legacy_abilities !== undefined
+      ? { legacy_abilities: [...origin.legacy_abilities] }
+      : {}),
     formation: {
       squad_jobs: [...origin.formation.squad_jobs],
       abilities: origin.formation.abilities.map(({ job, ability }) => ({ job, ability })),
@@ -287,6 +301,9 @@ function buildSquadAdjutant(
   return createBot(kind, cloneSetup(setup), botSeed);
 }
 
+// Only replaySession can reconstruct a historic normal one-slot/raw recording.
+const LEGACY_NORMAL_REPLAY = Symbol("legacy normal replay");
+
 /**
  * Clock-free real-time wrapper around a single @g-iolite/core Sim run (docs/architecture/0002 §8).
  *
@@ -315,8 +332,11 @@ export class Session {
   private bufferedSessionRejections: SessionRejection[] = [];
   private emittedCoreRejectCount = 0;
   private readonly goddessTrace: GoddessTrace | undefined;
+  /** Lazily allocated only for explicit profile trials; never reset on seat toggles. */
+  private sharedPlanner: SharedGoddessPlanner | undefined;
+  private profiledSeats: Array<SharedGoddessSeat | null> | undefined;
 
-  constructor(cfg: SessionConfig) {
+  constructor(cfg: SessionConfig, legacyReplay?: typeof LEGACY_NORMAL_REPLAY) {
     const speed = cfg.speed ?? 1;
     const maxCatchUpTicks = cfg.maxCatchUpTicks ?? DEFAULT_MAX_CATCH_UP_TICKS;
     assertValidSpeed(speed);
@@ -333,8 +353,17 @@ export class Session {
         throw new RangeError("session: normalOrigin requires normal play mode");
       }
       const origin = cfg.normalOrigin;
+      if (origin.ability_schema_version !== 3) {
+        throw new RangeError("session: normal origin requires ability acquisition schema 3");
+      }
       const plan = planRun(
-        { stars: 0, opened: origin.opened },
+        {
+          stars: 0,
+          opened: origin.opened,
+          ...(origin.legacy_abilities !== undefined
+            ? { legacy_abilities: origin.legacy_abilities }
+            : {}),
+        },
         { ...origin.formation, goddess_squads: [] },
       );
       if (!plan.ok) {
@@ -357,6 +386,9 @@ export class Session {
     ) {
       throw new RangeError("session: ranged enemy requires debug play mode");
     }
+    if (this.playMode !== "debug" && this.setup.guild_attack_trial !== undefined) {
+      throw new RangeError("session: guild_attack_trial requires debug play mode");
+    }
     if (
       this.playMode !== "debug" &&
       this.normalOrigin === undefined &&
@@ -376,6 +408,13 @@ export class Session {
       throw new RangeError(
         `session: more than ${NORMAL_MAX_SQUADS} squads require debug play mode`,
       );
+    }
+    if (
+      this.playMode === "normal" &&
+      this.normalOrigin === undefined &&
+      legacyReplay !== LEGACY_NORMAL_REPLAY
+    ) {
+      throw new RangeError("session: new normal run requires a normal origin");
     }
     this.goddessTrace =
       this.playMode === "debug" && cfg.traceGoddessDecisions === true
@@ -478,11 +517,13 @@ export class Session {
     return {
       ...base,
       ...(this.playMode !== undefined ? { play_mode: this.playMode } : {}),
-      // Normal technique and multi-slot entitlements need the profile-derived
-      // origin. Retain the shape of older one-slot/technique-free replays.
-      ...(this.normalOrigin !== undefined &&
-      (this.setup.ultimate_jobs !== undefined || this.setup.ability_slots !== undefined)
-        ? { normal_origin: copyNormalOrigin(this.normalOrigin) }
+      // Every new normal run keeps its origin, not just technique/multi-slot
+      // setups. The outer marker catches missing origins in schema-3 data.
+      ...(this.normalOrigin !== undefined
+        ? {
+            normal_ability_schema_version: 3 as const,
+            normal_origin: copyNormalOrigin(this.normalOrigin),
+          }
         : {}),
       command_sources: [...this.commandSources],
       adjutant_log: this.adjutantLog.map((entry) => ({ ...entry })),
@@ -566,9 +607,11 @@ export class Session {
       this.goddessTrace?.resetSeat(squad);
       this.adjutants[idx] = null;
       this.adjutantKinds[idx] = null;
+      if (this.profiledSeats !== undefined) this.profiledSeats[idx] = null;
       this.adjutantLog.push({ tick: this.sim.tick(), squad, enabled: false });
       return;
     }
+    const profile = resolveProfiledAdjutant(config, this.playMode);
     this.checkUltimateAdjutant(config.kind);
     const botSeed =
       config.bot_seed !== undefined ? config.bot_seed : deriveAdjutantSeed(this.setup, squad);
@@ -576,14 +619,28 @@ export class Session {
     if (this.normalOrigin !== undefined && botSeed !== deriveAdjutantSeed(this.setup, squad)) {
       throw new RangeError("session: normal profile requires its derived goddess seed");
     }
-    this.adjutants[idx] = buildSquadAdjutant(
-      config.kind,
-      this.setup,
-      squad,
-      botSeed,
-      this.normalUltimate(),
-      this.goddessTrace?.sink(squad, config.kind),
-    );
+    if (profile !== undefined) {
+      const bot = createProfiledGoddess(
+        botSeed,
+        profile,
+        squad,
+        this.goddessTrace?.sink(squad, profile.id),
+      );
+      this.sharedPlanner ??= new SharedGoddessPlanner();
+      this.profiledSeats ??= new Array<SharedGoddessSeat | null>(this.adjutants.length).fill(null);
+      this.profiledSeats[idx] = { squad, profile, bot };
+      this.adjutants[idx] = bot;
+    } else {
+      this.adjutants[idx] = buildSquadAdjutant(
+        config.kind,
+        this.setup,
+        squad,
+        botSeed,
+        this.normalUltimate(),
+        this.goddessTrace?.sink(squad, config.kind),
+      );
+      if (this.profiledSeats !== undefined) this.profiledSeats[idx] = null;
+    }
     this.goddessTrace?.resetSeat(squad);
     this.adjutants[idx]!.useTerrain?.(this.sim.terrainView());
     this.adjutantKinds[idx] = config.kind;
@@ -593,6 +650,9 @@ export class Session {
       enabled: true,
       kind: config.kind,
       bot_seed: botSeed,
+      ...(profile !== undefined
+        ? { goddess_id: profile.id, profile_version: profile.version }
+        : {}),
     });
   }
 
@@ -604,8 +664,9 @@ export class Session {
     if (this.sim.over()) {
       return;
     }
-    if (config !== null && config.bot_seed !== undefined) {
-      assertValidBotSeed(config.bot_seed);
+    if (config !== null) {
+      resolveProfiledAdjutant(config, this.playMode);
+      if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
     }
     for (let q = 1; q <= this.adjutants.length; q++) {
       const idx = q - 1;
@@ -613,9 +674,32 @@ export class Session {
         if (this.adjutants[idx] !== null) {
           this.setSquadAdjutant(q, null);
         }
-      } else if (this.adjutants[idx] === null || this.adjutantKinds[idx] !== config.kind) {
+      } else if (
+        this.adjutants[idx] === null ||
+        this.adjutantKinds[idx] !== config.kind ||
+        (config.kind === PROFILED_GODDESS_KIND &&
+          this.profiledSeats?.[idx]?.profile.id !== config.goddess_id)
+      ) {
         this.setSquadAdjutant(q, config);
       }
+    }
+  }
+
+  /** Atomically restore all seats of an explicit debug trial (possibly distinct IDs). */
+  setProfiledSquadAdjutants(configs: Readonly<Record<number, AdjutantConfig>>): void {
+    if (this.sim.over()) return;
+    if (this.playMode !== "debug" || Object.keys(configs).length !== this.adjutants.length)
+      throw new RangeError("session: profiled assignment requires every debug seat");
+    for (let q = 1; q <= this.adjutants.length; q++) {
+      const config = configs[q];
+      if (config === undefined || resolveProfiledAdjutant(config, this.playMode) === undefined)
+        throw new RangeError("session: invalid profiled seat assignment");
+      if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
+    }
+    for (let q = 1; q <= this.adjutants.length; q++) {
+      const config = configs[q]!;
+      if (this.profiledSeats?.[q - 1]?.profile.id !== config.goddess_id)
+        this.setSquadAdjutant(q, config);
     }
   }
 
@@ -640,18 +724,22 @@ export class Session {
       this.goddessTrace?.resetSeat(squad);
       this.adjutants[idx] = null;
       this.adjutantKinds[idx] = null;
+      if (this.profiledSeats !== undefined) this.profiledSeats[idx] = null;
       this.adjutantLog.push({ tick: this.sim.tick(), squad, enabled: false });
       return;
     }
     if (this.normalOrigin !== undefined) {
       throw new RangeError("session: normal profile does not take custom adjutants");
     }
+    if (meta?.kind === PROFILED_GODDESS_KIND)
+      throw new RangeError("session: custom adjutant cannot claim a profiled goddess identity");
     if (meta?.kind !== undefined) this.checkUltimateAdjutant(meta.kind);
     if (meta?.bot_seed !== undefined) {
       assertValidBotSeed(meta.bot_seed);
     }
     this.goddessTrace?.resetSeat(squad);
     this.adjutants[idx] = bot;
+    if (this.profiledSeats !== undefined) this.profiledSeats[idx] = null;
     bot.useTerrain?.(this.sim.terrainView());
     this.adjutantKinds[idx] = meta?.kind ?? null;
     this.adjutantLog.push({
@@ -885,9 +973,18 @@ export class Session {
     if (hasAdjutant) {
       const startView = this.sim.viewInto(this.viewBuf);
       let candidates: Command[] | undefined;
+      const profiled = this.profiledSeats?.filter(
+        (seat): seat is SharedGoddessSeat => seat !== null,
+      );
+      const useShared = profiled !== undefined && profiled.length > 0;
+      const externalCount = tickCmds.length;
+      // Legacy bot calls and return order are unchanged. When profile trials
+      // coexist, remember which seat issued each ordinary command (custom
+      // legacy bots may issue a command whose squad differs from the seat).
+      const legacySeats = useShared ? ([] as number[]) : undefined;
       for (let i = 0; i < this.adjutants.length; i++) {
         const adj = this.adjutants[i];
-        if (adj === null || adj === undefined) {
+        if (adj === null || adj === undefined || this.profiledSeats?.[i] != null) {
           continue;
         }
         const adjCmds = adj.act(startView);
@@ -940,11 +1037,51 @@ export class Session {
             (candidates ??= []).push(command);
           } else {
             tickCmds.push(command);
+            legacySeats?.push(i + 1);
             this.commandSources.push("adjutant");
           }
         }
       }
-      if (candidates !== undefined && appendBotUltimate(startView, tickCmds, candidates)) {
+      if (useShared) {
+        const plan = this.sharedPlanner!.plan(startView, profiled, tickCmds.length);
+        const actualByRaw = new Map<Command, Command>();
+        const ordinary: { seat: number; command: Command }[] = legacySeats!.map((seat, i) => ({
+          seat,
+          command: tickCmds[externalCount + i]!,
+        }));
+        for (const { squad, command: raw } of plan.commands) {
+          const command = { tick, ...cloneCommandInput(raw) };
+          actualByRaw.set(raw, command);
+          this.goddessTrace?.returned(
+            squad,
+            this.profiledSeats![squad - 1]!.profile.id,
+            tick,
+            raw,
+            command,
+          );
+          if (raw.type === CommandType.Ultimate) (candidates ??= []).push(command);
+          else {
+            ordinary.push({ seat: squad, command });
+            this.commandSources.push("adjutant");
+          }
+        }
+        // Stable insertion order within each seat; external -> seat ordinary
+        // -> single ultimate arbitration is preserved, despite rotating admission.
+        const ordered = ordinary
+          .map((entry, i) => ({ ...entry, i }))
+          .sort((a, b) => a.seat - b.seat || a.i - b.i);
+        tickCmds.splice(
+          externalCount,
+          tickCmds.length - externalCount,
+          ...ordered.map((entry) => entry.command),
+        );
+        if (candidates !== undefined && appendBotUltimate(startView, tickCmds, candidates))
+          this.commandSources.push("adjutant");
+        const submitted = new Set<Command>();
+        for (const entry of plan.commands)
+          if (tickCmds.includes(actualByRaw.get(entry.command)!)) submitted.add(entry.command);
+        this.sharedPlanner!.commit(plan, submitted);
+      } else if (candidates !== undefined && appendBotUltimate(startView, tickCmds, candidates)) {
         this.commandSources.push("adjutant");
       }
     }
@@ -972,12 +1109,70 @@ export function replaySession(replay: SessionReplay): {
       `session: replay rules version ${replay.rules_version}, expected ${RULES_VERSION}`,
     );
   }
-  const session = new Session({
-    seed: replay.seed,
-    setup: replay.setup,
-    ...(replay.play_mode !== undefined ? { playMode: replay.play_mode } : {}),
-    ...(replay.normal_origin !== undefined ? { normalOrigin: replay.normal_origin } : {}),
-  });
+  // Validate new identity metadata even if malformed playback would never
+  // reach that toggle. Old replay shapes remain unchanged.
+  for (const entry of replay.adjutant_log) {
+    if (
+      entry.kind !== PROFILED_GODDESS_KIND &&
+      entry.goddess_id === undefined &&
+      entry.profile_version === undefined
+    )
+      continue;
+    if (!entry.enabled || entry.kind === undefined)
+      throw new RangeError("session: invalid profiled replay toggle");
+    resolveProfiledAdjutant(
+      {
+        kind: entry.kind,
+        ...(entry.goddess_id !== undefined ? { goddess_id: entry.goddess_id } : {}),
+        ...(entry.profile_version !== undefined ? { profile_version: entry.profile_version } : {}),
+      },
+      replay.play_mode,
+    );
+  }
+  let origin = replay.normal_origin;
+  if (replay.normal_ability_schema_version !== undefined) {
+    if (replay.normal_ability_schema_version !== 3 || origin?.ability_schema_version !== 3) {
+      throw new RangeError("session: schema 3 replay requires a schema 3 normal origin");
+    }
+  } else if (origin?.ability_schema_version !== undefined) {
+    throw new RangeError("session: versioned normal origin requires replay schema marker");
+  }
+  const oldOrigin =
+    origin !== undefined && origin.ability_schema_version === undefined ? origin : undefined;
+  if (oldOrigin !== undefined) {
+    // Only replay reconstruction may interpret an older ownership record.
+    // A new normal start never guesses missing rank permissions.
+    if (oldOrigin.legacy_abilities !== undefined) {
+      throw new RangeError("session: invalid legacy normal origin");
+    }
+    const restored = readProfile(
+      JSON.stringify({
+        schema_version: 2,
+        stars: 0,
+        opened: oldOrigin.opened,
+        formation: { ...oldOrigin.formation, goddess_squads: [] },
+      }),
+    );
+    if (!restored.ok || restored.value.formation === null) {
+      throw new RangeError("session: invalid legacy normal origin");
+    }
+    origin = {
+      ...copyNormalOrigin(oldOrigin),
+      ability_schema_version: 3,
+      ...(restored.value.legacy_abilities !== undefined
+        ? { legacy_abilities: restored.value.legacy_abilities }
+        : {}),
+    };
+  }
+  const session = new Session(
+    {
+      seed: replay.seed,
+      setup: replay.setup,
+      ...(replay.play_mode !== undefined ? { playMode: replay.play_mode } : {}),
+      ...(origin !== undefined ? { normalOrigin: origin } : {}),
+    },
+    replay.play_mode === "normal" && origin === undefined ? LEGACY_NORMAL_REPLAY : undefined,
+  );
   let cmdIdx = 0;
   let logIdx = 0;
 
@@ -988,6 +1183,8 @@ export function replaySession(replay: SessionReplay): {
       const entry = replay.adjutant_log[logIdx]!;
       logIdx++;
       if (!entry.enabled) {
+        if (entry.goddess_id !== undefined || entry.profile_version !== undefined)
+          throw new RangeError("session: disabled toggle cannot carry a goddess identity");
         session.setSquadAdjutant(entry.squad, null);
       } else {
         if (entry.kind === undefined) {
@@ -996,6 +1193,10 @@ export function replaySession(replay: SessionReplay): {
         session.setSquadAdjutant(entry.squad, {
           kind: entry.kind,
           ...(entry.bot_seed !== undefined ? { bot_seed: entry.bot_seed } : {}),
+          ...(entry.goddess_id !== undefined ? { goddess_id: entry.goddess_id } : {}),
+          ...(entry.profile_version !== undefined
+            ? { profile_version: entry.profile_version }
+            : {}),
         });
       }
     }
@@ -1022,8 +1223,18 @@ export function replaySession(replay: SessionReplay): {
     session.stepOnce();
   }
 
-  return {
-    result: session.result(),
-    replay: session.replay(),
-  };
+  if (replay.adjutant_log.slice(logIdx).some((e) => e.kind === PROFILED_GODDESS_KIND))
+    throw new RangeError("session: unreached profiled replay toggle");
+  const rebuilt = session.replay();
+  if (oldOrigin !== undefined) {
+    // Preserve the old wire metadata only on replay reconstruction. It is
+    // not accepted as a new Session origin, even after successful replay.
+    const { normal_ability_schema_version: _schema, ...legacyRebuilt } = rebuilt;
+    void _schema;
+    return {
+      result: session.result(),
+      replay: { ...legacyRebuilt, normal_origin: copyNormalOrigin(oldOrigin) },
+    };
+  }
+  return { result: session.result(), replay: rebuilt };
 }

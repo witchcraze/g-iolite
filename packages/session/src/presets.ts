@@ -68,6 +68,20 @@ const SETUP_PRESETS = {
     },
     goddess: BotKind.CompositionGoddess,
   },
+  // #463: same preparation/conditions as the composition trial, only the
+  // guild attack contract changes. No accelerated spawn or extra cap.
+  guild_attack_trial: {
+    setup: () => {
+      const base = jobTierTrial(["warrior", "archer", "mage", "priest"]);
+      return {
+        ...base,
+        nest_composition: true,
+        guild_attack_trial: true,
+        tuning: { ...base.tuning, strong_max_percent: 0 },
+      };
+    },
+    goddess: BotKind.CompositionGoddess,
+  },
   // Accelerated progression, not a proposed balance. Show the actual gate
   // and candidate in a short debug run with ordinary simulation commands.
   ranged_enemy_trial: {
@@ -146,6 +160,14 @@ const SETUP_PRESETS = {
     setup: () => {
       const base = jobTierTrial(["warrior", "archer", "mage", "priest"]);
       return { ...base, squad_jobs: [...base.squad_jobs, ...base.squad_jobs] };
+    },
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
+  // Larger profile/capacity trial, not a normal unlock or device guarantee.
+  squads_20_trial: {
+    setup: () => {
+      const base = jobTierTrial(["warrior", "archer", "mage", "priest"]);
+      return { ...base, squad_jobs: Array.from({ length: 5 }, () => base.squad_jobs).flat() };
     },
     goddess: DEFAULT_ADJUTANT_KIND,
   },
