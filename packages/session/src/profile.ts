@@ -17,6 +17,7 @@ import type { NormalRunOrigin, SessionConfig } from "./types.js";
 // import core runtime code (0002 §2, §4.4).
 export {
   MetaReason,
+  abilityRankJob,
   applyRunResult,
   defaultChart,
   isAvailable,

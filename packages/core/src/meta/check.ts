@@ -6,6 +6,7 @@ import {
   JOB_BRANCHES,
   LAST_STAGE,
   abilityOwner,
+  abilityRankRequirement,
   isAvailable,
   jobBranchAbilities,
   jobPromotionRequirement,
@@ -78,8 +79,9 @@ function checkBranchIsolation(
   all: readonly ChartItem[],
   add: (msg: string) => void,
 ): void {
+  const branch = JOB_BRANCHES.find((b) => b.job === owner);
   for (const req of all) {
-    if (req.effect.kind === "job" && req.effect.job !== owner) {
+    if (req.effect.kind === "job" && req.effect.job !== owner && !branch?.upper.includes(req.effect.job)) {
       add(`requires job "${req.effect.job}", not "${owner}"`);
     }
     if (req.effect.kind === "ability" && abilityOwner(req.effect.ability) !== owner) {
@@ -214,6 +216,10 @@ export function checkChart(chart: Chart): string[] {
         }
       } else if (!all.some((c) => c.effect.kind === "job" && c.effect.job === owner)) {
         add(`does not require job "${owner}"`);
+      }
+      const rank = abilityRankRequirement(it.id);
+      if (rank !== undefined && !it.requires.includes(rank)) {
+        add(`does not require rank "${rank}"`);
       }
       checkBranchIsolation(owner, all, add);
     } else if (e.kind === "ability_level") {

@@ -10,7 +10,7 @@ import {
 import type { TuningOverrides } from "../tuning.js";
 import { JobTier } from "../content/index.js";
 import { ultimateForJob } from "../ultimate.js";
-import { JOB_BRANCHES, defaultChart, jobAbilitySlotCapacity, type Chart } from "./chart.js";
+import { JOB_BRANCHES, defaultChart, jobAbilitySlotCapacity, legacyChartV2, type Chart } from "./chart.js";
 import {
   MetaReason,
   checkProfile,
@@ -330,11 +330,13 @@ export function stage5AbilitySetup(slots: 1 | 2 | 3): Setup {
  * squad limit, the starting ともしび, and the income take turns (#145).
  */
 export function setupUpTo(id: string): Setup {
-  const chart = defaultChart();
+  // Historical prefix preparations keep schema-2 ordering/ownership and
+  // do not imply additional jobs are purchased by today's chart.
+  const chart = legacyChartV2();
   const last = chart.findIndex((it) => it.id === id);
   const profile: Profile = { stars: 0, opened: chart.slice(0, last + 1).map((it) => it.id) };
-  const range = openRange(profile);
-  const plan = range.ok ? planRun(profile, firstFormation(range.value)) : range;
+  const range = openRange(profile, chart);
+  const plan = range.ok ? planRun(profile, firstFormation(range.value), chart) : range;
   if (last < 0 || !plan.ok) {
     throw new RangeError(`core: the items up to "${id}" give no run`);
   }

@@ -18,6 +18,7 @@ export {
 } from "./presets.js";
 export {
   MetaReason,
+  abilityRankJob,
   applyRunResult,
   defaultChart,
   firstProfile,

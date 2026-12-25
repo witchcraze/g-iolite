@@ -1,5 +1,6 @@
 import {
   MetaReason,
+  abilityRankJob,
   defaultChart,
   isAvailable,
   normalJobHasUltimate,
@@ -168,10 +169,16 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
       status: statusOf(refusal),
       depth,
       refusal,
-      missing: item.requires.filter((need) => !profile.opened.includes(need)).map(nameOf),
+      missing: statusOf(refusal) === "open"
+        ? []
+        : item.requires.filter((need) => !profile.opened.includes(need)).map(nameOf),
       changes: [
         ...changesFor(item.id, isDefault),
         ...(description === undefined ? [] : [description]),
+        ...(item.effect.kind === "ability" && abilityRankJob(item.effect.ability) !== undefined
+          ? [`取得条件：${jobLabel(abilityRankJob(item.effect.ability)!)}・他職装備可`]
+          : []),
+        ...(profile.legacy_abilities?.includes(item.id) ? ["旧購入済み（取得条件の経過措置）"] : []),
       ],
     };
   };
