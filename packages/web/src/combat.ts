@@ -15,6 +15,7 @@ export const EV_ULTIMATE_KIND = 22;
 export const EV_ULTIMATE_HIT_KIND = 23;
 export const EV_ULTIMATE_HIT_NEST_KIND = 24;
 export const EV_ULTIMATE_HEAL_KIND = 25;
+export const EV_GUILD_HIT_KIND = 26;
 export const ULTIMATE_MS = 650;
 export const MAX_ULTIMATE_EFFECTS = 24;
 
@@ -134,6 +135,8 @@ export class CombatEffects {
     toEnemies.clear();
     toNests.clear();
 
+    let guildStrike = false;
+    let guildEffective = 0;
     for (const ev of events) {
       if (
         ev.kind === EV_ULTIMATE_HIT_KIND ||
@@ -201,6 +204,24 @@ export class CombatEffects {
             atMs: nowMs,
           });
         }
+      } else if (ev.kind === EV_GUILD_HIT_KIND) {
+        // Contact alone does not strike or remove the enemy in the trial.
+        // Use the explicit hit event, never infer an attacker from lost HP.
+        guildStrike = true;
+        guildEffective += ev.v3;
+        const enemy = scene.enemy(ev.v1);
+        if (enemy !== undefined && ev.v3 > 0) {
+          this.addAttack({
+            side: "enemy",
+            attacker: enemy.id,
+            style: enemyPresentation(enemy.kind).attack,
+            targetSide: "guild",
+            target: 0,
+            from: enemy.pos,
+            to: view.guild,
+            atMs: nowMs,
+          });
+        }
       } else if (ev.kind === EV_KILL_KIND) {
         const enemy = scene.enemy(ev.v1);
         if (enemy !== undefined) {
@@ -243,7 +264,13 @@ export class CombatEffects {
       this.nestHitAt.set(id, nowMs);
       this.addNumber("nest", id, scene.nest(id), amount, nowMs);
     }
-    const guildLost = (scene.guildBefore() ?? 0) - view.guild_durability;
+    const before = scene.guildBefore();
+    // The tick's guild number includes standing Hikui pressure as before.
+    // Trial strikes are explicit, and lethal overflow is not actual damage.
+    // Never add the hit amount again on top of the same View's lost HP.
+    const guildLost = guildStrike
+      ? Math.max(guildEffective, Math.max(0, before ?? 0) - Math.max(0, view.guild_durability))
+      : (before ?? 0) - view.guild_durability;
     if (guildLost > 0) {
       this.guildHitAt.set(0, nowMs);
       this.addNumber("guild", 0, view.guild, guildLost, nowMs);
