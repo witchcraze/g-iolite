@@ -169,6 +169,187 @@ describe("pace of the unlocks (#135)", () => {
     expect(() => chartStates("ability_slots_2")).toThrow(/not an item that can be opened/);
   });
 
+  it("uses explicit purchases and legal ordinary formation, slots, and growth (#439)", () => {
+    const slotCfg = parsePaceConfig(
+      readFileSync(new URL("../configs/pace-slots.json", import.meta.url), "utf8"),
+    );
+    const growthCfg = parsePaceConfig(
+      readFileSync(new URL("../configs/pace-growth.json", import.meta.url), "utf8"),
+    );
+    const slots = chartStates(slotCfg.until, slotCfg.path);
+    const growth = chartStates(growthCfg.until, growthCfg.path);
+    expect(slots.slice(0, 9)).toEqual(growth.slice(0, 9));
+    expect(slots.find((row) => row.item?.id === "job_knight")!.setup).toMatchObject({
+      squad_jobs: ["knight", "warrior", "warrior", "warrior"],
+      start: [{ squad: 1, job: "knight" }],
+      ultimate_jobs: ["knight"],
+    });
+    expect(slots.find((row) => row.item?.id === "ability_taunt")!.setup.abilities).toEqual([
+      { job: "knight", ability: "brace" },
+    ]); // no slot acquired yet, previous picks persist
+    expect(slots.at(-1)!.setup).toMatchObject({
+      ability_slots: { knight: 2 },
+      abilities: [
+        { job: "knight", ability: "taunt" },
+        { job: "knight", ability: "brace" },
+      ],
+      ultimate_levels: { knight: 1 },
+    });
+    expect(growth.at(-1)!.setup).toMatchObject({
+      start: [{ squad: 1, job: "archer" }],
+      abilities: [{ job: "archer", ability: "snipe" }],
+      ability_levels: { snipe: 1 },
+      ability_tp_trial: true,
+      job_levels: { archer: 1 },
+    });
+    for (const row of [...slots, ...growth]) expect(validateSetup(row.setup)).toEqual([]);
+    const cfg = parsePaceConfig(small());
+    expect(cfg.path).toBeUndefined();
+    expect(chartStates(cfg.until)).toEqual(chartStates(cfg.until, [{ item: "squads_2" }]));
+  });
+
+  it("rejects illegal explicit paths and picks before running a pool", () => {
+    const reject =
+      (path: unknown, until = "squads_2") =>
+      () =>
+        parsePaceConfig(small({ path, until }));
+    const formation = (jobs: string[], abilities: { job: string; ability: string }[] = []) => ({
+      squad_jobs: jobs,
+      abilities,
+    });
+    expect(reject(null)).toThrow(/path/);
+    expect(reject([])).toThrow(/path/);
+    expect(reject([{ item: "squads_3" }], "squads_3")).toThrow(/needs squads_2/);
+    expect(reject([{ item: "squads_2" }, { item: "squads_2" }])).toThrow(/already open/);
+    expect(reject([{ item: "unknown" }])).toThrow(/unknown item/);
+    expect(reject([{ item: "squads_2", price: 0 }])).toThrow(/unknown field/);
+    expect(reject([{ item: "squads_2" }], "squads_3")).toThrow(/last path item/);
+    expect(reject([{ item: "goddess_rank_2" }], "goddess_rank_2")).toThrow(/not modeled/);
+    expect(reject([{ item: "squads_2", formation: formation(["archer"]) }])).toThrow(
+      /job "archer" is not open/,
+    );
+    expect(
+      reject([{ item: "squads_2", formation: formation(["warrior", "warrior", "warrior"]) }]),
+    ).toThrow(/squads, 2/);
+    expect(
+      reject([
+        {
+          item: "squads_2",
+          formation: formation(["warrior"], [{ job: "warrior", ability: "brace" }]),
+        },
+      ]),
+    ).toThrow(/ability "brace" is not open/);
+    const cfg = parsePaceConfig(
+      readFileSync(new URL("../configs/pace-slots.json", import.meta.url), "utf8"),
+    );
+    const beforeSlot = cfg.path!.slice(
+      0,
+      cfg.path!.findIndex((step) => step.item === "ability_slots_warrior_2"),
+    );
+    const last = beforeSlot.at(-1)!;
+    const picks = formation(
+      ["knight"],
+      [
+        { job: "knight", ability: "brace" },
+        { job: "knight", ability: "taunt" },
+      ],
+    );
+    expect(reject([...beforeSlot.slice(0, -1), { ...last, formation: picks }], last.item)).toThrow(
+      /1 ability slot/,
+    );
+    expect(
+      reject(
+        [
+          ...beforeSlot,
+          {
+            item: "ability_slots_warrior_2",
+            formation: formation(
+              ["knight"],
+              [
+                { job: "knight", ability: "brace" },
+                { job: "knight", ability: "brace" },
+              ],
+            ),
+          },
+        ],
+        "ability_slots_warrior_2",
+      ),
+    ).toThrow(/twice/);
+  });
+
+  it("tracks MP and runs with no opening, including multi-buy and capped draws, only on explicit paths", () => {
+    const cfg = {
+      draws: 1,
+      draw_seed: 1,
+      length_at_runs: [1, 2, 4, 6],
+      path: [{ item: "squads_2" }, { item: "squads_3" }],
+    };
+    const r = drawPace(items, [[run(100, 600)], [run(26, 1200)], [run(999, 3000)]], cfg);
+    expect(r.investment).toEqual({
+      reached_draws: 1,
+      no_open_runs_p50: 2,
+      longest_no_open_streak_p50: 2,
+      mp_spent_p50: 153,
+      mp_saved_p50: 25,
+      state_runs: [1, 3, 2],
+    });
+    expect(r.openings.map((o) => o.mp_after_purchase_p50)).toEqual([97, 25]);
+    const rich = drawPace(items, [[run(153, 600)], [run(0, 1)], [run(0, 2)]], cfg);
+    expect(rich.investment).toMatchObject({
+      no_open_runs_p50: 0,
+      longest_no_open_streak_p50: 0,
+      mp_spent_p50: 153,
+      mp_saved_p50: 0,
+      state_runs: [1, 0, 5],
+    });
+    const stuck = drawPace(items, [[run(3, 600)], [run(0, 1)], [run(0, 2)]], cfg);
+    expect(stuck.investment).toMatchObject({
+      reached_draws: 0,
+      no_open_runs_p50: 999,
+      longest_no_open_streak_p50: 999,
+      mp_spent_p50: 3,
+      mp_saved_p50: 0,
+      state_runs: [1, 999, 0],
+    });
+    expect(stuck.openings[1]!.mp_after_purchase_p50).toBeNull();
+  });
+
+  it("keeps the same common-prefix draws even when the explicit suffix draws more runs", () => {
+    const first = [
+      [run(2, 120), run(3, 130)],
+      [run(30, 700), run(60, 800)],
+    ];
+    const second = [...first, [run(1, 30), run(2, 40)]];
+    const config = { draws: 20, draw_seed: 1, length_at_runs: [1] };
+    const a = drawPace(items.slice(0, 1), first, { ...config, path: [{ item: "squads_2" }] });
+    const b = drawPace(items, second, {
+      ...config,
+      path: [{ item: "squads_2" }, { item: "squads_3" }],
+    });
+    expect(a.openings[0]).toEqual(b.openings[0]);
+    expect(a.lengths).toEqual(b.lengths);
+  });
+
+  it("keeps a real explicit-path pool/replay summary deterministic and records jobs seen", async () => {
+    const cfg = parsePaceConfig(
+      small({
+        path: [
+          { item: "squads_2", formation: { squad_jobs: ["warrior", "warrior"], abilities: [] } },
+        ],
+      }),
+    );
+    const a = await runPace(cfg, "path", 1);
+    expect(await runPace(cfg, "path", 2)).toEqual(a);
+    const first = a.styles[0]!.sets[0]!;
+    expect(first.setups[1]).toMatchObject({
+      played_setup: { squad_jobs: ["warrior", "warrior"] },
+      squad_jobs_seen: [["warrior"], ["warrior"]],
+    });
+    expect(first.investment?.state_runs[0]).toBe(20);
+    expect(first.investment?.reached_draws).toBe(20);
+    expect(formatPace(a)).toContain("equipped does not imply activation");
+  }, 60_000);
+
   it("rejects bad configs and flags", async () => {
     const bad = (over: Record<string, unknown>) => () => parsePaceConfig(small(over));
     expect(bad({ until: "nope" })).toThrow(/not an item that can be opened/);

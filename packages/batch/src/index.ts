@@ -80,6 +80,8 @@ export {
   parsePaceConfig,
   runPace,
   type PaceConfig,
+  type PacePathStep,
+  type PaceInvestment,
   type PaceReport,
 } from "./pace.js";
 export {

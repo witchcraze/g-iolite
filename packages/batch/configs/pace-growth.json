@@ -1,0 +1,74 @@
+{
+  "styles": [
+    {
+      "name": "skilled",
+      "bot": "skilled_mix",
+      "one_squad_bot": "raid_once"
+    }
+  ],
+  "until": "income_up_2",
+  "path": [
+    {
+      "item": "squads_2"
+    },
+    {
+      "item": "squads_3"
+    },
+    {
+      "item": "squads_4"
+    },
+    {
+      "item": "squad_limit_up_1"
+    },
+    {
+      "item": "start_loot_up_1"
+    },
+    {
+      "item": "squad_limit_up_2"
+    },
+    {
+      "item": "income_up_1"
+    },
+    {
+      "item": "squad_limit_up_3"
+    },
+    {
+      "item": "job_archer",
+      "formation": {
+        "squad_jobs": ["archer", "warrior", "warrior", "warrior"],
+        "abilities": []
+      }
+    },
+    {
+      "item": "ability_snipe",
+      "formation": {
+        "squad_jobs": ["archer", "warrior", "warrior", "warrior"],
+        "abilities": [
+          {
+            "job": "archer",
+            "ability": "snipe"
+          }
+        ]
+      }
+    },
+    {
+      "item": "ability_level_snipe_1"
+    },
+    {
+      "item": "job_level_archer_1"
+    },
+    {
+      "item": "income_up_2"
+    }
+  ],
+  "bot_seed": 1,
+  "seed_sets": [
+    {
+      "seed_start": 1,
+      "seed_count": 2
+    }
+  ],
+  "draws": 20,
+  "draw_seed": 1,
+  "length_at_runs": [1, 3, 12]
+}
