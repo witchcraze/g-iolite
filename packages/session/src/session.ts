@@ -186,6 +186,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: copyList(s.ultimate_jobs) } : {}),
     ...(jobLevels !== undefined ? { job_levels: jobLevels } : {}),
     ...(abilityLevels !== undefined ? { ability_levels: abilityLevels } : {}),
+    ...(s.ability_tp_trial === true ? { ability_tp_trial: true } : {}),
     ...(ultimateLevels !== undefined ? { ultimate_levels: ultimateLevels } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
@@ -397,6 +398,14 @@ export class Session {
     if (cfg.setup?.ability_levels !== undefined) {
       if (this.playMode !== "debug") {
         throw new RangeError("session: ability_levels requires debug play mode");
+      }
+      const errors = validateSetup(cfg.setup);
+      if (errors.length > 0) throw new RangeError(errors.join("\n"));
+    }
+
+    if (cfg.setup?.ability_tp_trial !== undefined) {
+      if (this.playMode !== "debug") {
+        throw new RangeError("session: ability_tp_trial requires debug play mode");
       }
       const errors = validateSetup(cfg.setup);
       if (errors.length > 0) throw new RangeError(errors.join("\n"));

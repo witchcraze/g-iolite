@@ -56,6 +56,8 @@ export interface Setup {
   readonly job_levels?: Readonly<Record<string, number>>;
   /** Explicit debug trial MP levels by ability ID (#467), independent of equipment/job. */
   readonly ability_levels?: Readonly<Record<string, number>>;
+  /** Explicit debug preparation permitting run-local TP ability purchases (#477). */
+  readonly ability_tp_trial?: boolean;
   /**
    * The enemy kinds that may come out of nests (#160): "normal"; "strong", from
    * the "strong kinds mix in" escalation; and "fast", as the ring of nests
@@ -287,6 +289,7 @@ export interface ResolvedSetup {
   readonly jobLevels: readonly number[];
   /** Absolute MP levels and complete effect rows at each permitted TP level. */
   readonly abilityLevels: readonly number[];
+  readonly abilityTpTrial: boolean;
   readonly abilityGrowth: readonly AbilityGrowthRow[];
   readonly jobBaseStats: readonly { readonly hp: number; readonly attack: number }[];
   /** Validated unlocked ability IDs, in table order. Includes unequipped abilities. */
@@ -539,6 +542,17 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   const techniqueLevels =
     ultimateGrowth.errors.length === 0 ? canonicalUltimateLevels(st.ultimate_levels) : undefined;
 
+  if (st.ability_tp_trial !== undefined && typeof st.ability_tp_trial !== "boolean") {
+    add("ability_tp_trial must be true or false");
+  }
+  if (
+    st.ability_tp_trial === true &&
+    abilityGrowth.ok &&
+    !abilityGrowth.levels.some((n) => n > 0)
+  ) {
+    add("ability_tp_trial requires a positive ability_levels purchase");
+  }
+
   const resolvedTuning = resolveTuning(st.tuning);
   for (const err of resolvedTuning.errors) {
     errs.push(err);
@@ -556,6 +570,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       ultimateDefinitions: tables.jobs.map((job) => ultimateGrowth.definitions.get(job.name)),
       jobLevels: jobGrowth.ok ? jobGrowth.levels : tables.jobs.map(() => 0),
       abilityLevels: abilityGrowth.ok ? abilityGrowth.levels : tables.abilities.map(() => 0),
+      abilityTpTrial: st.ability_tp_trial === true,
       abilityGrowth: abilityGrowth.ok
         ? abilityGrowth.abilities
         : tables.abilities.map((a) => ({ tpCap: 0, effectsByTpLevel: [a.effects] })),
