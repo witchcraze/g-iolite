@@ -124,6 +124,9 @@ export type PlayMode = "normal" | "debug";
  * Local profile-derived metadata, not authenticated proof of purchases. The
  * goddess ON/OFF state stays in the separately recorded adjutant_log. */
 export interface NormalRunOrigin {
+  /** Omitted only in historic replay metadata before acquisition schema 3. */
+  readonly ability_schema_version?: 3;
+  readonly legacy_abilities?: readonly string[];
   readonly opened: readonly string[];
   readonly formation: Pick<Formation, "squad_jobs" | "abilities">;
 }
@@ -137,7 +140,9 @@ export interface SessionReplay extends Replay {
   readonly adjutant_log: AdjutantToggle[];
   /** Omitted by legacy/headless sessions: unclassified, not implicitly normal. */
   readonly play_mode?: PlayMode;
-  /** Required to reconstruct normal technique-enabled or multi-slot runs; absent in old records. */
+  /** Schema-3 normal records always carry their origin, including one-slot/basic-only runs. */
+  readonly normal_ability_schema_version?: 3;
+  /** Required in new ordinary replays; older recordings may omit this. */
   readonly normal_origin?: NormalRunOrigin;
 }
 

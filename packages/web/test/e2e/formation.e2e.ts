@@ -1,5 +1,6 @@
 import {
   Session,
+  normalOriginFromProfile,
   replaySession,
   resolveSetupPreset,
   type WorkerRequest,
@@ -407,7 +408,7 @@ test("Iolite's named assignment is saved and replays with the original bot kind 
   await assignment.click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
   expect(saved).toEqual({
-    schema_version: 2,
+    schema_version: 3,
     stars: 0,
     opened: [],
     formation: { squad_jobs: ["warrior"], abilities: [], goddess_squads: [1] },
@@ -418,6 +419,7 @@ test("Iolite's named assignment is saved and replays with the original bot kind 
 
   const session = new Session({
     playMode: "normal",
+    normalOrigin: normalOriginFromProfile(saved),
     seed: 2,
     setup: resolveSetupPreset("first_state"),
     adjutants: { 1: { kind: "apprentice_goddess" } },
