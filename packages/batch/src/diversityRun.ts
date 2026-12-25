@@ -1,5 +1,11 @@
 import type { Command, Rejection, Setup, View } from "@g-iolite/core";
-import { APPRENTICE_GODDESS, BotKind, DEFAULT_GODDESS, type BotKindValue } from "@g-iolite/bots";
+import {
+  APPRENTICE_GODDESS,
+  BotKind,
+  DEFAULT_GODDESS,
+  ultimateTrial,
+  type BotKindValue,
+} from "@g-iolite/bots";
 import { botSeed, play } from "./batch.js";
 import { runInWorkerPool } from "./pool.js";
 import type { Loadout } from "./search.js";
@@ -38,7 +44,7 @@ const cmpString = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
 /** Whether a goddess is switched on for the squad in this kind of run (createRunBot). */
 function goddessOwns(kind: BotKindValue, squad: number): boolean {
-  switch (kind) {
+  switch (ultimateTrial(kind)?.base ?? kind) {
     case BotKind.GoddessAll:
     case BotKind.ApprenticeAll:
       return true;
@@ -72,7 +78,7 @@ function goddessCommands(
     }
     if (c.type === "buy") {
       buys++;
-    } else {
+    } else if (c.type === "move" || c.type === "run") {
       moves++;
     }
   }

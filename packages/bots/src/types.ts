@@ -26,6 +26,16 @@ export const BotKind = {
   Goddess: "goddess",
   /** Explicit trial-only policy; kept out of the legacy standard judgment lists. */
   CompositionGoddess: "composition_goddess",
+  UltimateReactive: "ultimate_reactive",
+  UltimateReactiveImmediate: "ultimate_reactive_immediate",
+  UltimateSkilledHuman: "ultimate_skilled_human",
+  UltimateSkilledHumanImmediate: "ultimate_skilled_human_immediate",
+  UltimateGoddess: "ultimate_goddess",
+  UltimateGoddessImmediate: "ultimate_goddess_immediate",
+  UltimateGoddessAll: "ultimate_goddess_all",
+  UltimateGoddessAllImmediate: "ultimate_goddess_all_immediate",
+  UltimateGatherMixGoddess: "ultimate_gather_mix_goddess",
+  UltimateGatherMixGoddessImmediate: "ultimate_gather_mix_goddess_immediate",
   GatherMixGoddess: "gather_mix_goddess",
   GoddessAll: "goddess_all",
   SkilledMix: "skilled_mix",
@@ -88,6 +98,10 @@ export const PAIR_KINDS: readonly BotKindValue[] = [
   BotKind.GoddessAll,
   BotKind.SkilledMix,
   BotKind.ApprenticeAll,
+  BotKind.UltimateGoddessAll,
+  BotKind.UltimateGoddessAllImmediate,
+  BotKind.UltimateGatherMixGoddess,
+  BotKind.UltimateGatherMixGoddessImmediate,
 ];
 
 export const ERR_UNKNOWN_KIND = "bots: unknown bot kind";

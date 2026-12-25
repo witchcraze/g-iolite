@@ -805,3 +805,70 @@ test("ranged candidate is shown and replayed only in the accelerated debug trial
   await expect(formation(page)).toBeVisible();
   expect(await page.evaluate(() => window.e2eMode.saved())).toBe(JSON.stringify(SAVE));
 });
+
+test("explicit ultimate goddess trial casts inside the real Worker and replays (#158)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await installFixedWorkerClock(page);
+  const preset = "jobs_silver_ultimate_goddess";
+  await page.goto("/?mode=debug");
+  const launch = chooser(page);
+  await launch.getByLabel("試遊する準備").selectOption(preset);
+  await launch.getByLabel(/シード/).fill("1");
+  await launch.getByRole("button", { name: "試遊を始める" }).click();
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  expect((await starts(page))[0]).toMatchObject({
+    seed: 1,
+    setup: resolveSetupPreset(preset),
+    playMode: "debug",
+  });
+  await menu(page).click();
+  await page.getByRole("button", { name: "全女神 ON", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.adjutants))
+    .toEqual([true, true, true, true]);
+  await menu(page).click();
+  await expect(page.locator(".ultimate-btn")).toBeDisabled();
+  await expect(page.locator(".ultimate-btn")).toHaveAccessibleName(/女神ON/);
+  await page.evaluate((ms) => {
+    window.e2eMode.advance!(1);
+    window.e2eMode.advanceClockMs!(ms);
+  }, 30_000 * MS_PER_TICK);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const [ended] = await page.evaluate(() => window.e2eMode.ended);
+  const casts = ended!.result.record.ultimates ?? [];
+  expect(casts.length).toBeGreaterThan(0);
+  expect(casts.every((c) => c.effective_total > 0 && c.target_count > 0)).toBe(true);
+  expect(ended!.replay.adjutant_log.filter((e) => e.enabled).map((e) => e.kind)).toEqual(
+    Array(4).fill("ultimate_goddess"),
+  );
+  expect(ended!.replay.commands.filter((c) => c.type === "ultimate")).toHaveLength(casts.length);
+  expect(
+    ended!.replay.commands.every(
+      (c, i) => c.type !== "ultimate" || ended!.replay.command_sources[i] === "adjutant",
+    ),
+  ).toBe(true);
+  expect(await page.evaluate(() => window.e2eMode.ultimateCommands ?? [])).toEqual([]);
+  expect(
+    await page.evaluate(() =>
+      window.e2eMode.ultimateEvents?.some((e) => e.kind === 22 && e.v3 > 0),
+    ),
+  ).toBe(true);
+  expect(replaySession(ended!.replay)).toEqual({ replay: ended!.replay, result: ended!.result });
+  await expect(result(page)).toContainText("必殺技の発動回数");
+  await assertIsolated(page);
+  // Just naming the debug preparation cannot opt a normal profile into a new kind.
+  await page.goto(`/?setup=${preset}&seed=1`);
+  await expect(formation(page)).toBeVisible();
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  expect((await starts(page))[0]!.setup?.ultimate_jobs).toBeUndefined();
+  expect(
+    Object.values((await starts(page))[0]!.adjutants ?? {}).every(
+      (a) => a?.kind !== "ultimate_goddess",
+    ),
+  ).toBe(true);
+});

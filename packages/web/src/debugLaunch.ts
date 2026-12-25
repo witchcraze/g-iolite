@@ -19,6 +19,8 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   jobs_gold: "ゴールド4職の試遊",
   jobs_silver_ultimate: "シルバー4職・必殺技（試遊準備）",
   jobs_gold_ultimate: "ゴールド4職・必殺技（試遊準備）",
+  jobs_silver_ultimate_goddess: "シルバー4職・女神の必殺技判断（試遊）",
+  jobs_gold_ultimate_goddess: "ゴールド4職・女神の必殺技判断（試遊）",
   ability_slots_trial: "階級別アビリティ枠（試遊）",
   squads_8_trial: "8部隊の順次出撃（試遊）",
   first_state: "開放前（戦士1人）",

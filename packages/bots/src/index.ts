@@ -11,6 +11,7 @@ import {
   APPRENTICE_GODDESS,
   DEFAULT_GODDESS,
   createGoddess,
+  createUltimateGoddess,
   goddessSeeds,
   withGoddesses,
   type GoddessParams,
@@ -19,6 +20,7 @@ import {
 import { createRaid } from "./raid.js";
 import {
   DEFAULT_REACTIVE,
+  REACT_MIN_TICKS,
   createReactive,
   createReactiveOpts,
   type ReactiveOpts,
@@ -39,6 +41,8 @@ import {
   type BotKindValue,
 } from "./types.js";
 
+import { requireUltimateTrial, ultimateTrial, withUltimatePolicy } from "./ultimate.js";
+
 /**
  * createBot builds a bot of the given kind for one run from the run setup
  * (docs/architecture/0002 §3.1). seed is the bot's own seed, derived
@@ -49,6 +53,25 @@ export function createBot(
   setup: Setup,
   seed: U64 | number | bigint | string,
 ): Bot {
+  const trial = ultimateTrial(kind);
+  if (trial !== undefined) {
+    requireUltimateTrial(setup);
+    if (trial.base === BotKind.Reactive) {
+      return withUltimatePolicy(createReactive(seed), [1, 2], trial.policy, REACT_MIN_TICKS);
+    }
+    if (trial.base === BotKind.SkilledHuman) {
+      return withUltimatePolicy(
+        createSkilledHuman(seed),
+        setup.squad_jobs.map((_, i) => i + 1),
+        trial.policy,
+        REACT_MIN_TICKS,
+      );
+    }
+    if (trial.base === BotKind.Goddess) {
+      return createUltimateGoddess(seed, DEFAULT_GODDESS, trial.policy);
+    }
+    throw new Error(`${ERR_PAIR_KIND}: ${kind}`);
+  }
   switch (kind) {
     case BotKind.Gather:
       return createGather();
@@ -92,8 +115,8 @@ export function createBot(
 /** Give the person only its own purchase candidates, then retain the pairing's
  * command-ownership filter as the boundary for every returned command (#405).
  */
-function gatherMixWithGoddesses(seats: readonly GoddessSeat[]): Bot {
-  return withGoddesses(createGatherMix(seats.map((seat) => seat.squad)), seats);
+function gatherMixWithGoddesses(seats: readonly GoddessSeat[], ultimate = false): Bot {
+  return withGoddesses(createGatherMix(seats.map((seat) => seat.squad)), seats, ultimate);
 }
 
 /**
@@ -117,6 +140,34 @@ export function createRunBot(
   setup: Setup,
   seed: U64 | number | bigint | string,
 ): Bot {
+  const trial = ultimateTrial(kind);
+  if (trial !== undefined) {
+    requireUltimateTrial(setup);
+    if (trial.base === BotKind.GatherMixGoddess) {
+      return gatherMixWithGoddesses(
+        [
+          {
+            bot: createUltimateGoddess(seed, { ...DEFAULT_GODDESS, squad: 1 }, trial.policy),
+            squad: 1,
+          },
+        ],
+        true,
+      );
+    }
+    if (trial.base === BotKind.GoddessAll) {
+      const n = squadCount(setup);
+      const seeds = goddessSeeds(seed, n);
+      const seats: GoddessSeat[] = [];
+      for (let q = 1; q <= n; q++) {
+        seats.push({
+          bot: createUltimateGoddess(seeds[q - 1]!, { ...DEFAULT_GODDESS, squad: q }, trial.policy),
+          squad: q,
+        });
+      }
+      return withGoddesses(null, seats, true);
+    }
+    return createBot(kind, setup, seed);
+  }
   if (kind === BotKind.GatherMixGoddess) {
     return gatherMixWithGoddesses([
       { bot: createGoddess(seed, { ...DEFAULT_GODDESS, squad: 1 }), squad: 1 },
@@ -164,6 +215,7 @@ export {
   createGather,
   createGatherMix,
   createGoddess,
+  createUltimateGoddess,
   createHoldRoads,
   createSkilledHuman,
   createRaid,
@@ -182,3 +234,11 @@ export {
   type ScriptBuy,
   type ScriptMove,
 };
+
+export {
+  appendBotUltimate,
+  requireUltimateTrial,
+  ultimateTrial,
+  withUltimatePolicy,
+  type UltimatePolicy,
+} from "./ultimate.js";
