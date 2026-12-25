@@ -60,15 +60,17 @@ export const LAST_STAGE = 7;
 export interface JobBranch {
   readonly job: string;
   readonly starter: boolean;
+  /** The next two ranks of this lineage, not separate ability branches. */
+  readonly upper: readonly [string, string];
   readonly first: string;
   readonly rest: readonly [string, string];
 }
 
 export const JOB_BRANCHES: readonly JobBranch[] = [
-  { job: "warrior", starter: true, first: "brace", rest: ["charge", "taunt"] },
-  { job: "archer", starter: false, first: "snipe", rest: ["pin", "high_ground"] },
-  { job: "mage", starter: false, first: "fireball", rest: ["burst", "quick_cast"] },
-  { job: "priest", starter: false, first: "blessing", rest: ["heal", "retreat"] },
+  { job: "warrior", starter: true, upper: ["knight", "paladin"], first: "brace", rest: ["charge", "taunt"] },
+  { job: "archer", starter: false, upper: ["ranger", "bowmaster"], first: "snipe", rest: ["pin", "high_ground"] },
+  { job: "mage", starter: false, upper: ["sorcerer", "archmage"], first: "fireball", rest: ["burst", "quick_cast"] },
+  { job: "priest", starter: false, upper: ["bishop", "saint"], first: "blessing", rest: ["heal", "retreat"] },
 ];
 
 /** The job whose branch opens `ability`, or undefined if unknown. */
@@ -102,6 +104,24 @@ const TRUNK_SPLIT = "squad_limit_up_2";
 
 const jobItems: Chart = JOB_BRANCHES.filter((b) => !b.starter).map((b) =>
   item(4, `job_${b.job}`, 1200, [TRUNK_SPLIT], { kind: "job", job: b.job }),
+);
+
+/** Direct predecessor of an upper job in the stage-4 trial (#173). */
+export function jobPromotionRequirement(job: string): string | undefined {
+  for (const b of JOB_BRANCHES) {
+    if (b.upper[0] === job) return b.starter ? TRUNK_SPLIT : `job_${b.job}`;
+    if (b.upper[1] === job) return `job_${b.upper[0]}`;
+  }
+  return undefined;
+}
+
+const upperJobItems: Chart = JOB_BRANCHES.flatMap((b) =>
+  b.upper.map((job, i) =>
+    item(4, `job_${job}`, i === 0 ? 2400 : 4800, [jobPromotionRequirement(job)!], {
+      kind: "job",
+      job,
+    }),
+  ),
 );
 
 const abilityItems: Chart = JOB_BRANCHES.flatMap((b) => {
@@ -176,6 +196,10 @@ const DEFAULT_CHART: Chart = [
   // Stage 4: jobs (#146). Stage 5: abilities and second slot (#147).
   ...jobItems,
   ...abilityItems,
+  // Append after the former available items: their setupUpTo prefixes and
+  // saved IDs keep their old meaning. Stages describe branch depth rather
+  // than a mandatory global purchase order. The costs are trial values.
+  ...upperJobItems,
   item(5, "ability_slots_2", 6000, ids(jobItems), { kind: "ability_slots", slots: 2 }),
 
   // Stage 6: levels of jobs and abilities (#148).

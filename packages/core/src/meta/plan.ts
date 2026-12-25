@@ -8,7 +8,8 @@ import {
   type Setup,
 } from "../setup.js";
 import type { TuningOverrides } from "../tuning.js";
-import { defaultChart, type Chart } from "./chart.js";
+import { JobTier } from "../content/index.js";
+import { JOB_BRANCHES, defaultChart, type Chart } from "./chart.js";
 import {
   MetaReason,
   checkProfile,
@@ -210,6 +211,42 @@ export function planRun(
     ok: true,
     value: { setup, goddess: { rank: open.goddessRank, squads: goddessSquads } },
   };
+}
+
+/**
+ * Stage-4 normal unlock comparison (#173). Choose the four jobs of a tier and
+ * exactly their chart prerequisites; explicitly keep the same stage-3 TP and
+ * income choices in every comparison. No abilities, slots, or ultimate trial.
+ * Never use setupUpTo here: its table prefix and all-first-job formation are
+ * the historical step-3 comparison.
+ */
+export function stage4JobSetup(tier: number): Setup {
+  if (tier !== JobTier.Bronze && tier !== JobTier.Silver && tier !== JobTier.Gold) {
+    throw new RangeError(`core: unknown stage-4 job tier ${tier}`);
+  }
+  const chart = defaultChart();
+  const jobs = JOB_BRANCHES.map((branch) =>
+    tier === JobTier.Bronze ? branch.job : branch.upper[tier - JobTier.Silver]!,
+  );
+  const needed = new Set<string>();
+  const include = (id: string): void => {
+    if (needed.has(id)) return;
+    const row = chart.find((it) => it.id === id);
+    if (row === undefined) throw new Error(`core: no stage-4 chart item "${id}"`);
+    needed.add(id);
+    for (const pre of row.requires) include(pre);
+  };
+  for (const id of ["squad_limit_up_2", "start_loot_up_1", "income_up_1"]) include(id);
+  for (const job of jobs) {
+    if (!firstStateSetup().unlocked.jobs.includes(job)) include(`job_${job}`);
+  }
+  const plan = planRun(
+    { stars: 0, opened: chart.filter((it) => needed.has(it.id)).map((it) => it.id) },
+    { squad_jobs: jobs, abilities: [], goddess_squads: [] },
+    chart,
+  );
+  if (!plan.ok) throw new Error(`core: invalid stage-4 trial: ${JSON.stringify(plan.errors)}`);
+  return plan.value.setup;
 }
 
 /**
