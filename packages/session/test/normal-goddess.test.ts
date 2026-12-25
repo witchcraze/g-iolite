@@ -6,6 +6,7 @@ import {
   firstProfile,
   normalOriginFromProfile,
   openForNextRun,
+  readProfile,
   replaySession,
   runFromProfile,
   withAssignedGoddess,
@@ -197,4 +198,57 @@ describe("normal goddess identity entitlement (#319)", () => {
       result: s.result(),
     });
   });
+});
+
+// Matches the actual mixed ordinary formation selected by the real Worker E2E.
+// Compare its explicit setup with the direct Session-derived setup, same
+// origin and input clocks. The seed is never passed to the goddess itself.
+describe("ordinary mixed formation versus direct preparation (#319)", () => {
+  const raw: SavedProfile = {
+    schema_version: 4,
+    stars: 123,
+    opened: [
+      "squads_2",
+      "squads_3",
+      "squads_4",
+      "squad_limit_up_1",
+      "squad_limit_up_2",
+      "squad_limit_up_3",
+      "start_loot_up_1",
+      "income_up_1",
+      "goddess_rank_2",
+      "goddess_selenite",
+      "goddess_level_selenite_capacity_1",
+    ],
+    formation: {
+      squad_jobs: Array(4).fill("warrior"),
+      abilities: [],
+      goddess_squads: [1],
+      goddess_ids: ["selenite", "selenite", null, "iolite"],
+    },
+  };
+  const parsed = readProfile(JSON.stringify(raw));
+  if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+  const run = runFromProfile(parsed.value);
+  const normalOrigin = normalOriginFromProfile(parsed.value);
+
+  it.each(Array.from({ length: 10 }, (_, index) => index + 1))(
+    "seed %s: same setup, commands and full result",
+    (seed) => {
+      const config = { seed, playMode: "normal" as const, normalOrigin, adjutants: run.adjutants };
+      const explicit = new Session({ ...config, setup: run.setup });
+      const direct = new Session(config);
+      for (const s of [explicit, direct]) {
+        s.setAssignedGoddesses(true, 2);
+        s.setAssignedGoddesses(true);
+        s.advanceBy(30_000);
+        s.setAssignedGoddesses(false);
+        s.setAssignedGoddesses(true);
+      }
+      const actual = finish(explicit);
+      const expected = finish(direct);
+      expect(actual).toEqual(expected);
+      expect(explicit.result()).toEqual(direct.result());
+    },
+  );
 });

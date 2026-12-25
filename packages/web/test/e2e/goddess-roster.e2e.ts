@@ -1,5 +1,7 @@
 import {
   replaySession,
+  normalOriginFromProfile,
+  runFromProfile,
   starsForRun,
   type SessionConfig,
   type WorkerRequest,
@@ -241,6 +243,10 @@ test("ordinary mixed goddess assignments survive real Worker toggles, result and
   const cfg = await page.evaluate(() => window.roster154.starts[0]!);
   expect(cfg.playMode).toBe("normal");
   expect(cfg.normalOrigin?.formation.goddess_ids).toEqual(saved.formation?.goddess_ids);
+  const direct = runFromProfile(saved);
+  expect(cfg.setup).toEqual(direct.setup);
+  expect(cfg.normalOrigin).toEqual(normalOriginFromProfile(saved));
+  expect(cfg.adjutants).toEqual(direct.adjutants);
   expect(cfg.adjutants).toEqual({
     1: {
       kind: "profiled_goddess",
