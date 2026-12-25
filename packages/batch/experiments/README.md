@@ -223,7 +223,7 @@ const sourceObjects = provenance.sourceObjects();
 
 - `jobs_gold`（仮金4職・初期600 TP、時間収入0、能力なし/技なし、通常の到達消滅、敵構成trialなし）を固定。守備のみ `gather_mix`、熟練 `skilled_human`、同熟練の外向き命令だけ180秒間ギルドへ向け直す遅攻め診断、旧明示見習い `apprentice_all`。現行通常編成のアイオライトと同一ではない。全方策で同seed・初期戦力、各方策内で同bot seed・共通操作上限。遅攻めの提出を消さず、購入も自由に残す。実際の命令・支出は状態に従って分岐するので、手数完全一致や人間の因果比較とはしない。
 - 探索1–5、別群101–105。探索の基準20ランで53巣、延べ巣ボーナス277,336.8 TP。その32/65を巣数で割って2576 TP/巣（四捨五入）と決め、後払い65%を残す「直接のみ」と33%へ減らす「大再配分」を比較。初期600 TPに対し2576は極端な診断。追加「小再配分」は同じ探索の1/65を巣数で割り保守的に切捨て80 TP、後払い64%。探索の初巣後60秒の旧ボーナスは9.75–35.75 TP、次購入費中央値64 TPなので、最小整数1ptの前倒しを購入可能な規模で試す。別群・候補得点は額の決定に使わない。
-- `reward-tradeoff.mjs` は隔離した core/bots dist コピーだけを変更し、直接TPを credit に追加、既存の後払い倍率だけ変更する。観測はイベントsinkへの追加（hashに混ぜず、bot入力に渡さない）。固定の credit/普通敵kill 呼び出しでは段3の一体2 TP→巣後3.30 / 3.30 / 2.66 / 3.28 TP、同じ巣直後0 / 2576 / 2576 / 80 TP、深度・Count/Interval/Strong状態一致。これは合成会計fixtureで実際の襲撃ではない。全ランで通常・巣追加・灯喰い・時間・初期TPと購入/残高の整数会計を照合。両群先頭×3既存方策の通常batch結果6件全体一致。CPU実行はDockerなしのロック済み依存、Node24.24.0代替（公式Node26）。
+- `scripts/reward-tradeoff.mjs` は隔離した core/bots dist コピーだけを変更し、直接TPを credit に追加、既存の後払い倍率だけ変更する。観測はイベントsinkへの追加（hashに混ぜず、bot入力に渡さない）。固定の credit/普通敵kill 呼び出しでは段3の一体2 TP→巣後3.30 / 3.30 / 2.66 / 3.28 TP、同じ巣直後0 / 2576 / 2576 / 80 TP、深度・Count/Interval/Strong状態一致。これは合成会計fixtureで実際の襲撃ではない。全ランで通常・巣追加・灯喰い・時間・初期TPと購入/残高の整数会計を照合。両群先頭×3既存方策の通常batch結果6件全体一致。CPU実行はDockerなしのロック済み依存、Node24.24.0代替（公式Node26）。
 - 初回120ラン、追加後160ランで前120行のSHA-256完全一致。共通時刻のHP・敵出現実数・近傍敵数/HP・深度・支出、各ランの初巣直後と1分後、次購入・次攻略・命令数を計測。共通時刻は両ラン生存のpre-step Viewのみ（境界での陥落を除外し15分勝利は含む）。比較時点の母数を明記し、陥落による総収入減と単位時間収入を混同しない。記録の列定義に従いTP値は1/100単位、差は候補−基準（早攻め比較は早−遅）。列に該当する対象がない場合はn=0とnull。詳細の生ログ・完全な集計は `.cache/488` で再生成し、コミットしない。
 
 ### 所見（探索群 / 別群、各方策5 seed）
@@ -252,6 +252,6 @@ const sourceObjects = provenance.sourceObjects();
 
 小さい即時報酬を既存購入価格や初期/中盤の攻略深度に照らし、遅延倍率を抑える方向は次の隔離試遊候補とする（80/64の正式採用なし）。大きな終盤所得を一律初巣へ移さず、#489の有限排出/未排出報酬と二重計上しない。#487の防衛・拠点攻撃/復活、#376の敵強化、#478/#479のTP育成、現行の技・能力・通常女神の代表編成で再評価する。時間収入ありの準備は今回の対象外。実装は #488 の後続Issueで判断し、人の試遊は未実施。
 
-再現環境の区別：実測は **Node v24.24.0 / npm 11.21.3**（Dockerなし、同一lockfileで用意済みの依存をコピーしてビルド。以下のclean npm ci自体は再実行していない）。記録をsource checkoutとは別に保存し、記録のsource commitで `reproduction.host`、`reproduction.environment_note.exact_node24.commands` を順に実行する。最後のverifyコマンドへ保存した記録のパスを渡すと、raw rows SHA-256・完全集計 SHA-256・生成compact内容を照合する。記録に手書きで加えた環境注記 `reproduction.environment_note` だけをcompact比較から外す。既存の実測SHA・値やsource scriptは変更しない。
+再現環境の区別：実測は **Node v24.24.0 / npm 11.21.3**（Dockerなし、同一lockfileで用意済みの依存をコピーしてビルド。以下のclean npm ci自体は再実行していない）。現行の実行ファイルはルート `scripts/reward-tradeoff.mjs`（Sessionの名前付き準備を読むため。BatchからSessionへの依存は禁止のまま）。記録の測定source commitには旧 `packages/batch/experiments/reward-tradeoff.mjs` があり、歴史的計測の完全再現はそのcommitのコマンドを使う。移動後のソースパス/出所は別だが計測ロジックは同じ。記録をsource checkoutとは別に保存し、記録のsource commitで `reproduction.host`、`reproduction.environment_note.exact_node24.commands` を順に実行する。最後のverifyコマンドへ保存した記録のパスを渡すと、raw rows SHA-256・完全集計 SHA-256・生成compact内容を照合する。記録に手書きで加えた環境注記 `reproduction.environment_note` だけをcompact比較から外す。既存の実測SHA・値やsource scriptは変更しない。
 
 `reproduction.commands` はプロジェクト標準のDocker Node26での再生成用。Node26ではsource.nodeが異なり、それを含む完全集計SHA-256やcompact全体はNode24実測と一致しないので、rows SHA-256を確認し、数値・固定fixture・集計の比較に限る（実測済みという主張ではない）。差があれば環境を明記して別計測とする。通常core/bots/session/batchの実装・既定値・conformanceは変更しない。
