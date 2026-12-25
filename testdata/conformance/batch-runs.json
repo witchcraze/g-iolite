@@ -1,6 +1,6 @@
 {
   "format_version": 5,
-  "rules_version": 22,
+  "rules_version": 23,
   "config": {
     "bots": [
       "gather",
@@ -2391,7 +2391,7 @@
         "nests_destroyed": 3,
         "adventurers": 34,
         "loot": 406,
-        "hash": "d5f28216a4a0ae1d",
+        "hash": "a264276a00a4a7e1",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -2514,7 +2514,7 @@
         "nests_destroyed": 3,
         "adventurers": 34,
         "loot": 749,
-        "hash": "4000cd9887e4dc06",
+        "hash": "f9c448e0383875a7",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -2632,7 +2632,7 @@
         "nests_destroyed": 0,
         "adventurers": 10,
         "loot": 68,
-        "hash": "7d570d17f5824ee6",
+        "hash": "152edc93802d2df0",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -3294,7 +3294,7 @@
         "nests_destroyed": 0,
         "adventurers": 14,
         "loot": 45,
-        "hash": "47ca0567ad8cb71d",
+        "hash": "c4318e8c7f0a2c46",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -5044,7 +5044,7 @@
         "nests_destroyed": 3,
         "adventurers": 33,
         "loot": 897,
-        "hash": "3c702860615fc53b",
+        "hash": "0c0e91e3b96b13d2",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -5167,7 +5167,7 @@
         "nests_destroyed": 3,
         "adventurers": 33,
         "loot": 876,
-        "hash": "400935fd414d608c",
+        "hash": "6dfcff76b90c713e",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -5287,7 +5287,7 @@
         "nests_destroyed": 0,
         "adventurers": 12,
         "loot": 31,
-        "hash": "13f2a7d15b355014",
+        "hash": "ab35431a2add4306",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -5695,7 +5695,7 @@
         "nests_destroyed": 3,
         "adventurers": 30,
         "loot": 526,
-        "hash": "ee83876b4c9afccb",
+        "hash": "6d30c0df0a7daffa",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -5938,7 +5938,7 @@
         "nests_destroyed": 0,
         "adventurers": 11,
         "loot": 51,
-        "hash": "af8eee19a3537b00",
+        "hash": "79c67150f35347cc",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -6357,7 +6357,7 @@
         "nests_destroyed": 3,
         "adventurers": 34,
         "loot": 456,
-        "hash": "68edd8bf2c40cdec",
+        "hash": "ddc92072329092f9",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -6480,7 +6480,7 @@
         "nests_destroyed": 3,
         "adventurers": 34,
         "loot": 480,
-        "hash": "452b7ba4a06d94cd",
+        "hash": "f1f54cfad51b7e62",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,
@@ -6607,7 +6607,7 @@
         "nests_destroyed": 0,
         "adventurers": 10,
         "loot": 34,
-        "hash": "2a509f19ba8d4008",
+        "hash": "44e823430cb4674a",
         "record": {
           "loot_start_centi": 15000,
           "loot_time_centi": 0,

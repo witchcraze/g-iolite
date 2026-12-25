@@ -118,6 +118,16 @@ export function abilityLabel(ability: string): string {
   return abilityPresentation(ability)?.label ?? ability;
 }
 
+export function abilityDescription(ability: string): string | undefined {
+  return abilityPresentation(ability)?.description;
+}
+
+export function abilityChoiceLabel(ability: string): string {
+  const label = abilityLabel(ability);
+  const description = abilityDescription(ability);
+  return description === undefined ? label : `${label}（${description}）`;
+}
+
 export function nodeLabel(node: string): string {
   // Deploy is a purchase intent using the recruit content row, not a new content node.
   return node === "deploy" ? "出撃" : (nodePresentation(node)?.label ?? node);
