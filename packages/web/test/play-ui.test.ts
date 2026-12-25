@@ -236,6 +236,40 @@ describe("URL parsing and run seed generation", () => {
     host.dispose();
   });
 
+  it("named roster growth uses only fixed known choices in explicit debug mode", () => {
+    const search = debugRunSearch("stage7_goddess_trial", "1", true, {
+      id: "mica",
+      growth: { capacity: 2, reaction: 1 },
+    });
+    expect(parseRunUrl(search)).toMatchObject({
+      mode: "debug",
+      rosterTrial: { id: "mica", growth: { capacity: 2, reaction: 1 } },
+      setupPreset: "stage7_goddess_trial",
+      debug: true,
+    });
+    expect(parseRunUrl("?mode=debug&goddess=iolite").rosterTrial).toEqual({
+      id: "iolite",
+      growth: { capacity: 0, reaction: 0 },
+    });
+    for (const query of [
+      "goddess=unknown&capacity=1",
+      "goddess=mica&capacity=4",
+      "goddess=mica&reaction=-1",
+      "goddess=mica&capacity=1&capacity=1",
+      "goddess=mica&goddess=iolite",
+      "goddess=mica&reaction=1.0",
+      "goddess=split_basic&capacity=0",
+      "capacity=3",
+    ])
+      expect(parseRunUrl(`?mode=debug&${query}`)).toMatchObject({ goddessTrialWasInvalid: true });
+    const normal = parseRunUrl("?mode=normal&goddess=garnet&capacity=3&reaction=3&debug");
+    expect(normal.mode).toBe("normal");
+    expect(normal.ignoredDebugParams).toBe(true);
+    expect(normal.rosterTrial).toBeUndefined();
+    expect(normal.goddessTrial).toBeUndefined();
+    expect(parseRunUrl("?mode=debug&goddess=split_basic").goddessTrial).toBe("split_basic");
+  });
+
   it("profiled goddess trial is explicit debug-only and accepts only known unambiguous choices", () => {
     for (const search of [
       "?goddess=shared_basic",

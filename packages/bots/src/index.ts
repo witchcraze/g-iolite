@@ -258,3 +258,15 @@ export {
   type SharedGoddessPlan,
 } from "./sharedGoddess.js";
 export type { BudgetedBot, GoddessBudget } from "./types.js";
+
+export {
+  GODDESS_ROSTER_VERSION,
+  MAX_GODDESS_GROWTH_LEVEL,
+  goddessRoster,
+  resolveRosterGoddess,
+  type GoddessTier,
+  type GoddessRole,
+  type GoddessGrowthLevels,
+  type GoddessRosterEntry,
+  type ResolvedRosterGoddess,
+} from "./goddessRoster.js";

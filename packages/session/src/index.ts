@@ -88,5 +88,19 @@ export {
   GODDESS_TRIAL_NAMES,
   isGoddessTrialName,
   debugGoddessTrialAdjutants,
+  debugRosterAdjutants,
+  type RosterTrialSelection,
   type GoddessTrialName,
 } from "./goddessProfiles.js";
+
+export {
+  GODDESS_ROSTER_VERSION,
+  MAX_GODDESS_GROWTH_LEVEL,
+  goddessRoster,
+  resolveRosterGoddess,
+  type GoddessRosterEntry,
+  type GoddessGrowthLevels,
+  type GoddessTier,
+  type GoddessRole,
+  type ResolvedRosterGoddess,
+} from "@g-iolite/bots";

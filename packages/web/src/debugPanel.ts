@@ -3,7 +3,7 @@ import type { View } from "@g-iolite/core";
 import type { RunClientState } from "./client.js";
 import { button, element } from "./dom.js";
 import { extractForecasts } from "./forecasts.js";
-import { formatGameTime } from "./labels.js";
+import { formatGameTime, goddessTraceKindLabel } from "./labels.js";
 import { LOG_LEVELS, type LogLevel, type NoticeLog } from "./log.js";
 
 const LOG_LEVEL_LABELS: Readonly<Record<LogLevel, string>> = {
@@ -84,7 +84,7 @@ function goddessRow(entry: GoddessTraceEntry): HTMLElement {
     element(
       "span",
       "log-msg",
-      `${entry.kind} 部隊${entry.seat}${squad} ${action}${target} ${PURPOSE_LABELS[entry.purpose]}${decision} [${OUTCOME_LABELS[entry.outcome]}${index}${entry.rejection === undefined ? "" : " " + entry.rejection}]`,
+      `${goddessTraceKindLabel(entry.kind)} 部隊${entry.seat}${squad} ${action}${target} ${PURPOSE_LABELS[entry.purpose]}${decision} [${OUTCOME_LABELS[entry.outcome]}${index}${entry.rejection === undefined ? "" : " " + entry.rejection}]`,
     ),
   ]);
 }
@@ -100,7 +100,7 @@ export class DebugPanel {
   private readonly goddessRows: GoddessTraceEntry[] = [];
   private readonly filterBtns = new Map<LogLevel, HTMLButtonElement>();
 
-  constructor(root: HTMLElement, log: NoticeLog) {
+  constructor(root: HTMLElement, log: NoticeLog, rosterSummary?: string) {
     const grid = element("div", "hud-grid");
     for (const label of [
       "経過時間",
@@ -127,6 +127,7 @@ export class DebugPanel {
       filters.append(btn);
     }
     this.goddessRowsEl.setAttribute("aria-label", "女神の判断ログ");
+    if (rosterSummary !== undefined) root.append(element("div", "hud-label", rosterSummary));
     root.append(
       grid,
       filters,

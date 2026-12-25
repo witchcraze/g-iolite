@@ -1,5 +1,13 @@
 import type { RejectReasonValue, View } from "@g-iolite/core";
-import { MS_PER_TICK, type AdjutantConfig } from "@g-iolite/session";
+import {
+  MS_PER_TICK,
+  goddessRoster,
+  type AdjutantConfig,
+  type GoddessRosterEntry,
+  type ResolvedRosterGoddess,
+  type GoddessTier,
+  type GoddessRole,
+} from "@g-iolite/session";
 import type { LogLevel } from "./log.js";
 import {
   abilityPresentation,
@@ -45,6 +53,34 @@ const GODDESS_LABELS: Readonly<Partial<Record<AdjutantConfig["kind"], string>>> 
 
 export function goddessLabel(kind: AdjutantConfig["kind"]): string {
   return GODDESS_LABELS[kind] ?? "女神";
+}
+const TRIAL_TIER_LABELS: Readonly<Record<GoddessTier, string>> = {
+  apprentice: "見習い",
+  upper: "上位",
+  supreme: "超上位",
+};
+const TRIAL_ROLE_LABELS: Readonly<Record<GoddessRole, string>> = {
+  generalist: "基本汎用",
+  offense: "攻め",
+  defense: "守り",
+  hikui: "灯喰い狩り",
+  economy: "購入・経済",
+  composition: "構成・相性",
+  multifront: "複数方面",
+  cooperative_attack: "協同攻撃",
+  crisis_support: "危機対応",
+};
+export function rosterEntryLabel(entry: GoddessRosterEntry): string {
+  return `${entry.name}${entry.proposedName ? "【仮名】" : ""}（${TRIAL_TIER_LABELS[entry.tier]}・${TRIAL_ROLE_LABELS[entry.role]}）`;
+}
+const ROSTER_LABELS = new Map(goddessRoster().map((entry) => [entry.id, rosterEntryLabel(entry)]));
+export function goddessTraceKindLabel(id: string): string {
+  const label = ROSTER_LABELS.get(id);
+  return label === undefined ? id : `${label} [${id}]`;
+}
+export function rosterTrialSummary(resolved: ResolvedRosterGoddess): string {
+  const p = resolved.profile;
+  return `${rosterEntryLabel(resolved.entry)}・仮性能：手数 ${p.capacity}/分（Lv${resolved.growth.capacity}）、反応 ${p.params.reactMinSeconds}〜${p.params.reactMaxSeconds}秒（Lv${resolved.growth.reaction}）`;
 }
 
 const ESCALATION_LABELS: Readonly<Record<string, string>> = {
