@@ -79,9 +79,11 @@ function prepare(count) {
   const saved = readProfile(writeProfile(p));
   assert(saved.ok);
   assert.deepEqual(saved.value, p);
+  assert.equal(saved.value.schema_version, 3);
   assert.equal(p.legacy_abilities, undefined);
-  const normal = runFromProfile(p);
-  const origin = normalOriginFromProfile(p);
+  const normal = runFromProfile(saved.value);
+  const origin = normalOriginFromProfile(saved.value);
+  assert.equal(origin.ability_schema_version, 3);
   const { setup } = normal;
   assert.deepEqual(validateSetup(setup), []);
   assert.equal(setup.tuning.start_loot, 600);
@@ -133,6 +135,7 @@ function one(prep, role, seed, representative) {
     inputs = replay.commands;
     botSeed = replay.adjutant_log.map((x) => x.bot_seed);
     assert.equal(replay.play_mode, "normal");
+    assert.equal(replay.normal_ability_schema_version, 3);
     assert.deepEqual(replay.normal_origin, prep.origin);
     assert(replay.command_sources.every((s) => s === "adjutant"));
     if (representative) assert.deepEqual(replaySession(replay), { replay, result });
@@ -228,6 +231,7 @@ for (const role of roles) {
         apexes: sum(rows, (r) => r.result.apex_kills),
         downs: sum(rows, (r) => r.result.record.downs),
         arrivals: sum(rows, (r) => r.result.record.arrivals),
+        accepted_commands: sum(rows, (r) => r.result.record.commands_accepted),
         max_commands_per_minute: Math.max(...rows.map((r) => r.max)),
         cap_rejected: sum(rows, (r) => r.capRejections),
         rejected,
