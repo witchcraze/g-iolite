@@ -286,8 +286,12 @@ describe("profile (#167)", () => {
     };
     const withArcher = value(openItem(trunk, "job_archer"));
     const withSnipe = value(openItem(withArcher, "ability_snipe"));
-    expect(value(openItem(withSnipe, "ability_pin")).opened).toContain("ability_pin");
-    expect(value(openItem(withSnipe, "ability_high_ground")).opened).toContain(
+    expect(reasons(openItem(withSnipe, "ability_pin"))).toEqual([MetaReason.MissingRequirement]);
+    const ranger = value(openItem(withSnipe, "job_ranger"));
+    expect(value(openItem(ranger, "ability_pin")).opened).toContain("ability_pin");
+    expect(reasons(openItem(ranger, "ability_high_ground"))).toEqual([MetaReason.MissingRequirement]);
+    const bowmaster = value(openItem(ranger, "job_bowmaster"));
+    expect(value(openItem(bowmaster, "ability_high_ground")).opened).toContain(
       "ability_high_ground",
     );
     for (const locked of [
@@ -400,6 +404,10 @@ describe("run plan from a profile and a formation (#167)", () => {
     opened: upToStage(LAST_OPEN_STAGE).opened.filter(
       (id) => !upperIds.includes(id) && !id.startsWith("ability_slots_"),
     ),
+    legacy_abilities: [
+      "ability_charge", "ability_taunt", "ability_pin", "ability_high_ground",
+      "ability_burst", "ability_quick_cast", "ability_heal", "ability_retreat",
+    ],
   });
 
   it("keeps previous profiles and implicit default locked until each upper job is actually opened", () => {

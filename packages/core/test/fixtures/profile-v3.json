@@ -1,0 +1,141 @@
+{
+  "schema_version": 3,
+  "requires": {
+    "squads_2": [],
+    "squads_3": [
+      "squads_2"
+    ],
+    "squads_4": [
+      "squads_3"
+    ],
+    "squad_limit_up_1": [
+      "squads_4"
+    ],
+    "start_loot_up_1": [
+      "squads_4"
+    ],
+    "squad_limit_up_2": [
+      "squad_limit_up_1"
+    ],
+    "income_up_1": [
+      "squads_4"
+    ],
+    "squad_limit_up_3": [
+      "squad_limit_up_2"
+    ],
+    "start_loot_up_2": [
+      "start_loot_up_1"
+    ],
+    "squad_limit_up_4": [
+      "squad_limit_up_3"
+    ],
+    "income_up_2": [
+      "income_up_1"
+    ],
+    "job_archer": [
+      "squad_limit_up_2"
+    ],
+    "job_mage": [
+      "squad_limit_up_2"
+    ],
+    "job_priest": [
+      "squad_limit_up_2"
+    ],
+    "ability_brace": [
+      "squad_limit_up_2"
+    ],
+    "ability_charge": [
+      "ability_brace",
+      "job_paladin"
+    ],
+    "ability_taunt": [
+      "ability_brace",
+      "job_knight"
+    ],
+    "ability_snipe": [
+      "job_archer"
+    ],
+    "ability_pin": [
+      "ability_snipe",
+      "job_ranger"
+    ],
+    "ability_high_ground": [
+      "ability_snipe",
+      "job_bowmaster"
+    ],
+    "ability_fireball": [
+      "job_mage"
+    ],
+    "ability_burst": [
+      "ability_fireball",
+      "job_archmage"
+    ],
+    "ability_quick_cast": [
+      "ability_fireball",
+      "job_sorcerer"
+    ],
+    "ability_blessing": [
+      "job_priest"
+    ],
+    "ability_heal": [
+      "ability_blessing",
+      "job_bishop"
+    ],
+    "ability_retreat": [
+      "ability_blessing",
+      "job_saint"
+    ],
+    "job_knight": [
+      "squad_limit_up_2"
+    ],
+    "job_paladin": [
+      "job_knight"
+    ],
+    "job_ranger": [
+      "job_archer"
+    ],
+    "job_bowmaster": [
+      "job_ranger"
+    ],
+    "job_sorcerer": [
+      "job_mage"
+    ],
+    "job_archmage": [
+      "job_sorcerer"
+    ],
+    "job_bishop": [
+      "job_priest"
+    ],
+    "job_saint": [
+      "job_bishop"
+    ],
+    "ability_slots_warrior_2": [
+      "job_knight"
+    ],
+    "ability_slots_warrior_3": [
+      "job_paladin",
+      "ability_slots_warrior_2"
+    ],
+    "ability_slots_archer_2": [
+      "job_ranger"
+    ],
+    "ability_slots_archer_3": [
+      "job_bowmaster",
+      "ability_slots_archer_2"
+    ],
+    "ability_slots_mage_2": [
+      "job_sorcerer"
+    ],
+    "ability_slots_mage_3": [
+      "job_archmage",
+      "ability_slots_mage_2"
+    ],
+    "ability_slots_priest_2": [
+      "job_bishop"
+    ],
+    "ability_slots_priest_3": [
+      "job_saint",
+      "ability_slots_priest_2"
+    ]
+  }
+}

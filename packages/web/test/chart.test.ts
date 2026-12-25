@@ -50,8 +50,9 @@ describe("the unlock chart on the screen (#168, #317)", () => {
       "job_archer",
       "job_mage",
       "job_priest",
-      "ability_brace",
       "job_knight",
+      "ability_brace",
+      "ability_charge",
     ]);
     const chart = defaultChart();
     const seen = new Set<string>();
