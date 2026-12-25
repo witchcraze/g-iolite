@@ -45,6 +45,9 @@ test("a save put in as text goes on after the page is opened again, with the sta
   await page.goto("/");
   await start(page);
   await expect(squads(page)).toHaveCount(1);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  await expect(result(page).getByRole("button", { name: "リプレイ保存" })).toHaveCount(0);
+  await expect(result(page).getByText(/シード|seed/i)).toHaveCount(0);
   const dialog = await openSaveDialog(page);
   const text = dialog.getByRole("textbox");
   // The end of the first run made the first save.

@@ -46,6 +46,7 @@ import { formatPace, parsePaceConfig, runPace } from "./pace.js";
 import { conditionDiff, runMemorization, searchFixed, type SearchResult } from "./search.js";
 import { formatStage1Judgment, judgeStage1 } from "./stage1.js";
 import { formatSummaryJson, formatTable, summarize } from "./summary.js";
+import { verifyReplay } from "./replay.js";
 
 interface ParsedFlags {
   values: Map<string, string>;
@@ -192,6 +193,47 @@ async function runSingle(args: readonly string[], io: CliStreams): Promise<numbe
     return 0;
   } catch (err) {
     io.stderr(`sim: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 1;
+  }
+}
+
+/** Recompute the finished core run from a downloaded browser replay. */
+function runReplayCli(args: readonly string[], io: CliStreams): number {
+  let flags: ParsedFlags;
+  try {
+    flags = parseFlags(args, new Set(["breakdown"]));
+    for (const key of flags.values.keys()) {
+      if (key !== "input") throw new Error(`unknown flag: -${key}`);
+    }
+    if (!flags.values.get("input") || flags.positional.length > 0) {
+      throw new Error("usage: sim replay -input <file> [-breakdown]");
+    }
+  } catch (err) {
+    io.stderr(`sim replay: ${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+  try {
+    const { report, commands } = verifyReplay(
+      JSON.parse(readFileSync(flags.values.get("input")!, "utf8")),
+    );
+    if (flags.booleans.has("breakdown")) {
+      if (report.status === "unverified") {
+        io.stdout(
+          `verification: unverified (${report.reason}: recorded ${report.recorded}, expected ${report.expected})\n`,
+        );
+      } else {
+        io.stdout(
+          `verification: ${report.status} (expected ${report.expected_hash}, actual ${report.actual_hash})\n`,
+        );
+        for (const difference of report.differences) io.stdout(`${difference}\n`);
+        io.stdout(formatBreakdown(breakdownFromResult(report.result, commands)));
+      }
+    } else {
+      io.stdout(JSON.stringify(report) + "\n");
+    }
+    return report.status === "match" ? 0 : 1;
+  } catch (err) {
+    io.stderr(`sim replay: unverified: ${err instanceof Error ? err.message : String(err)}\n`);
     return 1;
   }
 }
@@ -636,6 +678,8 @@ export async function runCli(
 ): Promise<number> {
   if (args.length > 0) {
     switch (args[0]) {
+      case "replay":
+        return runReplayCli(args.slice(1), io);
       case "batch":
         return runBatchCli(args.slice(1), io);
       case "balance":
