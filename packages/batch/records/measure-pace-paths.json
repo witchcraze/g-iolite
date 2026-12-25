@@ -1,0 +1,784 @@
+{
+  "measurement_format": 1,
+  "purpose": "pace-explicit-paths (#439, #376)",
+  "measured_at": "2026-12-25T21:25:59Z",
+  "sources": {
+    "path": {
+      "kind": "experiment",
+      "commit": "6dc9eeb5bbc8ca801fb26f033449a31cd498bf24",
+      "tree": "35dd588c22da4538b3b80a48b5bf4135671e5047",
+      "rules": 31,
+      "input_objects": {
+        "packages/core/src": "a310581cb4f895e92221bb72bb1a0d70ef24ec6e",
+        "packages/bots/src": "b3ccfcc59512de394f47272fa15c8d45f0413c9c",
+        "packages/batch/src": "edc27252495263511aa45a037e3b4d5d16017acc",
+        "packages/batch/configs": "6476dd4841903191c5e37148dd889584fd9ea0a5",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "3e996aa304c0ace8422f9a518197b47433fa29c7",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f"
+      },
+      "runtime": {
+        "node": "v24.24.0",
+        "npm": "11.21.3",
+        "platform": "Linux cloud",
+        "workers": [
+          1,
+          2
+        ],
+        "runner": "existing local compiled pace CLI, not Docker"
+      }
+    },
+    "legacy": {
+      "kind": "main",
+      "commit": "5b7aa3ec1fea4e19fb877307e55a7cd3c289c591",
+      "tree": "a841ae8f948439766876315e5054c18c8f5af655",
+      "rules": 31,
+      "input_objects": {
+        "packages/core/src": "a310581cb4f895e92221bb72bb1a0d70ef24ec6e",
+        "packages/bots/src": "b3ccfcc59512de394f47272fa15c8d45f0413c9c",
+        "packages/batch/src": "b46104eb1459104b689e4727b61d5fac2587f287",
+        "packages/batch/configs": "9b257ba7195a33fd08a39289a2a43b7df7069d7c",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "3e996aa304c0ace8422f9a518197b47433fa29c7",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f"
+      },
+      "runtime": {
+        "node": "v24.24.0",
+        "npm": "11.21.3",
+        "platform": "Linux cloud",
+        "workers": 1,
+        "runner": "local compiled input objects exact to base (old workspace also matched all listed inputs)"
+      }
+    }
+  },
+  "reproduction_prepare": "git checkout --detach 6dc9eeb5bbc8ca801fb26f033449a31cd498bf24 && npm ci && npx tsc -b && mkdir -p .cache/439",
+  "cases": [
+    {
+      "name": "slots",
+      "role": "baseline",
+      "source": "path",
+      "config": {
+        "styles": [
+          {
+            "name": "skilled",
+            "bot": "skilled_mix",
+            "one_squad_bot": "raid_once"
+          }
+        ],
+        "until": "income_up_2",
+        "path": [
+          {
+            "item": "squads_2"
+          },
+          {
+            "item": "squads_3"
+          },
+          {
+            "item": "squads_4"
+          },
+          {
+            "item": "squad_limit_up_1"
+          },
+          {
+            "item": "start_loot_up_1"
+          },
+          {
+            "item": "squad_limit_up_2"
+          },
+          {
+            "item": "income_up_1"
+          },
+          {
+            "item": "squad_limit_up_3"
+          },
+          {
+            "item": "job_knight",
+            "formation": {
+              "squad_jobs": [
+                "knight",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": []
+            }
+          },
+          {
+            "item": "ability_brace",
+            "formation": {
+              "squad_jobs": [
+                "knight",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [
+                {
+                  "job": "knight",
+                  "ability": "brace"
+                }
+              ]
+            }
+          },
+          {
+            "item": "ability_taunt"
+          },
+          {
+            "item": "ability_slots_warrior_2",
+            "formation": {
+              "squad_jobs": [
+                "knight",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [
+                {
+                  "job": "knight",
+                  "ability": "brace"
+                },
+                {
+                  "job": "knight",
+                  "ability": "taunt"
+                }
+              ]
+            }
+          },
+          {
+            "item": "ultimate_level_knight_1"
+          },
+          {
+            "item": "income_up_2"
+          }
+        ],
+        "bot_seed": 1,
+        "seed_sets": [
+          {
+            "seed_start": 1,
+            "seed_count": 2
+          }
+        ],
+        "draws": 20,
+        "draw_seed": 1,
+        "length_at_runs": [
+          1,
+          3,
+          12
+        ]
+      },
+      "config_file": "packages/batch/configs/pace-slots.json",
+      "sample_count": 30,
+      "reproduction": [
+        "node packages/batch/dist/cli.js pace -config packages/batch/configs/pace-slots.json -workers 1 -code-version 6dc9eeb5bbc8ca801fb26f033449a31cd498bf24 -out .cache/439/final-slots-1.json > .cache/439/final-slots-1.txt",
+        "node packages/batch/dist/cli.js pace -config packages/batch/configs/pace-slots.json -workers 2 -code-version 6dc9eeb5bbc8ca801fb26f033449a31cd498bf24 -out .cache/439/final-slots-2.json > .cache/439/final-slots-2.txt"
+      ],
+      "summary_sha256": "7eff4e684516cf290e9c21455ce685aa7793b703ec19f5ac75a68f8e6decc81e",
+      "text_sha256": "a2c13394657d833720227712ce954b709cd26aed1137d66047aae38f83a9a7af",
+      "repeated_exact": true,
+      "metrics": {
+        "openings": [
+          {
+            "item": "squads_2",
+            "price": 3,
+            "runs_p50": 1,
+            "ticks_p50": 2360,
+            "mp_after_purchase_p50": 43
+          },
+          {
+            "item": "squads_3",
+            "price": 150,
+            "runs_p50": 2,
+            "ticks_p50": 5740,
+            "mp_after_purchase_p50": 38
+          },
+          {
+            "item": "squads_4",
+            "price": 300,
+            "runs_p50": 4,
+            "ticks_p50": 12430,
+            "mp_after_purchase_p50": 21
+          },
+          {
+            "item": "squad_limit_up_1",
+            "price": 400,
+            "runs_p50": 7,
+            "ticks_p50": 22900,
+            "mp_after_purchase_p50": 116
+          },
+          {
+            "item": "start_loot_up_1",
+            "price": 500,
+            "runs_p50": 9,
+            "ticks_p50": 30990,
+            "mp_after_purchase_p50": 58
+          },
+          {
+            "item": "squad_limit_up_2",
+            "price": 650,
+            "runs_p50": 11,
+            "ticks_p50": 38850,
+            "mp_after_purchase_p50": 93
+          },
+          {
+            "item": "income_up_1",
+            "price": 800,
+            "runs_p50": 13,
+            "ticks_p50": 47390,
+            "mp_after_purchase_p50": 243
+          },
+          {
+            "item": "squad_limit_up_3",
+            "price": 1000,
+            "runs_p50": 14,
+            "ticks_p50": 52604,
+            "mp_after_purchase_p50": 372
+          },
+          {
+            "item": "job_knight",
+            "price": 2400,
+            "runs_p50": 17,
+            "ticks_p50": 67566,
+            "mp_after_purchase_p50": 546
+          },
+          {
+            "item": "ability_brace",
+            "price": 2000,
+            "runs_p50": 21,
+            "ticks_p50": 83546,
+            "mp_after_purchase_p50": 292
+          },
+          {
+            "item": "ability_taunt",
+            "price": 2600,
+            "runs_p50": 29,
+            "ticks_p50": 113746,
+            "mp_after_purchase_p50": 154
+          },
+          {
+            "item": "ability_slots_warrior_2",
+            "price": 6000,
+            "runs_p50": 47,
+            "ticks_p50": 185332,
+            "mp_after_purchase_p50": 188
+          },
+          {
+            "item": "ultimate_level_knight_1",
+            "price": 5500,
+            "runs_p50": 66,
+            "ticks_p50": 253332,
+            "mp_after_purchase_p50": 152
+          },
+          {
+            "item": "income_up_2",
+            "price": 1600,
+            "runs_p50": 71,
+            "ticks_p50": 273196,
+            "mp_after_purchase_p50": 164
+          }
+        ],
+        "investment": {
+          "reached_draws": 20,
+          "no_open_runs_p50": 57,
+          "longest_no_open_streak_p50": 19,
+          "mp_spent_p50": 23903,
+          "mp_saved_p50": 164,
+          "state_runs": [
+            20,
+            20,
+            40,
+            58,
+            45,
+            44,
+            31,
+            37,
+            58,
+            63,
+            162,
+            385,
+            351,
+            111,
+            0
+          ]
+        },
+        "lengths": [
+          {
+            "run": 1,
+            "length_p50": 2360
+          },
+          {
+            "run": 3,
+            "length_p50": 3210
+          },
+          {
+            "run": 12,
+            "length_p50": 4410
+          }
+        ],
+        "selected_states": [
+          {
+            "item": "job_knight",
+            "squad_1_job": "knight",
+            "squad_1_seen": [
+              "knight"
+            ],
+            "equipped": [],
+            "slots": 1,
+            "ultimate_open": true,
+            "score_p50": 4003,
+            "mp_p50": 400,
+            "depth_p50": 19
+          },
+          {
+            "item": "ability_brace",
+            "squad_1_job": "knight",
+            "squad_1_seen": [
+              "knight"
+            ],
+            "equipped": [
+              "brace"
+            ],
+            "slots": 1,
+            "ultimate_open": true,
+            "score_p50": 2235,
+            "mp_p50": 223,
+            "depth_p50": 16
+          },
+          {
+            "item": "ability_taunt",
+            "squad_1_job": "knight",
+            "squad_1_seen": [
+              "knight"
+            ],
+            "equipped": [
+              "brace"
+            ],
+            "slots": 1,
+            "ultimate_open": true,
+            "score_p50": 2235,
+            "mp_p50": 223,
+            "depth_p50": 16
+          },
+          {
+            "item": "ability_slots_warrior_2",
+            "squad_1_job": "knight",
+            "squad_1_seen": [
+              "knight"
+            ],
+            "equipped": [
+              "taunt",
+              "brace"
+            ],
+            "slots": 2,
+            "ultimate_open": true,
+            "score_p50": 2235,
+            "mp_p50": 223,
+            "depth_p50": 16
+          },
+          {
+            "item": "ultimate_level_knight_1",
+            "squad_1_job": "knight",
+            "squad_1_seen": [
+              "knight"
+            ],
+            "equipped": [
+              "taunt",
+              "brace"
+            ],
+            "slots": 2,
+            "ultimate_open": true,
+            "ultimate_levels": {
+              "knight": 1
+            },
+            "score_p50": 2235,
+            "mp_p50": 223,
+            "depth_p50": 16
+          }
+        ]
+      },
+      "final_tuning_content_hash": "ef790da0a77f0739"
+    },
+    {
+      "name": "growth",
+      "role": "candidate",
+      "source": "path",
+      "config": {
+        "styles": [
+          {
+            "name": "skilled",
+            "bot": "skilled_mix",
+            "one_squad_bot": "raid_once"
+          }
+        ],
+        "until": "income_up_2",
+        "path": [
+          {
+            "item": "squads_2"
+          },
+          {
+            "item": "squads_3"
+          },
+          {
+            "item": "squads_4"
+          },
+          {
+            "item": "squad_limit_up_1"
+          },
+          {
+            "item": "start_loot_up_1"
+          },
+          {
+            "item": "squad_limit_up_2"
+          },
+          {
+            "item": "income_up_1"
+          },
+          {
+            "item": "squad_limit_up_3"
+          },
+          {
+            "item": "job_archer",
+            "formation": {
+              "squad_jobs": [
+                "archer",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": []
+            }
+          },
+          {
+            "item": "ability_snipe",
+            "formation": {
+              "squad_jobs": [
+                "archer",
+                "warrior",
+                "warrior",
+                "warrior"
+              ],
+              "abilities": [
+                {
+                  "job": "archer",
+                  "ability": "snipe"
+                }
+              ]
+            }
+          },
+          {
+            "item": "ability_level_snipe_1"
+          },
+          {
+            "item": "job_level_archer_1"
+          },
+          {
+            "item": "income_up_2"
+          }
+        ],
+        "bot_seed": 1,
+        "seed_sets": [
+          {
+            "seed_start": 1,
+            "seed_count": 2
+          }
+        ],
+        "draws": 20,
+        "draw_seed": 1,
+        "length_at_runs": [
+          1,
+          3,
+          12
+        ]
+      },
+      "config_file": "packages/batch/configs/pace-growth.json",
+      "sample_count": 28,
+      "reproduction": [
+        "node packages/batch/dist/cli.js pace -config packages/batch/configs/pace-growth.json -workers 1 -code-version 6dc9eeb5bbc8ca801fb26f033449a31cd498bf24 -out .cache/439/final-growth-1.json > .cache/439/final-growth-1.txt",
+        "node packages/batch/dist/cli.js pace -config packages/batch/configs/pace-growth.json -workers 2 -code-version 6dc9eeb5bbc8ca801fb26f033449a31cd498bf24 -out .cache/439/final-growth-2.json > .cache/439/final-growth-2.txt"
+      ],
+      "summary_sha256": "11c4713da7ee4b5e8b880d56aab997ad4d6bbb2aebd182857d2c802dc346062f",
+      "text_sha256": "eb6bebd886bb5ab47ba7a43bef904e53a586e30399a2e54aa567cf509254cab3",
+      "repeated_exact": true,
+      "metrics": {
+        "openings": [
+          {
+            "item": "squads_2",
+            "price": 3,
+            "runs_p50": 1,
+            "ticks_p50": 2360,
+            "mp_after_purchase_p50": 43
+          },
+          {
+            "item": "squads_3",
+            "price": 150,
+            "runs_p50": 2,
+            "ticks_p50": 5740,
+            "mp_after_purchase_p50": 38
+          },
+          {
+            "item": "squads_4",
+            "price": 300,
+            "runs_p50": 4,
+            "ticks_p50": 12430,
+            "mp_after_purchase_p50": 21
+          },
+          {
+            "item": "squad_limit_up_1",
+            "price": 400,
+            "runs_p50": 7,
+            "ticks_p50": 22900,
+            "mp_after_purchase_p50": 116
+          },
+          {
+            "item": "start_loot_up_1",
+            "price": 500,
+            "runs_p50": 9,
+            "ticks_p50": 30990,
+            "mp_after_purchase_p50": 58
+          },
+          {
+            "item": "squad_limit_up_2",
+            "price": 650,
+            "runs_p50": 11,
+            "ticks_p50": 38850,
+            "mp_after_purchase_p50": 93
+          },
+          {
+            "item": "income_up_1",
+            "price": 800,
+            "runs_p50": 13,
+            "ticks_p50": 47390,
+            "mp_after_purchase_p50": 243
+          },
+          {
+            "item": "squad_limit_up_3",
+            "price": 1000,
+            "runs_p50": 14,
+            "ticks_p50": 52604,
+            "mp_after_purchase_p50": 372
+          },
+          {
+            "item": "job_archer",
+            "price": 1200,
+            "runs_p50": 16,
+            "ticks_p50": 62070,
+            "mp_after_purchase_p50": 461
+          },
+          {
+            "item": "ability_snipe",
+            "price": 2000,
+            "runs_p50": 19,
+            "ticks_p50": 75844,
+            "mp_after_purchase_p50": 300
+          },
+          {
+            "item": "ability_level_snipe_1",
+            "price": 3500,
+            "runs_p50": 25,
+            "ticks_p50": 103834,
+            "mp_after_purchase_p50": 299
+          },
+          {
+            "item": "job_level_archer_1",
+            "price": 5500,
+            "runs_p50": 34,
+            "ticks_p50": 144934,
+            "mp_after_purchase_p50": 291
+          },
+          {
+            "item": "income_up_2",
+            "price": 1600,
+            "runs_p50": 35,
+            "ticks_p50": 152476,
+            "mp_after_purchase_p50": 439
+          }
+        ],
+        "investment": {
+          "reached_draws": 20,
+          "no_open_runs_p50": 22,
+          "longest_no_open_streak_p50": 8,
+          "mp_spent_p50": 17603,
+          "mp_saved_p50": 439,
+          "state_runs": [
+            20,
+            20,
+            40,
+            58,
+            45,
+            44,
+            31,
+            37,
+            31,
+            57,
+            112,
+            178,
+            38,
+            0
+          ]
+        },
+        "lengths": [
+          {
+            "run": 1,
+            "length_p50": 2360
+          },
+          {
+            "run": 3,
+            "length_p50": 3210
+          },
+          {
+            "run": 12,
+            "length_p50": 4410
+          }
+        ],
+        "selected_states": [
+          {
+            "item": "job_archer",
+            "squad_1_job": "archer",
+            "squad_1_seen": [
+              "archer"
+            ],
+            "equipped": [],
+            "slots": 1,
+            "ultimate_open": false,
+            "score_p50": 5597,
+            "mp_p50": 559,
+            "depth_p50": 20
+          },
+          {
+            "item": "ability_snipe",
+            "squad_1_job": "archer",
+            "squad_1_seen": [
+              "archer"
+            ],
+            "equipped": [
+              "snipe"
+            ],
+            "slots": 1,
+            "ultimate_open": false,
+            "score_p50": 5008,
+            "mp_p50": 500,
+            "depth_p50": 19
+          },
+          {
+            "item": "ability_level_snipe_1",
+            "squad_1_job": "archer",
+            "squad_1_seen": [
+              "archer"
+            ],
+            "equipped": [
+              "snipe"
+            ],
+            "slots": 1,
+            "ultimate_open": false,
+            "ability_levels": {
+              "snipe": 1
+            },
+            "ability_tp_trial": true,
+            "score_p50": 5009,
+            "mp_p50": 500,
+            "depth_p50": 19
+          },
+          {
+            "item": "job_level_archer_1",
+            "squad_1_job": "archer",
+            "squad_1_seen": [
+              "archer"
+            ],
+            "equipped": [
+              "snipe"
+            ],
+            "slots": 1,
+            "ultimate_open": false,
+            "job_levels": {
+              "archer": 1
+            },
+            "ability_levels": {
+              "snipe": 1
+            },
+            "ability_tp_trial": true,
+            "score_p50": 7658,
+            "mp_p50": 765,
+            "depth_p50": 22
+          }
+        ]
+      },
+      "final_tuning_content_hash": "ef790da0a77f0739"
+    }
+  ],
+  "legacy_check": {
+    "sources": [
+      "legacy",
+      "path"
+    ],
+    "config": {
+      "styles": [
+        {
+          "name": "skilled",
+          "bot": "skilled_mix",
+          "one_squad_bot": "raid_once"
+        }
+      ],
+      "until": "squads_2",
+      "bot_seed": 1,
+      "seed_sets": [
+        {
+          "seed_start": 1,
+          "seed_count": 2
+        },
+        {
+          "seed_start": 101,
+          "seed_count": 2
+        }
+      ],
+      "draws": 20,
+      "draw_seed": 1,
+      "length_at_runs": [
+        1,
+        3
+      ]
+    },
+    "sample_count_each": 8,
+    "code_version": "v1",
+    "reproduction": "node --input-type=module -e 'import {createHash} from \"node:crypto\"; import {parsePaceConfig,runPace,formatPace} from \"./packages/batch/dist/index.js\"; const c=parsePaceConfig(JSON.stringify({\"styles\":[{\"name\":\"skilled\",\"bot\":\"skilled_mix\",\"one_squad_bot\":\"raid_once\"}],\"until\":\"squads_2\",\"bot_seed\":1,\"seed_sets\":[{\"seed_start\":1,\"seed_count\":2},{\"seed_start\":101,\"seed_count\":2}],\"draws\":20,\"draw_seed\":1,\"length_at_runs\":[1,3]})); const r=await runPace(c,\"v1\",1); for(const v of [JSON.stringify(r),formatPace(r)]) console.log(createHash(\"sha256\").update(v).digest(\"hex\"));'",
+    "json_stringify_sha256": "fb09d0ab46c13a53e14a21f9467f1ef80cd0ba0bbe71637cbe1b00816cab07ba",
+    "text_sha256": "12868eaa2dadd693d6ed053ff40b6791caf5349fc2a1778702f227afcc0535a6",
+    "both_exact": true
+  },
+  "metric_notes": {
+    "sample_count": "Actual simulated pool runs, one per (state, seed); second full run at another worker count was byte-identical. draw count is not independent simulations.",
+    "openings": "Nearest-rank p50 across 20 sampled progressions, missing goal counted later than reached. MP after purchase is among reached draws only.",
+    "investment": "Per-draw MP consumed/remaining and no-open run count/longest consecutive no-open run count from initial state to goal or 1,000-run cap, excluding post-goal length observations.",
+    "state_runs": "Sum of sampled visits over all 20 draws, including any extra post-goal length_at_runs observations. The two pool runs for a state still exist if draw visits are zero.",
+    "selected_states": "Actual generated Setup (squad 1 selected/equipped, slot cap and growth); union of jobs seen in squad 1 in the two pool runs. Other three picked squads remain warrior. Full Setup and all jobs seen are in reproducible report, not copied here. No activation count; score, MP and depth p50 are pool medians.",
+    "comparison": "Independent per-draw seed from the same configured draw seed; identical common prefixes, differing branch price/behavior. Different purchase goals before final shared income_up_2."
+  },
+  "conclusion": [
+    "The common eight purchases, opening p50/ticks/MP and initial run pools match exactly across both explicit paths.",
+    "Both paths reach income_up_2 in 20/20 draws. The knight/slot/technique path reaches it at p50 run 71, with 57 no-open runs, longest 19, spending 23903 MP versus the archer/ability/job-growth path run 35, 22 no-open runs, longest 8, spending 17603 MP. The many successive runs without new choices are worth testing for perceived pacing.",
+    "The selected knight and archer are present in actual pool runs; equipped ability and growth states are sampled in draws before the common goal (e.g. knight ultimate growth 111, archer ability growth 178 and job growth 38 visits). Acquiring ability_taunt before its extra slot does not automatically equip it.",
+    "Use explicit paths to expose concrete progression options and droughts, not to choose official costs, rank jobs, or require one branch."
+  ],
+  "limitations": [
+    "Only two simulation seeds (1 and 2), 20 re-sampling draws per path, one bot style. Both paths share the initial state but differ in total MP costs, job, ability, investment schedule and battle outcomes. This is not a controlled one-variable balance test.",
+    "Opening p50 and investment medians need not sum across draws. The draws are synthetic progressions resampling fixed run pools; not continuous play or independent player outcomes.",
+    "Actual jobs appeared and abilities were equipped via normal ownership/formation, but ability and ultimate activations, in-run TP purchases, goddess ownership/growth, and player enjoyment are not guaranteed or measured by this record.",
+    "Local Node 24.24.0 fallback, official Node 26 container/CI separate. No gameplay rules, values, profile saves or ordinary player/bot behavior changed. No human playtest or formal price adoption."
+  ],
+  "playtest": {
+    "status": "not_run",
+    "adoption": "undecided"
+  }
+}
