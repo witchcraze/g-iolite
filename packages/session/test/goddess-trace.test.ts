@@ -208,8 +208,8 @@ describe("goddess trace, separate from the simulation inputs", () => {
       playMode: "normal",
       normalOrigin: normalOriginFromProfile(firstProfile()),
       traceGoddessDecisions: true,
-      adjutants: { 1: { kind: BotKind.ApprenticeGoddess } },
     });
+    ordinary.setAssignedGoddesses(true, 1);
     expect(ordinary.stepOnce()).not.toHaveProperty("goddessDecisions");
     expect(ordinary.replay()).not.toHaveProperty("goddessDecisions");
     expect(

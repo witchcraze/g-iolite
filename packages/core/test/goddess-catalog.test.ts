@@ -168,11 +168,20 @@ describe("goddess identity and acquisition candidate (#319)", () => {
         }),
       ).ok,
     ).toBe(false);
-    const mixed = readProfile(JSON.stringify({
-      ...saved,
-      formation: { ...formation, squad_jobs: ["mage", "warrior", "warrior", "warrior"], goddess_ids: ["mica", "iolite", null, "iolite"] },
-    }));
-    expect(mixed).toMatchObject({ ok: false, errors: expect.arrayContaining([expect.objectContaining({ reason: "locked_goddess" })]) });
+    const mixed = readProfile(
+      JSON.stringify({
+        ...saved,
+        formation: {
+          ...formation,
+          squad_jobs: ["mage", "warrior", "warrior", "warrior"],
+          goddess_ids: ["mica", "iolite", null, "iolite"],
+        },
+      }),
+    );
+    expect(mixed).toMatchObject({
+      ok: false,
+      errors: expect.arrayContaining([expect.objectContaining({ reason: "locked_goddess" })]),
+    });
     expect(readProfile(JSON.stringify({ ...saved, schema_version: 3 })).ok).toBe(false);
   });
 

@@ -176,12 +176,14 @@ function isWorkerRequest(data: unknown): data is WorkerRequest {
         Object.values(data.adjutants).every((cfg) => isRecord(cfg) && typeof cfg.kind === "string")
       );
     case "set_assigned_goddesses":
-      return typeof data.enabled === "boolean" &&
+      return (
+        typeof data.enabled === "boolean" &&
         (data.squad === undefined ||
           (typeof data.squad === "number" &&
             Number.isSafeInteger(data.squad) &&
             data.squad >= 1 &&
-            data.squad <= MAX_SQUADS));
+            data.squad <= MAX_SQUADS))
+      );
     case "set_speed":
       return typeof data.speed === "number";
     case "stop":

@@ -135,7 +135,8 @@ export function withAssignedGoddess(
   id: GoddessId | null,
 ): SavedProfile {
   const formation = formationOf(profile);
-  if (!Number.isSafeInteger(squad) || squad < 1 || squad > formation.squad_jobs.length) return profile;
+  if (!Number.isSafeInteger(squad) || squad < 1 || squad > formation.squad_jobs.length)
+    return profile;
   const goddess_ids = formation.goddess_ids.map((old, index) => (index === squad - 1 ? id : old));
   const goddess_squads =
     id === null ? formation.goddess_squads.filter((q) => q !== squad) : formation.goddess_squads;
@@ -178,8 +179,10 @@ export function tuningChanges(id: string): TuningChange[] {
 /** Keep only the inputs to ordinary Setup generation. No MP or profile identity
  * is sent to the Worker or stored in the normal replay origin. */
 export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin {
-  if (profile.schema_version !== PROFILE_SCHEMA_VERSION ||
-      (profile.formation !== null && !Array.isArray(profile.formation.goddess_ids))) {
+  if (
+    profile.schema_version !== PROFILE_SCHEMA_VERSION ||
+    (profile.formation !== null && !Array.isArray(profile.formation.goddess_ids))
+  ) {
     throw new RangeError("session: new normal origin requires schema-4 profile assignments");
   }
   const formation = formationOf(profile);
@@ -246,7 +249,7 @@ export function openForNextRun(profile: SavedProfile, id: string): SavedProfile 
   const assigned = formationOf(opened.value);
   const goddess_ids = [
     ...assigned.goddess_ids,
-    ...all.slice(formation.squad_jobs.length).map(() => INITIAL_GODDESS_ID),
+    ...all.slice(formation.squad_jobs.length).map((): GoddessId => INITIAL_GODDESS_ID),
   ];
   return { ...opened.value, formation: { ...formation, squad_jobs, goddess_ids } };
 }

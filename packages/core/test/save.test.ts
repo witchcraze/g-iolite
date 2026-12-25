@@ -104,9 +104,27 @@ describe("saved profile (#207)", () => {
     ["a missing formation", undefined],
     ["a formation of another shape", { squad_jobs: "warrior" }],
     ["a broken ability", { ...SAVE.formation, abilities: [null] }],
-    ["a job that is not open", { ...SAVE.formation, squad_jobs: ["mage"], goddess_ids: ["iolite"], goddess_squads: [] }],
-    ["more squads than are open", { ...SAVE.formation, squad_jobs: Array(3).fill("warrior"), goddess_ids: ["iolite", "iolite", "iolite"] }],
-    ["a job that cannot become text", { ...SAVE.formation, squad_jobs: [{ toString: 1 }], goddess_ids: ["iolite"], goddess_squads: [] }],
+    [
+      "a job that is not open",
+      { ...SAVE.formation, squad_jobs: ["mage"], goddess_ids: ["iolite"], goddess_squads: [] },
+    ],
+    [
+      "more squads than are open",
+      {
+        ...SAVE.formation,
+        squad_jobs: Array(3).fill("warrior"),
+        goddess_ids: ["iolite", "iolite", "iolite"],
+      },
+    ],
+    [
+      "a job that cannot become text",
+      {
+        ...SAVE.formation,
+        squad_jobs: [{ toString: 1 }],
+        goddess_ids: ["iolite"],
+        goddess_squads: [],
+      },
+    ],
   ])("drops only the formation for %s", (_name, formation) => {
     expect(value(readProfile(JSON.stringify({ ...SAVE, formation })))).toEqual({
       ...SAVE,
