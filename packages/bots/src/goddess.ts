@@ -82,6 +82,8 @@ export interface GoddessParams {
   readonly leavesHolder?: boolean;
   /** Explicit #415 trial policy. Existing goddess kinds keep their old judgment. */
   readonly compositionJudgment?: boolean;
+  /** #154 viable Hikui ranking weight; not damage or viability. */
+  readonly hikuiWorth?: number;
 }
 
 /** DEFAULT_GODDESS is the gentle M2 goddess (#107). Values are provisional. */
@@ -151,6 +153,8 @@ function checkParams(p: GoddessParams): void {
       throw new RangeError(`bots: goddess ${name} must be a non-negative integer (got ${val})`);
     }
   }
+  if (p.hikuiWorth !== undefined && (!Number.isSafeInteger(p.hikuiWorth) || p.hikuiWorth < 1))
+    throw new RangeError("bots: goddess Hikui priority must be a positive integer");
   if (p.reactMaxSeconds < p.reactMinSeconds) {
     throw new RangeError("bots: goddess reactMaxSeconds must not be below reactMinSeconds");
   }
@@ -315,6 +319,7 @@ export function createGoddess(
       alone?.maxTravel,
       params.compositionJudgment === true ? compositionPenalty(v, squad) : undefined,
       coordinationPenalty,
+      params.hikuiWorth,
     );
     if (trace !== undefined) {
       movePurpose =

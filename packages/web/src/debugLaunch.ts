@@ -1,6 +1,11 @@
 import {
   SETUP_PRESET_NAMES,
   GODDESS_TRIAL_NAMES,
+  GODDESS_ROSTER_VERSION,
+  MAX_GODDESS_GROWTH_LEVEL,
+  goddessRoster,
+  resolveRosterGoddess,
+  type RosterTrialSelection,
   isGoddessTrialName,
   type GoddessTrialName,
   isSetupPresetName,
@@ -8,7 +13,7 @@ import {
   type SetupPresetName,
 } from "@g-iolite/session";
 import { button } from "./dom.js";
-import { abilityLabel, jobLabel } from "./labels.js";
+import { abilityLabel, jobLabel, rosterEntryLabel, rosterTrialSummary } from "./labels.js";
 import { debugRunSearch, parseRunUrl } from "./url.js";
 
 /** Existing named setups, in the order the session exposes them. */
@@ -45,6 +50,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   stage5_slots_1: "段5・ゴールド1枠装備（比較）",
   stage5_slots_2: "段5・ゴールド2枠装備（比較）",
   stage5_slots_3: "段5・ゴールド3枠装備（比較）",
+  stage7_goddess_trial: "段7女神試遊（段5戦力・構成、段6育成未適用）",
 };
 
 interface DebugLaunchCallbacks {
@@ -102,7 +108,7 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
   seed.autocomplete = "off";
   const goddessLabel = document.createElement("label");
   goddessLabel.htmlFor = "debug-goddess";
-  goddessLabel.textContent = "女神の共有手数（仮設定）";
+  goddessLabel.textContent = "女神の試遊設定（仮性能）";
   const goddess = document.createElement("select");
   goddess.id = goddessLabel.htmlFor;
   goddess.add(new Option("従来の女神（通常比較）", ""));
@@ -112,6 +118,46 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     shared_tactical: "同一ID・相性/守備/技判断",
   };
   for (const name of GODDESS_TRIAL_NAMES) goddess.add(new Option(goddessLabels[name], name));
+  const roster = goddessRoster();
+  for (const entry of roster) goddess.add(new Option(rosterEntryLabel(entry), entry.id));
+  const growthFields = document.createElement("div");
+  growthFields.hidden = true;
+  const makeLevel = (id: string, name: string) => {
+    const label = document.createElement("label");
+    label.htmlFor = id;
+    label.textContent = name;
+    const select = document.createElement("select");
+    select.id = id;
+    for (let level = 0; level <= MAX_GODDESS_GROWTH_LEVEL; level++)
+      select.add(new Option(`Lv${level}`, String(level)));
+    growthFields.append(label, select);
+    return select;
+  };
+  const capacity = makeLevel("debug-goddess-capacity", "共有手数の強化（仮）");
+  const reaction = makeLevel("debug-goddess-reaction", "反応時間の強化（仮）");
+  const summary = document.createElement("p");
+  growthFields.append(summary);
+  const rosterSelection = (): RosterTrialSelection | undefined =>
+    roster.some((entry) => entry.id === goddess.value)
+      ? {
+          id: goddess.value,
+          growth: { capacity: Number(capacity.value), reaction: Number(reaction.value) },
+        }
+      : undefined;
+  const updateGrowth = () => {
+    const selection = rosterSelection();
+    growthFields.hidden = selection === undefined;
+    summary.textContent =
+      selection === undefined
+        ? ""
+        : rosterTrialSummary(
+            resolveRosterGoddess(selection.id, GODDESS_ROSTER_VERSION, selection.growth),
+          );
+  };
+  goddess.addEventListener("change", updateGrowth);
+  capacity.addEventListener("change", updateGrowth);
+  reaction.addEventListener("change", updateGrowth);
+
   const detailsLabel = document.createElement("label");
   detailsLabel.className = "debug-details";
   const details = document.createElement("input");
@@ -154,7 +200,7 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
       name,
       seed.value,
       details.checked,
-      isGoddessTrialName(goddess.value) ? goddess.value : undefined,
+      isGoddessTrialName(goddess.value) ? goddess.value : rosterSelection(),
     );
     if (parseRunUrl(search).seedWasInvalid) {
       problem.textContent = "シードは0以上の安全な範囲の整数を入力してください。";
@@ -171,6 +217,7 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     seed,
     goddessLabel,
     goddess,
+    growthFields,
     detailsLabel,
     problem,
     actions,

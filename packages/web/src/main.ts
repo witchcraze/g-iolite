@@ -9,6 +9,9 @@ import {
   adjutantKindForPreset,
   PROFILED_GODDESS_KIND,
   debugGoddessTrialAdjutants,
+  debugRosterAdjutants,
+  resolveRosterGoddess,
+  GODDESS_ROSTER_VERSION,
   applyRunResult,
   normalOriginFromProfile,
   resolveSetupPreset,
@@ -30,7 +33,13 @@ import { FormationScreen } from "./formation.js";
 import { attachHints } from "./hints.js";
 import { InfoPanel } from "./infoPanel.js";
 import { SnapshotInterpolator } from "./interpolator.js";
-import { goddessLabel, jobLabel, nodeLabel, rejectReasonInfo } from "./labels.js";
+import {
+  goddessLabel,
+  jobLabel,
+  nodeLabel,
+  rejectReasonInfo,
+  rosterTrialSummary,
+} from "./labels.js";
 import { NoticeLog } from "./log.js";
 import { MapGestures } from "./mapGestures.js";
 import { mapScale } from "./mapScale.js";
@@ -77,14 +86,19 @@ async function bootstrap(): Promise<void> {
       ? () => {
           const setup = resolveSetupPreset(parsedUrl.setupPreset);
           const trial = parsedUrl.goddessTrial;
+          const roster = parsedUrl.rosterTrial;
           return {
             setup,
             goddess:
-              trial === undefined
+              trial === undefined && roster === undefined
                 ? adjutantKindForPreset(parsedUrl.setupPreset)
                 : PROFILED_GODDESS_KIND,
             adjutants:
-              trial === undefined ? {} : debugGoddessTrialAdjutants(trial, setup.squad_jobs.length),
+              roster !== undefined
+                ? debugRosterAdjutants(roster, setup.squad_jobs.length)
+                : trial === undefined
+                  ? {}
+                  : debugGoddessTrialAdjutants(trial, setup.squad_jobs.length),
           };
         }
       : () => {
@@ -97,7 +111,15 @@ async function bootstrap(): Promise<void> {
   // A normal formation can acquire a technique *after* this page opens.
   // The selected squad's live View decides whether its button is shown.
   const ultimateControl = !isDebug || (initialRun.setup.ultimate_jobs?.length ?? 0) > 0;
-  const goddessName = goddessLabel(goddessKind);
+  const roster =
+    parsedUrl.rosterTrial === undefined
+      ? undefined
+      : resolveRosterGoddess(
+          parsedUrl.rosterTrial.id,
+          GODDESS_ROSTER_VERSION,
+          parsedUrl.rosterTrial.growth,
+        );
+  const goddessName = roster === undefined ? goddessLabel(goddessKind) : roster.entry.name;
 
   const renderer = new TopDownRenderer(stageRoot, parsedUrl.debug);
   await renderer.init();
@@ -332,7 +354,13 @@ async function bootstrap(): Promise<void> {
   );
   attachHints(controlRoot);
   debugRoot.hidden = !parsedUrl.debug;
-  const debugPanel = parsedUrl.debug ? new DebugPanel(debugRoot, noticeLog) : null;
+  const debugPanel = parsedUrl.debug
+    ? new DebugPanel(
+        debugRoot,
+        noticeLog,
+        roster === undefined ? undefined : rosterTrialSummary(roster),
+      )
+    : null;
 
   const client = new RunClient(
     worker as unknown as ClientMessagePort,

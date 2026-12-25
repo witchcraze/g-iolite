@@ -1,4 +1,4 @@
-import { APPRENTICE_GODDESS, type GoddessParams } from "./goddess.js";
+import type { GoddessParams } from "./goddess.js";
 import type { GoddessProfile } from "./sharedGoddess.js";
 import type { UltimatePolicy } from "./ultimate.js";
 
@@ -51,14 +51,15 @@ interface TrialDefinition extends GoddessRosterEntry {
 // Buy interval stays six seconds across the roster: reserve policy is the
 // economy difference, not an additional hidden throughput multiplier.
 const base: TrialParams = {
-  buyIntervalSeconds: APPRENTICE_GODDESS.buyIntervalSeconds,
-  buyReservePct: APPRENTICE_GODDESS.buyReservePct,
-  reactMinSeconds: APPRENTICE_GODDESS.reactMinSeconds,
-  reactMaxSeconds: APPRENTICE_GODDESS.reactMaxSeconds,
-  dangerSeconds: APPRENTICE_GODDESS.dangerSeconds,
-  safeSeconds: APPRENTICE_GODDESS.safeSeconds,
-  maxRaidSeconds: APPRENTICE_GODDESS.maxRaidSeconds,
-  alone: APPRENTICE_GODDESS.alone!,
+  // Freeze version 1's candidate numbers instead of inheriting future normal tuning.
+  buyIntervalSeconds: 6,
+  buyReservePct: 120,
+  reactMinSeconds: 3,
+  reactMaxSeconds: 6,
+  dangerSeconds: 10,
+  safeSeconds: 5,
+  maxRaidSeconds: 40,
+  alone: { dangerSeconds: 8, safeSeconds: 6, maxRaidSeconds: 40, maxTravel: 1500 },
   leavesHolder: true,
   hikuiWorth: 2,
 };

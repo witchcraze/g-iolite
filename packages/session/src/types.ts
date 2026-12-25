@@ -95,6 +95,9 @@ export interface AdjutantConfig {
   /** Explicit debug-only profile identity and registry version; both required. */
   readonly goddess_id?: string;
   readonly profile_version?: number;
+  /** #154 explicit roster trial levels, not ordinary MP entitlements. */
+  readonly capacity_level?: number;
+  readonly reaction_level?: number;
 }
 
 /**
@@ -108,6 +111,9 @@ export interface AdjutantToggle {
   readonly bot_seed?: number;
   readonly goddess_id?: string;
   readonly profile_version?: number;
+  /** #154 explicit roster trial levels, not ordinary MP entitlements. */
+  readonly capacity_level?: number;
+  readonly reaction_level?: number;
 }
 
 /** Browser launch mode; descriptive outer metadata, never proof of eligibility. */
