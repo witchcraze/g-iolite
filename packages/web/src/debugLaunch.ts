@@ -41,6 +41,8 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, readonly [SetupGroup, stri
   jobs_silver: ["jobs", "シルバー4職の試遊"],
   jobs_gold: ["jobs", "ゴールド4職の試遊"],
   nest_reward_trial: ["enemies", "闇だまり攻略TP前倒し（ゴールド4職・試遊）"],
+  stage4_bronze_cancelled_wave_payout: ["enemies", "確定取消波TP（段4銅・試遊）"],
+  stage5_slots_1_cancelled_wave_payout: ["enemies", "確定取消波TP（段5金1枠・試遊）"],
   jobs_silver_ultimate: ["jobs", "シルバー4職・必殺技（試遊準備）"],
   jobs_gold_ultimate: ["jobs", "ゴールド4職・必殺技（試遊準備）"],
   jobs_silver_ultimate_goddess: ["jobs", "シルバー4職・女神の必殺技判断（試遊）"],
@@ -102,6 +104,10 @@ const SETUP_NOTES: Partial<Record<SetupPresetName, string>> = {
   guild_attack_trial: "対照：闇だまり別の敵構成。同じ戦力で速敵の拠点優先・到達後残留を試す。",
   front_renewal_trial: "対照：速敵の拠点優先・到達後も攻撃。旧内側の闇だまり更新を追加。",
   nest_reward_trial: "対照：ゴールド4職の試遊。巣撃破時のTP前倒し候補。",
+  stage4_bronze_cancelled_wave_payout:
+    "対照：段4・通常開放ブロンズ。闇だまり撃破時に確定済み取消波の名目TPのみ追加。次購入の早さを比較する試遊です。",
+  stage5_slots_1_cancelled_wave_payout:
+    "対照：段5・ゴールド1枠。確定済み取消波の名目TPのみ追加。早攻めで成績が悪化した測定例もある試遊です。",
   ranged_enemy_trial: "新種確認用の進行早送り（灯喰いなし）。通常の釣り合いではありません。",
   ranged_early_trial:
     "対照：段4銅・TP600・通常由来の戦力。深さ4から次の出現波に遠撃ち5%を混ぜる。索敵は従来のまま、通常採用前の試遊です。",

@@ -47,6 +47,26 @@ describe("native grouped debug choices", () => {
     });
   });
 
+  it("lists only named cancelled-wave payout candidates in the enemy/reward group", () => {
+    const group = setupLaunchGroups().find((g) => g.label === "敵・闇だまり・攻略報酬")!;
+    expect(
+      group.options.filter((x) => x.value.endsWith("_cancelled_wave_payout")).map((x) => x.value),
+    ).toEqual(["stage4_bronze_cancelled_wave_payout", "stage5_slots_1_cancelled_wave_payout"]);
+    expect(parseRunUrl("?mode=debug&seed=1&cancelled_wave_payout_trial=true")).toMatchObject({
+      setupPreset: "default",
+    });
+    expect(
+      parseRunUrl("?mode=normal&setup=stage4_bronze_cancelled_wave_payout&seed=1"),
+    ).toMatchObject({
+      mode: "normal",
+      setupPreset: "default",
+      ignoredDebugParams: true,
+    });
+    expect(
+      parseRunUrl("?mode=debug&setup=stage4_bronze&cancelled_wave_payout_trial=true"),
+    ).toMatchObject({ setupPreset: "stage4_bronze" });
+  });
+
   it("retains exactly every goddess trial and roster ID and the unselected default", () => {
     const groups = goddessLaunchGroups();
     const values = groups.flatMap((group) => group.options.map((option) => option.value));
