@@ -244,6 +244,12 @@ function gate(rows) {
   const stop = !exposureOK || extremes.length > 0 || valid.length < 4 || offensiveBias >= 3;
   return { guards, exposureOK, extremes, pairs, validPairs: valid.length, offensiveBias, stop };
 }
+// Fixed fixture payloads are plain JSON; verify no information is lost.
+const fixtureCopy = (value) => {
+  const copy = JSON.parse(JSON.stringify(value));
+  assert.deepEqual(copy, value);
+  return copy;
+};
 function fixed(core) {
   const setup = prior.setups[0].setup,
     cfg = { seed: 42, setup },
@@ -323,13 +329,13 @@ function fixed(core) {
   sim.tickNum = sim.nextWindow - sim.tuning.window_decide_ahead;
   sim.decideWindow();
   assert(sim.pending.length > 0);
-  const pending = structuredClone(sim.pending),
+  const pending = fixtureCopy(sim.pending),
     old = sim.enemies.map((e) => [e.stage, e.hp, e.attack, e.weight]);
   const rng = () =>
     Object.fromEntries(
       Object.keys(sim)
         .filter((k) => k.startsWith("rng") && sim[k]?.state)
-        .map((k) => [k, structuredClone(sim[k].state)]),
+        .map((k) => [k, fixtureCopy(sim[k].state)]),
     );
   const states = rng();
   sim.tickNum = sim.pending[0].tick;
@@ -344,14 +350,14 @@ function fixed(core) {
     pending.filter((p) => p.tick !== sim.tickNum),
   );
   assert(events.length > 0);
-  for (const [_t, _k, stage, shadow, weight, hp, hypHp, atk, hypAtk] of events) {
+  for (const [, , stage, shadow, weight, hp, hypHp, atk, hypAtk] of events) {
     assert.equal(stage, sim.stage());
     assert.equal(shadow, 4);
     assert(weight > 0);
     assert(hypHp >= hp && hypAtk >= atk);
   }
   const modestBirths = events.length;
-  const nextPending = structuredClone(sim.pending);
+  const nextPending = fixtureCopy(sim.pending);
   const beforeCap = sim.enemies.map((e) => [e.stage, e.hp, e.attack, e.weight]);
   sim.shadowDepth = MAX_DEPTH + 2;
   sim.tickNum = sim.pending[0].tick;
@@ -366,9 +372,7 @@ function fixed(core) {
   );
   assert.deepEqual(rng(), states);
   assert(events.length > modestBirths);
-  for (const [_t, _k, stage, shadow, weight, hp, hypHP, atk, hypAtk] of events.slice(
-    modestBirths,
-  )) {
+  for (const [, , stage, shadow, weight, hp, hypHP, atk, hypAtk] of events.slice(modestBirths)) {
     assert.equal(shadow, MAX_DEPTH);
     assert.equal(stage, sim.stage());
     assert(weight > 0);
@@ -399,12 +403,12 @@ function projectionFixture(base, candidate) {
     assert(sim.pending.length > 0);
     // Diagnostic fixture uses a valid fractional weight, identical across arms.
     sim.pending[0].weight = 1250;
-    const pending = structuredClone(sim.pending);
+    const pending = fixtureCopy(sim.pending);
     const rng = () =>
       Object.fromEntries(
         Object.keys(sim)
           .filter((k) => k.startsWith("rng") && sim[k]?.state)
-          .map((k) => [k, structuredClone(sim[k].state)]),
+          .map((k) => [k, fixtureCopy(sim[k].state)]),
       );
     const states = rng();
     const before = sim.enemies.map((e) => [e.kind, e.stage, e.weight, e.hp, e.attack]);
