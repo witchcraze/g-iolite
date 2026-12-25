@@ -254,6 +254,12 @@ function freeze(rows) {
       : null,
   };
 }
+// Fixed fixture payloads are plain JSON: assert that copying loses no type or field.
+const fixtureCopy = (value) => {
+  const copy = JSON.parse(JSON.stringify(value));
+  assert.deepEqual(copy, value);
+  return copy;
+};
 function fixed(core, p, d) {
   const normal = defaultContent().enemies.findIndex((e) => e.name === "normal");
   assert(normal >= 0);
@@ -276,8 +282,8 @@ function fixed(core, p, d) {
     sim.decideWindow();
     const nest = sim.nests.find((n) => !n.destroyed && sim.pending.some((x) => x.nest === n.id));
     assert(nest);
-    const pendingBefore = structuredClone(sim.pending);
-    const liveBefore = structuredClone(sim.enemies);
+    const pendingBefore = fixtureCopy(sim.pending);
+    const liveBefore = fixtureCopy(sim.enemies);
     const before = sim.loot,
       recBefore = sim.rec.nests_destroyed.length;
     sim.destroyNest(nest);
@@ -308,7 +314,7 @@ function fixed(core, p, d) {
     const rng = Object.fromEntries(
       Object.keys(sim)
         .filter((k) => k.startsWith("rng") && sim[k]?.state)
-        .map((k) => [k, structuredClone(sim[k].state)]),
+        .map((k) => [k, fixtureCopy(sim[k].state)]),
     );
     const oldTime = sim.rec.loot_time_centi;
     sim.step([]);
@@ -363,18 +369,13 @@ try {
     const c = await makeFlowProbe(join(tmp, "fixture"), (s) => decorate(s, 100));
     const a = fixed(base.core, 0, 0),
       b = fixed(c.core, 1, 100);
-    assert.deepEqual(
-      a.map(({ second, weighted, direct, ...x }) => ({
-        ...x,
-        second: { ...second, gain: 0 },
-        weighted: { ...weighted, gain: 0 },
-      })),
-      b.map(({ second, weighted, direct, ...x }) => ({
-        ...x,
-        second: { ...second, gain: 0 },
-        weighted: { ...weighted, gain: 0 },
-      })),
-    );
+    const comparable = (row) => ({
+      ...row,
+      direct: 0,
+      second: { ...row.second, gain: 0 },
+      weighted: { ...row.weighted, gain: 0 },
+    });
+    assert.deepEqual(a.map(comparable), b.map(comparable));
     console.log(JSON.stringify({ base: a, trial: b }));
   } else if (mode === "explore") {
     const rows = [];
