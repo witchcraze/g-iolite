@@ -39,6 +39,12 @@ export type WorkerRequest =
       readonly type: "set_profiled_adjutants";
       readonly adjutants: Readonly<Record<number, AdjutantConfig>>;
     }
+  | {
+      readonly type: "set_assigned_goddesses";
+      readonly enabled: boolean;
+      /** Omit for all assigned seats. */
+      readonly squad?: number;
+    }
   | { readonly type: "set_speed"; readonly speed: number }
   | { readonly type: "stop" };
 
@@ -169,6 +175,13 @@ function isWorkerRequest(data: unknown): data is WorkerRequest {
         !Array.isArray(data.adjutants) &&
         Object.values(data.adjutants).every((cfg) => isRecord(cfg) && typeof cfg.kind === "string")
       );
+    case "set_assigned_goddesses":
+      return typeof data.enabled === "boolean" &&
+        (data.squad === undefined ||
+          (typeof data.squad === "number" &&
+            Number.isSafeInteger(data.squad) &&
+            data.squad >= 1 &&
+            data.squad <= MAX_SQUADS));
     case "set_speed":
       return typeof data.speed === "number";
     case "stop":
@@ -298,6 +311,14 @@ export class SessionWorkerHost {
         }
         case "set_profiled_adjutants": {
           session.setProfiledSquadAdjutants(req.adjutants);
+          this.port.postMessage({
+            type: "adjutant_state",
+            adjutantSquads: session.getAdjutantSquads(),
+          });
+          break;
+        }
+        case "set_assigned_goddesses": {
+          session.setAssignedGoddesses(req.enabled, req.squad);
           this.port.postMessage({
             type: "adjutant_state",
             adjutantSquads: session.getAdjutantSquads(),

@@ -12,7 +12,13 @@ import {
   type SavedProfile,
   type TuningChange,
 } from "@g-iolite/session";
-import { abilityDescription, abilityLabel, goddessIdentityLabel, jobLabel, RESOURCE_LABELS } from "./labels.js";
+import {
+  abilityDescription,
+  abilityLabel,
+  goddessIdentityLabel,
+  jobLabel,
+  RESOURCE_LABELS,
+} from "./labels.js";
 
 /**
  * Provisional display names for tuning items whose effect keys do not carry
@@ -148,7 +154,9 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
   const isDefault = chart === defaultChart();
   const playable = chart.filter(isAvailable);
   const goddessItems = playable.filter(
-    (it) => it.effect.kind === "goddess" || it.effect.kind === "goddess_level" ||
+    (it) =>
+      it.effect.kind === "goddess" ||
+      it.effect.kind === "goddess_level" ||
       it.effect.kind === "goddess_rank",
   );
   const goddessIds = new Set(goddessItems.map((it) => it.id));
@@ -194,9 +202,11 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
           : item.effect.kind === "goddess"
             ? ["編成で担当に選べる"]
             : item.effect.kind === "goddess_level"
-              ? [item.effect.axis === "capacity"
-                  ? "同じ女神の担当部隊で共有する手数が増える"
-                  : "判断への反応が速くなる（最低時間あり）"]
+              ? [
+                  item.effect.axis === "capacity"
+                    ? "同じ女神の担当部隊で共有する手数が増える"
+                    : "判断への反応が速くなる（最低時間あり）",
+                ]
               : []),
         ...(profile.legacy_abilities?.includes(item.id)
           ? ["旧購入済み（取得条件の経過措置）"]
@@ -333,14 +343,18 @@ export function goddessVisibleRows(group: ChartGroup, id: string): ChartRow[] {
   const shared = group.rows.filter((row) => effects.get(row.id)?.kind === "goddess_rank");
   const selected = group.rows.filter((row) => {
     const effect = effects.get(row.id);
-    return (effect?.kind === "goddess" || effect?.kind === "goddess_level") && effect.goddess === id;
+    return (
+      (effect?.kind === "goddess" || effect?.kind === "goddess_level") && effect.goddess === id
+    );
   });
   const unlock = selected.find((row) => effects.get(row.id)?.kind === "goddess");
   if (unlock !== undefined && unlock.status !== "open") return [...shared, unlock];
   const next = (["capacity", "reaction"] as const).flatMap((axis) => {
     const row = selected.find((candidate) => {
       const effect = effects.get(candidate.id);
-      return effect?.kind === "goddess_level" && effect.axis === axis && candidate.status !== "open";
+      return (
+        effect?.kind === "goddess_level" && effect.axis === axis && candidate.status !== "open"
+      );
     });
     return row === undefined ? [] : [row];
   });

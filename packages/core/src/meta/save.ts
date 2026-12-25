@@ -195,7 +195,7 @@ function readFormation(
     // Invalid goddess assignments in an otherwise well-shaped save are
     // refused instead of quietly resetting all the player's equipment.
     const goddessErrors = plan.errors.filter((error) => error.reason === MetaReason.LockedGoddess);
-    if (goddessErrors.length === plan.errors.length) return { ok: false, errors: goddessErrors };
+    if (goddessErrors.length > 0) return { ok: false, errors: goddessErrors };
     return { ok: true, value: null };
   } catch {
     return { ok: true, value: null };

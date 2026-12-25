@@ -124,7 +124,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'iolite > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -191,7 +191,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'pyrite > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -258,7 +258,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'turquoise > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -325,7 +325,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'selenite > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -392,7 +392,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'citrine > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -459,7 +459,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'fluorite > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -526,7 +526,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'mica > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -593,7 +593,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'garnet > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -660,7 +660,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'aquamarine > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -727,7 +727,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'iolite-capacity3 > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -794,7 +794,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'iolite-reaction3 > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -865,7 +865,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'mica-8 > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -948,7 +948,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'mica-20 > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -1031,7 +1031,7 @@
         ]
       },
       "sample_count": 2,
-      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'mixed-mica-fluorite-aquamarine > seed'",
       "metrics": {
         "replay_exact": 2,
         "by_seed": [
@@ -1105,8 +1105,7 @@
     "unsubmitted": "Observed bot/session arbitration transitions in bounded reports.",
     "attempted": "Final core-submitted commands, including rejection. Shared ID counts and global accepted 30 cap verified per simulation minute.",
     "setup_sha256": "SHA256 of JSON.stringify of the resolved named Setup on exact measured source; no hidden run information passed to bot.",
-    "preparation_seeds": "Each case references one of the input preparation hashes and a per-squad bot seed map in preparations; assignment_groups lists the exact levels and identities.",
-    "reproduction": "The recorded full command was executed; select the ROSTER_TRIAL output lines by case name and seed when comparing an individual case (no unverified Vitest selector is required)."
+    "preparation_seeds": "Each case references one of the input preparation hashes and a per-squad bot seed map in preparations; assignment_groups lists the exact levels and identities."
   },
   "conclusion": [
     "Equal-budget fixed scenes distinguish offense/defense, Hikui priority, TP spending, composition, planned guard, early retreat and technique choice. Capacity level only adds admission, reaction level only changes time.",

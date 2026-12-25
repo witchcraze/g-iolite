@@ -251,12 +251,19 @@ export class FormationScreen {
     const details = document.createElement("details");
     details.className = "chart-group goddess-chart";
     details.open = this.goddessChartOpen;
-    details.addEventListener("toggle", () => {
-      // A redraw can queue a toggle on the detached previous details.
-      if (details.isConnected) this.goddessChartOpen = details.open;
-    });
     const summary = document.createElement("summary");
+    summary.id = "formation-goddess-disclosure";
     summary.textContent = `女神の開放・育成（${goddesses.length}/${goddessRoster().length}人）`;
+    details.append(summary);
+    details.addEventListener("toggle", () => {
+      // Ignore a queued toggle from the previous redraw or initial setting.
+      if (!details.isConnected || details.open === this.goddessChartOpen) return;
+      this.goddessChartOpen = details.open;
+      this.render();
+      document.getElementById(summary.id)?.focus();
+    });
+    // Keep unopened roster details out of the DOM as well as offscreen.
+    if (!this.goddessChartOpen) return details;
     const label = document.createElement("label");
     label.className = "formation-picker";
     label.textContent = "育成する女神";
@@ -265,10 +272,12 @@ export class FormationScreen {
     label.htmlFor = select.id;
     for (const entry of goddessRoster()) {
       const owned = goddesses.some((g) => g.id === entry.id);
-      select.add(new Option(
-        `${goddessIdentityLabel(entry.id)}・${goddessRoleLabel(entry.id)}${owned ? "" : "（未開放）"}`,
-        entry.id,
-      ));
+      select.add(
+        new Option(
+          `${goddessIdentityLabel(entry.id)}・${goddessRoleLabel(entry.id)}${owned ? "" : "（未開放）"}`,
+          entry.id,
+        ),
+      );
     }
     select.value = this.goddessChartId;
     select.addEventListener("change", () => {
@@ -282,17 +291,21 @@ export class FormationScreen {
     label.append(select);
     const help = document.createElement("p");
     help.className = "formation-change";
-    help.textContent = "手数は同じ女神の担当部隊で共有します。反応と手数を個別にMPで育成できます。判断の個性や戦闘力を直接強化するものではありません。";
+    help.textContent =
+      "手数は同じ女神の担当部隊で共有します。反応と手数を個別にMPで育成できます。判断の個性や戦闘力を直接強化するものではありません。";
     const entitlement = goddesses.find((g) => g.id === this.goddessChartId);
     const level = document.createElement("p");
     level.className = "formation-change";
-    level.textContent = entitlement === undefined
-      ? "未開放"
-      : `手数 Lv${entitlement.capacity}/3・反応 Lv${entitlement.reaction}/3`;
+    level.textContent =
+      entitlement === undefined
+        ? "未開放"
+        : `手数 Lv${entitlement.capacity}/3・反応 Lv${entitlement.reaction}/3`;
     const list = document.createElement("ul");
     list.className = "formation-list";
-    list.append(...goddessVisibleRows(group, this.goddessChartId).map((row) => this.chartItem(row)));
-    details.append(summary, label, level, help, list);
+    list.append(
+      ...goddessVisibleRows(group, this.goddessChartId).map((row) => this.chartItem(row)),
+    );
+    details.append(label, level, help, list);
     return details;
   }
 
@@ -326,7 +339,7 @@ export class FormationScreen {
         `部隊${squad}の担当女神`,
         goddessId ?? "",
         ["", ...goddessIds],
-        (id) => id === "" ? "担当なし" : goddessIdentityLabel(id),
+        (id) => (id === "" ? "担当なし" : goddessIdentityLabel(id)),
         (next, value) => {
           const id = goddessIds.find((candidate) => candidate === value);
           return withAssignedGoddess(next, squad, id ?? null);
@@ -334,12 +347,15 @@ export class FormationScreen {
       ),
     );
     const goddessName = goddessId === null ? "担当なし" : goddessIdentityLabel(goddessId);
-    const goddessBtn = button(goddessId === null ? "担当なし" : `${goddessName}: ${goddessOn ? "ON" : "OFF"}`, () => {
-      this.store.update((profile) => withGoddess(profile, squad, !goddessOn));
-      this.render();
-      // The list was made anew.
-      document.getElementById(`formation-goddess-toggle-${squad}`)?.focus();
-    });
+    const goddessBtn = button(
+      goddessId === null ? "担当なし" : `${goddessName}: ${goddessOn ? "ON" : "OFF"}`,
+      () => {
+        this.store.update((profile) => withGoddess(profile, squad, !goddessOn));
+        this.render();
+        // The list was made anew.
+        document.getElementById(`formation-goddess-toggle-${squad}`)?.focus();
+      },
+    );
     goddessBtn.id = `formation-goddess-toggle-${squad}`;
     goddessBtn.disabled = goddessId === null;
     goddessBtn.classList.toggle("active", goddessOn);
