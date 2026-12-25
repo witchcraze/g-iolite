@@ -6,7 +6,13 @@ import {
   EV_ULTIMATE_HEAL,
   EV_GUILD_HIT,
 } from "@g-iolite/core";
-import { flowAccumulator, FLOW_PROBE, rate, ratio } from "../experiments/combat-flow.mjs";
+import {
+  compactRecord,
+  flowAccumulator,
+  FLOW_PROBE,
+  rate,
+  ratio,
+} from "../experiments/combat-flow.mjs";
 
 test("stock and applied HP reconcile, including persistent contact, old removal, healing, and caps", () => {
   const a = flowAccumulator();
@@ -82,4 +88,23 @@ test("unavailable denominator is missing, actual zero rate stays zero", () => {
   expect(ratio(0, 1)).toBe(0);
   expect(ratio(0, 0)).toBeNull();
   expect(ratio(5, 0)).toBeNull();
+});
+
+test("compaction preserves every measured row and explicit no-measurement denominators", () => {
+  const measured = { minute: 3, n: 1, stock: [0], flow: [1], rates: [null], rate_n: [0] };
+  const absent = { minute: 5, n: 0, stock: [null], flow: [null], rates: [null], rate_n: [0] };
+  const pair = [3, 1, 0, null, 2, 4];
+  const original = {
+    summaries: [{ timeline: [measured, absent] }],
+    pairs: [{ timeline: [pair, [5, 0, null, null, null, null]] }],
+    checks: { rows_sha256: "unchanged" },
+  };
+  const result = compactRecord(original);
+  expect(result.summaries[0].timeline).toEqual([measured, { minute: 5, n: 0 }]);
+  expect(result.pairs[0].timeline).toEqual([pair, [5, 0]]);
+  expect(result.checks).toEqual(original.checks);
+  expect(original.summaries[0].timeline[1]).toEqual(absent);
+  expect(() =>
+    compactRecord({ ...original, summaries: [{ timeline: [{ ...absent, stock: [0] }] }] }),
+  ).toThrow();
 });

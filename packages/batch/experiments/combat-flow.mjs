@@ -680,4 +680,45 @@ async function main() {
   }
 }
 
-if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) await main();
+// Serialization only: absent windows have no data. Keep explicit n=0 and
+// verify omitted arrays contain only missing/zero-availability sentinels.
+// This can compact the already completed source measurement without reruns.
+export function compactRecord(record) {
+  return {
+    ...record,
+    summaries: record.summaries.map((s) => ({
+      ...s,
+      timeline: s.timeline.map((w) => {
+        if (w.n !== 0) return w;
+        assert([...w.stock, ...w.flow, ...w.rates].every((x) => x === null));
+        assert(w.rate_n.every((x) => x === 0));
+        return { minute: w.minute, n: 0 };
+      }),
+    })),
+    pairs: record.pairs.map((p) => ({
+      ...p,
+      timeline: p.timeline.map((w) => {
+        if (w[1] !== 0) return w;
+        assert(w.slice(2).every((x) => x === null));
+        return w.slice(0, 2);
+      }),
+    })),
+  };
+}
+
+if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] === "--compact") {
+    assert.equal(process.argv.length, 5, "--compact input-record output-record");
+    const input = readFileSync(process.argv[3]);
+    const record = compactRecord(JSON.parse(input));
+    assert(!record.compaction, "expected original full grouped record");
+    record.compaction = {
+      omitted: "n=0 timelines contain no measurements, not numeric zero; present rows unchanged.",
+      input_sha256: sha(input),
+      script_sha256: sha(readFileSync(fileURLToPath(import.meta.url))),
+      command:
+        "node packages/batch/experiments/combat-flow.mjs --compact .cache/502/record.json .cache/502/compact.json",
+    };
+    writeFileSync(process.argv[4], JSON.stringify(record) + "\n");
+  } else await main();
+}
