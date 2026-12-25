@@ -1004,3 +1004,37 @@ test("job growth trial uses real Worker stats and never enters normal progressio
   expect(replaySession(ended!.replay).result).toEqual(ended!.result);
   await assertIsolated(page);
 });
+
+test("ability growth trial exposes candidate caps and isolates actual Worker preparation (#467)", async ({
+  page,
+}) => {
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await page.goto("/?mode=normal&setup=ability_growth_trial&seed=1");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  expect((await starts(page))[0]!.setup?.ability_levels).toBeUndefined();
+  await page.goto("/?mode=debug");
+  await chooser(page).getByLabel("試遊する準備").selectOption("ability_growth_trial");
+  await expect(chooser(page)).toContainText("TP上限候補 4");
+  await expect(chooser(page)).toContainText("TP強化は未実装");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("1");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  const [started] = await page.evaluate(() => window.e2eMode.started);
+  expect(started!.setup).toEqual(resolveSetupPreset("ability_growth_trial"));
+  await assertIsolated(page);
+  await page.evaluate(() => window.e2eMode.advance!());
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const [ended] = await page.evaluate(() => window.e2eMode.ended);
+  expect(ended!.replay.play_mode).toBe("debug");
+  expect(ended!.replay.setup.ability_levels).toEqual(started!.setup.ability_levels);
+  expect(replaySession(ended!.replay).result).toEqual(ended!.result);
+  await assertIsolated(page);
+});

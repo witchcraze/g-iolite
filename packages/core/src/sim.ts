@@ -152,6 +152,7 @@ import {
   defaultSetup,
   resolveSetup,
   canonicalJobLevels,
+  canonicalAbilityLevels,
   validateSetup,
   type ResolvedSetup,
   type Setup,
@@ -724,6 +725,16 @@ export class Sim {
       for (const [job, level] of this.setup.jobLevels.entries()) {
         if (level === 0) continue;
         fnvInt(h, job);
+        fnvInt(h, level);
+      }
+      fnvInt(h, -1);
+    }
+    // Only nonzero ability MP levels extend the legacy state identity (#467).
+    if (this.setup.abilityLevels.some((level) => level > 0)) {
+      fnvString(h, "ability_levels");
+      for (const [ability, level] of this.setup.abilityLevels.entries()) {
+        if (level === 0) continue;
+        fnvInt(h, ability);
         fnvInt(h, level);
       }
       fnvInt(h, -1);
@@ -1344,6 +1355,16 @@ export class Sim {
     return av;
   }
 
+  /** The entire effective row, not an additive overlay. TP purchases wait for #477. */
+  private abilityEffects(ability: number): readonly Effect[] {
+    return this.setup.abilityGrowth[ability]!.effectsByTpLevel[0]!;
+  }
+
+  private maxAbilityEffects(ability: number): readonly Effect[] {
+    const growth = this.setup.abilityGrowth[ability]!;
+    return growth.effectsByTpLevel[growth.tpCap]!;
+  }
+
   private viewRange(a: Adventurer): { rng: number; interval: number } {
     const j = tables.jobs[a.job]!;
     let rng = j.range;
@@ -1356,7 +1377,7 @@ export class Sim {
       else if (e.kind === EffectKind.QuickCast) quick += e.amount;
     }
     for (const ab of this.setup.abilityOf[a.job]!) {
-      const abEffs = tables.abilities[ab]!.effects;
+      const abEffs = this.abilityEffects(ab);
       for (let i = 0; i < abEffs.length; i++) {
         const e = abEffs[i]!;
         if (e.cond !== Condition.Always) continue;
@@ -2424,7 +2445,7 @@ export class Sim {
       fn(j.effects[i]!);
     }
     for (const ab of this.setup.abilityOf[a.job]!) {
-      const effs = tables.abilities[ab]!.effects;
+      const effs = this.abilityEffects(ab);
       for (let i = 0; i < effs.length; i++) {
         fn(effs[i]!);
       }
@@ -2486,7 +2507,7 @@ export class Sim {
       }
     }
     for (const ab of this.setup.abilityOf[a.job]!) {
-      const abEffs = tables.abilities[ab]!.effects;
+      const abEffs = this.abilityEffects(ab);
       for (let i = 0; i < abEffs.length; i++) {
         const e = abEffs[i]!;
         if (this.holds(a, e.cond)) {
@@ -2937,7 +2958,7 @@ export class Sim {
         const base = scan(j.effects);
         hit += base.hit;
         pct += base.pct;
-        const extra = this.setup.unlockedAbilities.map((k) => scan(tables.abilities[k]!.effects));
+        const extra = this.setup.unlockedAbilities.map((k) => scan(this.maxAbilityEffects(k)));
         const biggest = (values: number[]): number =>
           values
             .sort((a, b) => b - a)
@@ -2954,7 +2975,7 @@ export class Sim {
         let around = 0;
         let taunt = 0;
         let pct = 100;
-        const extra = k < 0 ? [] : tables.abilities[k]!.effects;
+        const extra = k < 0 ? [] : this.maxAbilityEffects(k);
         for (const e of [...j.effects, ...extra]) {
           if (e.kind === EffectKind.Range) hit += Math.max(e.amount, 0);
           else if (e.kind === EffectKind.Speed) pct += Math.max(e.amount, 0);
@@ -3826,6 +3847,7 @@ const STRIDE_LENGTH = TERRAIN_CELL;
 
 function cloneSetup(s: Setup): Setup {
   const jobLevels = canonicalJobLevels(s.job_levels);
+  const abilityLevels = canonicalAbilityLevels(s.ability_levels);
   return {
     unlocked: {
       jobs: [...s.unlocked.jobs],
@@ -3838,6 +3860,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.ability_slots !== undefined ? { ability_slots: { ...s.ability_slots } } : {}),
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: [...s.ultimate_jobs] } : {}),
     ...(jobLevels !== undefined ? { job_levels: jobLevels } : {}),
+    ...(abilityLevels !== undefined ? { ability_levels: abilityLevels } : {}),
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
