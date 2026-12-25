@@ -75,7 +75,11 @@ describe("individual technique growth resolver (#466)", () => {
 
   it("uses canonical ordering independent of input order and rejects bad records atomically", () => {
     const first = resolveUltimateGrowth({ knight: 2, ranger: 1 }, jobs, jobs);
-    const second = resolveUltimateGrowth({ ranger: 1, knight: 2 }, [...jobs].reverse(), [...jobs].reverse());
+    const second = resolveUltimateGrowth(
+      { ranger: 1, knight: 2 },
+      [...jobs].reverse(),
+      [...jobs].reverse(),
+    );
     expect([...first.definitions]).toEqual([...second.definitions]);
     const invalid = resolveUltimateGrowth({ knight: 3, warrior: 1 }, jobs, jobs);
     expect(invalid.errors).toHaveLength(1);
