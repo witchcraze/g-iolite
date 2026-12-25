@@ -47,9 +47,9 @@ declare global {
  * This changes only the test clock (and an optional fixed normal-run seed),
  * not the production setup or commands.
  */
-function traceDeployment(options?: number | { fixedClock: boolean }): void {
+function traceDeployment(options?: number | { fixedClock: boolean; seed?: number }): void {
   const fixedClock = typeof options === "object" && options.fixedClock;
-  const seed = typeof options === "number" ? options : undefined;
+  const seed = typeof options === "number" ? options : options?.seed;
   const trace: Window["e2eDeploy"] = (window.e2eDeploy = {
     commands: [],
     acks: [],
@@ -741,7 +741,8 @@ test("opens and saves upper jobs through normal MP, then actually deploys and re
       );
     }
   });
-  await page.addInitScript(traceDeployment, 1);
+  await installFixedWorkerClock(page);
+  await page.addInitScript(traceDeployment, { fixedClock: true, seed: 1 });
   await page.goto("/");
   const dialog = page.getByRole("dialog", { name: "編成画面" });
   const row = (id: string) => dialog.locator(`[data-item="${id}"]`);
@@ -751,6 +752,9 @@ test("opens and saves upper jobs through normal MP, then actually deploys and re
       .getByRole("button", { name: /開ける/ })
       .click();
     await expect(row(id)).toHaveAttribute("data-status", "open");
+    // A second tap near the previous purchase can intentionally be rejected
+    // for 500ms (#289). This is the real input guard, not Worker time.
+    await page.waitForTimeout(500);
   };
   await expect(row("job_knight")).toContainText("MP 2400");
   await expect(row("job_paladin")).toHaveAttribute("data-status", "locked");
@@ -816,17 +820,22 @@ test("opens and saves upper jobs through normal MP, then actually deploys and re
   expect(initial.setup.nest_composition).toBeUndefined();
   expect(initial.view.squads.every((q) => q.ultimate === undefined)).toBe(true);
   await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
+  await page.waitForTimeout(500);
   await squad(2).click();
   const deploy = page.locator(".buy-btn").first();
   await expect(deploy).toHaveAccessibleName(/^出撃/);
   await deploy.click();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eDeploy.acks))
+    .toMatchObject([{ queued: true, scheduledTick: 0 }]);
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), MS_PER_TICK);
   await expect(squad(2)).toHaveAccessibleName(/狩人 1人/);
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(1);
   expect(
     await page.evaluate(() => window.e2eDeploy.state!.view.adventurers.map((a) => a.job)),
   ).toEqual(["paladin", "ranger"]);
   expect(await page.evaluate(() => window.e2eDeploy.rejections)).toEqual([]);
-  await page.evaluate(() => window.e2eFinishDeployment!());
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), (RUN_TICKS - 1) * MS_PER_TICK);
   const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
   await expect(result).toBeVisible({ timeout: 40_000 });
   await expect(result.getByRole("button", { name: "リプレイ保存" })).toHaveCount(0);
