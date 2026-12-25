@@ -114,6 +114,7 @@ const SETUP_KEYS: Readonly<Record<keyof Setup, true>> = {
   ultimate_jobs: true,
   job_levels: true,
   ability_levels: true,
+  ability_tp_trial: true,
   ultimate_levels: true,
   enemy_kinds: true,
   nest_composition: true,

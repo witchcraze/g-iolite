@@ -48,6 +48,7 @@ import {
   type NestProfile,
   type NestComposition,
 } from "./composition.js";
+import { abilityUpgradeIndex, abilityUpgradeNode, planAbilityUpgrade } from "./ability-upgrade.js";
 import { applyEffectToStats, createEmptyAdvStats, hitDamage, type AdvStats } from "./effects.js";
 import {
   Rng,
@@ -173,6 +174,7 @@ import type {
   EnemyView,
   MarkerView,
   MutableApexView,
+  MutableAbilityUpgradeView,
   MutableVec,
   NestView,
   SquadView,
@@ -367,6 +369,9 @@ export class Sim {
   private readonly orderTick: number[];
   /** Absolute ready ticks, -1 before first deployment; absent in legacy setups. */
   private readonly ultimateReadyAt?: number[];
+  /** Run-local TP levels, allocated only for explicit #477 trials. */
+  private readonly abilityTpLevels?: number[][];
+  private abilityTpBought = false;
   private pending: Spawn[] = [];
 
   private nextAdvID = 0;
@@ -479,6 +484,9 @@ export class Sim {
     this.setup = resolved;
     if (resolved.ultimateJobs.length > 0)
       this.ultimateReadyAt = new Array<number>(resolved.squadJob.length).fill(-1);
+    if (resolved.abilityTpTrial) {
+      this.abilityTpLevels = resolved.squadJob.map(() => tables.abilities.map(() => 0));
+    }
     this.sqMembersScratch = new Int32Array(resolved.squadJob.length);
     this.sqDownedScratch = new Int32Array(resolved.squadJob.length);
     this.tuning = resolved.tuning;
@@ -737,6 +745,19 @@ export class Sim {
         if (level === 0) continue;
         fnvInt(h, ability);
         fnvInt(h, level);
+      }
+      fnvInt(h, -1);
+    }
+    // A trial with no TP purchases has the same result/hash as its MP-only preparation.
+    if (this.abilityTpBought) {
+      fnvString(h, "ability_tp_levels");
+      for (const [q, levels] of this.abilityTpLevels!.entries()) {
+        for (const [ability, level] of levels.entries()) {
+          if (level === 0) continue;
+          fnvInt(h, q);
+          fnvInt(h, ability);
+          fnvInt(h, level);
+        }
       }
       fnvInt(h, -1);
     }
@@ -1047,6 +1068,9 @@ export class Sim {
         downed,
         upgrade_cost: this.upgradeCost(q + 1),
         ...(ultimate !== undefined ? { ultimate } : {}),
+        ...(this.abilityTpLevels !== undefined
+          ? { ability_upgrades: this.writeAbilityUpgradeViews(q + 1, members, []) }
+          : {}),
       });
     }
 
@@ -1322,6 +1346,12 @@ export class Sim {
         this.ultimateReadyAt === undefined ? undefined : this.ultimateView(q + 1, sv.members);
       if (ultimate !== undefined) sv.ultimate = ultimate;
       else if (sv.ultimate !== undefined) delete sv.ultimate;
+      if (this.abilityTpLevels !== undefined) {
+        sv.ability_upgrades ??= [];
+        this.writeAbilityUpgradeViews(q + 1, sv.members, sv.ability_upgrades);
+      } else if (sv.ability_upgrades !== undefined) {
+        delete sv.ability_upgrades;
+      }
     }
 
     out.tick = this.tickNum;
@@ -1366,9 +1396,60 @@ export class Sim {
     return av;
   }
 
-  /** The entire effective row, not an additive overlay. TP purchases wait for #477. */
-  private abilityEffects(ability: number): readonly Effect[] {
-    return this.setup.abilityGrowth[ability]!.effectsByTpLevel[0]!;
+  /** Fixed prepared-job choices; use the same current quote as command validation. */
+  private writeAbilityUpgradeViews(
+    squad: number,
+    members: number,
+    rows: MutableAbilityUpgradeView[],
+  ): MutableAbilityUpgradeView[] {
+    const ids = this.setup.abilityOf[this.setup.squadJob[squad - 1]!]!;
+    const hasBudget =
+      this.cmdMinute !== Math.trunc(this.tickNum / TICKS_PER_MINUTE) ||
+      this.cmdUsed < this.tuning.commands_per_min;
+    for (const [i, id] of ids.entries()) {
+      const ability = tables.abilities[id]!.name;
+      const node = abilityUpgradeNode(ability);
+      const plan = planAbilityUpgrade(this.setup, this.abilityTpLevels!, members, this.loot, {
+        type: CommandType.Buy,
+        squad,
+        node,
+      })!;
+      const quote = plan.quote!;
+      const reason = plan.reason || (!hasBudget ? RejectReason.CommandCap : "");
+      const growth = this.setup.abilityGrowth[id]!;
+      const current = growth.effectsByTpLevel[quote.level]!;
+      const next = growth.effectsByTpLevel[quote.level + 1];
+      const changes =
+        next !== undefined &&
+        next.some((e, k) => e.amount !== current[k]!.amount || e.radius !== current[k]!.radius);
+      const row = rows[i] ?? {
+        ability,
+        node,
+        level: 0,
+        cap: 0,
+        next_cost: 0,
+        ready: false,
+        effect_changes: false,
+      };
+      row.ability = ability;
+      row.node = node;
+      row.level = quote.level;
+      row.cap = quote.cap;
+      row.next_cost = quote.nextCost;
+      row.ready = reason === "";
+      row.effect_changes = changes;
+      if (reason !== "") row.reason = reason;
+      else delete row.reason;
+      rows[i] = row;
+    }
+    rows.length = ids.length;
+    return rows;
+  }
+
+  /** Complete effect row for this squad and equipped ability, never an additive overlay. */
+  private abilityEffects(squad: number, ability: number): readonly Effect[] {
+    const level = this.abilityTpLevels?.[squad - 1]?.[ability] ?? 0;
+    return this.setup.abilityGrowth[ability]!.effectsByTpLevel[level]!;
   }
 
   private maxAbilityEffects(ability: number): readonly Effect[] {
@@ -1388,7 +1469,7 @@ export class Sim {
       else if (e.kind === EffectKind.QuickCast) quick += e.amount;
     }
     for (const ab of this.setup.abilityOf[a.job]!) {
-      const abEffs = this.abilityEffects(ab);
+      const abEffs = this.abilityEffects(a.squad, ab);
       for (let i = 0; i < abEffs.length; i++) {
         const e = abEffs[i]!;
         if (e.cond !== Condition.Always) continue;
@@ -1502,6 +1583,10 @@ export class Sim {
       }
       return "";
     }
+    if (this.abilityTpLevels !== undefined) {
+      const plan = planAbilityUpgrade(this.setup, this.abilityTpLevels, members, this.loot, c);
+      if (plan !== undefined) return plan.reason;
+    }
     const deploy = c.node === NodeName.Deploy;
     // A deploy uses the recruit content row; it has no independent price table.
     const node = deploy ? NODE_RECRUIT_IDX : nodeIndex(tables, c.node ?? "");
@@ -1584,7 +1669,14 @@ export class Sim {
         }
       }
     } else if (c.type === CommandType.Buy) {
-      this.buy(c.node === NodeName.Deploy ? NODE_RECRUIT_IDX : nodeIndex(tables, c.node ?? ""), c);
+      if (this.abilityTpLevels !== undefined && abilityUpgradeIndex(c.node) !== undefined) {
+        this.buyAbilityUpgrade(c);
+      } else {
+        this.buy(
+          c.node === NodeName.Deploy ? NODE_RECRUIT_IDX : nodeIndex(tables, c.node ?? ""),
+          c,
+        );
+      }
     } else if (c.type === CommandType.Ultimate) {
       this.castUltimate(c.squad);
     }
@@ -1759,17 +1851,56 @@ export class Sim {
     }
   }
 
+  /** Preserve all existing spend row order. Deploy precedes new ability-ID rows,
+   * which are inserted in content order rather than first purchase order. */
+  private recordSpend(node: string, cost: number): void {
+    const rows = this.rec.loot_spent;
+    let sp = rows.find((row) => row.node === node);
+    if (sp === undefined) {
+      sp = { node, count: 0, loot_centi: 0 };
+      const ability = abilityUpgradeIndex(node);
+      const i =
+        node === NodeName.Deploy
+          ? tables.nodes.length
+          : rows.findIndex((row) => {
+              const other = abilityUpgradeIndex(row.node);
+              return ability !== undefined && other !== undefined && other > ability;
+            });
+      rows.splice(i < 0 ? rows.length : i, 0, sp);
+    }
+    sp.count++;
+    sp.loot_centi += cost;
+  }
+
+  private buyAbilityUpgrade(c: Command): void {
+    // Re-read the current quote, including previous commands in this tick.
+    const levels = this.abilityTpLevels!;
+    const plan = planAbilityUpgrade(this.setup, levels, this.squadSize(c.squad), this.loot, c);
+    if (plan?.reason !== "" || plan.quote === undefined) {
+      throw new Error("core: invalid accepted ability upgrade");
+    }
+    const quote = plan.quote;
+    const level = quote.level + 1;
+    const cost = quote.nextCost * 100;
+    levels[c.squad - 1]![quote.ability] = level;
+    this.abilityTpBought = true;
+    this.loot -= cost;
+    this.recordSpend(quote.node, cost);
+    // The movement/stats phase uses this row. Refresh cached public range/interval.
+    for (const a of this.advs) {
+      if (a.squad === c.squad) this.refreshAdvViewRange(a);
+    }
+    fnvString(this.hash, "ability_upgrade");
+    fnvInt(this.hash, c.squad);
+    fnvInt(this.hash, quote.ability);
+    fnvInt(this.hash, level);
+    fnvInt(this.hash, cost);
+  }
+
   private buy(node: number, c: Command): void {
     const cost = this.nodeCost(node, c.squad) * 100;
     this.loot -= cost;
-    // Deployment shares the recruit row's price, but is recorded as its own intent.
-    // Runs with no deploys keep the original content-node spend rows unchanged.
-    if (c.node === NodeName.Deploy && this.rec.loot_spent.length === tables.nodes.length) {
-      this.rec.loot_spent.push({ node: NodeName.Deploy, count: 0, loot_centi: 0 });
-    }
-    const sp = this.rec.loot_spent[c.node === NodeName.Deploy ? tables.nodes.length : node]!;
-    sp.count++;
-    sp.loot_centi += cost;
+    this.recordSpend(c.node === NodeName.Deploy ? NodeName.Deploy : tables.nodes[node]!.name, cost);
     switch (tables.nodes[node]!.kind) {
       case NodeKind.Recruit:
         this.addAdventurer(c.squad, this.setup.squadJob[c.squad - 1]!);
@@ -2456,7 +2587,7 @@ export class Sim {
       fn(j.effects[i]!);
     }
     for (const ab of this.setup.abilityOf[a.job]!) {
-      const effs = this.abilityEffects(ab);
+      const effs = this.abilityEffects(a.squad, ab);
       for (let i = 0; i < effs.length; i++) {
         fn(effs[i]!);
       }
@@ -2518,7 +2649,7 @@ export class Sim {
       }
     }
     for (const ab of this.setup.abilityOf[a.job]!) {
-      const abEffs = this.abilityEffects(ab);
+      const abEffs = this.abilityEffects(a.squad, ab);
       for (let i = 0; i < abEffs.length; i++) {
         const e = abEffs[i]!;
         if (this.holds(a, e.cond)) {
@@ -3873,6 +4004,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: [...s.ultimate_jobs] } : {}),
     ...(jobLevels !== undefined ? { job_levels: jobLevels } : {}),
     ...(abilityLevels !== undefined ? { ability_levels: abilityLevels } : {}),
+    ...(s.ability_tp_trial === true ? { ability_tp_trial: true } : {}),
     ...(ultimateLevels !== undefined ? { ultimate_levels: ultimateLevels } : {}),
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),

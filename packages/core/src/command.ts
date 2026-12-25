@@ -50,6 +50,10 @@ export const RejectReason = {
   UltimateCooldown: "ultimate_cooldown",
   UltimateNoCaster: "ultimate_no_caster",
   UltimateNoTarget: "ultimate_no_target",
+  AbilityUpgradeInvalidPayload: "ability_upgrade_invalid_payload",
+  AbilityUpgradeNotEquipped: "ability_upgrade_not_equipped",
+  AbilityUpgradeLocked: "ability_upgrade_locked",
+  AbilityUpgradeMax: "ability_upgrade_max",
 } as const;
 
 export type RejectReasonValue = (typeof RejectReason)[keyof typeof RejectReason];

@@ -55,6 +55,25 @@ function jobTierTrial(jobs: readonly [string, string, string, string]): Setup {
 const SILVER_JOBS = ["knight", "ranger", "sorcerer", "bishop"] as const;
 const GOLD_JOBS = ["paladin", "bowmaster", "archmage", "saint"] as const;
 
+function abilityGrowthTrialSetup(): Setup {
+  return {
+    ...jobTierTrial(["warrior", "ranger", "archmage", "saint"]),
+    ability_slots: { ranger: 2, archmage: 3, saint: 3 },
+    abilities: [
+      { job: "warrior", ability: "snipe" },
+      { job: "ranger", ability: "snipe" },
+      { job: "ranger", ability: "pin" },
+      { job: "archmage", ability: "fireball" },
+      { job: "archmage", ability: "burst" },
+      { job: "archmage", ability: "quick_cast" },
+      { job: "saint", ability: "blessing" },
+      { job: "saint", ability: "heal" },
+      { job: "saint", ability: "retreat" },
+    ],
+    ability_levels: { snipe: 3, fireball: 1, pin: 2, blessing: 3, quick_cast: 3, heal: 3 },
+  };
+}
+
 const SETUP_PRESETS = {
   default: { setup: defaultSetup, goddess: DEFAULT_ADJUTANT_KIND },
   first_play: { setup: firstPlaySetup, goddess: DEFAULT_ADJUTANT_KIND },
@@ -159,22 +178,11 @@ const SETUP_PRESETS = {
     goddess: DEFAULT_ADJUTANT_KIND,
   },
   ability_growth_trial: {
-    setup: () => ({
-      ...jobTierTrial(["warrior", "ranger", "archmage", "saint"]),
-      ability_slots: { ranger: 2, archmage: 3, saint: 3 },
-      abilities: [
-        { job: "warrior", ability: "snipe" },
-        { job: "ranger", ability: "snipe" },
-        { job: "ranger", ability: "pin" },
-        { job: "archmage", ability: "fireball" },
-        { job: "archmage", ability: "burst" },
-        { job: "archmage", ability: "quick_cast" },
-        { job: "saint", ability: "blessing" },
-        { job: "saint", ability: "heal" },
-        { job: "saint", ability: "retreat" },
-      ],
-      ability_levels: { snipe: 3, fireball: 1, pin: 2, blessing: 3, quick_cast: 3, heal: 3 },
-    }),
+    setup: abilityGrowthTrialSetup,
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
+  ability_tp_trial: {
+    setup: () => ({ ...abilityGrowthTrialSetup(), ability_tp_trial: true }),
     goddess: DEFAULT_ADJUTANT_KIND,
   },
   ability_slots_trial: {

@@ -166,6 +166,7 @@ export {
   type NestView,
   type SquadView,
   type UltimateView,
+  type AbilityUpgradeView,
   type View,
   type ViewBuffer,
 } from "./view.js";
@@ -183,3 +184,9 @@ export {
   type GoddessId,
   type GoddessTier,
 } from "./content/goddessCatalog.js";
+
+export {
+  abilityUpgradeNode,
+  abilityUpgradeIndex,
+  AbilityUpgradeReject,
+} from "./ability-upgrade.js";

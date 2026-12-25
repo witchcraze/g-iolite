@@ -1,4 +1,5 @@
 import {
+  abilityUpgradeNode,
   CommandType,
   NodeName,
   defaultSetup,
@@ -147,6 +148,55 @@ describe("shared goddess admission", () => {
     expect(submit(planner, { ...v, tick: 1 }, [seat(2, p), seat(3, other)])).toEqual([2]);
     expect(submit(planner, { ...v, tick: 2 }, [seat(1, p), seat(3, other)])).toEqual([]);
   });
+  it("charges shared submission capacity for TP ability attempts even when core rejects the second", () => {
+    const planner = new SharedGoddessPlanner();
+    const base = defaultSetup();
+    const sim = newSim({
+      seed: 1,
+      setup: {
+        ...base,
+        squad_jobs: ["archer", "archer"],
+        start: [
+          { squad: 1, job: "archer" },
+          { squad: 2, job: "archer" },
+        ],
+        abilities: [{ job: "archer", ability: "snipe" }],
+        ability_levels: { snipe: 3 },
+        ability_tp_trial: true,
+        tuning: { start_loot: 4, spawn_per_window: 0, loot_per_tick: 0 },
+      },
+    });
+    const purchaseSeat = (squad: number, target = squad): SharedGoddessSeat => ({
+      squad,
+      profile,
+      bot: {
+        act: () => [],
+        actWithBudget: (v, budget) =>
+          budget.commands > 0
+            ? [
+                {
+                  tick: v.tick,
+                  squad: target,
+                  type: CommandType.Buy,
+                  node: abilityUpgradeNode("snipe"),
+                },
+              ]
+            : [],
+      },
+    });
+    const seats = [purchaseSeat(1), purchaseSeat(2)];
+    const plan = planner.plan(sim.view(), seats, 0);
+    expect(plan.commands).toHaveLength(2);
+    const commands = plan.commands.map((c) => c.command);
+    sim.step(commands);
+    planner.commit(plan, new Set(commands));
+    expect(sim.result().record.commands_accepted).toBe(1);
+    expect(sim.result().record.rejected[0]?.reason).toBe("not_enough_loot");
+    expect(planner.plan(sim.view(), seats, 0).commands).toEqual([]);
+    const invalid = new SharedGoddessPlanner();
+    expect(() => invalid.plan(sim.view(), [purchaseSeat(1, 2)], 0)).toThrow(/seat scope/);
+  });
+
   it("rotates admitted seats and returns canonical output only inside the global remaining slots", () => {
     const planner = new SharedGoddessPlanner();
     const v = scene();

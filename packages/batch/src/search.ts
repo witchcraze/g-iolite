@@ -181,6 +181,7 @@ export function conditionDiff(a: Setup, b: Setup): string[] {
     abilities: undefined,
     job_levels: canonicalJobLevels(st.job_levels),
     ability_levels: canonicalAbilityLevels(st.ability_levels),
+    ability_tp_trial: st.ability_tp_trial === true,
     ultimate_levels: canonicalUltimateLevels(st.ultimate_levels),
     unlocked: [sorted(st.unlocked.jobs), sorted(st.unlocked.abilities)],
     start: st.start.map((m) => [m.squad, m.job]),

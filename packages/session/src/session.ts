@@ -26,6 +26,7 @@ import {
   configSetup,
   canonicalJobLevels,
   canonicalAbilityLevels,
+  abilityUpgradeIndex,
   canonicalUltimateLevels,
   createViewBuffer,
   newSim,
@@ -54,6 +55,7 @@ import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
   SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
+  SESSION_REJECT_ADJUTANT_ABILITY_SCOPE,
   type AdjutantConfig,
   type AdjutantToggle,
   type CommandInput,
@@ -186,6 +188,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: copyList(s.ultimate_jobs) } : {}),
     ...(jobLevels !== undefined ? { job_levels: jobLevels } : {}),
     ...(abilityLevels !== undefined ? { ability_levels: abilityLevels } : {}),
+    ...(s.ability_tp_trial === true ? { ability_tp_trial: true } : {}),
     ...(ultimateLevels !== undefined ? { ultimate_levels: ultimateLevels } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
@@ -397,6 +400,14 @@ export class Session {
     if (cfg.setup?.ability_levels !== undefined) {
       if (this.playMode !== "debug") {
         throw new RangeError("session: ability_levels requires debug play mode");
+      }
+      const errors = validateSetup(cfg.setup);
+      if (errors.length > 0) throw new RangeError(errors.join("\n"));
+    }
+
+    if (cfg.setup?.ability_tp_trial !== undefined) {
+      if (this.playMode !== "debug") {
+        throw new RangeError("session: ability_tp_trial requires debug play mode");
       }
       const errors = validateSetup(cfg.setup);
       if (errors.length > 0) throw new RangeError(errors.join("\n"));
@@ -1141,6 +1152,29 @@ export class Session {
               squad: raw.squad,
               node: raw.node,
               reason: SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
+            });
+            continue;
+          }
+          if (
+            this.setup.ability_tp_trial === true &&
+            raw.type === CommandType.Buy &&
+            abilityUpgradeIndex(raw.node) !== undefined &&
+            raw.squad !== i + 1
+          ) {
+            this.goddessTrace?.returned(
+              i + 1,
+              this.adjutantKinds[i] ?? "custom",
+              tick,
+              raw,
+              raw,
+              SESSION_REJECT_ADJUTANT_ABILITY_SCOPE,
+            );
+            this.bufferedSessionRejections.push({
+              tick,
+              type: raw.type,
+              squad: raw.squad,
+              node: raw.node,
+              reason: SESSION_REJECT_ADJUTANT_ABILITY_SCOPE,
             });
             continue;
           }
