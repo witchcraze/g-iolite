@@ -1,5 +1,7 @@
 import {
   EV_ADV_HIT,
+  EV_ARRIVE,
+  EV_GUILD_HIT,
   EV_ADV_HIT_NEST,
   EV_DOWN,
   EV_ENEMY_HIT,
@@ -18,6 +20,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ATTACK_MS,
   EV_ADV_HIT_KIND,
+  EV_GUILD_HIT_KIND,
   EV_ADV_HIT_NEST_KIND,
   EV_DOWN_KIND,
   EV_ENEMY_HIT_KIND,
@@ -69,6 +72,34 @@ function afterTick(before: View, after: View, events: SessionEvent[]) {
   interp.pushSnapshot(after, events, 1000, 1);
   return interp.combat;
 }
+
+describe("guild trial combat effects (#463)", () => {
+  it("contact alone is not an attack or fall; a later effective strike shows a guild attack, no double counting", () => {
+    expect(EV_GUILD_HIT_KIND).toBe(EV_GUILD_HIT);
+    const before = { ...viewOf(0, [], [enemy(1, 200, "fast")]), guild_durability: 100 };
+    const after = { ...before, tick: 1 };
+    const contact = afterTick(before, after, [event(EV_ARRIVE, 1, 100)]);
+    expect(contact.attacks).toEqual([]);
+    expect(contact.falls).toEqual([]);
+    expect(contact.numbers).toEqual([]);
+    const strike = afterTick(after, { ...after, tick: 2, guild_durability: 68 }, [
+      event(EV_GUILD_HIT, 1, 30, 30),
+    ]);
+    expect(strike.attacks).toMatchObject([
+      { attacker: 1, targetSide: "guild", target: 0, from: after.enemies[0]!.pos, to: after.guild },
+    ]);
+    expect(strike.falls).toEqual([]);
+    // 30 actual strike + 2 standing pressure from the View, not 62.
+    expect(strike.numbers.map((n) => [n.side, n.amount])).toEqual([["guild", 32]]);
+    expect(strike.isHit("guild", 0)).toBe(true);
+    const lethal = afterTick(before, { ...after, guild_durability: -50 }, [
+      event(EV_GUILD_HIT, 1, 150, 100),
+      event(EV_GUILD_HIT, 1, 150, 0),
+    ]);
+    expect(lethal.attacks).toHaveLength(1);
+    expect(lethal.numbers.map((n) => [n.side, n.amount])).toEqual([["guild", 100]]);
+  });
+});
 
 describe("ultimate target effects (#157)", () => {
   it("matches the four event constants and all eight job presentations", () => {

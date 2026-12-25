@@ -53,6 +53,17 @@ describe("finished replay verification", () => {
     }
   }
 
+  it("accepts explicit guild attack trial setup and rejects invalid flags (#463)", () => {
+    const setup = { ...defaultSetup(), nest_composition: true, guild_attack_trial: true };
+    expect(() => checkSetup(setup, "trial")).not.toThrow();
+    expect(() => checkSetup({ ...setup, guild_attack_trial: "true" }, "trial")).toThrow(
+      /guild_attack_trial/,
+    );
+    expect(() => checkSetup({ ...setup, nest_composition: false }, "trial")).toThrow(
+      /requires nest_composition/,
+    );
+  });
+
   it("preserves explicit empty-node ultimate rejection when verifying a debug replay", () => {
     const base = defaultSetup();
     const setup: Setup = {

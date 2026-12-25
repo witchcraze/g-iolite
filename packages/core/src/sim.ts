@@ -114,6 +114,7 @@ import {
   EV_ADV_HIT_NEST,
   EV_APEX_FORECAST,
   EV_ARRIVE,
+  EV_GUILD_HIT,
   EV_COMMAND,
   EV_DEPTH,
   EV_DOWN,
@@ -231,6 +232,8 @@ interface Enemy {
   slowUntil: number;
   slowPct: number;
   nextEscort: number;
+  /** First surviving contact with the guild in the opt-in trial (#463). */
+  guildContact: boolean;
   /** Hikui tier (灯喰い, #99), 0 for every other enemy. */
   tier: number;
   apexRec: number;
@@ -762,9 +765,11 @@ export class Sim {
       fnvInt(h, a.reviveAt);
       fnvInt(h, a.arrived ? 1 : 0);
     }
+    if (this.setup.guildAttackTrial) fnvString(h, "guild_attack_trial");
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i]!;
       fnvInt(h, e.id);
+      if (this.setup.guildAttackTrial) fnvInt(h, e.guildContact ? 1 : 0);
       if (this.setup.rangedAllowed) fnvInt(h, e.kind);
       fnvInt(h, e.pos.x);
       fnvInt(h, e.pos.y);
@@ -2072,6 +2077,7 @@ export class Sim {
       slowUntil: 0,
       slowPct: 0,
       nextEscort: this.tickNum,
+      guildContact: false,
       tier: 0,
       apexRec: -1,
       weight,
@@ -3029,6 +3035,18 @@ export class Sim {
     return this.stepAllowed(c, slot);
   }
 
+  /** Only the nest-born fast trial enemy prefers the guild; a valid taunt
+   * still overrides that preference. Callers supply their existing target
+   * picker, which may have different chase and attack ranges. */
+  private prefersGuild(e: Enemy, t: number): boolean {
+    return (
+      this.setup.guildAttackTrial &&
+      e.nest !== 0 &&
+      e.kind === ENEMY_FAST &&
+      !(t >= 0 && this.st[t]!.tauntR > 0 && within(e.pos, this.advs[t]!.pos, this.st[t]!.tauntR))
+    );
+  }
+
   private enemyStepInto(e: Enemy, slot: number): void {
     const d = tables.enemies[e.kind]!;
     if (d.role === Role.Fortress || d.role === Role.Boss) {
@@ -3074,7 +3092,11 @@ export class Sim {
     }
     const t = this.targetFor(e.pos.x, e.pos.y, this.tuning.aggro_range, 0, 0, 0);
     // An adventurer behind blocked ground does not hold the enemy: it walks its route on.
-    if (t >= 0 && this.enemyFightInto(e, t, this.enemyRange[e.kind]!, speed, slot, false)) {
+    if (
+      t >= 0 &&
+      !this.prefersGuild(e, t) &&
+      this.enemyFightInto(e, t, this.enemyRange[e.kind]!, speed, slot, false)
+    ) {
       return;
     }
     if (e.detour) {
@@ -3360,6 +3382,12 @@ export class Sim {
       const d = tables.enemies[e.kind]!;
       if (e.cooldown > 0 || d.attack === 0) continue;
       const t = this.pickAdventurer(e.pos, this.enemyRange[e.kind]!);
+      // At contact, a fast enemy reserves its ordinary attack for the guild,
+      // unless an attackable taunt target overrides it. The actual guild strike
+      // waits until simultaneous combat and all kills have resolved.
+      if (this.prefersGuild(e, t) && within(e.pos, this.guild, this.tuning.guild_reach_range)) {
+        continue;
+      }
       if (t >= 0) {
         const dmg = Math.trunc((e.attack * this.takenPM[t]!) / 1000);
         this.advDmg[t] = this.advDmg[t]! + dmg;
@@ -3716,10 +3744,27 @@ export class Sim {
         if (dx <= r && dx >= -r) {
           const dy = e.pos.y - gy;
           if (dy <= r && dy >= -r && dx * dx + dy * dy < lim) {
-            this.guildHP -= e.attack * this.tuning.guild_damage_ratio;
-            this.rec.arrivals++;
-            this.event2(EV_ARRIVE, e.id, this.guildHP);
-            continue;
+            if (!this.setup.guildAttackTrial) {
+              this.guildHP -= e.attack * this.tuning.guild_damage_ratio;
+              this.rec.arrivals++;
+              this.event2(EV_ARRIVE, e.id, this.guildHP);
+              continue;
+            }
+            if (!e.guildContact) {
+              e.guildContact = true;
+              this.rec.arrivals++;
+              this.event2(EV_ARRIVE, e.id, this.guildHP);
+            }
+            // Same cooldown as a normal attack. An enemy killed this tick is
+            // already absent from this list; an enemy who attacked an adventurer
+            // cannot attack the guild again in the same tick.
+            if (e.cooldown === 0) {
+              const damage = e.attack * this.tuning.guild_damage_ratio;
+              const effective = Math.min(Math.max(0, this.guildHP), damage);
+              this.guildHP -= damage;
+              e.cooldown = tables.enemies[e.kind]!.interval;
+              this.event3(EV_GUILD_HIT, e.id, damage, effective);
+            }
           }
         }
       }
@@ -3770,6 +3815,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: [...s.ultimate_jobs] } : {}),
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
+    ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: [...s.apex_kinds] } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),

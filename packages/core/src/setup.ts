@@ -56,6 +56,8 @@ export interface Setup {
   readonly enemy_kinds?: readonly string[];
   /** Opt-in nest-composition playtest (#413); omitted/false keeps the legacy schedule. */
   readonly nest_composition?: boolean;
+  /** Explicit composition playtest (#463): nest-born enemies keep attacking the guild after contact. */
+  readonly guild_attack_trial?: boolean;
   /**
    * The kinds a Hikui (灯喰い) may take (#160): "fortress", "heavy", "boss".
    * Omitted means all three, drawn as before.
@@ -274,6 +276,7 @@ export interface ResolvedSetup {
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
   readonly strongAllowed: boolean;
   readonly nestComposition: boolean;
+  readonly guildAttackTrial: boolean;
   /** Explicit new candidate, only in an opt-in composition trial (#416). */
   readonly rangedAllowed: boolean;
   /** Whether fast enemies mix in as the ring widens (enemy_kinds, #312). */
@@ -488,6 +491,13 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     add("nest_composition must be true or false");
   }
 
+  if (st.guild_attack_trial !== undefined && typeof st.guild_attack_trial !== "boolean") {
+    add("guild_attack_trial must be true or false");
+  }
+  if (st.guild_attack_trial === true && st.nest_composition !== true) {
+    add("guild_attack_trial requires nest_composition trial");
+  }
+
   const resolvedTuning = resolveTuning(st.tuning);
   for (const err of resolvedTuning.errors) {
     errs.push(err);
@@ -504,6 +514,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
       nestComposition: st.nest_composition === true,
+      guildAttackTrial: st.guild_attack_trial === true,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
       rangedAllowed,
       apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],
