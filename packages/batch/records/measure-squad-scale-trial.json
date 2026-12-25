@@ -1,0 +1,707 @@
+{
+  "measurement_format": 1,
+  "purpose": "#433: 実装済み可変部隊の決定性、出撃・命令・人口の技術上限（#374の地理的戦略比較とは別）",
+  "measured_at": "2026-12-25T01:25:07Z",
+  "sources": {
+    "base": {
+      "kind": "main",
+      "commit": "df187673a2f3eee4ba8378cfae97cdb55499bb03",
+      "tree": "41d43d164e588b4082bdf8092735b41449668c58",
+      "rules": 21,
+      "runtime": "Node v26.15.1, Linux x64 (cloud)",
+      "input_objects": {
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/src": "9cd31fa140b5642efc6db1dd9df412f2361d6d47",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/src": "b091e33c570cafcafa903bd3383a9fcc5b7fb453",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/session/src": "b5b053f4478e4de497976b67a457b5af1eab4525",
+        "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae"
+      }
+    },
+    "trial": {
+      "kind": "experiment",
+      "commit": "bba54e2d82fbcdcbc2317cceafd0762f8c5d3e9a",
+      "tree": "3faef2fb58dc5b0d8104b146f9e016966af3cf52",
+      "rules": 22,
+      "runtime": "Node v26.15.1, Linux x64 (cloud)",
+      "input_objects": {
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/src": "6fa47fc772329d0a3d24f065f0f40d2797a7733c",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/src": "b091e33c570cafcafa903bd3383a9fcc5b7fb453",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/session/src": "bd0cf85b5e730141f0b3e3072c879238ff5c5745",
+        "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "scripts/squad-scale-trial.mjs": "e034548091f6814a7aa9d1834f2f6df7dbfd09ea"
+      }
+    }
+  },
+  "measurement_script": {
+    "path": "scripts/squad-scale-trial.mjs",
+    "source": "trial",
+    "git_blob": "e034548091f6814a7aa9d1834f2f6df7dbfd09ea"
+  },
+  "reproduction": [
+    "規則22のsource commitをcheckoutし npm ci; npm exec tsc -- -b",
+    "node scripts/squad-scale-trial.mjs > .cache/433-after.json",
+    "規則21のsource commitの別checkoutへtrialのmeasurement_scriptを同じパスで追加し、npm ci; npm exec tsc -- -b",
+    "node scripts/squad-scale-trial.mjs before > .cache/433-before.json",
+    "legacy配列の各行を比較。trials.hashおよびsessionsのdigestは実時間・メモリを除いた値を照合。Dockerなら既存nodeサービスで同じコマンドを実行可。"
+  ],
+  "cases": [
+    {
+      "name": "旧準備・規則21",
+      "role": "baseline",
+      "source": "base",
+      "measured_at": "2026-12-25T01:26:39Z",
+      "config": {
+        "presets": [
+          "first_state",
+          "squads_4",
+          "members_5",
+          "default"
+        ],
+        "bots": [
+          "reactive",
+          "skilled_human",
+          "apprentice_all"
+        ],
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_seed": 1
+      },
+      "sample_count": 24,
+      "reproduction": "node scripts/squad-scale-trial.mjs before",
+      "metrics": {
+        "legacy_rows": 24,
+        "legacy_sha256": "a9443869a342d38592cbfcbac6f9c2fab964d6064f6ac5a7b30bf911064c4cba"
+      }
+    },
+    {
+      "name": "同じ旧準備・規則22",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "presets": [
+          "first_state",
+          "squads_4",
+          "members_5",
+          "default"
+        ],
+        "bots": [
+          "reactive",
+          "skilled_human",
+          "apprentice_all"
+        ],
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_seed": 1
+      },
+      "sample_count": 24,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "legacy_rows": 24,
+        "legacy_sha256": "a9443869a342d38592cbfcbac6f9c2fab964d6064f6ac5a7b30bf911064c4cba",
+        "same_rows_as_base": 24
+      }
+    },
+    {
+      "name": "8部隊 reactive",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 8,
+        "tuning_overrides": {
+          "start_loot": 600
+        },
+        "bot": "reactive",
+        "bot_seed": 1,
+        "repeats": 2,
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "run_seed_ranges_inclusive": [
+          [
+            1,
+            10
+          ],
+          [
+            101,
+            110
+          ]
+        ]
+      },
+      "sample_count": 40,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "hash": "fdd74c968da33358492c42970c0c42aae84bdb3c2630cd8c65eb23cf9d113a71",
+        "minDeployed": 2,
+        "maxDeployed": 2,
+        "maxPopulation": 36,
+        "maxCommands": 21,
+        "sampledHeapMiB": 36,
+        "sampledRssMiB": 184,
+        "medianMs": 110.98,
+        "medianTick": 6956,
+        "medianUsTick": 15.52,
+        "unique_runs": 20,
+        "identical_repeat_runs": 20
+      }
+    },
+    {
+      "name": "8部隊 skilled_human",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 8,
+        "tuning_overrides": {
+          "start_loot": 600
+        },
+        "bot": "skilled_human",
+        "bot_seed": 1,
+        "repeats": 2,
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "run_seed_ranges_inclusive": [
+          [
+            1,
+            10
+          ],
+          [
+            101,
+            110
+          ]
+        ]
+      },
+      "sample_count": 40,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "hash": "1a089cb7b9e28e9a38fc20924a63a06136c328ff490a09110febf5167a6fd269",
+        "minDeployed": 8,
+        "maxDeployed": 8,
+        "maxPopulation": 28,
+        "maxCommands": 28,
+        "sampledHeapMiB": 47,
+        "sampledRssMiB": 214,
+        "medianMs": 118.31,
+        "medianTick": 7721,
+        "medianUsTick": 15.37,
+        "unique_runs": 20,
+        "identical_repeat_runs": 20
+      }
+    },
+    {
+      "name": "8部隊 goddess_all",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 8,
+        "tuning_overrides": {
+          "start_loot": 600
+        },
+        "bot": "goddess_all",
+        "bot_seed": 1,
+        "repeats": 2,
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "run_seed_ranges_inclusive": [
+          [
+            1,
+            10
+          ],
+          [
+            101,
+            110
+          ]
+        ]
+      },
+      "sample_count": 40,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "hash": "13a36a160c16ecf80dd2b60e9c2783a7c29ec53ed365d0c57d4abfb5fbb6e0a1",
+        "minDeployed": 7,
+        "maxDeployed": 8,
+        "maxPopulation": 24,
+        "maxCommands": 16,
+        "sampledHeapMiB": 48,
+        "sampledRssMiB": 222,
+        "medianMs": 102.64,
+        "medianTick": 7085,
+        "medianUsTick": 14.54,
+        "unique_runs": 20,
+        "identical_repeat_runs": 20
+      }
+    },
+    {
+      "name": "12部隊 reactive",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 12,
+        "tuning_overrides": {
+          "start_loot": 2500
+        },
+        "bot": "reactive",
+        "bot_seed": 1,
+        "repeats": 2,
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "run_seed_ranges_inclusive": [
+          [
+            1,
+            10
+          ],
+          [
+            101,
+            110
+          ]
+        ]
+      },
+      "sample_count": 40,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "hash": "59d6b366756dfe950716ba03da96d586aa10f71194908b14a109f5cd9536e227",
+        "minDeployed": 2,
+        "maxDeployed": 2,
+        "maxPopulation": 39,
+        "maxCommands": 30,
+        "sampledHeapMiB": 43,
+        "sampledRssMiB": 226,
+        "medianMs": 133.9,
+        "medianTick": 6960,
+        "medianUsTick": 19.31,
+        "unique_runs": 20,
+        "identical_repeat_runs": 20
+      }
+    },
+    {
+      "name": "12部隊 skilled_human",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 12,
+        "tuning_overrides": {
+          "start_loot": 2500
+        },
+        "bot": "skilled_human",
+        "bot_seed": 1,
+        "repeats": 2,
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "run_seed_ranges_inclusive": [
+          [
+            1,
+            10
+          ],
+          [
+            101,
+            110
+          ]
+        ]
+      },
+      "sample_count": 40,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "hash": "89c0d3566a6065f986cf0e49d3bb312cfb869a751cfd8084902e236a682a652d",
+        "minDeployed": 12,
+        "maxDeployed": 12,
+        "maxPopulation": 28,
+        "maxCommands": 30,
+        "sampledHeapMiB": 45,
+        "sampledRssMiB": 226,
+        "medianMs": 118.51,
+        "medianTick": 7291,
+        "medianUsTick": 16.37,
+        "unique_runs": 20,
+        "identical_repeat_runs": 20
+      }
+    },
+    {
+      "name": "12部隊 goddess_all",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 12,
+        "tuning_overrides": {
+          "start_loot": 2500
+        },
+        "bot": "goddess_all",
+        "bot_seed": 1,
+        "repeats": 2,
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "run_seed_ranges_inclusive": [
+          [
+            1,
+            10
+          ],
+          [
+            101,
+            110
+          ]
+        ]
+      },
+      "sample_count": 40,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "hash": "ce55c9cc4c0664908d8258768e2d7534210acfb73a16186a0c954cdaa599f2ba",
+        "minDeployed": 11,
+        "maxDeployed": 12,
+        "maxPopulation": 26,
+        "maxCommands": 30,
+        "sampledHeapMiB": 44,
+        "sampledRssMiB": 223,
+        "medianMs": 126.92,
+        "medianTick": 6905,
+        "medianUsTick": 18.28,
+        "unique_runs": 20,
+        "identical_repeat_runs": 20
+      }
+    },
+    {
+      "name": "20部隊 reactive",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 20,
+        "tuning_overrides": {
+          "start_loot": 2500
+        },
+        "bot": "reactive",
+        "bot_seed": 1,
+        "repeats": 2,
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "run_seed_ranges_inclusive": [
+          [
+            1,
+            10
+          ],
+          [
+            101,
+            110
+          ]
+        ]
+      },
+      "sample_count": 40,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "hash": "9817bb8ba5b09d1220ded4fb27a19d487e25fee5c41be58abfd08917c6c53aae",
+        "minDeployed": 2,
+        "maxDeployed": 2,
+        "maxPopulation": 39,
+        "maxCommands": 30,
+        "sampledHeapMiB": 43,
+        "sampledRssMiB": 224,
+        "medianMs": 120.14,
+        "medianTick": 6960,
+        "medianUsTick": 17.9,
+        "unique_runs": 20,
+        "identical_repeat_runs": 20
+      }
+    },
+    {
+      "name": "20部隊 skilled_human",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 20,
+        "tuning_overrides": {
+          "start_loot": 2500
+        },
+        "bot": "skilled_human",
+        "bot_seed": 1,
+        "repeats": 2,
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "run_seed_ranges_inclusive": [
+          [
+            1,
+            10
+          ],
+          [
+            101,
+            110
+          ]
+        ]
+      },
+      "sample_count": 40,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "hash": "745be656474936b83ce31d424a7d1198568b92862da8a055d0501874348f20f7",
+        "minDeployed": 17,
+        "maxDeployed": 20,
+        "maxPopulation": 24,
+        "maxCommands": 30,
+        "sampledHeapMiB": 47,
+        "sampledRssMiB": 227,
+        "medianMs": 106.19,
+        "medianTick": 7003,
+        "medianUsTick": 14.89,
+        "unique_runs": 20,
+        "identical_repeat_runs": 20
+      }
+    },
+    {
+      "name": "20部隊 goddess_all",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 20,
+        "tuning_overrides": {
+          "start_loot": 2500
+        },
+        "bot": "goddess_all",
+        "bot_seed": 1,
+        "repeats": 2,
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "run_seed_ranges_inclusive": [
+          [
+            1,
+            10
+          ],
+          [
+            101,
+            110
+          ]
+        ]
+      },
+      "sample_count": 40,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "hash": "b48506b9db8fa4fb0558226198dc6fe7e9ad0e74c10352259c04498cc44ab9b1",
+        "minDeployed": 11,
+        "maxDeployed": 14,
+        "maxPopulation": 26,
+        "maxCommands": 30,
+        "sampledHeapMiB": 46,
+        "sampledRssMiB": 226,
+        "medianMs": 123.43,
+        "medianTick": 6905,
+        "medianUsTick": 18.09,
+        "unique_runs": 20,
+        "identical_repeat_runs": 20
+      }
+    },
+    {
+      "name": "8部隊 Session 全女神・replay",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 8,
+        "tuning_overrides": {
+          "start_loot": 600
+        },
+        "play_mode": "debug",
+        "adjutants": "全枠 goddess",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_seed": "deriveAdjutantSeed(setup,squad)",
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ]
+      },
+      "sample_count": 4,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "same_replays": 2,
+        "observations": [
+          {
+            "seed": 1,
+            "ms": 108.32,
+            "end": 6646,
+            "deployed": 8,
+            "digest": "9488b26744638297afdae8a6433800c42109b046034224bc8c3d56d440b09354"
+          },
+          {
+            "seed": 101,
+            "ms": 92.88,
+            "end": 7120,
+            "deployed": 8,
+            "digest": "6bea06812b06ee48b6f6d21ced1e32d70b7c4f84bc0dd2702a567741c6e2eec1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "12部隊 Session 全女神・replay",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 12,
+        "tuning_overrides": {
+          "start_loot": 2500
+        },
+        "play_mode": "debug",
+        "adjutants": "全枠 goddess",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_seed": "deriveAdjutantSeed(setup,squad)",
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ]
+      },
+      "sample_count": 4,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "same_replays": 2,
+        "observations": [
+          {
+            "seed": 1,
+            "ms": 108.66,
+            "end": 6653,
+            "deployed": 12,
+            "digest": "58af2161811fc12e62608f3496a9677a229505ce22abe2d7790571c1fcb5dcb2"
+          },
+          {
+            "seed": 101,
+            "ms": 101.38,
+            "end": 6371,
+            "deployed": 12,
+            "digest": "1f272467b8fbe13fcede8647636cc1df87c6875c84f0bf6017c988a1d67d293a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "20部隊 Session 全女神・replay",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "preset": "squads_8_trial",
+        "squad_count": 20,
+        "tuning_overrides": {
+          "start_loot": 2500
+        },
+        "play_mode": "debug",
+        "adjutants": "全枠 goddess",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_seed": "deriveAdjutantSeed(setup,squad)",
+        "squad_job_cycle": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ]
+      },
+      "sample_count": 4,
+      "reproduction": "node scripts/squad-scale-trial.mjs",
+      "metrics": {
+        "same_replays": 2,
+        "observations": [
+          {
+            "seed": 1,
+            "ms": 116.97,
+            "end": 6861,
+            "deployed": 12,
+            "digest": "e47058ac32e50b429c5d7cbe4e0ee1ef9dd1a7fa0333c1e6a1027fdf6a75d069"
+          },
+          {
+            "seed": 101,
+            "ms": 128.64,
+            "end": 6897,
+            "deployed": 12,
+            "digest": "41c8e4860e6f16c0a4e2eb70c149e614291fbaa4032b4b7def0cab2e1009ba40"
+          }
+        ]
+      }
+    }
+  ],
+  "metric_notes": {
+    "legacy_sha256": "各24ランの結果・入力列・チェックポイント・終端ViewをSHA-256で比較した配列のJSONハッシュ。旧リプレイの版ラベルを書き換えたものではない。",
+    "hash": "個別seedの決定的な観測値・結果hash・入力/checkpoint/Viewのダイジェストを含む配列のSHA-256。2回の対応値はassertで照合。",
+    "medianMs/medianUsTick": "同一プロセスの最初の反復20ランの実時間(ms)と1tick当たり時間(μs)。偶数個の上側中央値。GCや機械負荷を含み、各部隊規模の公正な性能比較や端末保証ではない。",
+    "sampledHeapMiB/sampledRssMiB": "開始時と600tickごとのprocess.memoryUsage()サンプル最大値をMiB丸め。前のランからのプロセス残留・GCを含む。真のpeak・個別メモリ使用量・ブラウザ値ではない。",
+    "maxPopulation/maxCommands": "終端前のView上の最大総冒険者数と毎分の共有命令使用数。minDeployed/maxDeployedは各ラン中に出撃した最大部隊数の範囲。",
+    "sessions": "全枠女神ONの実Sessionを最後まで進め、replaySessionの結果・記録を完全一致assert。msは実行のみ、replay時間およびbrowser描画は含まない。",
+    "sample_count": "旧準備は各24、技術候補は各20seed×2反復（数値集計は初回20）、Sessionは各2seed×実行/再演2。技術確認なのでシード2群を列挙した上で合算、戦術の優劣や正式の採用判定はしない。",
+    "squad_job_cycle": "指定部隊数までこの4職を順番に繰り返す。開始混成・能力・そのほかの値はsquads_8_trialのまま。"
+  },
+  "conclusion": "旧24ランの決定的な観測はすべて同じ。8/12/20×3bot×20seed=180組の再実行一致、6件のSession再演一致。実装の技術上限であり、通常4上限・人口40・手数30/分の設定値は変更しない。20部隊では熟練人役17–20部隊に対し全女神11–14部隊、反応型は設計上2部隊。既存botの購入/判断が先に律速する可能性があり、#374の多方面運用の評価と#318の共有判断基盤に引き継ぐ。",
+  "limitations": [
+    "8部隊TP600と12/20部隊TP2500は技術的な試験用に設定。資源・総戦力が同条件ではなく規模のバランス比較ではない。",
+    "全女神で20部隊すべてが出撃した測定ではない。20枠の出撃・操作・拒否を別の明示的な境界テストで確認。",
+    "人間の実機試遊・実機性能・正式上限／開放価格・ゲームの面白さは未判定。#374で検証。"
+  ],
+  "playtest": {
+    "status": "not_run",
+    "notes": "自動Chromium実UI試験は別にPRに記録。人間の実プレイではない。"
+  }
+}
