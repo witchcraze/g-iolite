@@ -139,7 +139,11 @@ function hookMode({
               [5, 11, 13, 26].includes(ev.kind)
             )
               (trace.guildTrialEvents ??= []).push(ev);
-            if (message.config.setup?.nest_reward_trial === true && ev.kind === 12)
+            if (
+              (message.config.setup?.nest_reward_trial === true ||
+                message.config.setup?.cancelled_wave_payout_trial === true) &&
+              ev.kind === 12
+            )
               (trace.nestRewardEvents ??= []).push(ev);
           }
         }
@@ -1102,6 +1106,99 @@ test("nest reward trial grants real Worker TP and keeps debug replay/save isolat
   expect(rewards.length).toBe(run!.result.nests_destroyed);
   expect(rewards.every((e) => e.v3 === 8000)).toBe(true);
   expect(run!.result.record.loot_nests_centi).toBe(rewards.length * 8000);
+  expect(replaySession(run!.replay).result).toEqual(run!.result);
+  await expect(result(page)).toContainText("闇だまり攻略獲得");
+  await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
+  await assertIsolated(page);
+  expect(errors).toEqual([]);
+});
+
+test("cancelled booked-wave payout is a real debug Worker receipt and isolated replay (#561)", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await installFixedWorkerClock(page);
+  await page.goto("/?mode=normal&setup=stage4_bronze_cancelled_wave_payout&seed=101");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  expect((await starts(page))[0]!.setup?.cancelled_wave_payout_trial).toBeUndefined();
+  await page.goto("/?mode=debug");
+  const chooserSetup = chooser(page).getByLabel("試遊する準備");
+  await expect(
+    chooserSetup.locator('option[value="stage4_bronze_cancelled_wave_payout"]'),
+  ).toContainText("確定取消波TP");
+  await chooserSetup.selectOption("stage4_bronze_cancelled_wave_payout");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("1");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  const trial = resolveSetupPreset("stage4_bronze_cancelled_wave_payout");
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ seed: 1, setup: trial, playMode: "debug" }]);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await assertIsolated(page);
+  // Same public debug formation/derived bot seeds. Stop at the actual first
+  // credited destruction and compare both real Worker Views at its boundary.
+  const reference = new Session({ seed: 1, setup: trial, playMode: "debug" });
+  const kind = adjutantKindForPreset("stage4_bronze_cancelled_wave_payout");
+  reference.setAllSquadAdjutants({ kind });
+  let reward: SessionEvent | undefined;
+  let pre = structuredClone(reference.view());
+  while (!reference.over() && reward === undefined) {
+    pre = structuredClone(reference.view());
+    const report = reference.stepOnce();
+    reward = report.events.find((e) => e.kind === EV_NEST_DESTROY && e.v3 > 0);
+  }
+  expect(reward?.v3).toBe(4000);
+  await menu(page).click();
+  // The named stage4 preparation uses the apprentice Iolite, unlike the
+  // older anonymous +80 reward trial.
+  const enableIolite = page.getByRole("button", { name: "アイオライト 全部隊 ON", exact: true });
+  await expect(enableIolite).toBeEnabled();
+  await enableIolite.click();
+  await expect(
+    page.getByRole("button", { name: "アイオライト 全部隊 OFF", exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.adjutants))
+    .toEqual([true, true, true, true]);
+  await menu(page).click();
+  await page.evaluate((ms) => {
+    window.e2eMode.advance!(1);
+    window.e2eMode.advanceClockMs!(ms);
+  }, reward!.tick * MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(reward!.tick);
+  expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(pre);
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(reward!.tick + 1);
+  const after = await page.evaluate(() => window.e2eMode.latestState);
+  expect(after!.events).toContainEqual(reward);
+  expect(after!.view).toEqual(reference.view());
+  await expect(page.getByText("闇だまり攻略 +40 TP", { exact: true }).first()).toBeVisible();
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const { ended, rewards } = await page.evaluate(() => ({
+    ended: window.e2eMode.ended,
+    rewards: window.e2eMode.nestRewardEvents ?? [],
+  }));
+  const [run] = ended;
+  expect(run!.replay.setup).toEqual(trial);
+  expect(run!.replay.play_mode).toBe("debug");
+  expect(rewards.length).toBe(run!.result.nests_destroyed);
+  expect(rewards.some((e) => e.v3 > 0)).toBe(true);
+  expect(run!.result.record.loot_nests_centi).toBe(rewards.reduce((n, e) => n + e.v3, 0));
+  while (!reference.over()) reference.stepOnce();
+  expect(run!.result).toEqual(reference.result());
   expect(replaySession(run!.replay).result).toEqual(run!.result);
   await expect(result(page)).toContainText("闇だまり攻略獲得");
   await expect(result(page)).toContainText("デバッグ（MP・保存なし）");

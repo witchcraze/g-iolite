@@ -191,6 +191,7 @@ export function conditionDiff(a: Setup, b: Setup): string[] {
     nest_composition: st.nest_composition === true,
     guild_attack_trial: st.guild_attack_trial === true,
     nest_reward_trial: st.nest_reward_trial === true,
+    cancelled_wave_payout_trial: st.cancelled_wave_payout_trial === true,
     front_renewal_trial: st.front_renewal_trial === true,
     tuning: resolveTuning(st.tuning).contentHash,
   });

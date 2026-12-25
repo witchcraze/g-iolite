@@ -194,3 +194,104 @@ describe("explicit nest reward timing trial (#495)", () => {
     expect(runSim({ seed: 1, setup: trial }, t.inputs())).toEqual(t.result());
   });
 });
+
+// #561: use the same real attack fixture as #495, with the normal reward
+// multiplier unchanged. Pending waves are two ordinary heads per origin.
+describe("cancelled booked-wave payout trial (#561)", () => {
+  const candidate: Setup = { ...base, cancelled_wave_payout_trial: true };
+  it("keeps tuning, validates isolated flags, and records only actual cancelled heads", () => {
+    expect(resolveSetup(candidate).resolved.tuning).toEqual(resolveSetup(base).resolved.tuning);
+    expect(validateSetup(candidate)).toEqual([]);
+    expect(validateSetup({ ...candidate, nest_reward_trial: true })).toContain(
+      "core: setup: cancelled_wave_payout_trial is a separate playtest",
+    );
+    expect(validateSetup({ ...candidate, nest_composition: true })).toContain(
+      "core: setup: cancelled_wave_payout_trial is a separate playtest",
+    );
+    expect(
+      validateSetup({ ...candidate, cancelled_wave_payout_trial: "true" as unknown as boolean }),
+    ).toContain("core: setup: cancelled_wave_payout_trial must be true or false");
+    const a = fixture(1, base),
+      b = fixture(1, candidate);
+    const payouts = b.events.filter((e) => e[1] === EV_NEST_DESTROY).map((e) => e[4]);
+    // First nest precedes credit; the second uses the incremented count.
+    const unit = tables.enemies[ENEMY_NORMAL]!.loot!;
+    expect(payouts).toEqual([unit * 200, unit * 330]);
+    expect(b.c.loot - a.c.loot).toBe(payouts[0]! + payouts[1]!);
+    const res = b.sim.result();
+    expect(res.record.loot_nests_centi).toBe(530 * unit);
+    expect(res.record.loot_kills_centi).toBe(a.sim.result().record.loot_kills_centi);
+    expect(res.record.nests_destroyed).toEqual(a.sim.result().record.nests_destroyed);
+    expect(res.score).toBe(a.sim.result().score);
+    expect(b.sim.view().depth_gauge).toBe(a.sim.view().depth_gauge);
+    const expected = a.events.map((e) =>
+      e[1] === EV_NEST_DESTROY
+        ? [...e.slice(0, 4), e[2] === b.first.id ? payouts[0] : payouts[1]]
+        : e,
+    );
+    expect(b.events).toEqual(expected);
+    expect(b.c.pending).toEqual(a.c.pending);
+    expect(b.c.enemies).toContain(b.enemy);
+    b.c.destroyNest(b.first);
+    expect(b.sim.result()).toEqual(res);
+    expect(fixture(1, { ...base, cancelled_wave_payout_trial: false }).sim.result()).toEqual(
+      a.sim.result(),
+    );
+    const zero = newSim({ seed: 1, setup: candidate });
+    const z = zero as unknown as Inside;
+    expect(zero.result().record.loot_nests_centi).toBe(0);
+    z.destroyNest(z.nests[0]!);
+    expect(zero.result().record.loot_nests_centi).toBe(0);
+  });
+
+  it("excludes a due wave already emitted on this tick, but pays another booked wave", () => {
+    const s = newSim({ seed: 1, setup: candidate });
+    const c = s as unknown as Inside & { tickNum: number; spawnDue(): void };
+    const n = c.nests[0]!,
+      other = c.nests[1]!;
+    c.tickNum = 40;
+    c.pending.push(c.newSpawn(n, 40, false, 1, 0, 1000));
+    c.pending.push(c.newSpawn(n, 41, false, 2, 0, 1000));
+    const otherWave = c.newSpawn(other, 42, false, 1, 0, 1000);
+    c.pending.push(otherWave);
+    c.spawnDue();
+    const emitted = c.enemies.find((e) => e.nest === n.id)!;
+    expect(emitted).toBeDefined();
+    const before = c.loot;
+    c.destroyNest(n);
+    expect(c.loot - before).toBe(tables.enemies[ENEMY_NORMAL]!.loot! * 200);
+    expect(c.pending).toEqual([otherWave]);
+    expect(c.enemies).toContain(emitted);
+  });
+  it("uses the actual kill rounding before credit, across stage/count boundaries", () => {
+    for (const depth of [3, 4])
+      for (const destroyed of [0, 1]) {
+        const setup = {
+          ...candidate,
+          tuning: { ...candidate.tuning, nest_loot_bonus: 30, kill_loot_percent: 1000 },
+        };
+        const s = newSim({ seed: 1, setup }),
+          q = newSim({ seed: 1, setup });
+        type Internal = Inside & { depth: number; destroyed: number; stage(): number };
+        const c = s as unknown as Internal,
+          d = q as unknown as Internal;
+        c.depth = d.depth = depth;
+        c.destroyed = d.destroyed = destroyed;
+        const n = c.nests[0]!,
+          weight = 1333,
+          stage = c.stage();
+        const wave = c.newSpawn(n, 1, false, 2, 0, weight);
+        wave.kinds = [ENEMY_NORMAL, ENEMY_NORMAL];
+        c.pending.push(wave);
+        const initial = d.loot;
+        d.kill(d.enemies[d.addEnemy(ENEMY_NORMAL, stage, d.nests[0]!.pos, weight)]!);
+        const expected = (d.loot - initial) * 2,
+          before = c.loot;
+        c.destroyNest(n);
+        expect(c.loot - before).toBe(expected);
+        expect(s.result().record.loot_nests_centi).toBe(expected);
+        expect(s.result().record.loot_kills_centi).toBe(0);
+        expect(c.pending).toEqual([]);
+      }
+  });
+});

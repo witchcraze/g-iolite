@@ -74,6 +74,8 @@ export interface Setup {
   readonly guild_attack_trial?: boolean;
   /** Explicit reward-timing playtest (#495), not a normal tuning or unlock. */
   readonly nest_reward_trial?: boolean;
+  /** #561: actual pending cancelled heads paid nominal TP only, explicit debug comparison. */
+  readonly cancelled_wave_payout_trial?: boolean;
   /** Explicit front renewal playtest (#500) on the guild-attack control. */
   readonly front_renewal_trial?: boolean;
   /** Shared early 5% exposure; only standoff adds the ranged acquisition change. */
@@ -308,6 +310,7 @@ export interface ResolvedSetup {
   readonly nestComposition: boolean;
   readonly guildAttackTrial: boolean;
   readonly nestRewardTrial: boolean;
+  readonly cancelledWavePayoutTrial: boolean;
   readonly frontRenewalTrial: boolean;
   readonly rangedStandoffTrial: RangedStandoffTrial | undefined;
   /** Explicit new candidate, only in an opt-in composition trial (#416). */
@@ -597,6 +600,24 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   if (st.nest_reward_trial !== undefined && typeof st.nest_reward_trial !== "boolean") {
     add("nest_reward_trial must be true or false");
   }
+  if (
+    st.cancelled_wave_payout_trial !== undefined &&
+    typeof st.cancelled_wave_payout_trial !== "boolean"
+  ) {
+    add("cancelled_wave_payout_trial must be true or false");
+  }
+  const cancelledWavePayoutTrial = st.cancelled_wave_payout_trial === true;
+  if (
+    cancelledWavePayoutTrial &&
+    (st.nest_reward_trial === true ||
+      st.nest_composition === true ||
+      st.guild_attack_trial === true ||
+      st.front_renewal_trial === true ||
+      st.ranged_standoff_trial !== undefined ||
+      st.ability_tp_trial === true)
+  ) {
+    add("cancelled_wave_payout_trial is a separate playtest");
+  }
   // Validate the original tuning before deriving trial values; do not mask
   // invalid input or silently override another reward experiment.
   const baseTuning = resolveTuning(st.tuning);
@@ -640,6 +661,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       nestComposition: st.nest_composition === true,
       guildAttackTrial: st.guild_attack_trial === true,
       nestRewardTrial,
+      cancelledWavePayoutTrial,
       frontRenewalTrial: st.front_renewal_trial === true,
       rangedStandoffTrial: st.ranged_standoff_trial,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
