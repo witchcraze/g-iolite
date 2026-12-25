@@ -114,6 +114,9 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
   if (setup.nest_composition === true) {
     h = fnv1aUpdate(h, "nest_composition:1|");
   }
+  if (setup.guild_attack_trial === true) {
+    h = fnv1aUpdate(h, "guild_attack_trial:1|");
+  }
   if (setup.apex_kinds !== undefined) {
     h = fnv1aUpdate(h, `apex_kinds:${listKey(setup.apex_kinds)}|`);
   }
@@ -172,6 +175,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: copyList(s.enemy_kinds) } : {}),
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: copyList(s.ultimate_jobs) } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
+    ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
@@ -387,6 +391,9 @@ export class Session {
       this.setup.enemy_kinds.includes("ranged")
     ) {
       throw new RangeError("session: ranged enemy requires debug play mode");
+    }
+    if (this.playMode !== "debug" && this.setup.guild_attack_trial !== undefined) {
+      throw new RangeError("session: guild_attack_trial requires debug play mode");
     }
     if (
       this.playMode !== "debug" &&
