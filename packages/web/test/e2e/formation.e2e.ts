@@ -314,9 +314,21 @@ test("chooses unlocked jobs and shared abilities, then starts two runs with the 
   const ability = dialog.getByRole("combobox", { name: "弓使いのアビリティ", exact: true });
   await expect(dialog.getByRole("combobox")).toHaveCount(0);
   await dialog.getByRole("button", { name: "職：弓使い を開ける", exact: true }).click();
+  await expect(dialog.locator('[data-item="job_archer"]')).toHaveAttribute("data-status", "open");
+  // The long chart may scroll two different purchase buttons to the same
+  // screen position. #289 deliberately blocks a second tap there for 500ms.
+  // Advance beyond the real guard before the next intended purchase, not
+  // just Playwright's actionability check (which cannot see this guard).
+  const afterArcher = await page.evaluate(() => performance.now() + 500);
   await job.selectOption("archer");
   await expect(job.locator("option")).toHaveText(["戦士", "弓使い"]);
+  await page.waitForFunction((at) => performance.now() >= at, afterArcher);
   await dialog.getByRole("button", { name: "アビリティ：踏ん張り を開ける", exact: true }).click();
+  await expect(dialog.locator('[data-item="ability_brace"]')).toHaveAttribute(
+    "data-status",
+    "open",
+  );
+  const afterBrace = await page.evaluate(() => performance.now() + 500);
   await expect(ability.locator("option")).toHaveText(["なし", "踏ん張り"]);
   await ability.selectOption("brace");
   await ability.selectOption("");
@@ -333,6 +345,8 @@ test("chooses unlocked jobs and shared abilities, then starts two runs with the 
     }
   }
 
+  // Starting the first run is also a separate, deliberate press.
+  await page.waitForFunction((at) => performance.now() >= at, afterBrace);
   for (let run = 0; run < 2; run++) {
     await expect(job).toHaveValue("archer");
     await expect(ability).toHaveValue("brace");
