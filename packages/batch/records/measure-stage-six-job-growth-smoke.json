@@ -23,7 +23,7 @@
       }
     }
   },
-  "reproduction_extract_command": "mkdir -p .cache/175; git show HEAD:packages/batch/records/measure-stage-six-job-growth-smoke.json > .cache/175/measurement-record.json; git checkout --detach af5c34ba503252f2afa6746f70783dd9118c01c9",
+  "reproduction_extract_command": "mkdir -p .cache/175 && git show HEAD:packages/batch/records/measure-stage-six-job-growth-smoke.json > .cache/175/measurement-record.json && git checkout --detach af5c34ba503252f2afa6746f70783dd9118c01c9 && npm ci && npm run typecheck",
   "reproduction_config_command": "node --input-type=module -e 'import {readFileSync,writeFileSync} from \"node:fs\"; const r=JSON.parse(readFileSync(\".cache/175/measurement-record.json\",\"utf8\")); for (const c of r.cases) writeFileSync(`.cache/175/${c.name}.json`,JSON.stringify(c.config,null,2)+\"\\n\");'",
   "cases": [
     {
@@ -690,7 +690,7 @@
   "metric_notes": {
     "score": "All 100 seeds per bot; p10/p50 use the existing batch nearest-rank convention (ceil(p*n/100), 1-based). Raw row aggregation checked against summary.",
     "end_tick": "Simulation tick, all results including survival at tick 9000.",
-    "attack_per_second_at_12": "Existing batch observation at 12:00; n counts only rows with available value (>=0).",
+    "attack_per_second_at_12": "Existing batch observation at 12:00: potential sum of trunc(attack * 10 / max(interval, 1)) for all View.adventurers, including downed; not actual damage or group-clear throughput. n counts only rows with available value (>=0).",
     "won": "Count of runs surviving to 15:00 (tick 9000), not a pass threshold.",
     "score_delta": "Candidate minus baseline at same seed and same effective bot seed; nearest-rank percentiles.",
     "rejections": "Counts by core reason in all rows; max_commands_per_minute is max over all 100 rows."
