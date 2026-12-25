@@ -12,6 +12,7 @@ import {
   type View,
 } from "@g-iolite/core";
 import { BotRng } from "./rand.js";
+import { chooseAbilityTpPurchase } from "./abilityPurchase.js";
 import { compositionPenalty } from "./composition.js";
 import {
   DEFAULT_REACTIVE,
@@ -84,6 +85,8 @@ export interface GoddessParams {
   readonly compositionJudgment?: boolean;
   /** #154 viable Hikui ranking weight; not damage or viability. */
   readonly hikuiWorth?: number;
+  /** Explicit #478 debug profile only; absent keeps the original buy policy. */
+  readonly abilityTpPurchase?: boolean;
 }
 
 /** DEFAULT_GODDESS is the gentle M2 goddess (#107). Values are provisional. */
@@ -431,12 +434,19 @@ export function createGoddess(
       });
       return undefined;
     }
-    const cands: Purchase[] = [recruit(v, squad), upgrade(v, squad)];
+    const trial =
+      params.abilityTpPurchase === true && v.squads[squad - 1]?.ability_upgrades !== undefined;
+    const owned = trial ? (budget?.purchaseSeats ?? [squad]) : undefined;
     let best: Purchase | undefined;
-    for (let i = 0; i < cands.length; i++) {
-      const c = cands[i]!;
-      if (c.cost > 0 && (best === undefined || c.cost < best.cost)) {
-        best = c;
+    if (owned !== undefined) {
+      best = chooseAbilityTpPurchase(v, squad, v.loot, params.buyReservePct, owned);
+    } else {
+      const cands: Purchase[] = [recruit(v, squad), upgrade(v, squad)];
+      for (let i = 0; i < cands.length; i++) {
+        const c = cands[i]!;
+        if (c.cost > 0 && (best === undefined || c.cost < best.cost)) {
+          best = c;
+        }
       }
     }
     if (best === undefined || v.loot * 100 < best.cost * params.buyReservePct) {
@@ -448,15 +458,21 @@ export function createGoddess(
       });
       return undefined;
     }
+    if (owned !== undefined && budget !== undefined) {
+      best = chooseAbilityTpPurchase(v, squad, budget.loot, params.buyReservePct, owned);
+    }
     if (
       budget !== undefined &&
-      (budget.loot < best.cost || budget.loot * 100 < best.cost * params.buyReservePct)
+      (best === undefined ||
+        budget.loot < best.cost ||
+        budget.loot * 100 < best.cost * params.buyReservePct)
     ) {
       // A peer's provisional reservation is not a decision to abandon this
       // purchase; preserve any pending reaction and do not start a cooldown.
       trace?.({ phase: "buy", purpose: "shared_tp", tick: v.tick });
       return undefined;
     }
+    if (best === undefined) return undefined;
     // The same reaction delay as her moves, set by her personality
     // (reactMinSeconds..reactMaxSeconds, 10-20 s by default).
     if (!buyWaiting) {
@@ -469,10 +485,10 @@ export function createGoddess(
     }
     buyWaiting = false;
     nextBuy = v.tick + buyInterval;
-    // The cheapest purchase is re-evaluated at issuance, not held from buyAt.
+    // The purchase is re-evaluated at issuance, not held from buyAt.
     trace?.({
       phase: "buy",
-      purpose: "buy_cheapest",
+      purpose: trial ? "buy_utility" : "buy_cheapest",
       tick: v.tick,
       decidedTick: v.tick,
       command: best.cmd,

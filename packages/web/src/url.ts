@@ -101,7 +101,10 @@ export function parseRunUrl(search: string): ParsedRunUrl {
   const goddess = params.getAll("goddess");
   const hasGrowth = params.has("capacity") || params.has("reaction");
   const goddessTrial =
-    goddess.length === 1 && !hasGrowth && isGoddessTrialName(goddess[0]!)
+    goddess.length === 1 &&
+    !hasGrowth &&
+    isGoddessTrialName(goddess[0]!) &&
+    (goddess[0] !== "shared_ability_tp" || setupPreset === "ability_tp_trial")
       ? (goddess[0] as GoddessTrialName)
       : undefined;
   // Only named roster entries and fixed integer levels are accepted in debug.

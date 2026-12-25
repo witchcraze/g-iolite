@@ -223,3 +223,40 @@ test("normal page ignores profile trial URL, keeps ordinary apprentice and no de
   });
   await expect(page.locator('[aria-label="女神の判断ログ"]')).toHaveCount(0);
 });
+
+test("ability TP profile is an isolated explicit debug chooser option, with real Worker purchase diagnostics (#478)", async ({
+  page,
+}) => {
+  await installFixedWorkerClock(page);
+  await page.addInitScript(hook);
+  await page.goto("/?mode=debug");
+  const chooser = page.getByRole("dialog", { name: "デバッグモード" });
+  const option = chooser.locator('#debug-goddess option[value="shared_ability_tp"]');
+  await expect(option).toBeDisabled();
+  await chooser.getByLabel("試遊する準備").selectOption("ability_tp_trial");
+  await expect(option).toBeEnabled();
+  await chooser.locator("#debug-goddess").selectOption("shared_ability_tp");
+  await chooser.getByLabel(/シード/).fill("1");
+  await chooser.getByRole("button", { name: "試遊を始める" }).click();
+  await ready(page, 4);
+  const cfg = await page.evaluate(() => window.shared318.starts[0]!);
+  expect(cfg.playMode).toBe("debug");
+  expect(cfg.setup?.ability_tp_trial).toBe(true);
+  expect(
+    Object.values(cfg.adjutants!).every(
+      (c) => c?.goddess_id === "trial_ability_tp" && c.profile_version === 1,
+    ),
+  ).toBe(true);
+  await advance(page, 60_000, 600);
+  const observed = await page.evaluate(() => ({
+    errors: window.shared318.errors,
+    rows: window.shared318.rows,
+  }));
+  expect(observed.errors).toEqual([]);
+  expect(
+    observed.rows.some(
+      (r) =>
+        r.kind === "trial_ability_tp" && r.purpose === "buy_utility" && r.outcome === "accepted",
+    ),
+  ).toBe(true);
+});
