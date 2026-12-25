@@ -26,6 +26,7 @@ export type GoddessPurpose =
   | "tp_reserve"
   | "shared_tp"
   | "buy_cheapest"
+  | "buy_utility"
   | "ultimate_cooldown"
   | "ultimate_unavailable"
   | "ultimate_no_offer"

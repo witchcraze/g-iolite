@@ -83,7 +83,7 @@ jobs:
 
   # Separate runners, same pinned Compose services and Playwright configuration.
   # Playwright config discovers two complementary file groups (#460):
-  # deploy/run, and all other E2E files. Keep one worker per runner.
+  # deploy/run/phone/save (#498), and all other E2E files. Keep one worker per runner.
   # #347: fixed View/render data and input timestamps, not screenshot comparisons.
   # Playwright may still capture a screen for failure diagnostics.
   browser-web-1:
@@ -103,8 +103,8 @@ jobs:
       - name: Install dependencies
         run: docker compose run --rm node npm ci
 
-      - name: Browser tests (web group 1/2, deploy/run)
-        run: docker compose run --rm e2e sh -c 'npm run build:web && WEB_E2E_CI_GROUP=deploy-run npm run test:e2e -w @g-iolite/web'
+      - name: Browser tests (web group 1/2, deploy/run/phone/save)
+        run: docker compose run --rm e2e sh -c 'npm run build:web && WEB_E2E_CI_GROUP=deploy-run-phone-save npm run test:e2e -w @g-iolite/web'
 
   browser-web-2:
     runs-on: ubuntu-24.04

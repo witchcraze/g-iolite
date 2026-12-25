@@ -31,6 +31,8 @@ export interface GoddessBudget {
   /** Only the same goddess's already planned orders; no core state is mutated. */
   readonly plannedPoints?: ReadonlyMap<number, Vec>;
   readonly ownedSeats?: readonly number[];
+  /** Trial purchase reserves only; does not enable coordinated movement. */
+  readonly purchaseSeats?: readonly number[];
 }
 
 export interface BudgetedBot extends Bot {

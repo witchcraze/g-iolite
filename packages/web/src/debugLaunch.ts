@@ -121,7 +121,7 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
       const notice = document.createElement("li");
       notice.textContent =
         setup.value === "ability_tp_trial"
-          ? "部隊別TP強化の試遊（購入は部隊パネルから、女神判断は後続）。詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。"
+          ? "部隊別TP強化の試遊（購入は部隊パネルから、状況別TP投資は女神の専用設定で試せます）。詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。"
           : "この比較準備ではTP強化なし（上限は候補）、詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。";
       equipment.append(notice);
     }
@@ -145,8 +145,16 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     shared_basic: "同一ID・基本判断",
     split_basic: "2つのID・同じ基本判断",
     shared_tactical: "同一ID・相性/守備/技判断",
+    shared_ability_tp: "同一ID・戦況別TP投資（部隊別能力試遊）",
   };
   for (const name of GODDESS_TRIAL_NAMES) goddess.add(new Option(goddessLabels[name], name));
+  const tpOption = Array.from(goddess.options).find((opt) => opt.value === "shared_ability_tp")!;
+  const updateTpChoice = () => {
+    tpOption.disabled = setup.value !== "ability_tp_trial";
+    if (tpOption.disabled && goddess.value === tpOption.value) goddess.value = "";
+  };
+  setup.addEventListener("change", updateTpChoice);
+  updateTpChoice();
   const roster = goddessRoster();
   for (const entry of roster) goddess.add(new Option(rosterEntryLabel(entry), entry.id));
   const growthFields = document.createElement("div");

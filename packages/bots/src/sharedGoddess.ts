@@ -89,7 +89,7 @@ function checkIdentity(profile: GoddessProfile): void {
 }
 
 /** Public offer estimates, not a replacement for core's actual price/acceptance. */
-function buyCost(v: View, c: Command): number {
+function buyCost(v: View, c: Command, trial = false): number {
   if (c.type !== CommandType.Buy) return 0;
   switch (c.node) {
     case NodeName.Recruit:
@@ -98,8 +98,13 @@ function buyCost(v: View, c: Command): number {
       return v.deploy_cost;
     case NodeName.Upgrade:
       return v.squads[c.squad - 1]?.upgrade_cost ?? 0;
+    case NodeName.Revive:
+      return trial ? v.revive_cost : 0;
     default:
-      return 0;
+      return trial
+        ? (v.squads[c.squad - 1]?.ability_upgrades?.find((offer) => offer.node === c.node)
+            ?.next_cost ?? 0)
+        : 0;
   }
 }
 
@@ -133,12 +138,27 @@ export class SharedGoddessPlanner {
     return cap;
   }
 
-  plan(v: View, seats: readonly SharedGoddessSeat[], earlierCommands: number): SharedGoddessPlan {
+  plan(
+    v: View,
+    seats: readonly SharedGoddessSeat[],
+    earlierCommands: number,
+    earlierPurchases: readonly Command[] = [],
+  ): SharedGoddessPlan {
     if (this.pending !== undefined) throw new Error("bots: previous goddess plan not committed");
     if (!Number.isSafeInteger(earlierCommands) || earlierCommands < 0)
       throw new RangeError("bots: invalid earlier command count");
     const ordered = [...seats].sort((a, b) => a.squad - b.squad);
     const reservations = new Map<string, Reservation>();
+    const trial = (seat: SharedGoddessSeat): boolean =>
+      seat.profile.params.abilityTpPurchase === true &&
+      v.squads[seat.squad - 1]?.ability_upgrades !== undefined;
+    // Reserve from earlier inputs and other trial decisions only when new
+    // selection is opted in. This is a provisional snapshot quote; the
+    // core still rechecks the ordered commands at their actual current cost.
+    let trialLoot = v.loot;
+    const hasTrial = ordered.some(trial);
+    if (hasTrial)
+      for (const c of earlierPurchases) trialLoot = Math.max(0, trialLoot - buyCost(v, c, true));
     for (let i = 0; i < ordered.length; i++) {
       const seat = ordered[i]!;
       if (
@@ -184,7 +204,8 @@ export class SharedGoddessPlanner {
       reserve.nextSeat++;
       const budget: GoddessBudget = {
         commands: Math.min(left, reserve.slots),
-        loot: reserve.loot,
+        loot: trial(seat) ? Math.min(reserve.loot, trialLoot) : reserve.loot,
+        ...(trial(seat) ? { purchaseSeats: reserve.seats } : {}),
         capacityReason: reserve.slots <= left ? "shared_capacity" : "command_capacity",
         ...(seat.profile.coordinate
           ? { plannedPoints: reserve.points, ownedSeats: reserve.seats }
@@ -202,7 +223,8 @@ export class SharedGoddessPlanner {
       for (const command of commands) {
         reserve.slots--;
         left--;
-        reserve.loot = Math.max(0, reserve.loot - buyCost(v, command));
+        reserve.loot = Math.max(0, reserve.loot - buyCost(v, command, trial(seat)));
+        if (hasTrial) trialLoot = Math.max(0, trialLoot - buyCost(v, command, true));
         if (
           (command.type === CommandType.Move || command.type === CommandType.Run) &&
           command.point !== undefined
