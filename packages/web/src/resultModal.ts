@@ -6,6 +6,7 @@ import {
   escalationLabel,
   formatCentiLoot,
   formatGameTime,
+  jobLabel,
   nodeLabel,
   rejectReasonInfo,
   RESOURCE_LABELS,
@@ -409,6 +410,20 @@ export class ResultModalController {
     this.addKeyValue(cmdGrid, "冒険者のダウン回数", String(res.record.downs));
     this.addKeyValue(cmdGrid, "出張所に到達した敵", String(res.record.arrivals));
     this.addKeyValue(cmdGrid, "出現した敵の総数", String(res.record.spawned));
+    const trial =
+      this.currentReplay?.play_mode === "debug" &&
+      this.currentReplay.setup.ultimate_jobs !== undefined;
+    if (trial) {
+      const casts = res.record.ultimates ?? [];
+      this.addKeyValue(cmdGrid, "必殺技の発動回数", String(casts.length));
+      if (casts.length > 0) {
+        const counts = new Map<string, number>();
+        for (const cast of casts) counts.set(cast.job, (counts.get(cast.job) ?? 0) + 1);
+        for (const [job, count] of counts) {
+          this.addKeyValue(cmdGrid, `${jobLabel(job)}の必殺技`, String(count));
+        }
+      }
+    }
     this.commandSectionEl.append(cmdGrid);
 
     if (res.record.rejected.length > 0) {

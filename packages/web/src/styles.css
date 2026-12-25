@@ -264,6 +264,20 @@ body,
   line-height: 1;
 }
 
+.ultimate-btn {
+  gap: 0;
+  line-height: 1.15;
+}
+.ultimate-btn .buy-caption {
+  gap: 1px;
+}
+.ultimate-reason {
+  font-size: 10px;
+}
+.ultimate-btn.active {
+  background: #3c351b;
+}
+
 .control-btn:hover:not(:disabled) {
   border-color: var(--text-main);
 }

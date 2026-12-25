@@ -2,11 +2,15 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
+  MS_PER_TICK,
+  Session,
   replaySession,
   resolveSetupPreset,
   runFromProfile,
   type SavedProfile,
   type SessionConfig,
+  type SessionEvent,
+  type CommandInput,
   type WorkerRequest,
   type WorkerResponse,
 } from "@g-iolite/session";
@@ -36,6 +40,11 @@ declare global {
       rangedSeen?: Ticked;
       maxPhase?: number;
       latestTick?: number;
+      latestState?: Ticked;
+      advanceClockMs?: (ms: number) => void;
+      ultimateEvents?: SessionEvent[];
+      ultimateCommands?: CommandInput[];
+      adjutants?: readonly boolean[];
       saved: () => string | null;
       advance?: (speed?: number) => void;
     };
@@ -86,6 +95,12 @@ function hookMode({
       trace.starts.push(structuredClone(message.config));
       this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
         if (event.data.type === "started") trace.started.push(event.data);
+        if (event.data.type === "adjutant_state") trace.adjutants = event.data.adjutantSquads;
+        if (event.data.type === "tick" || event.data.type === "ended") {
+          for (const ev of event.data.events) {
+            if (ev.kind >= 22 && ev.kind <= 25) (trace.ultimateEvents ??= []).push(ev);
+          }
+        }
         if (event.data.type === "ended") trace.ended.push(event.data);
         if (
           event.data.type === "tick" &&
@@ -96,6 +111,7 @@ function hookMode({
         }
         if (event.data.type === "tick") {
           trace.latestTick = event.data.tick;
+          trace.latestState = event.data;
           const v = event.data.view;
           trace.maxPhase = Math.max(
             trace.maxPhase ?? 0,
@@ -108,8 +124,13 @@ function hookMode({
         }
       });
       trace.advance = (speed = 60) => post.call(this, { type: "set_speed", speed });
+      // Only the explicitly routed test Worker below understands this fixture message.
+      trace.advanceClockMs = (ms) =>
+        post.call(this, { type: "e2e_clock_advance", ms } as unknown as WorkerRequest);
       post.call(this, { ...message, config: { ...message.config, speed: 0.001 } });
     } else {
+      if (message.type === "command" && message.command.type === "ultimate")
+        (trace.ultimateCommands ??= []).push(structuredClone(message.command));
       post.call(this, message);
     }
   };
@@ -230,7 +251,13 @@ for (const preset of ["jobs_silver_ultimate", "jobs_gold_ultimate"] as const) {
         },
       ]);
     await assertIsolated(page);
-    await expect(page.getByRole("button", { name: /必殺技/ })).toHaveCount(0);
+    const skill = page.getByRole("button", { name: /必殺技 部隊1/ });
+    await expect(skill).toBeVisible();
+    await expect(skill).toBeDisabled();
+    await expect(skill).toHaveAccessibleName(/残り60.0秒 準備中/);
+    await page.getByRole("button", { name: /^部隊2・/ }).click();
+    await expect(page.getByRole("button", { name: /必殺技 部隊2/ })).toHaveAccessibleName(/未出撃/);
+    await expect(page.locator(".ultimate-btn")).toBeDisabled();
 
     // Merely knowing the opt-in preparation name cannot launch it in normal mode.
     await page.goto(`/?seed=1&setup=${preset}&debug`);
@@ -248,8 +275,127 @@ for (const preset of ["jobs_silver_ultimate", "jobs_gold_ultimate"] as const) {
         window.e2eMode.started[0]!.view.squads.some((q) => "ultimate" in q),
       ),
     ).toBe(false);
+    await expect(page.locator(".ultimate-btn")).toHaveCount(0);
   });
 }
+
+/**
+ * Replace only the real Worker's wall clock for this test. Native timer callbacks
+ * still drive the actual built SessionWorkerHost; the fixture message advances
+ * its clock by an exact amount and is never forwarded to the production host.
+ * No command, setup, simulation step, View or result is synthesized.
+ */
+async function installFixedWorkerClock(page: Page): Promise<void> {
+  await page.context().route("**/assets/worker-*.js", async (route) => {
+    const response = await route.fetch();
+    const prefix = `
+      let e2eWorkerClockMs = 0;
+      Object.defineProperty(performance, "now", { value: () => e2eWorkerClockMs });
+      self.addEventListener("message", (event) => {
+        if (event.data?.type === "e2e_clock_advance") {
+          event.stopImmediatePropagation();
+          e2eWorkerClockMs += event.data.ms;
+        }
+      });
+    `;
+    await route.fulfill({ response, body: prefix + "\n" + (await response.text()) });
+  });
+}
+
+test("one tap casts from the real Worker, shares ownership, saves and resets (#157)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await installFixedWorkerClock(page);
+  // Real seed-1 session reaches a valid target at a fixed tick. Advance the
+  // Worker's clock exactly there, rather than racing a brief ready interval.
+  const trial = new Session({
+    seed: 1,
+    setup: resolveSetupPreset("jobs_silver_ultimate"),
+    playMode: "debug",
+  });
+  while (trial.tick() < 1000 && !trial.view().squads[0]!.ultimate?.ready) trial.stepOnce();
+  const readyTick = trial.tick();
+  expect(trial.view().squads[0]!.ultimate?.ready).toBe(true);
+  await page.goto("/?mode=debug&seed=1&setup=jobs_silver_ultimate");
+  const skill = page.locator(".ultimate-btn");
+  const goddess = page.locator(".goddess-btn");
+  await expect(skill).toBeDisabled();
+  await expect(skill).toHaveAccessibleName(/準備中/);
+  const box = (await skill.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(40);
+  expect(box.height).toBeGreaterThanOrEqual(40);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  await expect(page.locator(".buy-btn")).toHaveCount(3);
+  for (const control of await page.locator(".control-buys .control-btn").all()) {
+    const rect = (await control.boundingBox())!;
+    expect(rect.width).toBeGreaterThanOrEqual(40);
+    expect(rect.height).toBeGreaterThanOrEqual(40);
+    expect(rect.x).toBeGreaterThanOrEqual(0);
+    expect(rect.x + rect.width).toBeLessThanOrEqual(360);
+  }
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await page.evaluate((ms) => {
+    window.e2eMode.advance!(1);
+    window.e2eMode.advanceClockMs!(ms);
+  }, readyTick * MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestState?.tick)).toBe(readyTick);
+  expect(await page.evaluate(() => window.e2eMode.latestState?.view.squads[0]!.ultimate)).toEqual(
+    trial.view().squads[0]!.ultimate,
+  );
+  await expect(skill).toBeEnabled();
+  await expect(skill).toHaveAccessibleName(/発動可/);
+  await goddess.click();
+  await expect(skill).toBeDisabled();
+  await expect(skill).toHaveAccessibleName(/女神ON/);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.adjutants?.[0])).toBe(true);
+  expect(await page.evaluate(() => window.e2eMode.ultimateCommands ?? [])).toEqual([]);
+  await goddess.click();
+  await expect.poll(() => page.evaluate(() => window.e2eMode.adjutants?.[0])).toBe(false);
+  await expect(skill).toBeEnabled();
+  await skill.click();
+  expect(await page.evaluate(() => window.e2eMode.ultimateCommands)).toEqual([
+    { type: "ultimate", squad: 1 },
+  ]);
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), MS_PER_TICK);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.e2eMode.ultimateEvents?.some((ev) => ev.kind === 22 && ev.v1 === 1 && ev.v3 > 0),
+      ),
+    )
+    .toBe(true);
+  await expect(skill).toBeDisabled();
+  await expect(skill).toHaveAccessibleName(/準備中/);
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const [ended] = await page.evaluate(() => window.e2eMode.ended);
+  expect(ended!.result.record.ultimates).toMatchObject([
+    {
+      squad: 1,
+      job: "knight",
+      target_count: expect.any(Number),
+      effective_total: expect.any(Number),
+    },
+  ]);
+  expect(ended!.result.record.ultimates![0]!.effective_total).toBeGreaterThan(0);
+  expect(replaySession(ended!.replay).result).toEqual(ended!.result);
+  await expect(result(page)).toContainText("必殺技の発動回数");
+  const downloaded = page.waitForEvent("download");
+  await result(page).getByRole("button", { name: "リプレイ保存" }).click();
+  const file = await downloaded;
+  expect(JSON.parse(readFileSync((await file.path())!, "utf8"))).toEqual(ended!.replay);
+  await assertIsolated(page);
+  await result(page).getByRole("button", { name: "もう一度遊ぶ" }).click();
+  await expect(result(page)).toBeHidden();
+  await expect(skill).toHaveAccessibleName(/残り60.0秒 準備中/);
+  await expect(skill).toBeDisabled();
+  await assertIsolated(page);
+  await page.goto("/?mode=debug&seed=1&setup=jobs_silver");
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await expect(skill).toHaveCount(0);
+});
 
 test("multi-slot trial lists actual equipment and starts the isolated debug setup (#184)", async ({
   page,

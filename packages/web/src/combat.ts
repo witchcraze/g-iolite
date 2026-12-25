@@ -1,7 +1,7 @@
 import type { AdventurerView, EnemyView, Vec, View } from "@g-iolite/core";
 import type { SessionEvent } from "@g-iolite/session";
 import { enemyPresentation, jobPresentation } from "./contentPresentation.js";
-import type { AttackStyle } from "./presentationRows.js";
+import type { AttackStyle, JobIcon } from "./presentationRows.js";
 export type { AttackStyle } from "./presentationRows.js";
 
 /** Event kind constants matching @g-iolite/core result.ts (presentation only). */
@@ -11,6 +11,12 @@ export const EV_NEST_DESTROY_KIND = 12;
 export const EV_ADV_HIT_KIND = 18;
 export const EV_ADV_HIT_NEST_KIND = 19;
 export const EV_ENEMY_HIT_KIND = 20;
+export const EV_ULTIMATE_KIND = 22;
+export const EV_ULTIMATE_HIT_KIND = 23;
+export const EV_ULTIMATE_HIT_NEST_KIND = 24;
+export const EV_ULTIMATE_HEAL_KIND = 25;
+export const ULTIMATE_MS = 650;
+export const MAX_ULTIMATE_EFFECTS = 24;
 
 export const ATTACK_MS = 260;
 export const FLASH_MS = 160;
@@ -57,6 +63,16 @@ export interface DamageNumber {
   readonly atMs: number;
 }
 
+/** One actual affected target, not a speculative caster or affected area. */
+export interface UltimateEffect {
+  readonly family: JobIcon;
+  readonly rank: number;
+  readonly side: Side;
+  readonly id: number;
+  readonly pos: Vec;
+  readonly atMs: number;
+}
+
 export function attackStyle(job: string): AttackStyle {
   return jobPresentation(job)?.attack ?? "melee";
 }
@@ -80,6 +96,7 @@ export interface CombatScene {
  */
 export class CombatEffects {
   readonly attacks: Attack[] = [];
+  readonly ultimates: UltimateEffect[] = [];
   readonly falls: Fall[] = [];
   readonly numbers: DamageNumber[] = [];
   private readonly advHitAt = new Map<number, number>();
@@ -100,6 +117,7 @@ export class CombatEffects {
 
   clear(): void {
     this.attacks.length = 0;
+    this.ultimates.length = 0;
     this.falls.length = 0;
     this.numbers.length = 0;
     this.advHitAt.clear();
@@ -117,7 +135,40 @@ export class CombatEffects {
     toNests.clear();
 
     for (const ev of events) {
-      if (ev.kind === EV_ADV_HIT_KIND || ev.kind === EV_ADV_HIT_NEST_KIND) {
+      if (
+        ev.kind === EV_ULTIMATE_HIT_KIND ||
+        ev.kind === EV_ULTIMATE_HIT_NEST_KIND ||
+        ev.kind === EV_ULTIMATE_HEAL_KIND
+      ) {
+        const side =
+          ev.kind === EV_ULTIMATE_HIT_KIND
+            ? "enemy"
+            : ev.kind === EV_ULTIMATE_HIT_NEST_KIND
+              ? "nest"
+              : "adventurer";
+        const pos =
+          side === "enemy"
+            ? scene.enemy(ev.v2)?.pos
+            : side === "nest"
+              ? scene.nest(ev.v2)
+              : scene.adventurer(ev.v2)?.pos;
+        const job = jobPresentation(view.squads[ev.v1 - 1]?.job ?? "");
+        if (side !== "adventurer") add(this.damage[side], ev.v2, ev.v3);
+        if (
+          pos !== undefined &&
+          job !== undefined &&
+          this.ultimates.length < MAX_ULTIMATE_EFFECTS
+        ) {
+          this.ultimates.push({
+            family: job.icon,
+            rank: job.rankMarks,
+            side,
+            id: ev.v2,
+            pos,
+            atMs: nowMs,
+          });
+        }
+      } else if (ev.kind === EV_ADV_HIT_KIND || ev.kind === EV_ADV_HIT_NEST_KIND) {
         const targetSide = ev.kind === EV_ADV_HIT_KIND ? "enemy" : "nest";
         add(this.damage[targetSide], ev.v2, ev.v3);
         const adv = scene.adventurer(ev.v1);
@@ -202,6 +253,7 @@ export class CombatEffects {
   /** Drops the effects whose time is over. */
   prune(nowMs: number): void {
     dropBefore(this.attacks, nowMs - ATTACK_MS);
+    dropBefore(this.ultimates, nowMs - ULTIMATE_MS);
     dropBefore(this.falls, nowMs - FALL_MS);
     dropBefore(this.numbers, nowMs - NUMBER_MS);
     for (const hits of [this.advHitAt, this.enemyHitAt, this.nestHitAt, this.guildHitAt]) {

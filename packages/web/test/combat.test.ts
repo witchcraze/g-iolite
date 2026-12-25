@@ -5,6 +5,10 @@ import {
   EV_ENEMY_HIT,
   EV_KILL,
   EV_NEST_DESTROY,
+  EV_ULTIMATE,
+  EV_ULTIMATE_HIT,
+  EV_ULTIMATE_HIT_NEST,
+  EV_ULTIMATE_HEAL,
   type AdventurerView,
   type EnemyView,
   type View,
@@ -19,6 +23,12 @@ import {
   EV_ENEMY_HIT_KIND,
   EV_KILL_KIND,
   EV_NEST_DESTROY_KIND,
+  EV_ULTIMATE_KIND,
+  EV_ULTIMATE_HIT_KIND,
+  EV_ULTIMATE_HIT_NEST_KIND,
+  EV_ULTIMATE_HEAL_KIND,
+  MAX_ULTIMATE_EFFECTS,
+  ULTIMATE_MS,
   FALL_MS,
   FLASH_MS,
   MAX_ATTACKS,
@@ -59,6 +69,79 @@ function afterTick(before: View, after: View, events: SessionEvent[]) {
   interp.pushSnapshot(after, events, 1000, 1);
   return interp.combat;
 }
+
+describe("ultimate target effects (#157)", () => {
+  it("matches the four event constants and all eight job presentations", () => {
+    expect([
+      EV_ULTIMATE_KIND,
+      EV_ULTIMATE_HIT_KIND,
+      EV_ULTIMATE_HIT_NEST_KIND,
+      EV_ULTIMATE_HEAL_KIND,
+    ]).toEqual([EV_ULTIMATE, EV_ULTIMATE_HIT, EV_ULTIMATE_HIT_NEST, EV_ULTIMATE_HEAL]);
+    for (const [preset, rank] of [
+      ["jobs_silver_ultimate", 1],
+      ["jobs_gold_ultimate", 2],
+    ] as const) {
+      const trial = new Session({
+        seed: 1,
+        setup: resolveSetupPreset(preset),
+        playMode: "debug",
+      }).view();
+      const separate = {
+        ...trial,
+        adventurers: [adventurer(1)],
+        enemies: [enemy(10, 20)],
+        tick: 0,
+      };
+      const nest = trial.nests[0]!;
+      const combat = afterTick(separate, { ...separate, tick: 1, enemies: [] }, [
+        event(EV_ULTIMATE_HIT, 1, 10, 20),
+        event(EV_KILL, 10),
+        event(EV_ULTIMATE_HIT_NEST, 2, nest.id, 30),
+        event(EV_ULTIMATE_HIT_NEST, 3, nest.id, 40),
+        event(EV_ULTIMATE_HEAL, 4, 1, 50),
+      ]);
+      expect(combat.ultimates.map((e) => [e.family, e.rank, e.side, e.id])).toEqual([
+        ["warrior", rank, "enemy", 10],
+        ["archer", rank, "nest", nest.id],
+        ["mage", rank, "nest", nest.id],
+        ["priest", rank, "adventurer", 1],
+      ]);
+      expect(combat.numbers.map((n) => [n.side, n.id, n.amount])).toEqual([
+        ["enemy", 10, 20],
+        ["nest", nest.id, 70],
+      ]);
+      expect(combat.isHit("adventurer", 1)).toBe(false);
+      expect(combat.attacks).toHaveLength(0);
+      expect(combat.ultimates[0]!.pos).toEqual(separate.enemies[0]!.pos);
+      combat.prune(1000 + ULTIMATE_MS);
+      expect(combat.ultimates).toHaveLength(0);
+    }
+  });
+  it("never renders unlimited effects and clears on hide/catch-up/restart", () => {
+    const trial = new Session({
+      seed: 1,
+      setup: resolveSetupPreset("jobs_gold_ultimate"),
+      playMode: "debug",
+    }).view();
+    const interp = new SnapshotInterpolator();
+    const events = Array.from({ length: MAX_ULTIMATE_EFFECTS + 10 }, () =>
+      event(EV_ULTIMATE_HIT_NEST, 1, trial.nests[0]!.id, 1),
+    );
+    interp.pushSnapshot(trial, [], 900, 0);
+    interp.pushSnapshot({ ...trial, tick: 1 }, events, 1000, 1);
+    expect(interp.combat.ultimates).toHaveLength(MAX_ULTIMATE_EFFECTS);
+    interp.setVisible(false);
+    expect(interp.combat.ultimates).toHaveLength(0);
+    interp.setVisible(true);
+    interp.pushSnapshot({ ...trial, tick: 3 }, events, 1100, 2);
+    expect(interp.combat.ultimates).toHaveLength(0);
+    interp.pushSnapshot({ ...trial, tick: 4 }, events, 1200, 1);
+    expect(interp.combat.ultimates).toHaveLength(MAX_ULTIMATE_EFFECTS);
+    interp.combat.clear();
+    expect(interp.combat.ultimates).toHaveLength(0);
+  });
+});
 
 describe("CombatEffects (#131)", () => {
   it("shows who strikes whom and in what way, and both damages", () => {

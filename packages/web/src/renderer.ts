@@ -1,7 +1,7 @@
 import type { EnemyView, TerrainView, Vec, View } from "@g-iolite/core";
 import { Ground, routeToGuild } from "@g-iolite/session";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { ATTACK_MS, FALL_MS, NUMBER_MS, type Attack, type Side } from "./combat.js";
+import { ATTACK_MS, FALL_MS, NUMBER_MS, ULTIMATE_MS, type Attack, type Side } from "./combat.js";
 import { enemyPresentation } from "./contentPresentation.js";
 import { LightLayer } from "./lightLayer.js";
 import { Crowd, type Spot } from "./crowd.js";
@@ -782,6 +782,38 @@ export class TopDownRenderer {
         const edge = layer.show(this.shapes.ring, to.x, to.y, size);
         edge.tint = COLOR_ATTACK_AREA;
         edge.alpha = 1 - landed;
+      }
+    }
+    for (const effect of interpolator.combat.ultimates) {
+      const t = progress(effect.atMs, ULTIMATE_MS, nowMs);
+      const point = this.posScratch;
+      this.figurePoint(effect.side, effect.id, effect.pos, interpolator, alpha, point);
+      const size = r * (1.4 + t + effect.rank * 0.25);
+      const show = (shape: Texture, color: number, rotation = 0, scale = 1) => {
+        const sprite = layer.show(shape, point.x, point.y, size * scale);
+        sprite.tint = color;
+        sprite.rotation = rotation;
+        sprite.alpha = 1 - t;
+        return sprite;
+      };
+      if (effect.rank > 1) show(this.shapes.ring, 0xfef3c7, 0, 1.25);
+      switch (effect.family) {
+        case "warrior":
+          show(this.shapes.slash, 0xfbbf24, Math.PI / 4);
+          show(this.shapes.slash, 0xfef3c7, -Math.PI / 4);
+          break;
+        case "archer":
+          show(this.shapes.diamond, 0x86efac, 0, 0.6);
+          show(this.shapes.ring, 0xbbf7d0);
+          break;
+        case "mage":
+          show(this.shapes.ring, 0xc4b5fd);
+          show(this.shapes.ring, 0xf5d0fe, 0, 0.5);
+          break;
+        case "priest":
+          show(this.shapes.square, 0x86efac).scale.x *= 0.25;
+          show(this.shapes.square, 0x86efac).scale.y *= 0.25;
+          break;
       }
     }
     layer.end();

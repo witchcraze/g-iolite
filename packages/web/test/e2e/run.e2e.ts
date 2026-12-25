@@ -129,7 +129,7 @@ for (const { setup, squads } of PRESETS) {
 
     // The page is up with the squads of the chosen setup, and the draw loop runs.
     await expect(page.locator("#stage-root canvas")).toBeVisible();
-    await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(squads);
+    await expect(page.getByRole("button", { name: /^部隊\d+・/ })).toHaveCount(squads);
     // Squad 1 always has someone, so its strength shows (#227).
     await expect(
       page.getByRole("button", { name: /部隊1・.* Lv\d+ 攻撃\d+・体力\d+/ }),
@@ -161,7 +161,7 @@ for (const setup of SETUP_PRESET_NAMES) {
     await page.addInitScript(hookSessionWorker, { speed: SPEED });
     await page.goto(`/?mode=debug&setup=${setup}`);
     const expected = resolveSetupPreset(setup);
-    await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
+    await expect(page.getByRole("button", { name: /^部隊\d+・/ })).toHaveCount(
       expected.squad_jobs.length,
     );
     expect(await page.evaluate(() => window.e2eSetups)).toEqual([expected]);
@@ -175,7 +175,7 @@ test("an unknown ?seed= or ?setup= starts a run with the default setup, and the 
   await page.addInitScript(hookSessionWorker, { speed: SPEED });
   await page.goto("/?mode=debug&seed=abc&setup=unknown&debug");
   const expected = resolveSetupPreset("default");
-  await expect(page.getByRole("button", { name: /部隊\d・/ })).toHaveCount(
+  await expect(page.getByRole("button", { name: /^部隊\d+・/ })).toHaveCount(
     expected.squad_jobs.length,
   );
   expect(await page.evaluate(() => window.e2eSetups)).toEqual([expected]);
