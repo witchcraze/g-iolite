@@ -196,6 +196,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
     ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
+    ...(s.ranged_standoff_trial !== undefined
+      ? { ranged_standoff_trial: s.ranged_standoff_trial }
+      : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
@@ -490,6 +493,9 @@ export class Session {
       // Old/headless inputs are still reproducible. In particular a normal
       // mode string alone never authorizes a technique-enabled raw Setup.
       this.setup = cloneSetup(configSetup({ seed: cfg.seed, setup: cfg.setup }));
+    }
+    if (this.playMode !== "debug" && this.setup.ranged_standoff_trial !== undefined) {
+      throw new RangeError("session: ranged_standoff_trial requires debug play mode");
     }
     if (
       this.playMode !== "debug" &&
