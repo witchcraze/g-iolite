@@ -36,7 +36,12 @@ import {
   type ViewBuffer,
 } from "@g-iolite/core";
 import { GoddessTrace } from "./goddessTrace.js";
-import { PROFILED_GODDESS_KIND, resolveProfiledAdjutant } from "./goddessProfiles.js";
+import {
+  PROFILED_GODDESS_KIND,
+  resolveProfiledAdjutant,
+  checkGoddessSetting,
+  hasGoddessIdentity,
+} from "./goddessProfiles.js";
 import { planRun, readProfile } from "@g-iolite/core/meta";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
@@ -335,6 +340,7 @@ export class Session {
   /** Lazily allocated only for explicit profile trials; never reset on seat toggles. */
   private sharedPlanner: SharedGoddessPlanner | undefined;
   private profiledSeats: Array<SharedGoddessSeat | null> | undefined;
+  private goddessSettings: Map<string, string> | undefined;
 
   constructor(cfg: SessionConfig, legacyReplay?: typeof LEGACY_NORMAL_REPLAY) {
     const speed = cfg.speed ?? 1;
@@ -620,6 +626,8 @@ export class Session {
       throw new RangeError("session: normal profile requires its derived goddess seed");
     }
     if (profile !== undefined) {
+      this.goddessSettings ??= new Map();
+      checkGoddessSetting(this.goddessSettings, config, profile);
       const bot = createProfiledGoddess(
         botSeed,
         profile,
@@ -651,7 +659,16 @@ export class Session {
       kind: config.kind,
       bot_seed: botSeed,
       ...(profile !== undefined
-        ? { goddess_id: profile.id, profile_version: profile.version }
+        ? {
+            goddess_id: profile.id,
+            profile_version: profile.version,
+            ...(config.capacity_level !== undefined
+              ? { capacity_level: config.capacity_level }
+              : {}),
+            ...(config.reaction_level !== undefined
+              ? { reaction_level: config.reaction_level }
+              : {}),
+          }
         : {}),
     });
   }
@@ -665,7 +682,9 @@ export class Session {
       return;
     }
     if (config !== null) {
-      resolveProfiledAdjutant(config, this.playMode);
+      const profile = resolveProfiledAdjutant(config, this.playMode);
+      if (profile !== undefined)
+        checkGoddessSetting(new Map(this.goddessSettings), config, profile);
       if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
     }
     for (let q = 1; q <= this.adjutants.length; q++) {
@@ -690,10 +709,14 @@ export class Session {
     if (this.sim.over()) return;
     if (this.playMode !== "debug" || Object.keys(configs).length !== this.adjutants.length)
       throw new RangeError("session: profiled assignment requires every debug seat");
+    const settings = new Map(this.goddessSettings);
     for (let q = 1; q <= this.adjutants.length; q++) {
       const config = configs[q];
-      if (config === undefined || resolveProfiledAdjutant(config, this.playMode) === undefined)
+      const profile =
+        config === undefined ? undefined : resolveProfiledAdjutant(config, this.playMode);
+      if (config === undefined || profile === undefined)
         throw new RangeError("session: invalid profiled seat assignment");
+      checkGoddessSetting(settings, config, profile);
       if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
     }
     for (let q = 1; q <= this.adjutants.length; q++) {
@@ -1112,12 +1135,7 @@ export function replaySession(replay: SessionReplay): {
   // Validate new identity metadata even if malformed playback would never
   // reach that toggle. Old replay shapes remain unchanged.
   for (const entry of replay.adjutant_log) {
-    if (
-      entry.kind !== PROFILED_GODDESS_KIND &&
-      entry.goddess_id === undefined &&
-      entry.profile_version === undefined
-    )
-      continue;
+    if (entry.kind !== PROFILED_GODDESS_KIND && !hasGoddessIdentity(entry)) continue;
     if (!entry.enabled || entry.kind === undefined)
       throw new RangeError("session: invalid profiled replay toggle");
     resolveProfiledAdjutant(
@@ -1125,6 +1143,8 @@ export function replaySession(replay: SessionReplay): {
         kind: entry.kind,
         ...(entry.goddess_id !== undefined ? { goddess_id: entry.goddess_id } : {}),
         ...(entry.profile_version !== undefined ? { profile_version: entry.profile_version } : {}),
+        ...(entry.capacity_level !== undefined ? { capacity_level: entry.capacity_level } : {}),
+        ...(entry.reaction_level !== undefined ? { reaction_level: entry.reaction_level } : {}),
       },
       replay.play_mode,
     );
@@ -1183,7 +1203,7 @@ export function replaySession(replay: SessionReplay): {
       const entry = replay.adjutant_log[logIdx]!;
       logIdx++;
       if (!entry.enabled) {
-        if (entry.goddess_id !== undefined || entry.profile_version !== undefined)
+        if (hasGoddessIdentity(entry))
           throw new RangeError("session: disabled toggle cannot carry a goddess identity");
         session.setSquadAdjutant(entry.squad, null);
       } else {
@@ -1197,6 +1217,8 @@ export function replaySession(replay: SessionReplay): {
           ...(entry.profile_version !== undefined
             ? { profile_version: entry.profile_version }
             : {}),
+          ...(entry.capacity_level !== undefined ? { capacity_level: entry.capacity_level } : {}),
+          ...(entry.reaction_level !== undefined ? { reaction_level: entry.reaction_level } : {}),
         });
       }
     }

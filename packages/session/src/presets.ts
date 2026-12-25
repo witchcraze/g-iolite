@@ -211,6 +211,11 @@ const SETUP_PRESETS = {
   stage5_slots_1: { setup: () => stage5AbilitySetup(1), goddess: BotKind.UltimateGoddess },
   stage5_slots_2: { setup: () => stage5AbilitySetup(2), goddess: BotKind.UltimateGoddess },
   stage5_slots_3: { setup: () => stage5AbilitySetup(3), goddess: BotKind.UltimateGoddess },
+  // #154: representative stage-7 judgment trial; stage-6 growth is not assumed.
+  stage7_goddess_trial: {
+    setup: () => ({ ...stage5AbilitySetup(3), nest_composition: true }),
+    goddess: BotKind.UltimateGoddess,
+  },
 } as const satisfies Readonly<Record<string, SetupPreset>>;
 
 /** Name of a built-in setup, which clients can select without importing core runtime code. */

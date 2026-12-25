@@ -1,4 +1,11 @@
-import { APPRENTICE_GODDESS, BotKind, type GoddessProfile } from "@g-iolite/bots";
+import {
+  APPRENTICE_GODDESS,
+  BotKind,
+  GODDESS_ROSTER_VERSION,
+  resolveRosterGoddess,
+  type GoddessProfile,
+  type GoddessGrowthLevels,
+} from "@g-iolite/bots";
 import { MAX_SQUADS } from "@g-iolite/core";
 import type { AdjutantConfig, PlayMode } from "./types.js";
 
@@ -27,24 +34,47 @@ const identities: Readonly<Record<string, GoddessProfile>> = {
   },
 };
 
+export function hasGoddessIdentity(
+  config: Pick<
+    AdjutantConfig,
+    "goddess_id" | "profile_version" | "capacity_level" | "reaction_level"
+  >,
+): boolean {
+  return (
+    config.goddess_id !== undefined ||
+    config.profile_version !== undefined ||
+    config.capacity_level !== undefined ||
+    config.reaction_level !== undefined
+  );
+}
+
 export function resolveProfiledAdjutant(
   config: AdjutantConfig,
   playMode?: PlayMode,
 ): GoddessProfile | undefined {
   if (config.kind !== PROFILED_GODDESS_KIND) {
-    if (config.goddess_id !== undefined || config.profile_version !== undefined)
+    if (hasGoddessIdentity(config))
       throw new RangeError("session: profile identity fields require profiled goddess kind");
     return undefined;
   }
   if (playMode !== "debug")
     throw new RangeError("session: profiled goddess requires debug play mode");
   const id = config.goddess_id;
-  if (typeof id !== "string" || !Object.hasOwn(identities, id))
-    throw new RangeError("session: unknown debug goddess identity");
-  const profile = identities[id]!;
-  if (config.profile_version !== profile.version)
-    throw new RangeError("session: unsupported goddess profile version");
-  return profile;
+  if (typeof id !== "string") throw new RangeError("session: unknown debug goddess identity");
+  if (Object.hasOwn(identities, id)) {
+    const profile = identities[id]!;
+    if (config.profile_version !== profile.version)
+      throw new RangeError("session: unsupported goddess profile version");
+    if (config.capacity_level !== undefined || config.reaction_level !== undefined)
+      throw new RangeError("session: #318 trial identity has no growth levels");
+    return profile;
+  }
+  if (config.capacity_level === undefined || config.reaction_level === undefined)
+    throw new RangeError("session: roster identity requires both growth levels");
+  return resolveRosterGoddess(id, config.profile_version ?? -1, {
+    capacity: config.capacity_level,
+    reaction: config.reaction_level,
+  }).profile;
 }
 
 export const GODDESS_TRIAL_NAMES = ["shared_basic", "split_basic", "shared_tactical"] as const;
@@ -79,5 +109,41 @@ export function debugGoddessTrialAdjutants(
       profile_version: identities[id]!.version,
     };
   }
+  return configs;
+}
+
+/** One immutable growth/identity choice per run, including after disabling all
+ * its seats. A scratch map allows atomic validation of bulk changes. */
+export function checkGoddessSetting(
+  settings: Map<string, string>,
+  config: AdjutantConfig,
+  profile: GoddessProfile,
+): void {
+  const key = `${profile.version}:${config.capacity_level ?? ""}:${config.reaction_level ?? ""}`;
+  const previous = settings.get(profile.id);
+  if (previous !== undefined && previous !== key)
+    throw new RangeError("session: cannot change goddess profile growth levels during a run");
+  settings.set(profile.id, key);
+}
+export interface RosterTrialSelection {
+  readonly id: string;
+  readonly growth: GoddessGrowthLevels;
+}
+export function debugRosterAdjutants(
+  selection: RosterTrialSelection,
+  squads: number,
+): Readonly<Record<number, AdjutantConfig>> {
+  if (!Number.isSafeInteger(squads) || squads < 1 || squads > MAX_SQUADS)
+    throw new RangeError("session: invalid roster trial squad count");
+  const resolved = resolveRosterGoddess(selection.id, GODDESS_ROSTER_VERSION, selection.growth);
+  const configs: Record<number, AdjutantConfig> = {};
+  for (let q = 1; q <= squads; q++)
+    configs[q] = {
+      kind: PROFILED_GODDESS_KIND,
+      goddess_id: resolved.entry.id,
+      profile_version: resolved.profile.version,
+      capacity_level: resolved.growth.capacity,
+      reaction_level: resolved.growth.reaction,
+    };
   return configs;
 }

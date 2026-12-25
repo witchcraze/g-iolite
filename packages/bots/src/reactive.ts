@@ -170,6 +170,8 @@ export function bestTarget(
   nestPenalty?: (nest: NestView) => number,
   /** Optional same-ID coordination tie-break; no additional target is made viable. */
   coordinationPenalty?: (nest: NestView) => number,
+  /** #154 only: old targets retain default ranking and viability. */
+  hikuiWorth = HIKUI_WORTH,
 ): Target {
   const perTick = speed > 0 ? speed : FALLBACK_SPEED_PER_TICK;
   if (attack <= 0) {
@@ -227,7 +229,7 @@ export function bestTarget(
         hp += esc.hp;
       }
     }
-    consider({ nest: 0, enemy: a.id }, a.pos, hp, HIKUI_WORTH);
+    consider({ nest: 0, enemy: a.id }, a.pos, hp, hikuiWorth);
   }
 
   // Preserve the old winner if it was a Hikui, and never admit a distant or
