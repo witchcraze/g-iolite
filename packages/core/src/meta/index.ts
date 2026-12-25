@@ -2,6 +2,8 @@
 // this folder (eslint.config.mjs); the public entry is "@g-iolite/core/meta".
 export {
   WAITING_EFFECTS,
+  GROWTH_GATE_REQUIRES,
+  growthChartItems,
   abilityRankJob,
   defaultChart,
   isAvailable,
@@ -56,3 +58,13 @@ export {
   type GoddessGrowthAxis,
 } from "../content/goddessCatalog.js";
 export type { GoddessEntitlement } from "./plan.js";
+
+export { validV4Ownership } from "./legacy.js";
+
+export {
+  growthChoices,
+  growthPreview,
+  type GrowthKind,
+  type GrowthChoice,
+  type GrowthPreview,
+} from "./growthPreview.js";

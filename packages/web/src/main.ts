@@ -14,6 +14,7 @@ import {
   GODDESS_ROSTER_VERSION,
   applyRunResult,
   normalOriginFromProfile,
+  isCurrentNormalReplay,
   resolveSetupPreset,
   runFromProfile,
   starsForRun,
@@ -306,7 +307,7 @@ async function bootstrap(): Promise<void> {
     resultModal.show(
       result,
       replay,
-      store !== null && replay?.play_mode === "normal" && replay.normal_goddess_schema_version === 1
+      store !== null && replay !== null && isCurrentNormalReplay(replay)
         ? starsForRun(result)
         : null,
     );
@@ -429,11 +430,7 @@ async function bootstrap(): Promise<void> {
         syncHud();
       },
       onEnded: (result, replay) => {
-        if (
-          store !== null &&
-          replay.play_mode === "normal" &&
-          replay.normal_goddess_schema_version === 1
-        ) {
+        if (store !== null && isCurrentNormalReplay(replay)) {
           const problem = store.update((profile) => applyRunResult(profile, result));
           if (problem !== null) {
             noticeLog.push("warn", result.end_tick, SAVE_PROBLEM_LABELS[problem]);

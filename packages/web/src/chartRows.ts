@@ -1,6 +1,8 @@
 import {
   MetaReason,
   abilityRankJob,
+  growthPreview,
+  type GrowthChoice,
   defaultChart,
   isAvailable,
   normalJobHasUltimate,
@@ -14,6 +16,7 @@ import {
 } from "@g-iolite/session";
 import {
   abilityDescription,
+  definedEffectText,
   abilityLabel,
   goddessIdentityLabel,
   jobLabel,
@@ -57,6 +60,8 @@ export function chartItemName(item: ChartItem): string {
       return `${jobLabel(e.job)}の強化：Lv${e.level}`;
     case "ability_level":
       return `${abilityLabel(e.ability)}の強化：Lv${e.level}`;
+    case "ultimate_level":
+      return `${jobLabel(e.job)}の必殺技：Lv${e.level}`;
     case "goddess_rank":
       return `女神の共通開放：${e.rank}段目`;
     case "goddess":
@@ -95,7 +100,7 @@ export interface ChartRow {
 
 export interface ChartGroup {
   readonly id: string;
-  readonly kind: "trunk" | "branch" | "goddess";
+  readonly kind: "trunk" | "branch" | "goddess" | "growth";
   readonly title: string;
   /** Name of the trunk item this branch forks from, or null for the trunk / merged tail. */
   readonly from: string | null;
@@ -160,7 +165,11 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
       it.effect.kind === "goddess_rank",
   );
   const goddessIds = new Set(goddessItems.map((it) => it.id));
-  const visible = playable.filter((it) => !goddessIds.has(it.id));
+  const growthItems = playable.filter((it) =>
+    ["job_level", "ability_level", "ultimate_level"].includes(it.effect.kind),
+  );
+  const growthIds = new Set(growthItems.map((it) => it.id));
+  const visible = playable.filter((it) => !goddessIds.has(it.id) && !growthIds.has(it.id));
   const byId = new Map(playable.map((it) => [it.id, it]));
   const nameOf = (id: string): string => {
     const it = byId.get(id) ?? chart.find((c) => c.id === id);
@@ -192,7 +201,7 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
           ? []
           : item.requires.filter((need) => !profile.opened.includes(need)).map(nameOf),
       changes: [
-        ...changesFor(item.id, isDefault && !goddessIds.has(item.id)),
+        ...changesFor(item.id, isDefault && !goddessIds.has(item.id) && !growthIds.has(item.id)),
         ...(description === undefined ? [] : [description]),
         ...(item.effect.kind === "ability" && abilityRankJob(item.effect.ability) !== undefined
           ? [`取得条件：${jobLabel(abilityRankJob(item.effect.ability)!)}・他職装備可`]
@@ -324,6 +333,15 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
     });
   }
 
+  if (growthItems.length > 0) {
+    groups.push({
+      id: "growth",
+      kind: "growth",
+      title: "職・能力・必殺技の育成",
+      from: null,
+      rows: growthItems.map((it) => toRow(it, 0)),
+    });
+  }
   if (goddessItems.length > 0) {
     groups.push({
       id: "goddesses",
@@ -334,6 +352,37 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
     });
   }
   return groups;
+}
+
+/** One selected acquired item's next level. Definition values use the same core
+ * resolvers as the actual Setup; never estimate live battle utility in Web. */
+export function growthVisibleRow(
+  profile: SavedProfile,
+  group: ChartGroup,
+  selected: GrowthChoice,
+): ChartRow | undefined {
+  const row = group.rows.find(
+    (it) => it.id === `${selected.kind}_${selected.id}_${selected.level + 1}`,
+  );
+  if (row === undefined) return undefined;
+  const preview = growthPreview(profile, selected.kind, selected.id);
+  if (preview === undefined) return undefined;
+  const changes =
+    preview.kind === "job_level"
+      ? [
+          `基礎HP ${preview.before.hp}→${preview.after.hp}・攻撃力 ${preview.before.attack}→${preview.after.attack}`,
+          "同系統の全階級に共有",
+        ]
+      : preview.kind === "ability_level"
+        ? [
+            `初期効果：${definedEffectText(preview.before, preview.after)}`,
+            `ラン中TP強化上限 Lv${preview.tpCapBefore}→${preview.tpCapAfter}`,
+          ]
+        : [
+            `必殺技係数 ${preview.before}→${preview.after}%`,
+            "範囲・対象上限・クールダウンは変わらない",
+          ];
+  return { ...row, changes };
 }
 
 /** Keep the complete chart available for diagnostics and prerequisites, while

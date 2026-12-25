@@ -50,7 +50,7 @@ import {
   checkGoddessSetting,
   hasGoddessIdentity,
 } from "./goddessProfiles.js";
-import { planRun, readProfile } from "@g-iolite/core/meta";
+import { planRun, readProfile, validV4Ownership } from "@g-iolite/core/meta";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
@@ -211,6 +211,9 @@ function copyNormalOrigin(origin: NormalRunOrigin): NormalRunOrigin {
       : {}),
     ...(origin.goddess_profile_version !== undefined
       ? { goddess_profile_version: origin.goddess_profile_version }
+      : {}),
+    ...(origin.growth_schema_version !== undefined
+      ? { growth_schema_version: origin.growth_schema_version }
       : {}),
     opened: [...origin.opened],
     ...(origin.legacy_abilities !== undefined
@@ -390,38 +393,29 @@ export class Session {
     }
     this.playMode = cfg.playMode;
 
-    // This preparation is deliberately not a normal-profile entitlement yet.
-    // Validate before object spread can turn an invalid object into an empty record.
-    if (cfg.setup?.job_levels !== undefined) {
-      if (this.playMode !== "debug") {
-        throw new RangeError("session: job_levels requires debug play mode");
+    // Raw growth fields are debug-only unless a current normal origin will
+    // independently derive the exact ordinary Setup below. Validate the raw
+    // shape before cloning/canonicalizing can hide empty or invalid fields.
+    const growthFields = [
+      "job_levels",
+      "ability_levels",
+      "ability_tp_trial",
+      "ultimate_levels",
+    ] as const;
+    const rawGrowth = growthFields.filter((field) => cfg.setup?.[field] !== undefined);
+    if (rawGrowth.length > 0) {
+      if (
+        this.playMode !== "debug" &&
+        !(this.playMode === "normal" && cfg.normalOrigin?.growth_schema_version === 1)
+      ) {
+        throw new RangeError(
+          `session: ${rawGrowth[0]} requires debug play mode or current normal growth origin`,
+        );
       }
-      const errors = validateSetup(cfg.setup);
-      if (errors.length > 0) throw new RangeError(errors.join("\n"));
-    }
-
-    if (cfg.setup?.ability_levels !== undefined) {
-      if (this.playMode !== "debug") {
-        throw new RangeError("session: ability_levels requires debug play mode");
+      if (this.playMode === "debug") {
+        const errors = validateSetup(cfg.setup!);
+        if (errors.length > 0) throw new RangeError(errors.join("\n"));
       }
-      const errors = validateSetup(cfg.setup);
-      if (errors.length > 0) throw new RangeError(errors.join("\n"));
-    }
-
-    if (cfg.setup?.ability_tp_trial !== undefined) {
-      if (this.playMode !== "debug") {
-        throw new RangeError("session: ability_tp_trial requires debug play mode");
-      }
-      const errors = validateSetup(cfg.setup);
-      if (errors.length > 0) throw new RangeError(errors.join("\n"));
-    }
-
-    if (cfg.setup?.ultimate_levels !== undefined) {
-      if (this.playMode !== "debug") {
-        throw new RangeError("session: ultimate_levels requires debug play mode");
-      }
-      const errors = validateSetup(cfg.setup);
-      if (errors.length > 0) throw new RangeError(errors.join("\n"));
     }
 
     this.speed = speed;
@@ -441,6 +435,21 @@ export class Session {
       if (!rosterOrigin && (legacyReplay !== LEGACY_NORMAL_REPLAY || hasGoddessOrigin(origin))) {
         throw new RangeError("session: normal origin requires goddess assignment schema 1");
       }
+      if (
+        origin.growth_schema_version !== 1 &&
+        !(
+          legacyReplay === LEGACY_NORMAL_REPLAY &&
+          origin.growth_schema_version === undefined &&
+          validV4Ownership(0, origin.opened, origin.legacy_abilities)
+        )
+      ) {
+        throw new RangeError(
+          "session: invalid normal origin: requires current growth schema or historical V4 ownership",
+        );
+      }
+      if (origin.growth_schema_version === 1 && !rosterOrigin) {
+        throw new RangeError("session: normal growth origin requires goddess assignment schema 1");
+      }
       const plan = planRun(
         {
           stars: 0,
@@ -455,7 +464,19 @@ export class Session {
         throw new RangeError(`session: invalid normal origin: ${plan.errors[0]!.detail}`);
       }
       if (cfg.setup !== undefined && !sameData(cfg.setup, plan.value.setup)) {
+        const differing = rawGrowth.find(
+          (field) => !sameData(cfg.setup![field], plan.value.setup[field]),
+        );
+        if (differing !== undefined) {
+          throw new RangeError(
+            `session: ${differing} requires debug play mode or exact ownership; setup differs from normal plan`,
+          );
+        }
         throw new RangeError("session: setup differs from normal plan");
+      }
+      if (cfg.setup !== undefined && rawGrowth.length > 0) {
+        const errors = validateSetup(cfg.setup);
+        if (errors.length > 0) throw new RangeError(errors.join("\n"));
       }
       this.normalOrigin = copyNormalOrigin(origin);
       if (rosterOrigin) {
@@ -617,6 +638,9 @@ export class Session {
             normal_ability_schema_version: 3 as const,
             ...(this.normalAssignments !== undefined
               ? { normal_goddess_schema_version: 1 as const }
+              : {}),
+            ...(this.normalOrigin.growth_schema_version === 1
+              ? { normal_growth_schema_version: 1 as const }
               : {}),
             normal_origin: copyNormalOrigin(this.normalOrigin),
           }
@@ -1331,6 +1355,17 @@ export function replaySession(replay: SessionReplay): {
   } else if (hasGoddessOrigin(origin)) {
     throw new RangeError("session: goddess origin requires replay schema marker");
   }
+  if (replay.normal_growth_schema_version !== undefined) {
+    if (
+      replay.normal_growth_schema_version !== 1 ||
+      !rosterReplay ||
+      origin?.growth_schema_version !== 1
+    ) {
+      throw new RangeError("session: growth schema 1 replay requires current normal origin");
+    }
+  } else if (origin?.growth_schema_version !== undefined) {
+    throw new RangeError("session: growth origin requires replay schema marker");
+  }
   const oldOrigin =
     origin !== undefined && origin.ability_schema_version === undefined ? origin : undefined;
   if (!rosterReplay && origin !== undefined && oldOrigin === undefined) {
@@ -1383,7 +1418,9 @@ export function replaySession(replay: SessionReplay): {
       ...(replay.play_mode !== undefined ? { playMode: replay.play_mode } : {}),
       ...(origin !== undefined ? { normalOrigin: origin } : {}),
     },
-    replay.play_mode === "normal" && !rosterReplay ? LEGACY_NORMAL_REPLAY : undefined,
+    replay.play_mode === "normal" && replay.normal_growth_schema_version === undefined
+      ? LEGACY_NORMAL_REPLAY
+      : undefined,
   );
   // Validate identity metadata even if an invalid record would never reach
   // the toggle. New normal records require exact seat entitlements throughout.

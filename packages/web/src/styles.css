@@ -730,12 +730,14 @@ body,
 .formation-squad .formation-picker {
   min-width: 0;
 }
-.goddess-chart summary {
+.goddess-chart summary,
+.growth-chart summary {
   min-height: 40px;
   line-height: 40px;
   cursor: pointer;
 }
-.goddess-chart .formation-picker select {
+.goddess-chart .formation-picker select,
+.growth-chart .formation-picker select {
   min-width: 0;
 }
 

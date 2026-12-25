@@ -1,7 +1,12 @@
 import { defaultChart, type Chart } from "./chart.js";
 import { planRun, type Formation } from "./plan.js";
 import { INITIAL_GODDESS_ID } from "../content/goddessCatalog.js";
-import { validV2Ownership, validV3Ownership, V3_ADDED_ABILITY_RANKS } from "./legacy.js";
+import {
+  validV2Ownership,
+  validV3Ownership,
+  validV4Ownership,
+  V3_ADDED_ABILITY_RANKS,
+} from "./legacy.js";
 import { MetaReason, checkProfile, refuse, type MetaResult, type Profile } from "./profile.js";
 
 /**
@@ -90,13 +95,27 @@ function upgradeV3ToV4(data: Data): Data {
     : data;
 }
 
+/** V4 could not purchase stage-6 growth. Preserve lawful ownership and
+ * formation without retroactively accepting previously unavailable IDs. */
+function upgradeV4ToV5(data: Data): Data {
+  if (!validV4Ownership(data["stars"], data["opened"], data["legacy_abilities"])) {
+    throw new RangeError("invalid schema-4 ownership");
+  }
+  return data;
+}
+
 /**
  * UPGRADES[0] turns version 1 into 2, and so on. Never change or remove one:
  * old saves go through all of them. Add one when a field changes, or when a
  * chart item is removed, renamed, or requires something else. A new item
  * needs none.
  */
-const UPGRADES: readonly ProfileUpgrade[] = [upgradeV1ToV2, upgradeV2ToV3, upgradeV3ToV4];
+const UPGRADES: readonly ProfileUpgrade[] = [
+  upgradeV1ToV2,
+  upgradeV2ToV3,
+  upgradeV3ToV4,
+  upgradeV4ToV5,
+];
 
 export const PROFILE_SCHEMA_VERSION = UPGRADES.length + 1;
 
