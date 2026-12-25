@@ -13,6 +13,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   MS_PER_TICK,
+  GODDESS_TRIAL_NAMES,
+  SETUP_PRESET_NAMES,
+  goddessRoster,
+  debugGoddessTrialAdjutants,
   adjutantKindForPreset,
   Session,
   replaySession,
@@ -1452,5 +1456,89 @@ test("ability TP trial inherits growth on recruitment and revival and replays th
   });
   expect(ended!.result).toEqual(reference.result());
   expect(replaySession(ended!.replay).result).toEqual(ended!.result);
+  await assertIsolated(page);
+});
+
+test("grouped native debug chooser keeps all IDs, comparison hints and existing launch rules (#533)", async ({
+  page,
+}) => {
+  await installFixedWorkerClock(page);
+  await page.goto("/?mode=debug");
+  const launch = chooser(page);
+  const setup = launch.getByLabel("試遊する準備");
+  const goddess = launch.getByLabel("女神の試遊設定（仮性能）");
+  await expect(launch).toBeVisible();
+  expect(await starts(page)).toEqual([]);
+  await assertIsolated(page);
+  await expect(setup).toHaveValue("default");
+  await expect(goddess).toHaveValue("");
+  const optionValues = (selector: string) =>
+    launch
+      .locator(selector)
+      .evaluateAll((options) =>
+        options.map((option) => (option as HTMLOptionElement).value).sort(),
+      );
+  expect(await optionValues("#debug-setup optgroup option")).toEqual(
+    [...SETUP_PRESET_NAMES].sort(),
+  );
+  expect(await optionValues("#debug-goddess optgroup option")).toEqual(
+    ["", ...GODDESS_TRIAL_NAMES, ...goddessRoster().map((r) => r.id)].sort(),
+  );
+  await expect(setup.locator("option")).toHaveCount(SETUP_PRESET_NAMES.length);
+  await expect(goddess.locator("option")).toHaveCount(
+    1 + GODDESS_TRIAL_NAMES.length + goddessRoster().length,
+  );
+  await expect(launch.locator("#debug-goddess-summary")).toContainText("開始時はOFF");
+  await setup.selectOption("front_renewal_trial");
+  await expect(launch.locator("#debug-setup-summary")).toContainText("対照：速敵");
+  await setup.selectOption("ranged_enemy_trial");
+  await expect(launch.locator("#debug-setup-summary")).toContainText("進行早送り");
+  await setup.selectOption("ability_tp_trial");
+  await expect(launch.locator("#debug-setup-summary")).toContainText("対照：能力MP改修");
+  await expect(launch).not.toContainText("通常販売なし");
+  await goddess.selectOption("shared_ability_tp");
+  await expect(goddess).toHaveValue("shared_ability_tp");
+  await setup.selectOption("squads_8_trial");
+  await expect(goddess).toHaveValue("");
+  await expect(goddess.locator('option[value="shared_ability_tp"]')).toBeDisabled();
+  await goddess.selectOption("shared_multifront");
+  await expect(launch.locator("#debug-goddess-summary")).toContainText("対照：多方面配備の対照");
+  const details = launch.getByRole("checkbox", { name: /詳細デバッグ表示/ });
+  await expect(details).not.toBeChecked();
+  await details.check();
+  // User override must persist when setup changes.
+  await setup.selectOption("squads_20_trial");
+  await expect(details).toBeChecked();
+  await expect(launch.locator("#debug-setup-summary")).toContainText(
+    "実端末の動作保証ではありません",
+  );
+  await setup.selectOption("squads_8_trial");
+  for (const width of [360, 412, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const control of [setup, goddess, launch.getByRole("button", { name: "試遊を始める" })]) {
+      const box = await control.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(40);
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+  await launch.getByLabel(/シード/).fill("1");
+  await launch.getByRole("button", { name: "試遊を始める" }).click();
+  const expected = resolveSetupPreset("squads_8_trial");
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([
+      {
+        seed: 1,
+        playMode: "debug",
+        setup: expected,
+        adjutants: debugGoddessTrialAdjutants("shared_multifront", expected.squad_jobs.length),
+      },
+    ]);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
   await assertIsolated(page);
 });
