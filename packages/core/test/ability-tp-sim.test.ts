@@ -276,6 +276,9 @@ describe("run-local ability TP purchases (#477)", () => {
     const first = offer(sim, 1, "snipe")!;
     expect(first.next_effects?.before[0]?.amount).toBe(115);
     expect(first.next_effects?.after[0]?.amount).toBe(135);
+    // Even a consumer ignoring the readonly contract cannot change combat data.
+    Object.assign(first.next_effects!.after[0]!, { amount: 999 });
+    expect(offer(sim, 1, "snipe")!.next_effects?.after[0]?.amount).toBe(135);
     sim.step([
       ...Array.from({ length: 4 }, () => buy(1, "high_ground")),
       ...Array.from({ length: 4 }, () => buy(1, "quick_cast")),

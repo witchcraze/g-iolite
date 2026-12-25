@@ -1439,8 +1439,29 @@ export class Sim {
       row.ready = reason === "";
       row.effect_changes = changes;
       if (next === undefined) delete row.next_effects;
-      else if (row.next_effects?.before !== current || row.next_effects.after !== next) {
-        row.next_effects = { before: current, after: next };
+      else {
+        // View data must not alias the simulation's effect definitions. Keep
+        // the existing copies in a reused buffer only while their values match.
+        const matches = (
+          values: readonly Pick<Effect, "kind" | "amount" | "radius">[],
+          effects: readonly Effect[],
+        ): boolean =>
+          values.length === effects.length &&
+          effects.every(
+            (e, k) =>
+              values[k]!.kind === e.kind &&
+              values[k]!.amount === e.amount &&
+              values[k]!.radius === e.radius,
+          );
+        if (
+          row.next_effects === undefined ||
+          !matches(row.next_effects.before, current) ||
+          !matches(row.next_effects.after, next)
+        ) {
+          const copy = (effects: readonly Effect[]) =>
+            effects.map(({ kind, amount, radius }) => ({ kind, amount, radius }));
+          row.next_effects = { before: copy(current), after: copy(next) };
+        }
       }
       if (reason !== "") row.reason = reason;
       else delete row.reason;

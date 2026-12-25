@@ -75,9 +75,14 @@ export interface AbilityUpgradeView {
   readonly reason?: RejectReasonValue;
   /** The next full effect row changes; actual situational utility may still be masked. */
   readonly effect_changes: boolean;
-  /** Definition rows, not the realized combat result. Only present for a next level. */
-  readonly next_effects?: { readonly before: readonly Effect[]; readonly after: readonly Effect[] };
+  /** Definition values, not the realized combat result. Only present for a next level. */
+  readonly next_effects?: {
+    readonly before: readonly AbilityEffectView[];
+    readonly after: readonly AbilityEffectView[];
+  };
 }
+
+type AbilityEffectView = Readonly<Pick<Effect, "kind" | "amount" | "radius">>;
 
 export interface SquadView {
   readonly order: OrderKindName;

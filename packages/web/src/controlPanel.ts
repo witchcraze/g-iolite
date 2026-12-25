@@ -232,11 +232,19 @@ export class ControlPanel {
   ) {
     this.ensureSquads(SQUAD_SLOTS);
 
-    this.deploy = pictureButton("recruit", "deploy-btn", () => callbacks.onBuyNode("deploy"), "TP");
+    this.deploy = pictureButton(
+      "recruit",
+      "deploy-btn",
+      () => {
+        if (!this.deploy.slot.hidden && !this.deploy.btn.disabled) callbacks.onBuyNode("deploy");
+      },
+      "TP",
+    );
     this.deploy.btn
       .querySelector(".buy-caption .icon")
       ?.replaceWith(element("span", "buy-action", "出撃"));
     this.deploy.slot.hidden = true;
+    this.deploy.btn.disabled = true;
     this.abilityRow.hidden = true;
     const buyRow = element("div", "control-group control-buys");
     for (const node of PURCHASES) {
@@ -409,6 +417,7 @@ export class ControlPanel {
     this.root.classList.toggle("ability-tp-trial", trial);
     this.updateAbilities(trial ? sq.ability_upgrades! : [], state, goddessName, goddessOn);
     this.deploy.slot.hidden = !trial || sq?.deployed !== false;
+    this.deploy.btn.disabled = true;
     if (!this.deploy.slot.hidden && states !== null) {
       this.deploy.textEl.textContent = states.recruit.cost;
       this.deploy.btn.disabled = !running || goddessOn || !states.recruit.possible;
@@ -561,7 +570,7 @@ export class ControlPanel {
           : "";
       describe(
         part,
-        `${label} TP強化 部隊${this.selectedSquad} ${part.textEl.textContent} ${status}`,
+        `${label} TP強化 部隊${this.selectedSquad} ${part.textEl.textContent} ${effect.textContent} ${status}`,
         [
           label,
           part.textEl.textContent,
