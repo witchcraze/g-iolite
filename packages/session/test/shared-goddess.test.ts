@@ -1,4 +1,5 @@
-import { BotKind } from "@g-iolite/bots";
+import { BotKind, resolveRosterGoddess } from "@g-iolite/bots";
+import { resolveProfiledAdjutant } from "../src/goddessProfiles.js";
 import { CommandType, EV_COMMAND, EV_REJECT, NodeName, type Setup } from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
 import {
@@ -268,5 +269,63 @@ describe.each(candidates)("%i squads / %s", (n, trial: GoddessTrialName) => {
         );
     },
     30_000,
+  );
+});
+
+describe("#512 escort twin debug identities", () => {
+  it("keeps equal Aqua v1 budget and profile apart from explicit escort decision; ordinary IDs remain guarded", () => {
+    const cfgA = debugGoddessTrialAdjutants("shared_escort_control", 1)[1]!;
+    const cfgB = debugGoddessTrialAdjutants("shared_escort", 1)[1]!;
+    expect(cfgA.goddess_id).not.toBe(cfgB.goddess_id);
+    expect(() => new Session({ seed: 1, adjutants: { 1: cfgB } })).toThrow(/debug/);
+    expect(
+      () =>
+        new Session({
+          seed: 1,
+          playMode: "normal",
+          normalOrigin: normalOriginFromProfile(firstProfile()),
+          adjutants: { 1: cfgB },
+        }),
+    ).toThrow();
+    const base = resolveProfiledAdjutant(cfgA, "debug")!;
+    const trial = resolveProfiledAdjutant(cfgB, "debug")!;
+    const aqua = resolveRosterGoddess("aquamarine", 1, { capacity: 0, reaction: 0 }).profile;
+    expect(base).toEqual({ ...aqua, id: cfgA.goddess_id });
+    expect(trial).toEqual({
+      ...base,
+      id: cfgB.goddess_id,
+      params: { ...base.params, healEscort: true },
+    });
+    expect(aqua.params.healEscort).toBeUndefined();
+  });
+  it.each(["shared_escort_control", "shared_escort"] as const)(
+    "replays the explicit trial %s under shared capacity",
+    (name) => {
+      const base = resolveSetupPreset("jobs_silver_ultimate_goddess");
+      const setup = {
+        ...base,
+        start: base.squad_jobs.map((job, i) => ({ job, squad: i + 1 })),
+        tuning: { ...base.tuning, guild_durability: 500 },
+      };
+      const session = new Session({
+        seed: 1,
+        setup,
+        playMode: "debug",
+        adjutants: debugGoddessTrialAdjutants(name, 4),
+      });
+      while (!session.over()) session.advanceBy(60_000);
+      const replay = session.replay(),
+        result = session.result();
+      expect(replaySession(replay)).toEqual({ replay, result });
+      expect(replay.adjutant_log.map((a) => a.goddess_id)).toEqual(
+        Array(4).fill(debugGoddessTrialAdjutants(name, 1)[1]!.goddess_id),
+      );
+      const counts = new Map<number, number>();
+      for (const c of replay.commands) {
+        const m = Math.trunc(c.tick / 600);
+        counts.set(m, (counts.get(m) ?? 0) + 1);
+      }
+      expect([...counts.values()].every((n) => n <= 10)).toBe(true);
+    },
   );
 });

@@ -23,7 +23,35 @@ const basic: GoddessProfile = {
   ultimate: "immediate",
   coordinate: false,
 };
+// #512 twin debug IDs: freeze Aqua v1/zero-growth candidate values rather
+// than letting any future ordinary roster change alter this trial's replay.
+const escortControl: GoddessProfile = {
+  id: "trial_escort_control",
+  version: 1,
+  capacity: 10,
+  params: {
+    buyIntervalSeconds: 6,
+    buyReservePct: 140,
+    reactMinSeconds: 1,
+    reactMaxSeconds: 4,
+    safeSeconds: 3,
+    dangerSeconds: 6,
+    maxRaidSeconds: 35,
+    leavesHolder: true,
+    alone: { dangerSeconds: 8, safeSeconds: 6, maxRaidSeconds: 40, maxTravel: 1500 },
+    compositionJudgment: true,
+    hikuiWorth: 2,
+  },
+  ultimate: "situational",
+  coordinate: true,
+};
 const identities: Readonly<Record<string, GoddessProfile>> = {
+  trial_escort_control: escortControl,
+  trial_escort: {
+    ...escortControl,
+    id: "trial_escort",
+    params: { ...escortControl.params, healEscort: true },
+  },
   trial_basic_a: basic,
   trial_basic_b: { ...basic, id: "trial_basic_b" },
   trial_ability_tp: {
@@ -88,6 +116,8 @@ export const GODDESS_TRIAL_NAMES = [
   "split_basic",
   "shared_tactical",
   "shared_ability_tp",
+  "shared_escort_control",
+  "shared_escort",
 ] as const;
 export type GoddessTrialName = (typeof GODDESS_TRIAL_NAMES)[number];
 export function isGoddessTrialName(name: string): name is GoddessTrialName {
@@ -109,13 +139,17 @@ export function debugGoddessTrialAdjutants(
   const configs: Record<number, AdjutantConfig> = {};
   for (let q = 1; q <= squads; q++) {
     const id =
-      name === "shared_ability_tp"
-        ? "trial_ability_tp"
-        : name === "shared_tactical"
-          ? "trial_tactical"
-          : name === "split_basic" && q % 2 === 0
-            ? "trial_basic_b"
-            : "trial_basic_a";
+      name === "shared_escort_control"
+        ? "trial_escort_control"
+        : name === "shared_escort"
+          ? "trial_escort"
+          : name === "shared_ability_tp"
+            ? "trial_ability_tp"
+            : name === "shared_tactical"
+              ? "trial_tactical"
+              : name === "split_basic" && q % 2 === 0
+                ? "trial_basic_b"
+                : "trial_basic_a";
     configs[q] = {
       kind: PROFILED_GODDESS_KIND,
       goddess_id: id,
