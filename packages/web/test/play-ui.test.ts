@@ -28,6 +28,7 @@ import { DebugPanel } from "../src/debugPanel.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "../src/controls.js";
 import { extractForecasts } from "../src/forecasts.js";
 import {
+  abilityTpEffectText,
   formatCentiLoot,
   formatGameTime,
   goddessLabel,
@@ -730,6 +731,9 @@ function openControls(callbacks = NO_CONTROLS) {
     buys: () => byClass("buy-btn"),
     goddess: () => byClass("goddess-btn")[0]!,
     ultimate: () => byClass("ultimate-btn")[0],
+    abilityRow: () => byClass("control-abilities")[0]!,
+    abilityButtons: () => byClass("ability-tp-btn"),
+    deploy: () => byClass("deploy-btn")[0]!,
     show: (state: RunClientState, ui: Partial<ControlUiState> = {}) =>
       panel.update(state, { selectedSquad: 1, speed: 1, wholeMap: true, ...ui }),
   };
@@ -785,6 +789,82 @@ describe("selected squad ultimate control (#157)", () => {
       expect(nameOf(skill)).toContain("女神ON");
       controls.show({ ...state, status: "ended" });
       expect(skill.disabled).toBe(true);
+    });
+  });
+});
+
+describe("selected squad ability TP controls (#479)", () => {
+  it("uses only the debug trial View and preserves existing ownership and readiness", () => {
+    withFakeDom(() => {
+      const setup = resolveSetupPreset("ability_tp_trial");
+      const session = new Session({ seed: 1, setup, playMode: "debug" });
+      const state = stateOf(session, { setup });
+      const normal = openControls();
+      normal.show(state);
+      expect(normal.abilityRow().hidden).toBe(true);
+      const debug = openControls({ ...NO_CONTROLS, onDebugSettings: () => {} });
+      debug.show({ ...state, setup: null });
+      expect(debug.abilityRow().hidden).toBe(true);
+      debug.show(state);
+      expect(debug.abilityRow().hidden).toBe(false);
+      const control = debug.abilityButtons()[0]!;
+      expect(control.disabled).toBe(false);
+      expect(control.textContent).toContain("特効加算 115→135%");
+      const view = state.view!;
+      const q = view.squads[0]!;
+      const offer = q.ability_upgrades![0]!;
+      expect(
+        abilityTpEffectText({
+          ...offer,
+          effect_changes: true,
+          next_effects: {
+            before: [{ kind: 3, amount: 115, radius: 0 }],
+            after: [{ kind: 3, amount: 135, radius: 0 }],
+          },
+        }),
+      ).toBe("射程加算 115→135");
+      expect(abilityTpEffectText({ ...offer, effect_changes: false })).toBe("次効果変化なし");
+      const show = (
+        row: Partial<typeof offer> = {},
+        overrides: Partial<typeof q> = {},
+        on = false,
+      ) =>
+        debug.show({
+          ...state,
+          view: {
+            ...view,
+            squads: [
+              { ...q, ...overrides, ability_upgrades: [{ ...offer, ...row }] },
+              ...view.squads.slice(1),
+            ],
+          },
+          adjutantSquads: [on, false, false, false],
+        });
+      for (const [reason, label] of [
+        ["ability_upgrade_locked", "MP育成なし"],
+        ["ability_upgrade_max", "上限"],
+        ["not_enough_loot", "TP不足"],
+        ["command_cap", "手数上限"],
+        ["not_deployed", "未出撃"],
+      ] as const) {
+        show({ reason, ready: false });
+        expect(control.disabled).toBe(true);
+        expect(control.textContent).toContain(label);
+      }
+      show({}, { downed: q.members });
+      expect(control.disabled).toBe(false); // Deployed, fully downed is not undeployed.
+      show({}, {}, true);
+      expect(control.disabled).toBe(true);
+      expect(control.textContent).toContain("女神ON");
+      debug.show(state, { selectedSquad: 3 });
+      expect(debug.abilityButtons()).toHaveLength(3);
+      expect(debug.abilityButtons().every((btn) => btn.disabled)).toBe(true);
+      debug.show(state);
+      expect(debug.abilityButtons()[1]!.disabled).toBe(true);
+      debug.show({ ...state, status: "ended" });
+      expect(control.disabled).toBe(true);
+      debug.show({ ...state, setup: null });
+      expect(debug.abilityRow().hidden).toBe(true);
     });
   });
 });

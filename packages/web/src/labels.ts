@@ -1,4 +1,5 @@
-import type { RejectReasonValue, View } from "@g-iolite/core";
+import type { AbilityUpgradeView, RejectReasonValue, View } from "@g-iolite/core";
+import type { EffectKindValue } from "@g-iolite/core/content";
 import {
   MS_PER_TICK,
   goddessRoster,
@@ -103,6 +104,10 @@ const ESCALATION_LABELS: Readonly<Record<string, string>> = {
 const REJECT_REASON_META: Readonly<
   Record<string, { readonly label: string; readonly level: LogLevel }>
 > = {
+  ability_upgrade_locked: { label: "MPで育成していない能力です", level: "warn" },
+  ability_upgrade_max: { label: "能力のTP強化上限に達しています", level: "warn" },
+  ability_upgrade_not_equipped: { label: "装備していない能力です", level: "warn" },
+  ability_upgrade_invalid_payload: { label: "能力強化には余分な指定ができません", level: "warn" },
   adjutant_active: {
     label: "女神が操作中の部隊には命令できません（女神をオフにしてください）",
     level: "warn",
@@ -181,9 +186,52 @@ export function abilityChoiceLabel(ability: string): string {
   return description === undefined ? label : `${label}（${description}）`;
 }
 
+// The core defines the trial values. These names describe effect fields, not
+// game rules: in particular, a changed row is not a promise of realized utility.
+const TP_EFFECT_LABELS: Readonly<Record<EffectKindValue, string>> = {
+  1: "被ダメージ軽減",
+  2: "移動速度",
+  3: "射程加算",
+  4: "特効加算",
+  5: "減速",
+  6: "範囲攻撃",
+  7: "撃破時爆散",
+  8: "詠唱短縮",
+  9: "挑発範囲",
+  10: "回復係数",
+  11: "加護軽減",
+};
+
+export function abilityTpEffectText(offer: AbilityUpgradeView): string {
+  if (offer.next_effects === undefined) return "次効果なし";
+  const { before, after } = offer.next_effects;
+  const changes = after.flatMap((effect, i) => {
+    const old = before[i]!;
+    const label = TP_EFFECT_LABELS[effect.kind];
+    return [
+      ...(effect.amount !== old.amount
+        ? [`${label} ${old.amount}→${effect.amount}${effect.kind === 3 ? "" : "%"}`]
+        : []),
+      ...(effect.radius !== old.radius ? [`${label} ${old.radius}→${effect.radius}`] : []),
+    ];
+  });
+  if (!offer.effect_changes || changes.length === 0) return "次効果変化なし";
+  // The current candidate has integer-rounding and intrinsic/max-composition
+  // limitations; do not describe these as a guaranteed power increase.
+  const caveat = after.some((e) => e.kind === 8)
+    ? "（丸め・上限あり）"
+    : after.some((e) => e.kind === 10 || e.kind === 11)
+      ? "（固有効果等で埋没あり）"
+      : "";
+  return `${changes.join(" / ")}${caveat}`;
+}
+
 export function nodeLabel(node: string): string {
   // Deploy is a purchase intent using the recruit content row, not a new content node.
-  return node === "deploy" ? "出撃" : (nodePresentation(node)?.label ?? node);
+  if (node === "deploy") return "出撃";
+  if (node.startsWith("ability_upgrade:"))
+    return `${abilityLabel(node.slice("ability_upgrade:".length))} TP強化`;
+  return nodePresentation(node)?.label ?? node;
 }
 
 export function escalationLabel(escalation: string): string {

@@ -1,4 +1,4 @@
-import type { SquadView, View } from "@g-iolite/core";
+import type { AbilityUpgradeView, SquadView, View } from "@g-iolite/core";
 import {
   allAdjutantsOn,
   hasAnyGoddessAssignment,
@@ -12,6 +12,8 @@ import type { Speed } from "./controls.js";
 import { squadColor } from "./squadColors.js";
 import { button, element, icon, resourceHelp, type IconName } from "./dom.js";
 import {
+  abilityLabel,
+  abilityTpEffectText,
   formatRemainingSeconds,
   goddessIdentityLabel,
   jobLabel,
@@ -39,6 +41,14 @@ export function runAllGoddessName(state: RunClientState, fallback: string): stri
   }
   return "担当女神";
 }
+
+const ABILITY_TP_REASONS: Readonly<Record<string, string>> = {
+  ability_upgrade_locked: "MP育成なし",
+  ability_upgrade_max: "上限",
+  not_deployed: "未出撃",
+  not_enough_loot: "TP不足",
+  command_cap: "手数上限",
+};
 
 const ULTIMATE_REASONS: Readonly<Record<string, string>> = {
   ultimate_cooldown: "準備中",
@@ -192,6 +202,15 @@ export class ControlPanel {
   private readonly squads: { readonly part: PictureButton; readonly countEl: HTMLElement }[] = [];
   private readonly squadRow = element("div", "control-group control-squads");
   private readonly buys = new Map<Purchase, PictureButton>();
+  private readonly deploy: PictureButton;
+  private readonly abilityRow = element("div", "control-group control-abilities");
+  private readonly abilityButtons: {
+    readonly part: PictureButton;
+    readonly caption: HTMLElement;
+    readonly effect: HTMLElement;
+    readonly reason: HTMLElement;
+    node: string;
+  }[] = [];
   private readonly goddess: PictureButton;
   private readonly goddessNameEl = element("span", "goddess-name");
   private readonly ultimate: PictureButton | null;
@@ -213,6 +232,20 @@ export class ControlPanel {
   ) {
     this.ensureSquads(SQUAD_SLOTS);
 
+    this.deploy = pictureButton(
+      "recruit",
+      "deploy-btn",
+      () => {
+        if (!this.deploy.slot.hidden && !this.deploy.btn.disabled) callbacks.onBuyNode("deploy");
+      },
+      "TP",
+    );
+    this.deploy.btn
+      .querySelector(".buy-caption .icon")
+      ?.replaceWith(element("span", "buy-action", "出撃"));
+    this.deploy.slot.hidden = true;
+    this.deploy.btn.disabled = true;
+    this.abilityRow.hidden = true;
     const buyRow = element("div", "control-group control-buys");
     for (const node of PURCHASES) {
       const part = pictureButton(
@@ -282,7 +315,15 @@ export class ControlPanel {
     // Only after a run, when the result was closed to look at the map.
     this.resultBtn = button("結果内訳", callbacks.onOpenResultModal, "hud-button primary");
     this.resultBtn.hidden = true;
-    root.append(this.menuEl, this.resultBtn, this.squadRow, buyRow, toolRow);
+    root.append(
+      this.menuEl,
+      this.resultBtn,
+      this.abilityRow,
+      this.squadRow,
+      this.deploy.slot,
+      buyRow,
+      toolRow,
+    );
   }
 
   /** Keep the four legacy placeholders and create more numbered controls only when used. */
@@ -367,13 +408,38 @@ export class ControlPanel {
     const goddessName = runGoddessName(state, ui.selectedSquad, this.goddessName);
     const assigned = hasGoddessAssignment(state, ui.selectedSquad);
     const states = view === null ? null : purchaseStates(view, ui.selectedSquad);
+    const sq = view?.squads[ui.selectedSquad - 1];
+    // A trial must opt in both at debug launch and in the actual Worker View.
+    const trial =
+      this.callbacks.onDebugSettings !== undefined &&
+      state.setup?.ability_tp_trial === true &&
+      sq?.ability_upgrades !== undefined;
+    this.root.classList.toggle("ability-tp-trial", trial);
+    this.updateAbilities(trial ? sq.ability_upgrades! : [], state, goddessName, goddessOn);
+    this.deploy.slot.hidden = !trial || sq?.deployed !== false;
+    this.deploy.btn.disabled = true;
+    if (!this.deploy.slot.hidden && states !== null) {
+      this.deploy.textEl.textContent = states.recruit.cost;
+      this.deploy.btn.disabled = !running || goddessOn || !states.recruit.possible;
+      this.deploy.btn.classList.toggle(
+        "affordable",
+        !this.deploy.btn.disabled && states.recruit.affordable,
+      );
+      this.deploy.btn.classList.toggle("unaffordable", !states.recruit.affordable);
+      const detail = goddessOn
+        ? `${goddessName}が操作中（オフにしてください）`
+        : states.recruit.text;
+      describe(this.deploy, `出撃 ${states.recruit.cost} TP ${detail}`);
+    }
     // Retain the intention displayed by this button until the next UI update:
     // an already-deployed response must not turn a stale deploy click into a recruit.
-    this.recruitIntent =
-      view?.squads[ui.selectedSquad - 1]?.deployed === false ? "deploy" : "recruit";
+    this.recruitIntent = sq?.deployed === false && !trial ? "deploy" : "recruit";
     this.recruitLabel.textContent = nodeLabel(this.recruitIntent);
     for (const [node, part] of this.buys) {
-      const buy = states?.[node];
+      const buy =
+        trial && node === "recruit" && sq?.deployed === false
+          ? states?.upgrade // The separate deploy button owns this intent in the trial.
+          : states?.[node];
       const label = nodeLabel(node === "recruit" ? this.recruitIntent : node);
       part.textEl.textContent = buy?.cost ?? "—";
       part.btn.disabled = !running || goddessOn || buy === undefined || !buy.possible;
@@ -449,6 +515,74 @@ export class ControlPanel {
     describe(this.speed, `速さ ${ui.speed}倍`);
     this.wholeMap.btn.disabled = ui.wholeMap;
     this.resultBtn.hidden = state.result === null;
+  }
+
+  private updateAbilities(
+    offers: readonly AbilityUpgradeView[],
+    state: RunClientState,
+    goddessName: string,
+    goddessOn: boolean,
+  ): void {
+    this.abilityRow.hidden = offers.length === 0;
+    // Reuse slots across snapshots (and selections) rather than rebuild the
+    // interactive elements each tick. A hidden slot never sends a command.
+    while (this.abilityButtons.length < offers.length) {
+      const part = pictureButton("upgrade", "ability-tp-btn", () => {
+        if (!part.slot.hidden && !part.btn.disabled) this.callbacks.onBuyNode(entry.node);
+      });
+      const caption = element("span", "ability-tp-caption");
+      const effect = element("span", "ability-tp-effect");
+      const reason = element("span", "ability-tp-reason");
+      part.btn.textContent = "";
+      part.btn.append(caption, part.textEl, effect, reason);
+      const entry = { part, caption, effect, reason, node: "" };
+      this.abilityButtons.push(entry);
+      this.abilityRow.append(part.slot);
+    }
+    for (const [i, entry] of this.abilityButtons.entries()) {
+      const offer = offers[i];
+      const { part, caption, effect, reason } = entry;
+      part.slot.hidden = offer === undefined;
+      entry.node = offer?.node ?? "";
+      if (offer === undefined) {
+        part.btn.disabled = true;
+        continue;
+      }
+      const label = abilityLabel(offer.ability);
+      const status =
+        state.status !== "running"
+          ? "終了"
+          : goddessOn
+            ? "女神ON"
+            : offer.ready
+              ? "購入可"
+              : (ABILITY_TP_REASONS[offer.reason ?? ""] ?? "購入不可");
+      caption.textContent = label;
+      part.textEl.textContent = `Lv${offer.level}/${offer.cap}・${offer.next_cost === 0 ? "—" : offer.next_cost + " TP"}`;
+      effect.textContent = abilityTpEffectText(offer);
+      reason.textContent = status;
+      part.btn.disabled = state.status !== "running" || goddessOn || !offer.ready;
+      part.btn.classList.toggle("affordable", !part.btn.disabled);
+      const detail = goddessOn
+        ? `${goddessName}が操作中（オフにしてください）`
+        : offer.reason
+          ? rejectReasonInfo(offer.reason, goddessName).label
+          : "";
+      describe(
+        part,
+        `${label} TP強化 部隊${this.selectedSquad} ${part.textEl.textContent} ${effect.textContent} ${status}`,
+        [
+          label,
+          part.textEl.textContent,
+          effect.textContent,
+          "定義上の次効果（実効は状況による）",
+          status,
+          detail,
+        ]
+          .filter(Boolean)
+          .join("・"),
+      );
+    }
   }
 
   private toggleMenu(open = Boolean(this.menuEl.hidden)): void {
