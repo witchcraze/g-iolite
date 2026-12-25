@@ -1,9 +1,38 @@
 {
   "measurement_format": 1,
   "purpose": "stage-four-minimum-check",
-  "measured_at": "2026-12-25T06:38:00Z",
+  "measured_at": "2026-12-25T07:15:23Z",
   "sources": {
-    "candidate": {
+    "current": {
+      "kind": "main",
+      "commit": "6a5eda5e1be9955a1ba3ab44084e77299913427d",
+      "tree": "1ec330925c9a1d310436b075668cca3b0dc3e070",
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "input_objects": {
+        "packages/core/src": "02fc8fadff919a81eefffc758da0b4ac2fcd494f",
+        "packages/bots/src": "16717ea0cfb816ecea42f884a5dde09594e65fa7",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/batch/configs": "4e6ed66683960bbca2e4312452540e35d528d5c1",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/session/src/presets.ts": "720c9e05d4817f63bbd1d020b2caf529eca8da1a",
+        "packages/session/src": "7df41f5293750a9d4c46c1c53e4e0fd6d69de9a1",
+        "packages/web/src": "49bce90d72d24fa3751f0ad6cd6b829c0ed5a55d",
+        "packages/web/test/e2e/deploy.e2e.ts": "bdaa9bf5ec86c0b4144dbc67488d2e0311f833bb",
+        "packages/web/test/e2e/debug-mode.e2e.ts": "449bb7f6f7c0123c22cd33c4d9c18a6891dc9880",
+        "packages/web/test/e2e/nest-composition.e2e.ts": "06b105824f4c04bea668bb21d5249a7c79b0093a"
+      }
+    },
+    "smoke": {
       "kind": "experiment",
       "commit": "c6c8a992cb128b63a3632d12dbf54e8aedcc2373",
       "tree": "bf261f8665bcf65b2bc63470284c3c23d4bff9f4",
@@ -28,1126 +57,1157 @@
       }
     }
   },
+  "verification": {
+    "total_current_runs": 3200,
+    "current_run_time_utc": ["2026-12-25T07:12:11Z", "2026-12-25T07:15:23Z"],
+    "finished_wins": 0,
+    "falls": 3200,
+    "rejections": {
+      "command_cap": 47,
+      "not_enough_loot": 952
+    },
+    "ultimate_casts": 0,
+    "prior_smoke_record_object": "d742eefd4fb7ff2e4ca269bd7b807a7393eab12e",
+    "prior_smoke_input_objects_equal": 15,
+    "prior_smoke_run_count": 900,
+    "prior_smoke_raw_and_summary_hashes_match": [
+      {
+        "name": "bronze",
+        "sample_count": 300,
+        "raw_sha256": "d6f4aae64eaf76806c57dcd824cf3b6b7bb3ce4b3050fb27a534a9bc0e0bc2df",
+        "summary_sha256": "8d5509bb204c991258625a4c1e1cd1e952b6c5116e371101e3b15101465f54cd"
+      },
+      {
+        "name": "silver",
+        "sample_count": 300,
+        "raw_sha256": "00943a311056df5edc97dfef387671d827c8794dd16f97a17887057f2e07d1f8",
+        "summary_sha256": "873a24b49932f4d23fd1e2ccf1e81a832f4704f56ce6de20e7a89e500d61f7e6"
+      },
+      {
+        "name": "gold",
+        "sample_count": 300,
+        "raw_sha256": "634d1a0e33f689aa09f8a2cd7c8f1f12607560a01b54597c3cab832fee743f3e",
+        "summary_sha256": "df054619f153b12d660b1a968c3702418366aa420c83517827b141e2c9433190"
+      }
+    ],
+    "prior_smoke_reconstruction": "Filter current stage tier group1 rows to the old 3 bots, use old config and code_version, formatRunsJsonl / summarize+formatSummaryJson. Old raw+summary SHA match all 6, not relabeled. Repeated because original raw not retained and every per-seed baseline difference required. 900 old runs are a subset of current 3200, not added to sample count.",
+    "endpoint_observer_run_count": 64,
+    "endpoint_observer_raw_sha256": "ea031176d60533c809e0fc694ad94304b44a44a773a478ec63ab274c439071c7",
+    "spot_repeat_run_count": 64,
+    "spot_repeat_note": "executeSync with seed count1, seeds1,100,101,200; marshalRun compares each run line (not header); 64/64 identical",
+    "reproduction_recipe_check": "Disposable clone at record-containing commit: extract command then exact measured HEAD checkout; prepare command matched all eight original config files byte-for-byte, source/object checks passed. Rebuilt batch with copied pinned dependencies and ran observer command sequentially; all 64 runStats/labels matched original full JSON bytes and endpoint SHA256.",
+    "local_node_tests": {
+      "files": 70,
+      "tests": 942,
+      "passed": 942,
+      "command": "npm test -- --maxWorkers=2",
+      "format_lint_typecheck": "pass",
+      "runtime": "Node v26.15.1; Docker unavailable"
+    },
+    "local_browser": {
+      "tests": 13,
+      "passed": 13,
+      "runtime": "Chromium158 (local fallback, official pinned browser via CI separately)",
+      "files": [
+        "packages/web/test/e2e/debug-mode.e2e.ts",
+        "packages/web/test/e2e/deploy.e2e.ts",
+        "packages/web/test/e2e/nest-composition.e2e.ts"
+      ],
+      "first_grep": "opens and saves upper jobs through normal MP|explicit ultimate goddess trial|one tap casts from the real Worker|nest composition trial is opt-in|ranged candidate is shown|normal mode launches the saved preparation|legacy preparations do not create",
+      "second_grep": "starts only the explicit debug trial|multi-slot trial lists|composition at "
+    }
+  },
+  "case_reproduction": "Use a disposable clone. First check out the commit containing this updated #136 record, run reproduction_extract_command to copy that record to Git-ignored .cache/136/measurement-record.json, then check out sources.current.commit (the measured main, whose tracked record is the older #173). Do not read the old tracked record after switching. Run npm ci and npx tsc -b, then reproduction_prepare_command, each case.reproduction and comparisons.reproduction. The prepare command requires exact measured HEAD and all recorded current input objects, plus each source config blob. Each case.config references its complete setup in that pinned config file; only bots, seed_start, seed_count, bot_seed are overridden. Equivalently a separately saved copy of this updated #136 record may be used at .cache/136/measurement-record.json. The recorded setup exactly equals normal setupUpTo(income_up_1) or stage4JobSetup tier; 4 squads max3, TP600, +5 TP/sec, no ability/ultimate/extra slot flags.",
+  "metric_columns": {
+    "outcome": [
+      "score_p10",
+      "score_p50",
+      "end_tick_p10",
+      "end_tick_p50",
+      "won",
+      "depth_p50",
+      "score_kills_p50",
+      "score_nests_p50",
+      "score_apex_p50",
+      "kills_p50",
+      "spawned_p50",
+      "kill_rate_x10",
+      "nests_destroyed_p50",
+      "apex_kills_p50"
+    ],
+    "pressure": [
+      "arrivals_p50",
+      "downs_p50",
+      "downs_first_3min_p50",
+      "adventurers_p50",
+      "spawn_capped_sum"
+    ],
+    "economy": [
+      "loot_time_centi_p50",
+      "loot_kills_centi_p50",
+      "loot_spent_centi_p50",
+      "purchase_count_p50",
+      "longest_quiet_tick_p50",
+      "max_commands_per_minute"
+    ]
+  },
   "cases": [
     {
-      "name": "bronze",
+      "name": "warrior-1",
       "role": "baseline",
-      "source": "candidate",
+      "source": "current",
       "config": {
-        "bots": [
-          "gather",
-          "reactive",
-          "apprentice_all"
-        ],
+        "config_file": "packages/batch/configs/income-up-1.json",
+        "config_blob": "d0484d597ae0e0182501d5d7ca949ed2c30d4152",
+        "bots": ["gather", "reactive", "apprentice_all", "skilled_human"],
         "seed_start": 1,
         "seed_count": 100,
-        "bot_seed": 1,
-        "setup": {
-          "unlocked": {
-            "jobs": [
-              "warrior",
-              "archer",
-              "mage",
-              "priest"
-            ],
-            "abilities": []
-          },
-          "squad_jobs": [
-            "warrior",
-            "archer",
-            "mage",
-            "priest"
-          ],
-          "squad_limit": 3,
-          "start": [
-            {
-              "squad": 1,
-              "job": "warrior"
-            }
-          ],
-          "abilities": [],
-          "apex_kinds": [
-            "fortress",
-            "heavy",
-            "boss"
-          ],
-          "tuning": {
-            "upgrade_step_percent": 0,
-            "upgrade_growth_percent": 50,
-            "upgrade_cost_growth_percent": 17,
-            "upgrade_member_cost_percent": 25,
-            "recruit_stage_percent": 100,
-            "start_loot": 600,
-            "kill_loot_percent": 1000,
-            "carry_max_targets": 8,
-            "spawn_per_window": 12000,
-            "spawn_growth_percent": 50,
-            "stat_step_percent": 40,
-            "depth_need": 600,
-            "depth_need_step_percent": 5,
-            "depth_per_kill": 1,
-            "apex_depth_interval": 3,
-            "apex_drain_per_second": 4,
-            "guild_durability": 4000,
-            "adventurer_hp_percent": 40,
-            "revive_ticks": 80,
-            "adventurer_speed_percent": 200,
-            "small_nest_hp": 3000,
-            "nest_base_hp": 9000,
-            "nest_score": 50,
-            "nest_loot_bonus": 30,
-            "range_percent": 400,
-            "aggro_range": 600,
-            "nest_attack_range": 250,
-            "guild_reach_range": 80,
-            "loot_per_tick": 50
-          }
-        }
+        "bot_seed": 1
       },
-      "sample_count": 300,
-      "reproduction": "npm run sim -- batch -config packages/batch/configs/stage4-bronze.json -workers 2 -code-version c6c8a992cb128b63a3632d12dbf54e8aedcc2373 -runs .cache/173/bronze.jsonl -summary .cache/173/bronze.json",
-      "raw_sha256": "d6f4aae64eaf76806c57dcd824cf3b6b7bb3ce4b3050fb27a534a9bc0e0bc2df",
-      "summary_sha256": "8d5509bb204c991258625a4c1e1cd1e952b6c5116e371101e3b15101465f54cd",
+      "sample_count": 400,
+      "raw_sha256": "2b48befe40bdd2e8fbfdb644c2d206e45416d03d01367e5c3da1f86856e69daf",
+      "summary_sha256": "117b163fccc6f1a5eb0780fe89db93fc7b33f675f8647b8bcc11eba6a6092fe6",
+      "reproduction": "npm run sim -- batch -config .cache/136/warrior-1.config.json -workers 5 -code-version 6a5eda5e1be9955a1ba3ab44084e77299913427d -runs .cache/136/warrior-1.jsonl -summary .cache/136/warrior-1.json",
       "metrics": [
-        {
-          "bot": "gather",
-          "sample_count": 100,
-          "effective_bot_seed": "8046752694641394246",
-          "wins": 0,
-          "fell": 100,
-          "end_tick": {
-            "n": 100,
-            "min": 3020,
-            "p10": 3030,
-            "p50": 3030,
-            "p90": 3030,
-            "max": 3030
-          },
-          "score": {
-            "n": 100,
-            "min": 779,
-            "p10": 793,
-            "p25": 797,
-            "p50": 806,
-            "p75": 812,
-            "p90": 817,
-            "max": 827
-          },
-          "depth": {
-            "n": 100,
-            "min": 10,
-            "p10": 10,
-            "p25": 10,
-            "p50": 10,
-            "p75": 10,
-            "p90": 10,
-            "max": 10
-          },
-          "apex_kills": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p25": 0,
-            "p50": 0,
-            "p75": 0,
-            "p90": 0,
-            "max": 0
-          },
-          "nests_destroyed": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p25": 0,
-            "p50": 0,
-            "p75": 0,
-            "p90": 0,
-            "max": 0
-          },
-          "adventurers": {
-            "n": 100,
-            "min": 3,
-            "p10": 3,
-            "p25": 3,
-            "p50": 3,
-            "p75": 3,
-            "p90": 3,
-            "max": 3
-          },
-          "downs_first_3min": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p50": 0,
-            "p90": 0,
-            "max": 0
-          },
-          "deployed_squads": {
-            "1": 100
-          },
-          "command_rejections_by_reason": {},
-          "max_commands_per_minute": 11,
-          "ultimate_casts": 0
-        },
-        {
-          "bot": "reactive",
-          "sample_count": 100,
-          "effective_bot_seed": "16371180224515968467",
-          "wins": 0,
-          "fell": 100,
-          "end_tick": {
-            "n": 100,
-            "min": 2900,
-            "p10": 3406,
-            "p50": 3910,
-            "p90": 4580,
-            "max": 5000
-          },
-          "score": {
-            "n": 100,
-            "min": 2442,
-            "p10": 6636,
-            "p25": 10660,
-            "p50": 14676,
-            "p75": 24819,
-            "p90": 33941,
-            "max": 44973
-          },
-          "depth": {
-            "n": 100,
-            "min": 16,
-            "p10": 22,
-            "p25": 23,
-            "p50": 24,
-            "p75": 25,
-            "p90": 27,
-            "max": 27
-          },
-          "apex_kills": {
-            "n": 100,
-            "min": 2,
-            "p10": 4,
-            "p25": 5,
-            "p50": 5,
-            "p75": 6,
-            "p90": 6,
-            "max": 7
-          },
-          "nests_destroyed": {
-            "n": 100,
-            "min": 7,
-            "p10": 9,
-            "p25": 10,
-            "p50": 11,
-            "p75": 12,
-            "p90": 14,
-            "max": 16
-          },
-          "adventurers": {
-            "n": 100,
-            "min": 6,
-            "p10": 6,
-            "p25": 6,
-            "p50": 6,
-            "p75": 6,
-            "p90": 6,
-            "max": 6
-          },
-          "downs_first_3min": {
-            "n": 100,
-            "min": 0,
-            "p10": 1,
-            "p50": 3,
-            "p90": 8,
-            "max": 12
-          },
-          "deployed_squads": {
-            "2": 100
-          },
-          "command_rejections_by_reason": {},
-          "max_commands_per_minute": 26,
-          "ultimate_casts": 0
-        },
-        {
-          "bot": "apprentice_all",
-          "sample_count": 100,
-          "effective_bot_seed": "12455949182121006634",
-          "wins": 0,
-          "fell": 100,
-          "end_tick": {
-            "n": 100,
-            "min": 1277,
-            "p10": 3570,
-            "p50": 4360,
-            "p90": 5181,
-            "max": 5740
-          },
-          "score": {
-            "n": 100,
-            "min": 354,
-            "p10": 2432,
-            "p25": 4041,
-            "p50": 7369,
-            "p75": 12892,
-            "p90": 21173,
-            "max": 50753
-          },
-          "depth": {
-            "n": 100,
-            "min": 8,
-            "p10": 16,
-            "p25": 19,
-            "p50": 21,
-            "p75": 23,
-            "p90": 25,
-            "max": 29
-          },
-          "apex_kills": {
-            "n": 100,
-            "min": 1,
-            "p10": 2,
-            "p25": 3,
-            "p50": 4,
-            "p75": 5,
-            "p90": 5,
-            "max": 7
-          },
-          "nests_destroyed": {
-            "n": 100,
-            "min": 2,
-            "p10": 3,
-            "p25": 4,
-            "p50": 5,
-            "p75": 6,
-            "p90": 7,
-            "max": 10
-          },
-          "adventurers": {
-            "n": 100,
-            "min": 12,
-            "p10": 12,
-            "p25": 12,
-            "p50": 12,
-            "p75": 12,
-            "p90": 12,
-            "max": 12
-          },
-          "downs_first_3min": {
-            "n": 100,
-            "min": 1,
-            "p10": 7,
-            "p50": 19,
-            "p90": 28,
-            "max": 38
-          },
-          "deployed_squads": {
-            "4": 100
-          },
-          "command_rejections_by_reason": {
-            "command_cap": 3,
-            "not_enough_loot": 138
-          },
-          "max_commands_per_minute": 30,
-          "ultimate_casts": 0
-        }
+        [
+          "gather",
+          "8046752694641394246",
+          [793, 806, 3030, 3030, 0, 10, 806, 0, 0, 806, 964, 835, 0, 0],
+          [0, 2, 0, 3, 0],
+          [151500, 2510000, 2169200, 19, 283, 11],
+          [100, 0, 0, 0],
+          [0, 0],
+          [100, 100, 100, 0, 0, 0, 0],
+          [21, 72, 160, null, null, null, null],
+          [
+            [1, [3, 0, 0, 0], ["warrior", null, null, null], 0, 0],
+            [100, [3, 0, 0, 0], ["warrior", null, null, null], 0, 0]
+          ]
+        ],
+        [
+          "reactive",
+          "16371180224515968467",
+          [5803, 14833, 3355, 3810, 0, 25, 3459, 600, 7499, 3373, 4713, 733, 12, 5],
+          [8, 17, 2, 6, 143615],
+          [190500, 95013511, 89293700, 62, 145, 26],
+          [0, 100, 0, 0],
+          [0, 0],
+          [100, 100, 98, 29, 0, 0, 0],
+          [17, 194, 790, 1252, null, null, null],
+          [
+            [1, [3, 3, 0, 0], ["warrior", "warrior", null, null], 0, 0],
+            [100, [3, 3, 0, 0], ["warrior", "warrior", null, null], 0, 0]
+          ]
+        ],
+        [
+          "apprentice_all",
+          "12455949182121006634",
+          [2395, 5428, 3570, 4310, 0, 19, 3037, 250, 2997, 3037, 4177, 763, 5, 4],
+          [0, 75, 21, 12, 52507],
+          [215500, 44018525, 40281000, 101, 122, 30],
+          [0, 0, 0, 100],
+          [120, 1],
+          [100, 98, 97, 56, 1, 0, 0],
+          [19, 146, 412, 1047, 1219, null, null],
+          [
+            [1, [3, 3, 3, 3], ["warrior", "warrior", "warrior", "warrior"], 27, 113],
+            [100, [3, 3, 3, 3], ["warrior", "warrior", "warrior", "warrior"], 39, 116]
+          ]
+        ],
+        [
+          "skilled_human",
+          "11008297452310979733",
+          [1615, 10787, 3000, 4490, 0, 22, 4718, 350, 5669, 4555, 5757, 799, 7, 4],
+          [0, 74, 12, 12, 210651],
+          [224500, 91509312, 91617500, 114, 180, 30],
+          [0, 0, 0, 100],
+          [0, 0],
+          [100, 100, 91, 63, 10, 0, 0],
+          [29, 184, 539, 1202, 1214, null, null],
+          [
+            [1, [3, 3, 3, 3], ["warrior", "warrior", "warrior", "warrior"], 0, 0],
+            [100, [3, 3, 3, 3], ["warrior", "warrior", "warrior", "warrior"], 0, 0]
+          ]
+        ]
       ]
     },
     {
-      "name": "silver",
+      "name": "bronze-1",
       "role": "candidate",
-      "source": "candidate",
+      "source": "current",
       "config": {
-        "bots": [
-          "gather",
-          "reactive",
-          "apprentice_all"
-        ],
+        "config_file": "packages/batch/configs/stage4-bronze.json",
+        "config_blob": "c77c0a765c012f4f1a7b8ecce482bde4e6e34d03",
+        "bots": ["gather", "reactive", "apprentice_all", "skilled_human"],
         "seed_start": 1,
         "seed_count": 100,
-        "bot_seed": 1,
-        "setup": {
-          "unlocked": {
-            "jobs": [
-              "warrior",
-              "archer",
-              "mage",
-              "priest",
-              "knight",
-              "ranger",
-              "sorcerer",
-              "bishop"
-            ],
-            "abilities": []
-          },
-          "squad_jobs": [
-            "knight",
-            "ranger",
-            "sorcerer",
-            "bishop"
-          ],
-          "squad_limit": 3,
-          "start": [
-            {
-              "squad": 1,
-              "job": "knight"
-            }
-          ],
-          "abilities": [],
-          "apex_kinds": [
-            "fortress",
-            "heavy",
-            "boss"
-          ],
-          "tuning": {
-            "upgrade_step_percent": 0,
-            "upgrade_growth_percent": 50,
-            "upgrade_cost_growth_percent": 17,
-            "upgrade_member_cost_percent": 25,
-            "recruit_stage_percent": 100,
-            "start_loot": 600,
-            "kill_loot_percent": 1000,
-            "carry_max_targets": 8,
-            "spawn_per_window": 12000,
-            "spawn_growth_percent": 50,
-            "stat_step_percent": 40,
-            "depth_need": 600,
-            "depth_need_step_percent": 5,
-            "depth_per_kill": 1,
-            "apex_depth_interval": 3,
-            "apex_drain_per_second": 4,
-            "guild_durability": 4000,
-            "adventurer_hp_percent": 40,
-            "revive_ticks": 80,
-            "adventurer_speed_percent": 200,
-            "small_nest_hp": 3000,
-            "nest_base_hp": 9000,
-            "nest_score": 50,
-            "nest_loot_bonus": 30,
-            "range_percent": 400,
-            "aggro_range": 600,
-            "nest_attack_range": 250,
-            "guild_reach_range": 80,
-            "loot_per_tick": 50
-          }
-        }
+        "bot_seed": 1
       },
-      "sample_count": 300,
-      "reproduction": "npm run sim -- batch -config packages/batch/configs/stage4-silver.json -workers 2 -code-version c6c8a992cb128b63a3632d12dbf54e8aedcc2373 -runs .cache/173/silver.jsonl -summary .cache/173/silver.json",
-      "raw_sha256": "00943a311056df5edc97dfef387671d827c8794dd16f97a17887057f2e07d1f8",
-      "summary_sha256": "873a24b49932f4d23fd1e2ccf1e81a832f4704f56ce6de20e7a89e500d61f7e6",
+      "sample_count": 400,
+      "raw_sha256": "0c477b21a9515ba1c75ebc16703c5785220cdd9e5f2ec88747542886441b0b49",
+      "summary_sha256": "7b364892a35c33419f1ff698532ade4083adeb4d874caf542ff7db3f92faa419",
+      "reproduction": "npm run sim -- batch -config .cache/136/bronze-1.config.json -workers 5 -code-version 6a5eda5e1be9955a1ba3ab44084e77299913427d -runs .cache/136/bronze-1.jsonl -summary .cache/136/bronze-1.json",
       "metrics": [
-        {
-          "bot": "gather",
-          "sample_count": 100,
-          "effective_bot_seed": "8046752694641394246",
-          "wins": 0,
-          "fell": 100,
-          "end_tick": {
-            "n": 100,
-            "min": 3020,
-            "p10": 3030,
-            "p50": 3030,
-            "p90": 3030,
-            "max": 3030
-          },
-          "score": {
-            "n": 100,
-            "min": 779,
-            "p10": 793,
-            "p25": 798,
-            "p50": 806,
-            "p75": 812,
-            "p90": 817,
-            "max": 829
-          },
-          "depth": {
-            "n": 100,
-            "min": 10,
-            "p10": 10,
-            "p25": 10,
-            "p50": 10,
-            "p75": 10,
-            "p90": 10,
-            "max": 10
-          },
-          "apex_kills": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p25": 0,
-            "p50": 0,
-            "p75": 0,
-            "p90": 0,
-            "max": 0
-          },
-          "nests_destroyed": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p25": 0,
-            "p50": 0,
-            "p75": 0,
-            "p90": 0,
-            "max": 0
-          },
-          "adventurers": {
-            "n": 100,
-            "min": 3,
-            "p10": 3,
-            "p25": 3,
-            "p50": 3,
-            "p75": 3,
-            "p90": 3,
-            "max": 3
-          },
-          "downs_first_3min": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p50": 0,
-            "p90": 0,
-            "max": 0
-          },
-          "deployed_squads": {
-            "1": 100
-          },
-          "command_rejections_by_reason": {},
-          "max_commands_per_minute": 11,
-          "ultimate_casts": 0
-        },
-        {
-          "bot": "reactive",
-          "sample_count": 100,
-          "effective_bot_seed": "16371180224515968467",
-          "wins": 0,
-          "fell": 100,
-          "end_tick": {
-            "n": 100,
-            "min": 2530,
-            "p10": 3492,
-            "p50": 3837,
-            "p90": 4491,
-            "max": 4727
-          },
-          "score": {
-            "n": 100,
-            "min": 1114,
-            "p10": 13916,
-            "p25": 22637,
-            "p50": 34120,
-            "p75": 44353,
-            "p90": 46350,
-            "max": 81241
-          },
-          "depth": {
-            "n": 100,
-            "min": 10,
-            "p10": 24,
-            "p25": 25,
-            "p50": 27,
-            "p75": 28,
-            "p90": 28,
-            "max": 28
-          },
-          "apex_kills": {
-            "n": 100,
-            "min": 0,
-            "p10": 5,
-            "p25": 6,
-            "p50": 6,
-            "p75": 7,
-            "p90": 7,
-            "max": 8
-          },
-          "nests_destroyed": {
-            "n": 100,
-            "min": 5,
-            "p10": 12,
-            "p25": 13,
-            "p50": 14,
-            "p75": 15,
-            "p90": 16,
-            "max": 19
-          },
-          "adventurers": {
-            "n": 100,
-            "min": 6,
-            "p10": 6,
-            "p25": 6,
-            "p50": 6,
-            "p75": 6,
-            "p90": 6,
-            "max": 6
-          },
-          "downs_first_3min": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p50": 1,
-            "p90": 4,
-            "max": 9
-          },
-          "deployed_squads": {
-            "2": 100
-          },
-          "command_rejections_by_reason": {},
-          "max_commands_per_minute": 29,
-          "ultimate_casts": 0
-        },
-        {
-          "bot": "apprentice_all",
-          "sample_count": 100,
-          "effective_bot_seed": "12455949182121006634",
-          "wins": 0,
-          "fell": 100,
-          "end_tick": {
-            "n": 100,
-            "min": 1330,
-            "p10": 3450,
-            "p50": 4840,
-            "p90": 5580,
-            "max": 5704
-          },
-          "score": {
-            "n": 100,
-            "min": 293,
-            "p10": 2607,
-            "p25": 6895,
-            "p50": 20264,
-            "p75": 29052,
-            "p90": 50512,
-            "max": 87097
-          },
-          "depth": {
-            "n": 100,
-            "min": 8,
-            "p10": 17,
-            "p25": 20,
-            "p50": 25,
-            "p75": 28,
-            "p90": 30,
-            "max": 30
-          },
-          "apex_kills": {
-            "n": 100,
-            "min": 0,
-            "p10": 3,
-            "p25": 4,
-            "p50": 5,
-            "p75": 6,
-            "p90": 7,
-            "max": 8
-          },
-          "nests_destroyed": {
-            "n": 100,
-            "min": 3,
-            "p10": 6,
-            "p25": 7,
-            "p50": 8,
-            "p75": 8,
-            "p90": 9,
-            "max": 12
-          },
-          "adventurers": {
-            "n": 100,
-            "min": 12,
-            "p10": 12,
-            "p25": 12,
-            "p50": 12,
-            "p75": 12,
-            "p90": 12,
-            "max": 12
-          },
-          "downs_first_3min": {
-            "n": 100,
-            "min": 0,
-            "p10": 4,
-            "p50": 10,
-            "p90": 24,
-            "max": 33
-          },
-          "deployed_squads": {
-            "4": 100
-          },
-          "command_rejections_by_reason": {
-            "command_cap": 4,
-            "not_enough_loot": 118
-          },
-          "max_commands_per_minute": 30,
-          "ultimate_casts": 0
-        }
+        [
+          "gather",
+          "8046752694641394246",
+          [793, 806, 3030, 3030, 0, 10, 806, 0, 0, 806, 964, 835, 0, 0],
+          [0, 2, 0, 3, 0],
+          [151500, 2510000, 2169200, 19, 283, 11],
+          [100, 0, 0, 0],
+          [0, 0],
+          [100, 100, 100, 0, 0, 0, 0],
+          [21, 72, 160, null, null, null, null],
+          [
+            [1, [3, 0, 0, 0], ["warrior", null, null, null], 0, 0],
+            [100, [3, 0, 0, 0], ["warrior", null, null, null], 0, 0]
+          ]
+        ],
+        [
+          "reactive",
+          "16371180224515968467",
+          [6636, 14676, 3406, 3910, 0, 24, 3499, 550, 7499, 3457, 4739, 733, 11, 5],
+          [7, 23, 3, 6, 135572],
+          [195500, 93168255, 89293700, 62, 148, 26],
+          [0, 100, 0, 0],
+          [0, 0],
+          [100, 100, 99, 25, 0, 0, 0],
+          [15, 186, 768, 1233, null, null, null],
+          [
+            [1, [3, 3, 0, 0], ["warrior", "archer", null, null], 0, 0],
+            [100, [3, 3, 0, 0], ["warrior", "archer", null, null], 0, 0]
+          ]
+        ],
+        [
+          "apprentice_all",
+          "12455949182121006634",
+          [2432, 7369, 3570, 4360, 0, 21, 3165, 250, 2997, 3165, 4345, 778, 5, 4],
+          [0, 54, 19, 12, 69626],
+          [218000, 47089900, 42894300, 102, 124, 30],
+          [0, 0, 0, 100],
+          [138, 3],
+          [100, 99, 96, 61, 4, 0, 0],
+          [16, 123, 368, 982, 1127, null, null],
+          [
+            [1, [3, 3, 3, 3], ["warrior", "archer", "mage", "priest"], 48, 108],
+            [100, [3, 3, 3, 3], ["warrior", "archer", "mage", "priest"], 54, 106]
+          ]
+        ],
+        [
+          "skilled_human",
+          "11008297452310979733",
+          [2703, 13979, 3310, 4830, 0, 25, 5973, 400, 7499, 5182, 6486, 806, 8, 5],
+          [0, 53, 10, 12, 241493],
+          [241500, 125744826, 123767100, 119, 180, 30],
+          [0, 0, 0, 100],
+          [0, 0],
+          [100, 100, 98, 70, 14, 0, 0],
+          [27, 169, 520, 1178, 1217, null, null],
+          [
+            [1, [3, 3, 3, 3], ["warrior", "archer", "mage", "priest"], 0, 0],
+            [100, [3, 3, 3, 3], ["warrior", "archer", "mage", "priest"], 0, 0]
+          ]
+        ]
       ]
     },
     {
-      "name": "gold",
+      "name": "silver-1",
       "role": "candidate",
-      "source": "candidate",
+      "source": "current",
       "config": {
-        "bots": [
-          "gather",
-          "reactive",
-          "apprentice_all"
-        ],
+        "config_file": "packages/batch/configs/stage4-silver.json",
+        "config_blob": "843eb23ea98e27f2b8298f86d3b21f4773e398b8",
+        "bots": ["gather", "reactive", "apprentice_all", "skilled_human"],
         "seed_start": 1,
         "seed_count": 100,
-        "bot_seed": 1,
-        "setup": {
-          "unlocked": {
-            "jobs": [
-              "warrior",
-              "archer",
-              "mage",
-              "priest",
-              "knight",
-              "ranger",
-              "sorcerer",
-              "bishop",
-              "paladin",
-              "bowmaster",
-              "archmage",
-              "saint"
-            ],
-            "abilities": []
-          },
-          "squad_jobs": [
-            "paladin",
-            "bowmaster",
-            "archmage",
-            "saint"
-          ],
-          "squad_limit": 3,
-          "start": [
-            {
-              "squad": 1,
-              "job": "paladin"
-            }
-          ],
-          "abilities": [],
-          "apex_kinds": [
-            "fortress",
-            "heavy",
-            "boss"
-          ],
-          "tuning": {
-            "upgrade_step_percent": 0,
-            "upgrade_growth_percent": 50,
-            "upgrade_cost_growth_percent": 17,
-            "upgrade_member_cost_percent": 25,
-            "recruit_stage_percent": 100,
-            "start_loot": 600,
-            "kill_loot_percent": 1000,
-            "carry_max_targets": 8,
-            "spawn_per_window": 12000,
-            "spawn_growth_percent": 50,
-            "stat_step_percent": 40,
-            "depth_need": 600,
-            "depth_need_step_percent": 5,
-            "depth_per_kill": 1,
-            "apex_depth_interval": 3,
-            "apex_drain_per_second": 4,
-            "guild_durability": 4000,
-            "adventurer_hp_percent": 40,
-            "revive_ticks": 80,
-            "adventurer_speed_percent": 200,
-            "small_nest_hp": 3000,
-            "nest_base_hp": 9000,
-            "nest_score": 50,
-            "nest_loot_bonus": 30,
-            "range_percent": 400,
-            "aggro_range": 600,
-            "nest_attack_range": 250,
-            "guild_reach_range": 80,
-            "loot_per_tick": 50
-          }
-        }
+        "bot_seed": 1
       },
-      "sample_count": 300,
-      "reproduction": "npm run sim -- batch -config packages/batch/configs/stage4-gold.json -workers 2 -code-version c6c8a992cb128b63a3632d12dbf54e8aedcc2373 -runs .cache/173/gold.jsonl -summary .cache/173/gold.json",
-      "raw_sha256": "634d1a0e33f689aa09f8a2cd7c8f1f12607560a01b54597c3cab832fee743f3e",
-      "summary_sha256": "df054619f153b12d660b1a968c3702418366aa420c83517827b141e2c9433190",
+      "sample_count": 400,
+      "raw_sha256": "c815bce47a0dd391192510e82b1efd187eff7e6ca16f6cd256b4088f300d0af4",
+      "summary_sha256": "64107f4980697f96cc1290a887c422e2f8f671ea6a97b7aa5e1ac32115a6163c",
+      "reproduction": "npm run sim -- batch -config .cache/136/silver-1.config.json -workers 5 -code-version 6a5eda5e1be9955a1ba3ab44084e77299913427d -runs .cache/136/silver-1.jsonl -summary .cache/136/silver-1.json",
       "metrics": [
-        {
-          "bot": "gather",
-          "sample_count": 100,
-          "effective_bot_seed": "8046752694641394246",
-          "wins": 0,
-          "fell": 100,
-          "end_tick": {
-            "n": 100,
-            "min": 3020,
-            "p10": 3020,
-            "p50": 3030,
-            "p90": 3030,
-            "max": 3030
-          },
-          "score": {
-            "n": 100,
-            "min": 792,
-            "p10": 799,
-            "p25": 805,
-            "p50": 813,
-            "p75": 818,
-            "p90": 826,
-            "max": 836
-          },
-          "depth": {
-            "n": 100,
-            "min": 10,
-            "p10": 10,
-            "p25": 10,
-            "p50": 10,
-            "p75": 10,
-            "p90": 10,
-            "max": 10
-          },
-          "apex_kills": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p25": 0,
-            "p50": 0,
-            "p75": 0,
-            "p90": 0,
-            "max": 0
-          },
-          "nests_destroyed": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p25": 0,
-            "p50": 0,
-            "p75": 0,
-            "p90": 0,
-            "max": 0
-          },
-          "adventurers": {
-            "n": 100,
-            "min": 3,
-            "p10": 3,
-            "p25": 3,
-            "p50": 3,
-            "p75": 3,
-            "p90": 3,
-            "max": 3
-          },
-          "downs_first_3min": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p50": 0,
-            "p90": 0,
-            "max": 0
-          },
-          "deployed_squads": {
-            "1": 100
-          },
-          "command_rejections_by_reason": {},
-          "max_commands_per_minute": 11,
-          "ultimate_casts": 0
-        },
-        {
-          "bot": "reactive",
-          "sample_count": 100,
-          "effective_bot_seed": "16371180224515968467",
-          "wins": 0,
-          "fell": 100,
-          "end_tick": {
-            "n": 100,
-            "min": 2630,
-            "p10": 3992,
-            "p50": 4338,
-            "p90": 4636,
-            "max": 4910
-          },
-          "score": {
-            "n": 100,
-            "min": 1072,
-            "p10": 26241,
-            "p25": 37146,
-            "p50": 47478,
-            "p75": 63751,
-            "p90": 83881,
-            "max": 85246
-          },
-          "depth": {
-            "n": 100,
-            "min": 10,
-            "p10": 28,
-            "p25": 28,
-            "p50": 29,
-            "p75": 29,
-            "p90": 30,
-            "max": 30
-          },
-          "apex_kills": {
-            "n": 100,
-            "min": 0,
-            "p10": 6,
-            "p25": 6,
-            "p50": 7,
-            "p75": 7,
-            "p90": 8,
-            "max": 8
-          },
-          "nests_destroyed": {
-            "n": 100,
-            "min": 4,
-            "p10": 13,
-            "p25": 14,
-            "p50": 15,
-            "p75": 17,
-            "p90": 18,
-            "max": 19
-          },
-          "adventurers": {
-            "n": 100,
-            "min": 6,
-            "p10": 6,
-            "p25": 6,
-            "p50": 6,
-            "p75": 6,
-            "p90": 6,
-            "max": 6
-          },
-          "downs_first_3min": {
-            "n": 100,
-            "min": 0,
-            "p10": 0,
-            "p50": 0,
-            "p90": 2,
-            "max": 5
-          },
-          "deployed_squads": {
-            "2": 100
-          },
-          "command_rejections_by_reason": {},
-          "max_commands_per_minute": 28,
-          "ultimate_casts": 0
-        },
-        {
-          "bot": "apprentice_all",
-          "sample_count": 100,
-          "effective_bot_seed": "12455949182121006634",
-          "wins": 0,
-          "fell": 100,
-          "end_tick": {
-            "n": 100,
-            "min": 1633,
-            "p10": 3280,
-            "p50": 5270,
-            "p90": 5762,
-            "max": 6045
-          },
-          "score": {
-            "n": 100,
-            "min": 680,
-            "p10": 4114,
-            "p25": 14725,
-            "p50": 44985,
-            "p75": 68914,
-            "p90": 88209,
-            "max": 152572
-          },
-          "depth": {
-            "n": 100,
-            "min": 11,
-            "p10": 18,
-            "p25": 25,
-            "p50": 28,
-            "p75": 31,
-            "p90": 31,
-            "max": 32
-          },
-          "apex_kills": {
-            "n": 100,
-            "min": 1,
-            "p10": 3,
-            "p25": 5,
-            "p50": 6,
-            "p75": 7,
-            "p90": 8,
-            "max": 9
-          },
-          "nests_destroyed": {
-            "n": 100,
-            "min": 5,
-            "p10": 8,
-            "p25": 8,
-            "p50": 9,
-            "p75": 11,
-            "p90": 12,
-            "max": 16
-          },
-          "adventurers": {
-            "n": 100,
-            "min": 12,
-            "p10": 12,
-            "p25": 12,
-            "p50": 12,
-            "p75": 12,
-            "p90": 12,
-            "max": 12
-          },
-          "downs_first_3min": {
-            "n": 100,
-            "min": 0,
-            "p10": 3,
-            "p50": 8,
-            "p90": 17,
-            "max": 27
-          },
-          "deployed_squads": {
-            "4": 100
-          },
-          "command_rejections_by_reason": {
-            "command_cap": 14,
-            "not_enough_loot": 104
-          },
-          "max_commands_per_minute": 30,
-          "ultimate_casts": 0
-        }
+        [
+          "gather",
+          "8046752694641394246",
+          [793, 806, 3030, 3030, 0, 10, 806, 0, 0, 806, 964, 835, 0, 0],
+          [0, 1, 0, 3, 0],
+          [151500, 2510000, 2169200, 19, 283, 11],
+          [100, 0, 0, 0],
+          [0, 0],
+          [100, 100, 100, 0, 0, 0, 0],
+          [21, 72, 160, null, null, null, null],
+          [
+            [1, [3, 0, 0, 0], ["knight", null, null, null], 0, 0],
+            [100, [3, 0, 0, 0], ["knight", null, null, null], 0, 0]
+          ]
+        ],
+        [
+          "reactive",
+          "16371180224515968467",
+          [13916, 34120, 3492, 3837, 0, 27, 3796, 700, 29035, 3625, 4987, 746, 14, 6],
+          [21, 18, 1, 6, 197188],
+          [191850, 128573031, 126286200, 65, 144, 29],
+          [0, 100, 0, 0],
+          [0, 0],
+          [100, 100, 99, 29, 0, 0, 0],
+          [14, 221, 902, 1267, null, null, null],
+          [
+            [1, [3, 3, 0, 0], ["knight", "ranger", null, null], 0, 0],
+            [100, [3, 3, 0, 0], ["knight", "ranger", null, null], 0, 0]
+          ]
+        ],
+        [
+          "apprentice_all",
+          "12455949182121006634",
+          [2607, 20264, 3450, 4840, 0, 25, 6098, 400, 14075, 5374, 6589, 809, 8, 5],
+          [0, 59, 10, 12, 294648],
+          [242000, 131541103, 123769200, 119, 122, 30],
+          [0, 0, 0, 100],
+          [118, 4],
+          [100, 99, 95, 71, 20, 0, 0],
+          [15, 130, 512, 1207, 1233, null, null],
+          [
+            [1, [3, 3, 3, 3], ["knight", "ranger", "sorcerer", "bishop"], 56, 134],
+            [100, [3, 3, 3, 3], ["knight", "ranger", "sorcerer", "bishop"], 67, 132]
+          ]
+        ],
+        [
+          "skilled_human",
+          "11008297452310979733",
+          [4181, 29222, 3630, 5127, 0, 28, 9022, 450, 18577, 6556, 7954, 826, 9, 6],
+          [0, 48, 7, 12, 414624],
+          [256350, 251093911, 239381000, 130, 180, 30],
+          [0, 0, 0, 100],
+          [0, 0],
+          [100, 100, 99, 77, 21, 0, 0],
+          [27, 183, 586, 1215, 1248, null, null],
+          [
+            [1, [3, 3, 3, 3], ["knight", "ranger", "sorcerer", "bishop"], 0, 0],
+            [100, [3, 3, 3, 3], ["knight", "ranger", "sorcerer", "bishop"], 0, 0]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "gold-1",
+      "role": "candidate",
+      "source": "current",
+      "config": {
+        "config_file": "packages/batch/configs/stage4-gold.json",
+        "config_blob": "b06aca0efd712c095741d82d54d1f616c61019b4",
+        "bots": ["gather", "reactive", "apprentice_all", "skilled_human"],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1
+      },
+      "sample_count": 400,
+      "raw_sha256": "878c9b16d33240e38ae3fc493b8ab6e5bf97ab7d6e78c6322e7b66eb66c8abb0",
+      "summary_sha256": "4e1a907cddaa5d6d9db528d761d0a14be31eb8ad4c7883376f8dc8d6c362f9f4",
+      "reproduction": "npm run sim -- batch -config .cache/136/gold-1.config.json -workers 5 -code-version 6a5eda5e1be9955a1ba3ab44084e77299913427d -runs .cache/136/gold-1.jsonl -summary .cache/136/gold-1.json",
+      "metrics": [
+        [
+          "gather",
+          "8046752694641394246",
+          [799, 813, 3020, 3030, 0, 10, 813, 0, 0, 813, 964, 843, 0, 0],
+          [0, 0, 0, 3, 0],
+          [151500, 2543000, 2169200, 19, 283, 11],
+          [100, 0, 0, 0],
+          [0, 0],
+          [100, 100, 100, 0, 0, 0, 0],
+          [19, 70, 152, null, null, null, null],
+          [
+            [1, [3, 0, 0, 0], ["paladin", null, null, null], 0, 0],
+            [100, [3, 0, 0, 0], ["paladin", null, null, null], 0, 0]
+          ]
+        ],
+        [
+          "reactive",
+          "16371180224515968467",
+          [26241, 47478, 3992, 4338, 0, 29, 6475, 750, 40113, 5190, 6532, 796, 15, 7],
+          [15, 12, 0, 6, 403535],
+          [216900, 291518877, 283092200, 72, 145, 28],
+          [0, 100, 0, 0],
+          [0, 0],
+          [100, 100, 99, 72, 0, 0, 0],
+          [15, 233, 950, 1263, null, null, null],
+          [
+            [1, [3, 3, 0, 0], ["paladin", "bowmaster", null, null], 0, 0],
+            [100, [3, 3, 0, 0], ["paladin", "bowmaster", null, null], 0, 0]
+          ]
+        ],
+        [
+          "apprentice_all",
+          "12455949182121006634",
+          [4114, 44985, 3280, 5270, 0, 28, 9725, 450, 38283, 6755, 8033, 830, 9, 6],
+          [0, 51, 8, 12, 596584],
+          [263500, 299494109, 285578000, 133, 133, 30],
+          [0, 0, 0, 100],
+          [104, 14],
+          [100, 99, 92, 84, 38, 0, 0],
+          [13, 133, 611, 1227, 1246, null, null],
+          [
+            [1, [3, 3, 3, 3], ["paladin", "bowmaster", "archmage", "saint"], 64, 139],
+            [100, [3, 3, 3, 3], ["paladin", "bowmaster", "archmage", "saint"], 66, 117]
+          ]
+        ],
+        [
+          "skilled_human",
+          "11008297452310979733",
+          [7735, 53509, 3850, 5250, 0, 31, 10520, 550, 40113, 7264, 8610, 838, 11, 7],
+          [0, 41, 3, 12, 686619],
+          [262500, 368828089, 359634700, 137, 198, 30],
+          [0, 0, 0, 100],
+          [0, 0],
+          [100, 100, 99, 87, 38, 0, 0],
+          [30, 190, 718, 1228, 1249, null, null],
+          [
+            [1, [3, 3, 3, 3], ["paladin", "bowmaster", "archmage", "saint"], 0, 0],
+            [100, [3, 3, 3, 3], ["paladin", "bowmaster", "archmage", "saint"], 0, 0]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "warrior-101",
+      "role": "baseline",
+      "source": "current",
+      "config": {
+        "config_file": "packages/batch/configs/income-up-1.json",
+        "config_blob": "d0484d597ae0e0182501d5d7ca949ed2c30d4152",
+        "bots": ["gather", "reactive", "apprentice_all", "skilled_human"],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1
+      },
+      "sample_count": 400,
+      "raw_sha256": "732a48b6379942a5f903026207bdd279c8d097a2d6c09a6332ecc069e6a4b13b",
+      "summary_sha256": "29e08879023db14f3253d930597cd1cb1da895bfe0bac62bb145e1083b94118c",
+      "reproduction": "npm run sim -- batch -config .cache/136/warrior-101.config.json -workers 5 -code-version 6a5eda5e1be9955a1ba3ab44084e77299913427d -runs .cache/136/warrior-101.jsonl -summary .cache/136/warrior-101.json",
+      "metrics": [
+        [
+          "gather",
+          "8046752694641394246",
+          [792, 807, 3030, 3030, 0, 10, 807, 0, 0, 807, 960, 839, 0, 0],
+          [0, 2, 0, 3, 0],
+          [151500, 2521000, 2169200, 19, 285, 11],
+          [100, 0, 0, 0],
+          [0, 0],
+          [100, 100, 100, 0, 0, 0, 0],
+          [21, 71, 155, null, null, null, null],
+          [
+            [101, [3, 0, 0, 0], ["warrior", null, null, null], 0, 0],
+            [200, [3, 0, 0, 0], ["warrior", null, null, null], 0, 0]
+          ]
+        ],
+        [
+          "reactive",
+          "16371180224515968467",
+          [7191, 18502, 3477, 3870, 0, 24, 3534, 600, 14075, 3494, 4787, 740, 12, 5],
+          [5, 19, 2, 6, 161957],
+          [193500, 97063893, 89293700, 62, 148, 26],
+          [0, 100, 0, 0],
+          [0, 0],
+          [100, 100, 100, 34, 0, 0, 0],
+          [17, 206, 786, 1254, null, null, null],
+          [
+            [101, [3, 3, 0, 0], ["warrior", "warrior", null, null], 0, 0],
+            [200, [3, 3, 0, 0], ["warrior", "warrior", null, null], 0, 0]
+          ]
+        ],
+        [
+          "apprentice_all",
+          "12455949182121006634",
+          [1685, 4410, 3270, 4170, 0, 19, 2840, 250, 1167, 2840, 3907, 766, 5, 3],
+          [0, 73, 19, 12, 62728],
+          [208500, 38005725, 35620200, 99, 119, 30],
+          [0, 0, 0, 100],
+          [119, 4],
+          [100, 98, 95, 50, 3, 0, 0],
+          [19, 140, 426, 1119, 1277, null, null],
+          [
+            [101, [3, 3, 3, 3], ["warrior", "warrior", "warrior", "warrior"], 47, 91],
+            [200, [3, 3, 3, 3], ["warrior", "warrior", "warrior", "warrior"], 46, 103]
+          ]
+        ],
+        [
+          "skilled_human",
+          "11008297452310979733",
+          [1739, 14601, 3190, 4750, 0, 25, 5653, 350, 7499, 4938, 6185, 804, 7, 5],
+          [0, 77, 11, 12, 216124],
+          [237500, 110902345, 110353700, 117, 180, 30],
+          [0, 0, 0, 100],
+          [0, 0],
+          [100, 100, 93, 68, 9, 0, 0],
+          [28, 183, 540, 1213, 1223, null, null],
+          [
+            [101, [3, 3, 3, 3], ["warrior", "warrior", "warrior", "warrior"], 0, 0],
+            [200, [3, 3, 3, 3], ["warrior", "warrior", "warrior", "warrior"], 0, 0]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bronze-101",
+      "role": "candidate",
+      "source": "current",
+      "config": {
+        "config_file": "packages/batch/configs/stage4-bronze.json",
+        "config_blob": "c77c0a765c012f4f1a7b8ecce482bde4e6e34d03",
+        "bots": ["gather", "reactive", "apprentice_all", "skilled_human"],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1
+      },
+      "sample_count": 400,
+      "raw_sha256": "a79da04e9b0deb3632bc340d7386d98df2608ef8392b5d66946b2bb109413177",
+      "summary_sha256": "4c5052708447ed6732de477f772b9fa35095bf9135d2a22d85586e011265007c",
+      "reproduction": "npm run sim -- batch -config .cache/136/bronze-101.config.json -workers 5 -code-version 6a5eda5e1be9955a1ba3ab44084e77299913427d -runs .cache/136/bronze-101.jsonl -summary .cache/136/bronze-101.json",
+      "metrics": [
+        [
+          "gather",
+          "8046752694641394246",
+          [792, 807, 3030, 3030, 0, 10, 807, 0, 0, 807, 960, 839, 0, 0],
+          [0, 2, 0, 3, 0],
+          [151500, 2517000, 2169200, 19, 286, 11],
+          [100, 0, 0, 0],
+          [0, 0],
+          [100, 100, 100, 0, 0, 0, 0],
+          [21, 70, 155, null, null, null, null],
+          [
+            [101, [3, 0, 0, 0], ["warrior", null, null, null], 0, 0],
+            [200, [3, 0, 0, 0], ["warrior", null, null, null], 0, 0]
+          ]
+        ],
+        [
+          "reactive",
+          "16371180224515968467",
+          [5902, 19544, 3498, 3923, 0, 25, 3611, 600, 14075, 3473, 4818, 741, 12, 5],
+          [4, 24, 3, 6, 154235],
+          [196150, 98212022, 89293700, 62, 148, 26],
+          [0, 100, 0, 0],
+          [0, 0],
+          [100, 100, 99, 35, 0, 0, 0],
+          [15, 188, 778, 1268, null, null, null],
+          [
+            [101, [3, 3, 0, 0], ["warrior", "archer", null, null], 0, 0],
+            [200, [3, 3, 0, 0], ["warrior", "archer", null, null], 0, 0]
+          ]
+        ],
+        [
+          "apprentice_all",
+          "12455949182121006634",
+          [2122, 5805, 3250, 4220, 0, 19, 2881, 250, 2695, 2875, 4073, 778, 5, 3],
+          [0, 56, 19, 12, 75368],
+          [211000, 45945400, 40281000, 101, 121, 30],
+          [0, 0, 0, 100],
+          [119, 4],
+          [100, 99, 95, 53, 3, 0, 0],
+          [16, 118, 395, 1048, 1178, null, null],
+          [
+            [101, [3, 3, 3, 3], ["warrior", "archer", "mage", "priest"], 49, 82],
+            [200, [3, 3, 3, 3], ["warrior", "archer", "mage", "priest"], 60, 98]
+          ]
+        ],
+        [
+          "skilled_human",
+          "11008297452310979733",
+          [2709, 20105, 3330, 4840, 0, 25, 6212, 400, 14075, 5328, 6556, 813, 8, 5],
+          [0, 51, 9, 12, 273545],
+          [242000, 139944117, 132195200, 120, 180, 30],
+          [0, 0, 0, 100],
+          [0, 0],
+          [100, 100, 95, 78, 16, 0, 0],
+          [28, 160, 516, 1201, 1211, null, null],
+          [
+            [101, [3, 3, 3, 3], ["warrior", "archer", "mage", "priest"], 0, 0],
+            [200, [3, 3, 3, 3], ["warrior", "archer", "mage", "priest"], 0, 0]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "silver-101",
+      "role": "candidate",
+      "source": "current",
+      "config": {
+        "config_file": "packages/batch/configs/stage4-silver.json",
+        "config_blob": "843eb23ea98e27f2b8298f86d3b21f4773e398b8",
+        "bots": ["gather", "reactive", "apprentice_all", "skilled_human"],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1
+      },
+      "sample_count": 400,
+      "raw_sha256": "3fa23910650a8a8e9c1ba1ec2728a38d97ba9125e8ad6730a6bd597df466d616",
+      "summary_sha256": "100a39235f8406748efb5a297a4dc862c4cc001ae3b4fee4fada75626133b74f",
+      "reproduction": "npm run sim -- batch -config .cache/136/silver-101.config.json -workers 5 -code-version 6a5eda5e1be9955a1ba3ab44084e77299913427d -runs .cache/136/silver-101.jsonl -summary .cache/136/silver-101.json",
+      "metrics": [
+        [
+          "gather",
+          "8046752694641394246",
+          [792, 807, 3030, 3030, 0, 10, 807, 0, 0, 807, 960, 839, 0, 0],
+          [0, 1, 0, 3, 0],
+          [151500, 2521000, 2169200, 19, 285, 11],
+          [100, 0, 0, 0],
+          [0, 0],
+          [100, 100, 100, 0, 0, 0, 0],
+          [20, 71, 155, null, null, null, null],
+          [
+            [101, [3, 0, 0, 0], ["knight", null, null, null], 0, 0],
+            [200, [3, 0, 0, 0], ["knight", null, null, null], 0, 0]
+          ]
+        ],
+        [
+          "reactive",
+          "16371180224515968467",
+          [14604, 25515, 3411, 3888, 0, 26, 4040, 700, 18577, 3779, 5092, 745, 14, 6],
+          [14, 18, 1, 6, 210015],
+          [194400, 132206127, 126286200, 65, 144, 28],
+          [0, 100, 0, 0],
+          [0, 0],
+          [100, 100, 100, 31, 0, 0, 0],
+          [13, 211, 965, 1255, null, null, null],
+          [
+            [101, [3, 3, 0, 0], ["knight", "ranger", null, null], 0, 0],
+            [200, [3, 3, 0, 0], ["knight", "ranger", null, null], 0, 0]
+          ]
+        ],
+        [
+          "apprentice_all",
+          "12455949182121006634",
+          [4183, 15081, 3760, 4890, 0, 25, 6308, 400, 7499, 5440, 6673, 811, 8, 5],
+          [0, 55, 12, 12, 279431],
+          [244500, 142442946, 132197300, 120, 125, 30],
+          [0, 0, 0, 100],
+          [118, 6],
+          [100, 100, 98, 77, 21, 0, 0],
+          [14, 135, 480, 1199, 1240, null, null],
+          [
+            [101, [3, 3, 3, 3], ["knight", "ranger", "sorcerer", "bishop"], 44, 78],
+            [200, [3, 3, 3, 3], ["knight", "ranger", "sorcerer", "bishop"], 62, 115]
+          ]
+        ],
+        [
+          "skilled_human",
+          "11008297452310979733",
+          [4033, 28546, 3600, 5084, 0, 28, 8847, 450, 18577, 6519, 7747, 824, 9, 6],
+          [0, 52, 8, 12, 400944],
+          [254200, 237333603, 226167300, 129, 180, 30],
+          [0, 0, 0, 100],
+          [0, 0],
+          [100, 100, 100, 74, 30, 0, 0],
+          [28, 176, 577, 1218, 1246, null, null],
+          [
+            [101, [3, 3, 3, 3], ["knight", "ranger", "sorcerer", "bishop"], 0, 0],
+            [200, [3, 3, 3, 3], ["knight", "ranger", "sorcerer", "bishop"], 0, 0]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "gold-101",
+      "role": "candidate",
+      "source": "current",
+      "config": {
+        "config_file": "packages/batch/configs/stage4-gold.json",
+        "config_blob": "b06aca0efd712c095741d82d54d1f616c61019b4",
+        "bots": ["gather", "reactive", "apprentice_all", "skilled_human"],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1
+      },
+      "sample_count": 400,
+      "raw_sha256": "f48bc337a6e2033206e05c9cc14609b11784d117b41e1d176081fce0930f31f5",
+      "summary_sha256": "283c5d814a91b50f532051e5583e14504a796e9ecb899290475babc9b4ccd6f9",
+      "reproduction": "npm run sim -- batch -config .cache/136/gold-101.config.json -workers 5 -code-version 6a5eda5e1be9955a1ba3ab44084e77299913427d -runs .cache/136/gold-101.jsonl -summary .cache/136/gold-101.json",
+      "metrics": [
+        [
+          "gather",
+          "8046752694641394246",
+          [799, 813, 3020, 3030, 0, 10, 813, 0, 0, 813, 960, 846, 0, 0],
+          [0, 0, 0, 3, 0],
+          [151500, 2545000, 2169200, 19, 284, 11],
+          [100, 0, 0, 0],
+          [0, 0],
+          [100, 100, 100, 0, 0, 0, 0],
+          [19, 68, 146, null, null, null, null],
+          [
+            [101, [3, 0, 0, 0], ["paladin", null, null, null], 0, 0],
+            [200, [3, 0, 0, 0], ["paladin", null, null, null], 0, 0]
+          ]
+        ],
+        [
+          "reactive",
+          "16371180224515968467",
+          [26769, 47546, 3986, 4342, 0, 29, 6677, 800, 40113, 5183, 6524, 795, 16, 7],
+          [14, 13, 0, 6, 439290],
+          [217100, 301417102, 283092200, 72, 148, 28],
+          [0, 100, 0, 0],
+          [0, 0],
+          [100, 100, 100, 79, 0, 0, 0],
+          [13, 234, 965, 1267, null, null, null],
+          [
+            [101, [3, 3, 0, 0], ["paladin", "bowmaster", null, null], 0, 0],
+            [200, [3, 3, 0, 0], ["paladin", "bowmaster", null, null], 0, 0]
+          ]
+        ],
+        [
+          "apprentice_all",
+          "12455949182121006634",
+          [7130, 39255, 4040, 5270, 0, 28, 9531, 500, 29035, 6560, 7859, 831, 10, 6],
+          [0, 55, 8, 12, 640102],
+          [263500, 303256384, 285578000, 133, 129, 30],
+          [0, 0, 0, 100],
+          [116, 11],
+          [100, 98, 97, 85, 42, 0, 0],
+          [13, 152, 611, 1243, 1257, null, null],
+          [
+            [101, [3, 3, 3, 3], ["paladin", "bowmaster", "archmage", "saint"], 80, 109],
+            [200, [3, 3, 3, 3], ["paladin", "bowmaster", "archmage", "saint"], 74, 137]
+          ]
+        ],
+        [
+          "skilled_human",
+          "11008297452310979733",
+          [8310, 53218, 4270, 5250, 0, 31, 10841, 550, 40113, 7276, 8601, 841, 11, 7],
+          [1, 40, 3, 12, 728492],
+          [262500, 399832533, 380173500, 138, 210, 30],
+          [0, 0, 0, 100],
+          [0, 0],
+          [100, 100, 99, 91, 31, 0, 0],
+          [27, 181, 691, 1235, 1246, null, null],
+          [
+            [101, [3, 3, 3, 3], ["paladin", "bowmaster", "archmage", "saint"], 0, 0],
+            [200, [3, 3, 3, 3], ["paladin", "bowmaster", "archmage", "saint"], 0, 0]
+          ]
+        ]
       ]
     }
   ],
+  "pair_columns": ["delta_p50", "up", "equal", "down"],
   "comparisons": [
     {
-      "bot": "gather",
-      "candidate": "silver",
-      "baseline": "bronze",
-      "score_delta": {
-        "n": 100,
-        "min": -7,
-        "p10": -1,
-        "p50": 0,
-        "p90": 1,
-        "max": 7
-      },
-      "score_improved_same_worse": [
-        17,
-        63,
-        20
+      "baseline": "warrior-1",
+      "candidate": "bronze-1",
+      "balance_sha256": "ac10ffa6f25b521af854dee57f5a3db85f1d07982ad40a1c3d1dcdb9352ead78",
+      "reproduction": "npm run sim -- balance -runs .cache/136/warrior-1.jsonl -against .cache/136/bronze-1.jsonl -reference gather -out .cache/136/balance-warrior-bronze-1.json",
+      "metrics": [
+        ["gather", [0, 14, 70, 16], [0, 0, 99, 1], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [68, 51, 0, 49], [17, 52, 0, 48], [0, 40, 19, 41], [0, 33, 33, 34]],
+        ["apprentice_all", [395, 56, 0, 44], [91, 56, 0, 44], [0, 49, 20, 31], [0, 41, 27, 32]],
+        ["skilled_human", [630, 59, 0, 41], [100, 52, 1, 47], [0, 43, 26, 31], [0, 42, 29, 29]]
       ]
     },
     {
-      "bot": "reactive",
-      "candidate": "silver",
-      "baseline": "bronze",
-      "score_delta": {
-        "n": 100,
-        "min": -21530,
-        "p10": -10462,
-        "p50": 15896,
-        "p90": 33766,
-        "max": 70581
-      },
-      "score_improved_same_worse": [
-        80,
-        0,
-        20
+      "baseline": "warrior-1",
+      "candidate": "silver-1",
+      "balance_sha256": "dbf445c37414bcfe68e7d2a73288aa77a85978bee5d0c11c3500459baa03ce44",
+      "reproduction": "npm run sim -- balance -runs .cache/136/warrior-1.jsonl -against .cache/136/silver-1.jsonl -reference gather -out .cache/136/balance-warrior-silver-1.json",
+      "metrics": [
+        ["gather", [0, 18, 62, 20], [0, 0, 99, 1], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [14891, 81, 0, 19], [-26, 50, 0, 50], [3, 78, 12, 10], [1, 69, 22, 9]],
+        ["apprentice_all", [11595, 78, 0, 22], [409, 69, 0, 31], [4, 71, 11, 18], [1, 71, 17, 12]],
+        ["skilled_human", [13230, 79, 0, 21], [272, 66, 0, 34], [3, 66, 13, 21], [1, 61, 20, 19]]
       ]
     },
     {
-      "bot": "apprentice_all",
-      "candidate": "silver",
-      "baseline": "bronze",
-      "score_delta": {
-        "n": 100,
-        "min": -20964,
-        "p10": -4164,
-        "p50": 8241,
-        "p90": 41175,
-        "max": 83832
-      },
-      "score_improved_same_worse": [
-        78,
-        0,
-        22
+      "baseline": "warrior-1",
+      "candidate": "gold-1",
+      "balance_sha256": "7d48e113bb2082a44516b4c22e726c97c446bc5791d981bbe73b779974c3b2c1",
+      "reproduction": "npm run sim -- balance -runs .cache/136/warrior-1.jsonl -against .cache/136/gold-1.jsonl -reference gather -out .cache/136/balance-warrior-gold-1.json",
+      "metrics": [
+        ["gather", [6, 96, 1, 3], [0, 0, 90, 10], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [25914, 98, 0, 2], [439, 76, 0, 24], [4, 98, 0, 2], [1, 89, 9, 2]],
+        ["apprentice_all", [35118, 85, 0, 15], [830, 79, 0, 21], [8, 86, 7, 7], [3, 82, 12, 6]],
+        ["skilled_human", [31027, 83, 0, 17], [310, 71, 0, 29], [5, 82, 7, 11], [2, 76, 15, 9]]
       ]
     },
     {
-      "bot": "gather",
-      "candidate": "gold",
-      "baseline": "bronze",
-      "score_delta": {
-        "n": 100,
-        "min": -2,
-        "p10": 3,
-        "p50": 7,
-        "p90": 12,
-        "max": 24
-      },
-      "score_improved_same_worse": [
-        97,
-        0,
-        3
+      "baseline": "bronze-1",
+      "candidate": "silver-1",
+      "balance_sha256": "1fcb9d80a2cd075917361acfac190a49d9b6b0ce07d2e7f4e95939a5d8346523",
+      "reproduction": "npm run sim -- balance -runs .cache/136/bronze-1.jsonl -against .cache/136/silver-1.jsonl -reference gather -out .cache/136/balance-bronze-silver-1.json",
+      "metrics": [
+        ["gather", [0, 17, 63, 20], [0, 0, 100, 0], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [15896, 80, 0, 20], [-111, 42, 0, 58], [2, 75, 13, 12], [1, 74, 17, 9]],
+        ["apprentice_all", [8241, 78, 0, 22], [300, 67, 0, 33], [3, 70, 14, 16], [1, 66, 20, 14]],
+        ["skilled_human", [5903, 70, 0, 30], [96, 57, 0, 43], [1, 56, 20, 24], [1, 53, 24, 23]]
       ]
     },
     {
-      "bot": "reactive",
-      "candidate": "gold",
-      "baseline": "bronze",
-      "score_delta": {
-        "n": 100,
-        "min": -16522,
-        "p10": 4391,
-        "p50": 32350,
-        "p90": 67370,
-        "max": 78872
-      },
-      "score_improved_same_worse": [
-        96,
-        0,
-        4
+      "baseline": "bronze-1",
+      "candidate": "gold-1",
+      "balance_sha256": "e326b273c1c83c67001801d715e7473ffed8837988684d43bd1bf5e6782e898a",
+      "reproduction": "npm run sim -- balance -runs .cache/136/bronze-1.jsonl -against .cache/136/gold-1.jsonl -reference gather -out .cache/136/balance-bronze-gold-1.json",
+      "metrics": [
+        ["gather", [7, 97, 0, 3], [0, 0, 91, 9], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [32350, 96, 0, 4], [329, 81, 0, 19], [4, 98, 0, 2], [2, 89, 9, 2]],
+        ["apprentice_all", [32897, 88, 0, 12], [650, 75, 0, 25], [6, 86, 3, 11], [2, 83, 9, 8]],
+        ["skilled_human", [32132, 84, 0, 16], [370, 65, 0, 35], [4, 79, 8, 13], [2, 74, 14, 12]]
       ]
     },
     {
-      "bot": "apprentice_all",
-      "candidate": "gold",
-      "baseline": "bronze",
-      "score_delta": {
-        "n": 100,
-        "min": -17896,
-        "p10": -2306,
-        "p50": 32897,
-        "p90": 81028,
-        "max": 140671
-      },
-      "score_improved_same_worse": [
-        88,
-        0,
-        12
+      "baseline": "silver-1",
+      "candidate": "gold-1",
+      "balance_sha256": "8ea6ce0591f1207352e6adc2a227094b5d55c6aef6990d9e59a11639c09cdd20",
+      "reproduction": "npm run sim -- balance -runs .cache/136/silver-1.jsonl -against .cache/136/gold-1.jsonl -reference gather -out .cache/136/balance-silver-gold-1.json",
+      "metrics": [
+        ["gather", [7, 97, 0, 3], [0, 0, 91, 9], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [11831, 83, 0, 17], [402, 77, 0, 23], [2, 83, 13, 4], [0, 49, 41, 10]],
+        ["apprentice_all", [18582, 73, 0, 27], [150, 56, 0, 44], [3, 70, 12, 18], [1, 64, 21, 15]],
+        ["skilled_human", [18078, 73, 0, 27], [168, 62, 0, 38], [2, 74, 10, 16], [1, 58, 25, 17]]
+      ]
+    },
+    {
+      "baseline": "warrior-101",
+      "candidate": "bronze-101",
+      "balance_sha256": "2b8a2fa54b4249ff573584dbaafad03c508266aa1aaf901dbec51f397c832384",
+      "reproduction": "npm run sim -- balance -runs .cache/136/warrior-101.jsonl -against .cache/136/bronze-101.jsonl -reference gather -out .cache/136/balance-warrior-bronze-101.json",
+      "metrics": [
+        ["gather", [0, 15, 73, 12], [0, 0, 100, 0], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [-177, 47, 0, 53], [59, 53, 0, 47], [0, 39, 30, 31], [0, 24, 45, 31]],
+        ["apprentice_all", [140, 58, 0, 42], [50, 54, 1, 45], [0, 44, 20, 36], [0, 42, 25, 33]],
+        ["skilled_human", [1410, 63, 0, 37], [80, 54, 0, 46], [0, 46, 25, 29], [0, 44, 30, 26]]
+      ]
+    },
+    {
+      "baseline": "warrior-101",
+      "candidate": "silver-101",
+      "balance_sha256": "f5e4a807805b520613880b4e4bbb3321d150b8e95c60a995640f24f8f0e251c2",
+      "reproduction": "npm run sim -- balance -runs .cache/136/warrior-101.jsonl -against .cache/136/silver-101.jsonl -reference gather -out .cache/136/balance-warrior-silver-101.json",
+      "metrics": [
+        ["gather", [0, 24, 65, 11], [0, 0, 100, 0], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [8371, 75, 0, 25], [-70, 47, 0, 53], [2, 72, 16, 12], [1, 55, 39, 6]],
+        ["apprentice_all", [9969, 86, 0, 14], [510, 81, 0, 19], [4, 80, 8, 12], [1, 76, 14, 10]],
+        ["skilled_human", [13033, 75, 0, 25], [240, 70, 1, 29], [3, 72, 12, 16], [1, 64, 20, 16]]
+      ]
+    },
+    {
+      "baseline": "warrior-101",
+      "candidate": "gold-101",
+      "balance_sha256": "2d5e0788fb6600796c1f22a0ce26933f33a36b6dae4b37767f18a2efcf1495bc",
+      "reproduction": "npm run sim -- balance -runs .cache/136/warrior-101.jsonl -against .cache/136/gold-101.jsonl -reference gather -out .cache/136/balance-warrior-gold-101.json",
+      "metrics": [
+        ["gather", [6, 95, 1, 4], [0, 0, 93, 7], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [26375, 95, 0, 5], [356, 74, 1, 25], [4, 99, 0, 1], [1, 86, 12, 2]],
+        ["apprentice_all", [32676, 95, 0, 5], [830, 88, 0, 12], [7, 94, 0, 6], [2, 91, 5, 4]],
+        ["skilled_human", [35673, 91, 0, 9], [428, 79, 0, 21], [6, 87, 6, 7], [2, 80, 14, 6]]
+      ]
+    },
+    {
+      "baseline": "bronze-101",
+      "candidate": "silver-101",
+      "balance_sha256": "055055b7dafc6dacfcaac087f8f9be91c6993f9f0adfbab7c052a20c29c78f98",
+      "reproduction": "npm run sim -- balance -runs .cache/136/bronze-101.jsonl -against .cache/136/silver-101.jsonl -reference gather -out .cache/136/balance-bronze-silver-101.json",
+      "metrics": [
+        ["gather", [0, 23, 62, 15], [0, 0, 100, 0], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [10112, 75, 0, 25], [-142, 48, 0, 52], [2, 67, 16, 17], [1, 63, 28, 9]],
+        ["apprentice_all", [9697, 83, 0, 17], [439, 70, 2, 28], [3, 75, 14, 11], [1, 72, 19, 9]],
+        ["skilled_human", [3692, 68, 0, 32], [190, 65, 0, 35], [2, 61, 13, 26], [1, 56, 19, 25]]
+      ]
+    },
+    {
+      "baseline": "bronze-101",
+      "candidate": "gold-101",
+      "balance_sha256": "71c620f1286135f4e79092738fb2c6f693c3bcdd8dd87385350d98d8accce7d0",
+      "reproduction": "npm run sim -- balance -runs .cache/136/bronze-101.jsonl -against .cache/136/gold-101.jsonl -reference gather -out .cache/136/balance-bronze-gold-101.json",
+      "metrics": [
+        ["gather", [6, 95, 2, 3], [0, 0, 93, 7], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [28082, 96, 0, 4], [365, 79, 1, 20], [4, 98, 1, 1], [2, 87, 11, 2]],
+        ["apprentice_all", [33736, 90, 0, 10], [720, 84, 0, 16], [6, 90, 3, 7], [2, 88, 4, 8]],
+        ["skilled_human", [33987, 84, 0, 16], [393, 72, 0, 28], [6, 84, 6, 10], [2, 76, 16, 8]]
+      ]
+    },
+    {
+      "baseline": "silver-101",
+      "candidate": "gold-101",
+      "balance_sha256": "016e62bdd6a54de12c928607b352ecb4076c167da61be5a506666a3b6b6723a4",
+      "reproduction": "npm run sim -- balance -runs .cache/136/silver-101.jsonl -against .cache/136/gold-101.jsonl -reference gather -out .cache/136/balance-silver-gold-101.json",
+      "metrics": [
+        ["gather", [6, 95, 2, 3], [0, 0, 93, 7], [0, 0, 100, 0], [0, 0, 100, 0]],
+        ["reactive", [22277, 85, 0, 15], [492, 79, 0, 21], [2, 88, 9, 3], [1, 62, 32, 6]],
+        ["apprentice_all", [18107, 79, 0, 21], [308, 66, 0, 34], [3, 73, 10, 17], [1, 66, 18, 16]],
+        ["skilled_human", [21973, 81, 0, 19], [60, 58, 0, 42], [3, 79, 11, 10], [1, 65, 20, 15]]
       ]
     }
   ],
-  "metric_notes": {
-    "deployed_squads": "各ランで初期1部隊 + 成功したdeploy購入件数（RunRecord.loot_spentのcount）。最終の累積出撃部隊数、同時生存部隊数ではない。",
-    "end_tick": "全ランの終端tick（10tick/秒、9000完走）。p10/p50/p90は昇順nearest-rank。",
-    "command_rejections_by_reason": "RunRecord.rejectedのreasonで全拒否を集計。",
-    "score_improved_same_worse": "銅と比較して同seed・同botにおける正、零、負の点差の件数。"
+  "strategy_comparisons": [
+    {
+      "case": "warrior-1",
+      "gather_reference": [
+        ["reactive", [14042, 100, 0, 0], [780, 98, 0, 2]],
+        ["apprentice_all", [4626, 98, 0, 2], [1280, 97, 0, 3]],
+        ["skilled_human", [9980, 100, 0, 0], [1460, 89, 0, 11]]
+      ]
+    },
+    {
+      "case": "bronze-1",
+      "gather_reference": [
+        ["reactive", [13873, 100, 0, 0], [880, 99, 0, 1]],
+        ["apprentice_all", [6559, 98, 0, 2], [1330, 96, 0, 4]],
+        ["skilled_human", [13182, 100, 0, 0], [1800, 98, 0, 2]]
+      ]
+    },
+    {
+      "case": "silver-1",
+      "gather_reference": [
+        ["reactive", [33315, 100, 0, 0], [807, 99, 0, 1]],
+        ["apprentice_all", [19463, 99, 0, 1], [1810, 95, 0, 5]],
+        ["skilled_human", [28437, 100, 0, 0], [2097, 98, 0, 2]]
+      ]
+    },
+    {
+      "case": "gold-1",
+      "gather_reference": [
+        ["reactive", [46668, 100, 0, 0], [1312, 99, 0, 1]],
+        ["apprentice_all", [44167, 99, 0, 1], [2240, 92, 0, 8]],
+        ["skilled_human", [52717, 100, 0, 0], [2220, 99, 0, 1]]
+      ]
+    },
+    {
+      "case": "warrior-101",
+      "gather_reference": [
+        ["reactive", [17690, 100, 0, 0], [840, 100, 0, 0]],
+        ["apprentice_all", [3604, 99, 0, 1], [1140, 95, 0, 5]],
+        ["skilled_human", [13792, 100, 0, 0], [1720, 92, 0, 8]]
+      ]
+    },
+    {
+      "case": "bronze-101",
+      "gather_reference": [
+        ["reactive", [18738, 100, 0, 0], [893, 99, 0, 1]],
+        ["apprentice_all", [5009, 98, 0, 2], [1190, 94, 0, 6]],
+        ["skilled_human", [19302, 100, 0, 0], [1810, 95, 0, 5]]
+      ]
+    },
+    {
+      "case": "silver-101",
+      "gather_reference": [
+        ["reactive", [24713, 100, 0, 0], [858, 100, 0, 0]],
+        ["apprentice_all", [14270, 100, 0, 0], [1860, 97, 0, 3]],
+        ["skilled_human", [27735, 100, 0, 0], [2054, 100, 0, 0]]
+      ]
+    },
+    {
+      "case": "gold-101",
+      "gather_reference": [
+        ["reactive", [46732, 100, 0, 0], [1312, 100, 0, 0]],
+        ["apprentice_all", [38454, 99, 0, 1], [2240, 97, 0, 3]],
+        ["skilled_human", [52401, 100, 0, 0], [2230, 99, 0, 1]]
+      ]
+    }
+  ],
+  "prior_evidence": {
+    "ultimate-policy": {
+      "record_object": "b8a318e0777a65fe41354b8a63676b3d4462b8ee",
+      "sources": {
+        "base": {
+          "commit": "d3e464e2b9780bb26b890f0acce5083248f0c129",
+          "rules": 24,
+          "matched_input_count": 3,
+          "input_count": 7,
+          "changed_inputs": [
+            "packages/core/src",
+            "packages/bots/src",
+            "packages/batch/src",
+            "packages/session/src"
+          ]
+        },
+        "trial": {
+          "commit": "b53780d8bba9c2f2c7074e0c0d1bedfef8e5b515",
+          "rules": 24,
+          "matched_input_count": 6,
+          "input_count": 8,
+          "changed_inputs": ["packages/core/src", "packages/session/src"]
+        }
+      },
+      "verification": "4/4 saved config setups equal current named presets. Relative to #158 merged commit 99a74a3, simulation-related changes only core/meta/{chart,check,index,plan}.ts and session/presets.ts. Rule24. Prior 4800 runs, 3200 trial runs all cast, all 8 jobs, 93353 casts, 0 technique rejection; this is explicit debug initial mixed 2-member/TP600 setup, not this normal one-member tier comparison. Current browser #156/157/158 rerun; not all 4800 rerun."
+    },
+    "nest-composition-trial": {
+      "record_object": "7da8d4c7da56befe083ad6ff62e7deda7c809210",
+      "sources": {
+        "trial": {
+          "commit": "59af9d58bdc61317b3cd319a1bb7e31432cae568",
+          "rules": 18,
+          "matched_input_count": 14,
+          "input_count": 22,
+          "changed_inputs": [
+            "packages/core/src",
+            "packages/bots/src",
+            "packages/batch/src",
+            "packages/batch/configs",
+            "packages/session/src/presets.ts",
+            "packages/session/src/index.ts",
+            "packages/session/src/session.ts",
+            "packages/session/src"
+          ]
+        }
+      },
+      "verification": "Current nest_composition_trial equals 6/6 candidate config setups; controls differ deliberately (6 others). Old rule18; actual Worker forecast, display of planned waves and replay checked anew here; no old quantitative reuse."
+    },
+    "composition-judgment": {
+      "record_object": "01b3903b82409ab6c0eac89530f36ebfb566c3e1",
+      "sources": {
+        "trial": {
+          "commit": "37eede3da4bb1b59cae507b4b05ef7d965be8734",
+          "rules": 19,
+          "matched_input_count": 16,
+          "input_count": 24,
+          "changed_inputs": [
+            "packages/core/src",
+            "packages/bots/src",
+            "packages/batch/src",
+            "packages/batch/configs",
+            "packages/session/src/presets.ts",
+            "packages/session/src/index.ts",
+            "packages/session/src/session.ts",
+            "packages/session/src"
+          ]
+        }
+      },
+      "verification": "Current nest_composition_trial equals all 10 recorded setup cases, but rule19 vs24; historical composition-aware candidate comparison, no claim of current superiority. Current node tests and #413/414 actual Worker regression."
+    },
+    "ranged-enemy-trial": {
+      "record_object": "00c25c545eaf88ede5a80f0dea32f2e92334bd60",
+      "sources": {
+        "trial": {
+          "commit": "fb4015dd3ea037a20fcc9a00402d32e53621de05",
+          "rules": 21,
+          "matched_input_count": 14,
+          "input_count": 22,
+          "changed_inputs": [
+            "packages/core/src",
+            "packages/bots/src",
+            "packages/batch/src",
+            "packages/batch/configs",
+            "packages/session/src/presets.ts",
+            "packages/session/src/index.ts",
+            "packages/session/src/session.ts",
+            "packages/session/src"
+          ]
+        },
+        "old": {
+          "commit": "bff1bf7bf10ebe58a6100c67999168073800ad84",
+          "rules": 20,
+          "matched_input_count": 13,
+          "input_count": 21,
+          "changed_inputs": [
+            "packages/core/src",
+            "packages/bots/src",
+            "packages/batch/src",
+            "packages/batch/configs",
+            "packages/session/src/presets.ts",
+            "packages/session/src/index.ts",
+            "packages/session/src/session.ts",
+            "packages/session/src"
+          ]
+        }
+      },
+      "verification": "Current ranged_enemy_trial equals recorded candidate setup; old rule21 and accelerated debug conditions. Actual ranged forecast, appearance, isolation and replay rerun. Normal stage-four excludes ranged flag."
+    },
+    "job-tier-matchups": {
+      "record_object": "397bcf2806d9a88707692d6f889c23260da7f2b1",
+      "sources": {
+        "base": {
+          "commit": "ba713ae9c4b8be19d56da2139a1edbcf42840f52",
+          "rules": 14,
+          "matched_input_count": 10,
+          "input_count": 14,
+          "changed_inputs": [
+            "packages/core/src",
+            "packages/bots/src",
+            "packages/batch/src",
+            "packages/batch/configs"
+          ]
+        }
+      },
+      "verification": "Historical local/formation comparison only; not transferred to rule24 normal acceptance. Use #53/#162/#376 after subsequent changes."
+    },
+    "job-tier-progression": {
+      "record_object": "d71be4dde0ab5a880e9d6cff99f8e7f0fe8d06c2",
+      "sources": {
+        "base": {
+          "commit": "f02026c150eb38e7607bfb542e78572a30f6cb5f",
+          "rules": 17,
+          "matched_input_count": 12,
+          "input_count": 19,
+          "changed_inputs": [
+            "packages/core/src",
+            "packages/bots/src",
+            "packages/batch/src",
+            "packages/batch/configs",
+            "packages/session/src/presets.ts",
+            "packages/session/src/index.ts",
+            "packages/session/src/session.ts"
+          ]
+        }
+      },
+      "verification": "Historical local/formation comparison only; not transferred to rule24 normal acceptance. Use #53/#162/#376 after subsequent changes."
+    },
+    "squad-matchups": {
+      "record_object": "1c037b2852b67f592133393d7c15e59d7221d007",
+      "sources": {
+        "base": {
+          "commit": "5b81e01bd839b2236f3673082b54071f46333e2f",
+          "rules": 14,
+          "matched_input_count": 10,
+          "input_count": 14,
+          "changed_inputs": [
+            "packages/core/src",
+            "packages/bots/src",
+            "packages/batch/src",
+            "packages/batch/configs"
+          ]
+        }
+      },
+      "verification": "Historical local/formation comparison only; not transferred to rule24 normal acceptance. Use #53/#162/#376 after subsequent changes."
+    }
   },
-  "conclusion": "900ランすべて正常完了し、18件の逐次再実行も元のJSONLのrun行と完全一致。全900ラン陥落、見習いallは全条件で4部隊出撃、gatherは1・反応型は2部隊。銅→銀→金の点中央値は gather 806→806→813、反応型14,676→34,120→47,478、見習いall7,369→20,264→44,985。反応型の陥落中央値は銅3910tick→銀3837tickで短縮し、銀点が銅より低いseedも反応型20/100・見習いall22/100。反応型・見習いallは上位職による攻略差を観測できたが、単純な点増だけで難易度やゲーム体験が改善したとは判断しない。拒否は見習いallのTP不足360件（138+118+104）と手数上限21件（3+4+14）のみ、技発動・その他の拒否は0。段4の通常開放が実戦で動作する最低点検で、正式な釣り合いは#136。",
+  "metric_notes": {
+    "population": "Each case: 4 bots ×100 seed, metrics per bot 100 runs. Nearest ranks per existing summary/distOf; end ticks include all runs as observed length (10tick/sec). Score components are separate medians; may not sum to median score.",
+    "kill_rate_x10": "1000×total kills/total spawned, truncated; 1000=100%. spawn_capped_sum counts suppressed enemies per core, not simultaneous units.",
+    "deployed_counts": "[counts of 1,2,3,4 cumulative deployed squads] from initial 1 + successful deploy purchases; not necessarily alive. All 32 cohorts observed with #117 at two end seeds (per cohort n2). squad_max and actual jobs via runBlocks, goddess move/buy accepted commands. Presence does not prove a specific attack or skill hit.",
+    "loot": "centi TP for incomes/spend, purchases after all accepted buy commands. arrivals = ordinary enemy arrival events; does not include Hikui continuous pressure. No causal guild damage attribution.",
+    "enemy_minutes": "Minutes [1,3,5,7,9,12,14], enemy_support and enemy_medians arrays. Exact terminal minute can be a pre-lethal View; support counts recorded Views, NOT survivors at minute boundary. Standing Hikui excluded; missing sample null and support0.",
+    "paired": "candidate minus baseline on same seed and effective bot seed; up/equal/down numeric direction, not qualitative pass. All pairs n100. Strategy pairs compare gather with selected bot at same preparation.",
+    "observer_reproduction": "After reproduction_prepare_command, read materialized .cache/136/<case.name>.config.json; its full config.setup (not the compact case.config reference) is passed to runBlocks from packages/batch/dist/diversityRun.js. For each name, seed [1,100,101,200], each bot, use seed_count1 and bot_seed1. Output label {name,seed,bot} plus RunStats. Original run used 2 workers; equivalent sequential reproduction below avoids --input-type inheriting into workers.",
+    "rejected": "Per cohort [not_enough_loot, command_cap] totals; every other reason 0. All 999 rejections in apprentice_all. Every run completed, no technique attempts or casts.",
+    "outcome": "All case metrics by bot, n100. See metric_columns. All counts/ranges are per-run unless sum or ratio explicitly marked."
+  },
+  "conclusion": "現行#399最低点検：3,200件正常終端（全3,200陥落、完走0）、旧#173の900件の生JSONL/集計6ハッシュ一致、64件の逐次再実行も完全一致、異常な命令拒否なし（TP不足952・手数上限47、すべて見習いall）。見習いallと熟練人役は全4部隊、gatherは1、反応型は2。#117の64端点では実人数・実職も一致（全12職を観測）、ただし職ごとの実効貢献・同階級内の優劣とは別。銅→銀→金点p50: 反応型14,676→34,120→47,478 / 19,544→25,515→47,546、見習いall7,369→20,264→44,985 /5,805→15,081→39,255、熟練人役13,979→29,222→53,509 /20,105→28,546→53,218。全戦士→銅は反応型14,833→14,676 /18,502→19,544で方向が割れる。銀反応型の銅比点は両群で伸びるが、陥落tickの同seed中央値差は-111/-142、58/52件短縮。金でも陥落p50は反応4,338/4,342、見習い5,270/5,270、熟練5,250/5,250（約7〜9分）。他方gather固定は全段およそ3030tick、上位職だけでは判断の差を消さない。強い編成ほど到達深度、灯喰い攻略、生成上限に掛かる敵数が増え、点の増加は生存の保証ではない。同一段の価値や価格、15分到達率は未採択。ユーザーの敵強化速度・復活・拠点硬さに関する懸念と合うが、ここから原因を断定しない。実行・通常開放・実Worker隔離/発動/予告/再演は重大な実装破綻なし。#136の最低点検であり、旧正式条件の達成・試遊の面白さを主張しない。",
   "limitations": [
-    "3階級とも通常開放経路の代表4部隊（各3人上限）、初期TP600、TP毎秒5。同一の調整値、同階級4系統。技・能力装備・複数能力枠・敵構成試遊なし。",
-    "seed1–100のみ・3botの最小点検で、正式性能、MP価格、難易度、階級間の総合力の採否は検証しない。正式な段4点検は#136。",
-    "職開放・形成・Worker/E2Eは別試験。人の遊び心地・実端末性能は未測定。"
+    "The #399 minimum check is not formal #117 full 27,000-run per preparation search, candidate top-10/strict dominance, or #53/#376 formal acceptance; neither changed numerical values nor relaxed thresholds. Same-tier statutory regression existing content unit test only; no individual substitute comparison or MP value adoption.",
+    "All stage-four normal configurations exclude ultimate_jobs, ability_slots and enemy composition flags; prior trial setups are distinct. 4 squads max3, initial one member, start TP600, +5 TP/sec; many bots do not deploy all squads.",
+    "No human play impression or actual device performance. Automated real Worker checks validate visible behavior and replay only. Current enemy pressure and reward path interact; end_tick, points and cap counts alone do not establish causality or fun.",
+    "Re-evaluate #53/#376/#162/#439 tier and all-stage balance, #111/#400 pressure and depth, #318 goddess tiers, #374 squad capacity and ownership. Price, final opening order and normal technique permission remain later decisions."
   ],
   "playtest": {
-    "status": "not_run"
+    "status": "not_run",
+    "automated_browser": "13/13 current real Worker: normal MP/actual selected upper jobs/deployment/replay/isolated setup flags (#173), explicit Silver+Gold debug validity (#156), single tap and cooldown/replay (#157), goddess casts ownership/replay (#158), normal setup ignores debug (#173/#404), multi-slot isolation (#184), composition/forecast/replay (#413) and map marks/labels/input at 360×640, 412×780, 1280×800 + legacy absence (#414), actual ranged announcement/appearance/replay/isolation (#416). Not human play impression; no visual screenshot-based criterion. Full Node 942/942 includes #415, content strict-upgrade and conformance."
   },
-  "verification": {
-    "run_count": 900,
-    "run_time_utc": [
-      "2026-12-25T06:35:39Z",
-      "2026-12-25T06:38:00Z"
-    ],
-    "all_completed": true,
-    "spot_repeat": {
-      "sample_count": 18,
-      "seeds": [
-        1,
-        100
-      ],
-      "method": "executeSync with only the seed interval narrowed; marshalRun compared byte-for-byte to the corresponding run JSONL entry (full config unchanged except seed range).",
-      "identical_run_count": 18
-    }
-  }
+  "reproduction_prepare_command": "node -e 'const fs=require(\"node:fs\"); const git=x=>require(\"node:child_process\").execFileSync(\"git\",[\"rev-parse\",x],{encoding:\"utf8\"}).trim(); const r=JSON.parse(fs.readFileSync(\".cache/136/measurement-record.json\",\"utf8\")); const src=r.sources.current; if(git(\"HEAD\")!==src.commit) throw Error(\"measured HEAD mismatch\"); for(const [path,sha] of Object.entries(src.input_objects)) if(git(\"HEAD:\"+path)!==sha) throw Error(path+\" input mismatch\"); for(const c of r.cases) {const {config_file,config_blob,...override}=c.config;if(git(\"HEAD:\"+config_file)!==config_blob)throw Error(config_file+\" blob mismatch\"); const cfg={...JSON.parse(fs.readFileSync(config_file,\"utf8\")),...override};fs.writeFileSync(\".cache/136/\"+c.name+\".config.json\",JSON.stringify(cfg,null,2)+\"\\n\")}'",
+  "bot_metric_fields": [
+    "bot",
+    "effective_bot_seed",
+    "outcome (see metric_columns)",
+    "pressure",
+    "economy",
+    "deployed_counts",
+    "reject_loot_cap",
+    "enemy_support",
+    "enemy_medians",
+    "observed_endpoints"
+  ],
+  "observed_endpoint_fields": [
+    "seed",
+    "squad_max",
+    "job_by_squad (null if never fielded)",
+    "goddess_moves",
+    "goddess_buys"
+  ],
+  "paired_metric_fields": ["bot", "score", "length_tick", "depth", "hikui_kills"],
+  "strategy_metric_fields": ["bot", "score", "length_tick"],
+  "reproduction_extract_command": "mkdir -p .cache/136; git show HEAD:packages/batch/records/measure-stage-four-smoke.json > .cache/136/measurement-record.json; git checkout --detach 6a5eda5e1be9955a1ba3ab44084e77299913427d",
+  "observer_reproduction_command": "node --input-type=module -e 'import {readFileSync,writeFileSync} from \"node:fs\"; import {runBlocks} from \"./packages/batch/dist/diversityRun.js\"; const labels=[],blocks=[]; for(const name of [\"warrior\",\"bronze\",\"silver\",\"gold\"])for(const seed_start of [1,100,101,200]){const cfg=JSON.parse(readFileSync(\".cache/136/\"+name+\"-\"+(seed_start<101?1:101)+\".config.json\",\"utf8\"));for(const bot of cfg.bots){blocks.push({setup:cfg.setup,bot,bot_seed:cfg.bot_seed,seed_start,seed_count:1});labels.push({name,seed:seed_start,bot})}}const rows=await runBlocks(blocks,1);writeFileSync(\".cache/136/diversity-endpoints.json\",JSON.stringify(labels.map((c,i)=>({...c,...rows[i][0]})))+\"\\n\")'"
 }
