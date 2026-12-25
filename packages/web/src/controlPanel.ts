@@ -1,11 +1,19 @@
 import type { SquadView, View } from "@g-iolite/core";
-import { allAdjutantsOn, SQUAD_SLOTS, squadCountOf, type RunClientState } from "./client.js";
+import {
+  allAdjutantsOn,
+  hasAnyGoddessAssignment,
+  hasGoddessAssignment,
+  SQUAD_SLOTS,
+  squadCountOf,
+  type RunClientState,
+} from "./client.js";
 import { jobPresentation, nodePresentation } from "./contentPresentation.js";
 import type { Speed } from "./controls.js";
 import { squadColor } from "./squadColors.js";
 import { button, element, icon, resourceHelp, type IconName } from "./dom.js";
 import {
   formatRemainingSeconds,
+  goddessIdentityLabel,
   jobLabel,
   nodeLabel,
   rejectReasonInfo,
@@ -15,6 +23,22 @@ import {
 } from "./labels.js";
 
 export type SquadNumber = number;
+
+/** Label the actual seat for normal play; legacy debug presets keep their name. */
+export function runGoddessName(state: RunClientState, squad: number, fallback: string): string {
+  if (state.assignedGoddessIds === undefined) return fallback;
+  const id = state.assignedGoddessIds[squad - 1];
+  return id == null ? "担当なし" : goddessIdentityLabel(id);
+}
+
+export function runAllGoddessName(state: RunClientState, fallback: string): string {
+  const ids = state.assignedGoddessIds;
+  if (ids === undefined) return fallback === "女神" ? "全女神" : `${fallback} 全部隊`;
+  if (ids.length > 0 && ids[0] !== null && ids.every((id) => id === ids[0])) {
+    return `${goddessIdentityLabel(ids[0]!)} 全部隊`;
+  }
+  return "担当女神";
+}
 
 const ULTIMATE_REASONS: Readonly<Record<string, string>> = {
   ultimate_cooldown: "準備中",
@@ -169,6 +193,7 @@ export class ControlPanel {
   private readonly squadRow = element("div", "control-group control-squads");
   private readonly buys = new Map<Purchase, PictureButton>();
   private readonly goddess: PictureButton;
+  private readonly goddessNameEl = element("span", "goddess-name");
   private readonly ultimate: PictureButton | null;
   private readonly ultimateReason = element("span", "ultimate-reason");
   private readonly speed: PictureButton;
@@ -204,10 +229,11 @@ export class ControlPanel {
     this.goddess = pictureButton("goddess", "goddess-btn", () =>
       callbacks.onToggleSquadAdjutant(this.selectedSquad),
     );
-    if (goddessName !== "女神") {
-      this.goddess.btn.classList.add("named-goddess");
-      this.goddess.textEl.before(element("span", "goddess-name", goddessName));
-    }
+    this.goddessNameEl.textContent = goddessName;
+    this.goddessNameEl.hidden = goddessName === "女神";
+    this.goddess.btn.classList.toggle("named-goddess", goddessName !== "女神");
+    this.goddess.btn.removeChild(this.goddess.textEl);
+    this.goddess.btn.append(this.goddessNameEl, this.goddess.textEl);
     buyRow.append(this.goddess.slot);
     this.ultimate =
       callbacks.onUltimate === undefined
@@ -319,7 +345,16 @@ export class ControlPanel {
       const canFill = running && !goddessOn && !sq.deployed && next;
       part.btn.classList.toggle("can-fill", canFill && recruit.possible && recruit.affordable);
       setJob(part.btn, sq.job);
-      describe(part, squadText(squad, sq, power, goddessOn ? this.goddessName : null, next));
+      describe(
+        part,
+        squadText(
+          squad,
+          sq,
+          power,
+          goddessOn ? runGoddessName(state, squad, this.goddessName) : null,
+          next,
+        ),
+      );
     });
 
     if (selectionChanged && count > SQUAD_SLOTS) {
@@ -329,6 +364,8 @@ export class ControlPanel {
       });
     }
     const goddessOn = Boolean(adjutantSquads[ui.selectedSquad - 1]);
+    const goddessName = runGoddessName(state, ui.selectedSquad, this.goddessName);
+    const assigned = hasGoddessAssignment(state, ui.selectedSquad);
     const states = view === null ? null : purchaseStates(view, ui.selectedSquad);
     // Retain the intention displayed by this button until the next UI update:
     // an already-deployed response must not turn a stale deploy click into a recruit.
@@ -343,7 +380,7 @@ export class ControlPanel {
       part.btn.classList.toggle("affordable", !part.btn.disabled && buy!.affordable);
       part.btn.classList.toggle("unaffordable", buy !== undefined && !buy.affordable);
       const text = goddessOn
-        ? `${this.goddessName}が操作中（オフにすると手動で購入できます）`
+        ? `${goddessName}が操作中（オフにすると手動で購入できます）`
         : (buy?.text ?? "");
       const namedCost =
         buy === undefined || buy.cost === "—" ? "" : `${buy.cost} ${resourceName("loot")}`;
@@ -373,7 +410,7 @@ export class ControlPanel {
               : (ULTIMATE_REASONS[skill.reason ?? ""] ?? "使用不可");
         part.textEl.textContent = cd;
         this.ultimateReason.textContent = reason;
-        const detail = skill.reason ? rejectReasonInfo(skill.reason, this.goddessName).label : "";
+        const detail = skill.reason ? rejectReasonInfo(skill.reason, goddessName).label : "";
         describe(
           part,
           `必殺技 部隊${ui.selectedSquad}・${jobLabel(skill.job)} 残り${cd} ${reason}`,
@@ -382,24 +419,29 @@ export class ControlPanel {
       }
     }
 
-    const onOff = goddessOn ? "ON" : "OFF";
+    const onOff = assigned ? (goddessOn ? "ON" : "OFF") : "—";
     this.goddess.textEl.textContent = onOff;
-    this.goddess.btn.disabled = !running;
+    this.goddessNameEl.textContent = goddessName;
+    this.goddessNameEl.hidden = goddessName === "女神";
+    this.goddess.btn.classList.toggle("named-goddess", goddessName !== "女神");
+    this.goddess.btn.disabled = !running || !assigned;
     this.goddess.btn.classList.toggle("active", goddessOn);
     this.goddess.btn.setAttribute("aria-pressed", String(goddessOn));
     describe(
       this.goddess,
-      `${this.goddessName}: ${onOff}`,
-      goddessOn
-        ? `部隊${ui.selectedSquad}は${this.goddessName}が操作中（押すと自分で操作）`
-        : `部隊${ui.selectedSquad}を${this.goddessName}に任せる`,
+      assigned ? `${goddessName}: ${onOff}` : "担当なし",
+      !assigned
+        ? `部隊${ui.selectedSquad}には編成で女神を割り当ててください`
+        : goddessOn
+          ? `部隊${ui.selectedSquad}は${goddessName}が操作中（押すと自分で操作）`
+          : `部隊${ui.selectedSquad}を${goddessName}に任せる`,
     );
 
     const allOn = allAdjutantsOn(state);
-    this.allGoddessBtn.disabled = !running;
+    this.allGoddessBtn.disabled = !running || !hasAnyGoddessAssignment(state);
     this.allGoddessBtn.classList.toggle("active", allOn);
     this.allGoddessBtn.setAttribute("aria-pressed", String(allOn));
-    const allLabel = this.goddessName === "女神" ? "全女神" : `${this.goddessName} 全部隊`;
+    const allLabel = runAllGoddessName(state, this.goddessName);
     this.allGoddessBtn.textContent = `${allLabel} ${allOn ? "OFF" : "ON"}`;
 
     this.speed.textEl.textContent = `${ui.speed}倍`;

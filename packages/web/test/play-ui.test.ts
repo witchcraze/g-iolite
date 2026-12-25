@@ -1371,3 +1371,29 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
     expect(kinds).toEqual(["apprentice_goddess", "apprentice_goddess"]);
   });
 });
+
+it("labels the selected ordinary goddess and disables null assignments, while all ON means assigned seats only (#319)", () => {
+  withFakeDom(() => {
+    const controls = openControls();
+    const session = new Session({ seed: 1, setup: resolveSetupPreset("default") });
+    const state = stateOf(session, {
+      assignedGoddessIds: ["pyrite", null, "iolite", "pyrite"],
+      adjutantSquads: [true, false, true, true],
+    });
+    controls.show(state);
+    expect(nameOf(controls.goddess())).toBe("パイライト: ON");
+    expect(controls.goddess().disabled).toBe(false);
+    expect(nameOf(controls.squads()[0]!)).toContain("パイライトが操作中");
+    expect(allAdjutantsOn(state)).toBe(true);
+    expect(
+      controls.root.findAll((el) => el.tagName === "BUTTON" && el.textContent === "担当女神 OFF"),
+    ).toHaveLength(1);
+    controls.show(state, { selectedSquad: 2 });
+    expect(nameOf(controls.goddess())).toBe("担当なし");
+    expect(controls.goddess().disabled).toBe(true);
+    expect(controls.buys()[0]!.disabled).toBe(false);
+    controls.show(state, { selectedSquad: 3 });
+    expect(nameOf(controls.goddess())).toBe("アイオライト: ON");
+    expect(controls.goddess().disabled).toBe(false);
+  });
+});

@@ -8,6 +8,7 @@ import {
   type CommandInput,
   type ExternalCommandSource,
   type GoddessTraceEntry,
+  type GoddessId,
   type SessionConfig,
   type SessionEvent,
   type SessionRejection,
@@ -43,15 +44,31 @@ export function squadCountOf(state: RunClientState): number {
   );
 }
 
-/** Whether every squad in the run has its goddess on (#66, #121). */
+/** Legacy/debug runs can toggle every seat. In ordinary play null means no
+ * assignment, distinct from an assigned goddess that is currently OFF. */
+export function hasGoddessAssignment(state: RunClientState, squad: number): boolean {
+  return (
+    squad >= 1 &&
+    squad <= squadCountOf(state) &&
+    (state.assignedGoddessIds === undefined || state.assignedGoddessIds[squad - 1] != null)
+  );
+}
+
+export function hasAnyGoddessAssignment(state: RunClientState): boolean {
+  return Array.from({ length: squadCountOf(state) }, (_, i) => i + 1).some((q) =>
+    hasGoddessAssignment(state, q),
+  );
+}
+
+/** Whether every assigned seat is ON (at least one assignment). */
 export function allAdjutantsOn(state: RunClientState): boolean {
-  const n = squadCountOf(state);
-  for (let i = 0; i < n; i++) {
-    if (!state.adjutantSquads[i]) {
-      return false;
-    }
+  let assigned = false;
+  for (let q = 1; q <= squadCountOf(state); q++) {
+    if (!hasGoddessAssignment(state, q)) continue;
+    assigned = true;
+    if (!state.adjutantSquads[q - 1]) return false;
   }
-  return true;
+  return assigned;
 }
 
 function toAdjutantFlags(flags: readonly boolean[], count: number): AdjutantSquadFlags {
@@ -72,6 +89,8 @@ export interface RunClientState {
   /** The guild's durability at the start of the run, which it never exceeds. */
   readonly guildMax: number;
   readonly adjutantSquads: AdjutantSquadFlags;
+  /** Immutable normal launch seat identity; absent for debug/legacy modes. */
+  readonly assignedGoddessIds?: readonly (GoddessId | null)[];
   readonly result: Result | null;
   readonly replay: SessionReplay | null;
   readonly error: string | null;
@@ -178,6 +197,8 @@ export class RunClient {
       seed: config?.seed ?? generateRunSeed(),
     };
     this.lastConfig = resolved;
+    const assignedGoddessIds =
+      resolved.playMode === "normal" ? resolved.normalOrigin?.formation.goddess_ids : undefined;
     this.pendingStarts++;
     this.pendingAdjutantUpdates = 0;
     this.setState({
@@ -188,6 +209,7 @@ export class RunClient {
       view: null,
       guildMax: 0,
       adjutantSquads: toAdjutantFlags([], resolved.setup?.squad_jobs.length ?? SQUAD_SLOTS),
+      ...(assignedGoddessIds !== undefined ? { assignedGoddessIds: [...assignedGoddessIds] } : {}),
       result: null,
       replay: null,
       error: null,
@@ -228,7 +250,8 @@ export class RunClient {
       this.state.status !== "running" ||
       !Number.isSafeInteger(squad) ||
       squad < 1 ||
-      squad > squadCountOf(this.state)
+      squad > squadCountOf(this.state) ||
+      !hasGoddessAssignment(this.state, squad)
     ) {
       return false;
     }
@@ -239,6 +262,10 @@ export class RunClient {
       ...this.state,
       adjutantSquads: next,
     });
+    if (this.lastConfig?.playMode === "normal") {
+      this.port.postMessage({ type: "set_assigned_goddesses", squad, enabled });
+      return true;
+    }
     const trial =
       this.lastConfig?.playMode === "debug" ? this.lastConfig.adjutants?.[squad] : undefined;
     this.port.postMessage({
@@ -257,17 +284,24 @@ export class RunClient {
    * Switches all squads' goddesses (adjutants) on or off together (#66).
    */
   setAllAdjutants(enabled: boolean): boolean {
-    if (this.disposed || this.state.status !== "running") {
+    if (this.disposed || this.state.status !== "running" || !hasAnyGoddessAssignment(this.state)) {
       return false;
     }
     this.pendingAdjutantUpdates++;
     this.setState({
       ...this.state,
       adjutantSquads: toAdjutantFlags(
-        new Array<boolean>(squadCountOf(this.state)).fill(enabled),
+        Array.from(
+          { length: squadCountOf(this.state) },
+          (_, i) => enabled && hasGoddessAssignment(this.state, i + 1),
+        ),
         squadCountOf(this.state),
       ),
     });
+    if (this.lastConfig?.playMode === "normal") {
+      this.port.postMessage({ type: "set_assigned_goddesses", enabled });
+      return true;
+    }
     const assignments =
       this.lastConfig?.playMode === "debug" ? this.lastConfig.adjutants : undefined;
     if (
@@ -358,6 +392,9 @@ export class RunClient {
           view: raw.view,
           guildMax: raw.view.guild_durability,
           adjutantSquads: toAdjutantFlags(raw.adjutantSquads, raw.view.squads.length),
+          ...(this.state.assignedGoddessIds !== undefined
+            ? { assignedGoddessIds: this.state.assignedGoddessIds }
+            : {}),
           result: null,
           replay: null,
           error: null,
@@ -414,6 +451,9 @@ export class RunClient {
           view: raw.view,
           guildMax: this.state.guildMax,
           adjutantSquads: this.state.adjutantSquads,
+          ...(this.state.assignedGoddessIds !== undefined
+            ? { assignedGoddessIds: this.state.assignedGoddessIds }
+            : {}),
           result: raw.result,
           replay: raw.replay,
           error: null,

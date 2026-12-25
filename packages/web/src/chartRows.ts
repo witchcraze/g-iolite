@@ -12,7 +12,13 @@ import {
   type SavedProfile,
   type TuningChange,
 } from "@g-iolite/session";
-import { abilityDescription, abilityLabel, jobLabel, RESOURCE_LABELS } from "./labels.js";
+import {
+  abilityDescription,
+  abilityLabel,
+  goddessIdentityLabel,
+  jobLabel,
+  RESOURCE_LABELS,
+} from "./labels.js";
 
 /**
  * Provisional display names for tuning items whose effect keys do not carry
@@ -52,7 +58,11 @@ export function chartItemName(item: ChartItem): string {
     case "ability_level":
       return `${abilityLabel(e.ability)}の強化：Lv${e.level}`;
     case "goddess_rank":
-      return `女神の階級：${e.rank}`;
+      return `女神の共通開放：${e.rank}段目`;
+    case "goddess":
+      return `女神：${goddessIdentityLabel(e.goddess)}`;
+    case "goddess_level":
+      return `${goddessIdentityLabel(e.goddess)}・${e.axis === "capacity" ? "手数" : "反応"} Lv${e.level}`;
   }
 }
 
@@ -85,7 +95,7 @@ export interface ChartRow {
 
 export interface ChartGroup {
   readonly id: string;
-  readonly kind: "trunk" | "branch";
+  readonly kind: "trunk" | "branch" | "goddess";
   readonly title: string;
   /** Name of the trunk item this branch forks from, or null for the trunk / merged tail. */
   readonly from: string | null;
@@ -142,8 +152,16 @@ function branchTitle(root: ChartItem): string {
  */
 export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()): ChartGroup[] {
   const isDefault = chart === defaultChart();
-  const visible = chart.filter(isAvailable);
-  const byId = new Map(visible.map((it) => [it.id, it]));
+  const playable = chart.filter(isAvailable);
+  const goddessItems = playable.filter(
+    (it) =>
+      it.effect.kind === "goddess" ||
+      it.effect.kind === "goddess_level" ||
+      it.effect.kind === "goddess_rank",
+  );
+  const goddessIds = new Set(goddessItems.map((it) => it.id));
+  const visible = playable.filter((it) => !goddessIds.has(it.id));
+  const byId = new Map(playable.map((it) => [it.id, it]));
   const nameOf = (id: string): string => {
     const it = byId.get(id) ?? chart.find((c) => c.id === id);
     return it === undefined ? id : chartItemName(it);
@@ -174,11 +192,22 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
           ? []
           : item.requires.filter((need) => !profile.opened.includes(need)).map(nameOf),
       changes: [
-        ...changesFor(item.id, isDefault),
+        ...changesFor(item.id, isDefault && !goddessIds.has(item.id)),
         ...(description === undefined ? [] : [description]),
         ...(item.effect.kind === "ability" && abilityRankJob(item.effect.ability) !== undefined
           ? [`取得条件：${jobLabel(abilityRankJob(item.effect.ability)!)}・他職装備可`]
           : []),
+        ...(item.effect.kind === "goddess_rank"
+          ? ["対象の女神を個別にMPで開放できるようになる"]
+          : item.effect.kind === "goddess"
+            ? ["編成で担当に選べる"]
+            : item.effect.kind === "goddess_level"
+              ? [
+                  item.effect.axis === "capacity"
+                    ? "同じ女神の担当部隊で共有する手数が増える"
+                    : "判断への反応が速くなる（最低時間あり）",
+                ]
+              : []),
         ...(profile.legacy_abilities?.includes(item.id)
           ? ["旧購入済み（取得条件の経過措置）"]
           : []),
@@ -295,7 +324,41 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
     });
   }
 
+  if (goddessItems.length > 0) {
+    groups.push({
+      id: "goddesses",
+      kind: "goddess",
+      title: "女神の開放・育成",
+      from: null,
+      rows: goddessItems.map((it) => toRow(it, 0)),
+    });
+  }
   return groups;
+}
+
+/** Keep the complete chart available for diagnostics and prerequisites, while
+ * the formation renders only shared gates and one selected person's next steps. */
+export function goddessVisibleRows(group: ChartGroup, id: string): ChartRow[] {
+  const effects = new Map(defaultChart().map((item) => [item.id, item.effect]));
+  const shared = group.rows.filter((row) => effects.get(row.id)?.kind === "goddess_rank");
+  const selected = group.rows.filter((row) => {
+    const effect = effects.get(row.id);
+    return (
+      (effect?.kind === "goddess" || effect?.kind === "goddess_level") && effect.goddess === id
+    );
+  });
+  const unlock = selected.find((row) => effects.get(row.id)?.kind === "goddess");
+  if (unlock !== undefined && unlock.status !== "open") return [...shared, unlock];
+  const next = (["capacity", "reaction"] as const).flatMap((axis) => {
+    const row = selected.find((candidate) => {
+      const effect = effects.get(candidate.id);
+      return (
+        effect?.kind === "goddess_level" && effect.axis === axis && candidate.status !== "open"
+      );
+    });
+    return row === undefined ? [] : [row];
+  });
+  return [...shared, ...(unlock === undefined ? [] : [unlock]), ...next];
 }
 
 /** Playable items of the chart, in chart order. */

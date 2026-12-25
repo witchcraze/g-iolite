@@ -34,6 +34,24 @@ describe("debug-only individual technique growth (#466)", () => {
     );
   });
 
+  it("rejects even zero or empty raw levels with a new roster normal origin", () => {
+    const normalOrigin = normalOriginFromProfile(firstProfile());
+    const normal = createSession({ seed: 1, playMode: "normal", normalOrigin });
+    const setup = normal.getSetup();
+    expect(setup.ultimate_levels).toBeUndefined();
+    expect(normal.replay().normal_origin?.goddess_schema_version).toBe(1);
+    for (const ultimate_levels of [{}, { paladin: 0 }]) {
+      expect(() =>
+        createSession({
+          seed: 1,
+          setup: { ...setup, ultimate_levels },
+          playMode: "normal",
+          normalOrigin,
+        }),
+      ).toThrow(/ultimate_levels requires debug/);
+    }
+  });
+
   it("retains the old seed, normalizes zeros and reconstructs the debug run", () => {
     const growth = resolveSetupPreset("ultimate_growth_trial");
     const base = resolveSetupPreset("jobs_gold_ultimate");

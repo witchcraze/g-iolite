@@ -204,18 +204,22 @@ test("normal page ignores profile trial URL, keeps ordinary apprentice and no de
     route.fulfill({ json: { status: "guest", providers: ["google"] } }),
   );
   await page.goto("/?mode=normal&goddess=shared_tactical&debug");
-  await page
-    .getByRole("dialog", { name: "編成画面" })
-    .getByRole("button", { name: "ランを始める" })
-    .click();
+  const formation = page.getByRole("dialog", { name: "編成画面" });
+  await formation.getByRole("button", { name: "部隊1の女神 アイオライト" }).click();
+  await formation.getByRole("button", { name: "ランを始める" }).click();
   await expect.poll(() => page.evaluate(() => window.shared318.starts.length)).toBe(1);
   const cfg = await page.evaluate(() => window.shared318.starts[0]!);
   expect(cfg.playMode).toBe("normal");
   expect(cfg.traceGoddessDecisions).toBeUndefined();
-  expect(
-    Object.values(cfg.adjutants ?? {}).every(
-      (c) => c?.kind === "apprentice_goddess" && c.goddess_id === undefined,
-    ),
-  ).toBe(true);
+  expect(cfg.normalOrigin?.formation.goddess_ids).toEqual(["iolite"]);
+  expect(cfg.adjutants).toEqual({
+    1: {
+      kind: "profiled_goddess",
+      goddess_id: "iolite",
+      profile_version: 1,
+      capacity_level: 0,
+      reaction_level: 0,
+    },
+  });
   await expect(page.locator('[aria-label="女神の判断ログ"]')).toHaveCount(0);
 });

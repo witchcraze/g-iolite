@@ -1,6 +1,7 @@
 import { defaultChart, type Chart } from "./chart.js";
 import { planRun, type Formation } from "./plan.js";
-import { validV2Ownership, V3_ADDED_ABILITY_RANKS } from "./legacy.js";
+import { INITIAL_GODDESS_ID } from "../content/goddessCatalog.js";
+import { validV2Ownership, validV3Ownership, V3_ADDED_ABILITY_RANKS } from "./legacy.js";
 import { MetaReason, checkProfile, refuse, type MetaResult, type Profile } from "./profile.js";
 
 /**
@@ -68,13 +69,34 @@ function upgradeV2ToV3(data: Data): Data {
   return exceptions.length === 0 ? data : { ...data, legacy_abilities: exceptions };
 }
 
+/** Old ON and OFF seats both had an implicit Iolite assignment. The ON list
+ * stays unchanged; no other goddess/rank/level is granted. */
+function upgradeV3ToV4(data: Data): Data {
+  if (!validV3Ownership(data["stars"], data["opened"], data["legacy_abilities"])) {
+    throw new RangeError("invalid schema-3 ownership");
+  }
+  const formation = data["formation"];
+  if (isObject(formation) && formation["goddess_ids"] !== undefined) {
+    throw new RangeError("schema-3 formation cannot contain goddess identity assignments");
+  }
+  return isObject(formation) && Array.isArray(formation["squad_jobs"])
+    ? {
+        ...data,
+        formation: {
+          ...formation,
+          goddess_ids: new Array(formation["squad_jobs"].length).fill(INITIAL_GODDESS_ID),
+        },
+      }
+    : data;
+}
+
 /**
  * UPGRADES[0] turns version 1 into 2, and so on. Never change or remove one:
  * old saves go through all of them. Add one when a field changes, or when a
  * chart item is removed, renamed, or requires something else. A new item
  * needs none.
  */
-const UPGRADES: readonly ProfileUpgrade[] = [upgradeV1ToV2, upgradeV2ToV3];
+const UPGRADES: readonly ProfileUpgrade[] = [upgradeV1ToV2, upgradeV2ToV3, upgradeV3ToV4];
 
 export const PROFILE_SCHEMA_VERSION = UPGRADES.length + 1;
 
@@ -132,12 +154,14 @@ export function readProfile(
     opened,
     ...(legacy_abilities !== undefined && legacy_abilities.length > 0 ? { legacy_abilities } : {}),
   };
+  const parsedFormation = readFormation(profile, formation, chart, current >= 4);
+  if (!parsedFormation.ok) return parsedFormation;
   return {
     ok: true,
     value: {
       schema_version: current,
       ...profile,
-      formation: readFormation(profile, formation, chart),
+      formation: parsedFormation.value,
     },
   };
 }
@@ -147,19 +171,34 @@ export function writeProfile(profile: SavedProfile): string {
 }
 
 /** The formation with its known fields only, or null when it cannot be picked. */
-function readFormation(profile: Profile, x: unknown, chart: Chart): Formation | null {
+function readFormation(
+  profile: Profile,
+  x: unknown,
+  chart: Chart,
+  explicitGoddesses: boolean,
+): MetaResult<Formation | null> {
   try {
     if (!isFormation(x)) {
-      return null;
+      return { ok: true, value: null };
+    }
+    if (explicitGoddesses && !Array.isArray(x.goddess_ids)) {
+      return refuse(MetaReason.LockedGoddess, "the formation has no goddess assignments");
     }
     const formation: Formation = {
       squad_jobs: x.squad_jobs,
       abilities: x.abilities.map(({ job, ability }) => ({ job, ability })),
       goddess_squads: x.goddess_squads,
+      ...(x.goddess_ids !== undefined ? { goddess_ids: x.goddess_ids } : {}),
     };
-    return planRun(profile, formation, chart).ok ? formation : null;
+    const plan = planRun(profile, formation, chart);
+    if (plan.ok) return { ok: true, value: formation };
+    // Invalid goddess assignments in an otherwise well-shaped save are
+    // refused instead of quietly resetting all the player's equipment.
+    const goddessErrors = plan.errors.filter((error) => error.reason === MetaReason.LockedGoddess);
+    if (goddessErrors.length > 0) return { ok: false, errors: goddessErrors };
+    return { ok: true, value: null };
   } catch {
-    return null;
+    return { ok: true, value: null };
   }
 }
 

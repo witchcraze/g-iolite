@@ -1,0 +1,2899 @@
+{
+  "measurement_format": 1,
+  "purpose": "#137 段5最低点検：同じ通常ゴールド4職・TPで合法取得／装備0〜3個を比較。正式バランス・価格未判定",
+  "measured_at": "2026-12-25T12:03:03.541458+00:00",
+  "sources": {
+    "stage5_checkpoint": {
+      "kind": "experiment",
+      "commit": "f52f50a58d1cafb6bd6ad09688276a3f8a6a52cf",
+      "tree": "c4a55398076ed3c832b8fad428505bbe685d5125",
+      "rules": 25,
+      "runtime": "v26.15.1",
+      "input_objects": {
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/src": "6e14273f7a2b60c2ceb40ff642e33cffa74d2b5a",
+        "packages/session/src": "46c50090a3e5ebe221fcd990b5f754459bcfae66",
+        "packages/bots/src": "2a2674b9887d1b89582f9ba7b0ca091a795eb901",
+        "packages/batch/src": "3f7d1728914a7deffa1a192ac259f94ff4de6c9a",
+        "packages/batch/configs": "9b257ba7195a33fd08a39289a2a43b7df7069d7c",
+        "scripts/stage-five-smoke.mjs": "2948407e7901be5c23d10757081001cf5de39714"
+      }
+    }
+  },
+  "source_notes": "実測local 8ecd2a76e548608797f05cfaaceea2b000120944 と公開checkpointは同一tree。#472レビュー済み規則25 head 9f9e53b8737811f0db332ae6f918c0f822a5aa6a に本スクリプトのみ追加。#154は未含有。",
+  "input_preparations": [
+    {
+      "name": "G0",
+      "mp_spent": 35203,
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest",
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop",
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": []
+        },
+        "squad_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "paladin"
+          }
+        ],
+        "abilities": [],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        },
+        "ultimate_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ]
+      },
+      "origin": {
+        "ability_schema_version": 3,
+        "opened": [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "start_loot_up_1",
+          "squad_limit_up_2",
+          "income_up_1",
+          "job_archer",
+          "job_mage",
+          "job_priest",
+          "job_knight",
+          "job_paladin",
+          "job_ranger",
+          "job_bowmaster",
+          "job_sorcerer",
+          "job_archmage",
+          "job_bishop",
+          "job_saint"
+        ],
+        "formation": {
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": []
+        }
+      }
+    },
+    {
+      "name": "G1",
+      "mp_spent": 43203,
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest",
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop",
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": [
+            "brace",
+            "snipe",
+            "fireball",
+            "blessing"
+          ]
+        },
+        "squad_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "paladin"
+          }
+        ],
+        "abilities": [
+          {
+            "job": "paladin",
+            "ability": "brace"
+          },
+          {
+            "job": "bowmaster",
+            "ability": "snipe"
+          },
+          {
+            "job": "archmage",
+            "ability": "fireball"
+          },
+          {
+            "job": "saint",
+            "ability": "blessing"
+          }
+        ],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        },
+        "ultimate_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ]
+      },
+      "origin": {
+        "ability_schema_version": 3,
+        "opened": [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "start_loot_up_1",
+          "squad_limit_up_2",
+          "income_up_1",
+          "job_archer",
+          "job_mage",
+          "job_priest",
+          "job_knight",
+          "job_paladin",
+          "job_ranger",
+          "job_bowmaster",
+          "job_sorcerer",
+          "job_archmage",
+          "job_bishop",
+          "job_saint",
+          "ability_brace",
+          "ability_snipe",
+          "ability_fireball",
+          "ability_blessing"
+        ],
+        "formation": {
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": [
+            {
+              "job": "paladin",
+              "ability": "brace"
+            },
+            {
+              "job": "bowmaster",
+              "ability": "snipe"
+            },
+            {
+              "job": "archmage",
+              "ability": "fireball"
+            },
+            {
+              "job": "saint",
+              "ability": "blessing"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "G2",
+      "mp_spent": 77603,
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest",
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop",
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": [
+            "taunt",
+            "brace",
+            "snipe",
+            "pin",
+            "fireball",
+            "quick_cast",
+            "heal",
+            "blessing"
+          ]
+        },
+        "squad_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "paladin"
+          }
+        ],
+        "abilities": [
+          {
+            "job": "paladin",
+            "ability": "taunt"
+          },
+          {
+            "job": "paladin",
+            "ability": "brace"
+          },
+          {
+            "job": "bowmaster",
+            "ability": "snipe"
+          },
+          {
+            "job": "bowmaster",
+            "ability": "pin"
+          },
+          {
+            "job": "archmage",
+            "ability": "fireball"
+          },
+          {
+            "job": "archmage",
+            "ability": "quick_cast"
+          },
+          {
+            "job": "saint",
+            "ability": "heal"
+          },
+          {
+            "job": "saint",
+            "ability": "blessing"
+          }
+        ],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        },
+        "ability_slots": {
+          "knight": 2,
+          "ranger": 2,
+          "sorcerer": 2,
+          "bishop": 2,
+          "paladin": 2,
+          "bowmaster": 2,
+          "archmage": 2,
+          "saint": 2
+        },
+        "ultimate_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ]
+      },
+      "origin": {
+        "ability_schema_version": 3,
+        "opened": [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "start_loot_up_1",
+          "squad_limit_up_2",
+          "income_up_1",
+          "job_archer",
+          "job_mage",
+          "job_priest",
+          "job_knight",
+          "job_paladin",
+          "job_ranger",
+          "job_bowmaster",
+          "job_sorcerer",
+          "job_archmage",
+          "job_bishop",
+          "job_saint",
+          "ability_brace",
+          "ability_taunt",
+          "ability_snipe",
+          "ability_pin",
+          "ability_fireball",
+          "ability_quick_cast",
+          "ability_blessing",
+          "ability_heal",
+          "ability_slots_warrior_2",
+          "ability_slots_archer_2",
+          "ability_slots_mage_2",
+          "ability_slots_priest_2"
+        ],
+        "formation": {
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": [
+            {
+              "job": "paladin",
+              "ability": "brace"
+            },
+            {
+              "job": "paladin",
+              "ability": "taunt"
+            },
+            {
+              "job": "bowmaster",
+              "ability": "snipe"
+            },
+            {
+              "job": "bowmaster",
+              "ability": "pin"
+            },
+            {
+              "job": "archmage",
+              "ability": "fireball"
+            },
+            {
+              "job": "archmage",
+              "ability": "quick_cast"
+            },
+            {
+              "job": "saint",
+              "ability": "blessing"
+            },
+            {
+              "job": "saint",
+              "ability": "heal"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "G3",
+      "mp_spent": 133603,
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest",
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop",
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": [
+            "taunt",
+            "brace",
+            "charge",
+            "snipe",
+            "pin",
+            "high_ground",
+            "fireball",
+            "burst",
+            "quick_cast",
+            "heal",
+            "blessing",
+            "retreat"
+          ]
+        },
+        "squad_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "paladin"
+          }
+        ],
+        "abilities": [
+          {
+            "job": "paladin",
+            "ability": "taunt"
+          },
+          {
+            "job": "paladin",
+            "ability": "brace"
+          },
+          {
+            "job": "paladin",
+            "ability": "charge"
+          },
+          {
+            "job": "bowmaster",
+            "ability": "snipe"
+          },
+          {
+            "job": "bowmaster",
+            "ability": "pin"
+          },
+          {
+            "job": "bowmaster",
+            "ability": "high_ground"
+          },
+          {
+            "job": "archmage",
+            "ability": "fireball"
+          },
+          {
+            "job": "archmage",
+            "ability": "burst"
+          },
+          {
+            "job": "archmage",
+            "ability": "quick_cast"
+          },
+          {
+            "job": "saint",
+            "ability": "heal"
+          },
+          {
+            "job": "saint",
+            "ability": "blessing"
+          },
+          {
+            "job": "saint",
+            "ability": "retreat"
+          }
+        ],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        },
+        "ability_slots": {
+          "knight": 2,
+          "ranger": 2,
+          "sorcerer": 2,
+          "bishop": 2,
+          "paladin": 3,
+          "bowmaster": 3,
+          "archmage": 3,
+          "saint": 3
+        },
+        "ultimate_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ]
+      },
+      "origin": {
+        "ability_schema_version": 3,
+        "opened": [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "start_loot_up_1",
+          "squad_limit_up_2",
+          "income_up_1",
+          "job_archer",
+          "job_mage",
+          "job_priest",
+          "job_knight",
+          "job_paladin",
+          "job_ranger",
+          "job_bowmaster",
+          "job_sorcerer",
+          "job_archmage",
+          "job_bishop",
+          "job_saint",
+          "ability_brace",
+          "ability_charge",
+          "ability_taunt",
+          "ability_snipe",
+          "ability_pin",
+          "ability_high_ground",
+          "ability_fireball",
+          "ability_burst",
+          "ability_quick_cast",
+          "ability_blessing",
+          "ability_heal",
+          "ability_retreat",
+          "ability_slots_warrior_2",
+          "ability_slots_warrior_3",
+          "ability_slots_archer_2",
+          "ability_slots_archer_3",
+          "ability_slots_mage_2",
+          "ability_slots_mage_3",
+          "ability_slots_priest_2",
+          "ability_slots_priest_3"
+        ],
+        "formation": {
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": [
+            {
+              "job": "paladin",
+              "ability": "brace"
+            },
+            {
+              "job": "paladin",
+              "ability": "taunt"
+            },
+            {
+              "job": "paladin",
+              "ability": "charge"
+            },
+            {
+              "job": "bowmaster",
+              "ability": "snipe"
+            },
+            {
+              "job": "bowmaster",
+              "ability": "pin"
+            },
+            {
+              "job": "bowmaster",
+              "ability": "high_ground"
+            },
+            {
+              "job": "archmage",
+              "ability": "fireball"
+            },
+            {
+              "job": "archmage",
+              "ability": "quick_cast"
+            },
+            {
+              "job": "archmage",
+              "ability": "burst"
+            },
+            {
+              "job": "saint",
+              "ability": "blessing"
+            },
+            {
+              "job": "saint",
+              "ability": "heal"
+            },
+            {
+              "job": "saint",
+              "ability": "retreat"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "execution": {
+    "runs": 72,
+    "core_replays": 24,
+    "session_replays": 8,
+    "representative_seeds": [
+      1,
+      101
+    ],
+    "digest": "4a9a0c98c749ee1e171e7de6967b61793500ea3b2c114dbc479cb0bc3307f2ab",
+    "stdout_sha256": "f5cbed6b4199591c28a90913642741c7958bed4c627f989bc10f46949983bd3e",
+    "reproduction": "npm ci; npm run typecheck; node scripts/stage-five-smoke.mjs",
+    "repeated_full_measurement": false
+  },
+  "previous_evidence": [
+    {
+      "issue": 453,
+      "file": "packages/batch/records/measure-ability-rank.json",
+      "source": "acquisition_checkpoint (rules24, ae8a56bb19957145661856144fc5865367ec3793)",
+      "runs": 240,
+      "core_replays": 240,
+      "session_replays": 80,
+      "notes": "通常銅/銀/金と旧v2能力を取得した移行profile、各1枠。strict_checkpointとの12代表では同じcore digest/summaryを確認済み。旧規則24の結果を規則25実測と混同しない。本点検では再実行しない。"
+    },
+    {
+      "issue": 174,
+      "pr": 470,
+      "source": "rules24以前の旧段5比較、5de6eedbfd732d1df333763088690a89b4c5b642 相当tree (remote 40a1416c6b48bc730037b676e2d64339e54a898a)",
+      "runs": 900,
+      "notes": "段5旧プリセット、旧取得順。技は許可しても旧3botの実発動0。正式な新取得条件と技ありの総合評価には使用しない。"
+    },
+    {
+      "issue": 450,
+      "pr": 457,
+      "notes": "旧段4技なし対照と通常技解放実動作。今回のG0は技あり・能力なしの通常Gold。旧技なし対照とは異なる。"
+    }
+  ],
+  "cases": [
+    {
+      "name": "G0-ultimate_reactive-1",
+      "role": "baseline",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G0",
+        "bot": "ultimate_reactive",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 47185,
+        "end_tick_p50": 4164,
+        "depth_p50": 29,
+        "wins": 0,
+        "nests": 49,
+        "apexes": 21,
+        "downs": 33,
+        "arrivals": 42,
+        "accepted_commands": 335,
+        "max_commands_per_minute": 26,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 12,
+            "loot_centi": 42600
+          },
+          "upgrade": {
+            "count": 201,
+            "loot_centi": 849225000
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 3,
+            "loot_centi": 9000
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 16,
+            "targets": 75,
+            "effective": 25873353
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 14,
+            "targets": 14,
+            "effective": 23504379
+          },
+          "archmage": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          },
+          "saint": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          }
+        },
+        "fielded_abilities": {}
+      }
+    },
+    {
+      "name": "G1-ultimate_reactive-1",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G1",
+        "bot": "ultimate_reactive",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 49191,
+        "end_tick_p50": 4646,
+        "depth_p50": 29,
+        "wins": 0,
+        "nests": 46,
+        "apexes": 20,
+        "downs": 51,
+        "arrivals": 70,
+        "accepted_commands": 368,
+        "max_commands_per_minute": 25,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 12,
+            "loot_centi": 42600
+          },
+          "upgrade": {
+            "count": 206,
+            "loot_centi": 1022773200
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 3,
+            "loot_centi": 9000
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 18,
+            "targets": 85,
+            "effective": 94109701
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 15,
+            "targets": 15,
+            "effective": 27082273
+          },
+          "archmage": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          },
+          "saint": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          }
+        },
+        "fielded_abilities": {
+          "brace": 3,
+          "snipe": 3,
+          "fireball": 0,
+          "blessing": 0
+        },
+        "paired_score_change_p50": 2129
+      }
+    },
+    {
+      "name": "G2-ultimate_reactive-1",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G2",
+        "bot": "ultimate_reactive",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 49191,
+        "end_tick_p50": 4646,
+        "depth_p50": 29,
+        "wins": 0,
+        "nests": 46,
+        "apexes": 20,
+        "downs": 51,
+        "arrivals": 70,
+        "accepted_commands": 368,
+        "max_commands_per_minute": 25,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 12,
+            "loot_centi": 42600
+          },
+          "upgrade": {
+            "count": 206,
+            "loot_centi": 1022773200
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 3,
+            "loot_centi": 9000
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 18,
+            "targets": 85,
+            "effective": 94109701
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 15,
+            "targets": 15,
+            "effective": 27082273
+          },
+          "archmage": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          },
+          "saint": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "snipe": 3,
+          "pin": 3,
+          "fireball": 0,
+          "quick_cast": 0,
+          "heal": 0,
+          "blessing": 0
+        },
+        "paired_score_change_p50": 0
+      }
+    },
+    {
+      "name": "G3-ultimate_reactive-1",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G3",
+        "bot": "ultimate_reactive",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 74407,
+        "end_tick_p50": 4421,
+        "depth_p50": 29,
+        "wins": 0,
+        "nests": 44,
+        "apexes": 22,
+        "downs": 37,
+        "arrivals": 83,
+        "accepted_commands": 346,
+        "max_commands_per_minute": 24,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 12,
+            "loot_centi": 42600
+          },
+          "upgrade": {
+            "count": 202,
+            "loot_centi": 880908000
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 3,
+            "loot_centi": 9000
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 18,
+            "targets": 85,
+            "effective": 58907434
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 15,
+            "targets": 15,
+            "effective": 23031265
+          },
+          "archmage": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          },
+          "saint": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "charge": 3,
+          "snipe": 3,
+          "pin": 3,
+          "high_ground": 3,
+          "fireball": 0,
+          "burst": 0,
+          "quick_cast": 0,
+          "heal": 0,
+          "blessing": 0,
+          "retreat": 0
+        },
+        "paired_score_change_p50": 35712
+      }
+    },
+    {
+      "name": "G0-ultimate_reactive-101",
+      "role": "baseline",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G0",
+        "bot": "ultimate_reactive",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 80891,
+        "end_tick_p50": 4317,
+        "depth_p50": 29,
+        "wins": 0,
+        "nests": 46,
+        "apexes": 22,
+        "downs": 44,
+        "arrivals": 47,
+        "accepted_commands": 365,
+        "max_commands_per_minute": 26,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 12,
+            "loot_centi": 42600
+          },
+          "upgrade": {
+            "count": 197,
+            "loot_centi": 757083200
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 3,
+            "loot_centi": 9000
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 17,
+            "targets": 82,
+            "effective": 75915958
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 12,
+            "targets": 12,
+            "effective": 13162431
+          },
+          "archmage": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          },
+          "saint": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          }
+        },
+        "fielded_abilities": {}
+      }
+    },
+    {
+      "name": "G1-ultimate_reactive-101",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G1",
+        "bot": "ultimate_reactive",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 48202,
+        "end_tick_p50": 4432,
+        "depth_p50": 29,
+        "wins": 0,
+        "nests": 49,
+        "apexes": 21,
+        "downs": 44,
+        "arrivals": 75,
+        "accepted_commands": 368,
+        "max_commands_per_minute": 27,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 12,
+            "loot_centi": 42600
+          },
+          "upgrade": {
+            "count": 205,
+            "loot_centi": 983523600
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 3,
+            "loot_centi": 9000
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 17,
+            "targets": 86,
+            "effective": 62999823
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 14,
+            "targets": 14,
+            "effective": 23580301
+          },
+          "archmage": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          },
+          "saint": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          }
+        },
+        "fielded_abilities": {
+          "brace": 3,
+          "snipe": 3,
+          "fireball": 0,
+          "blessing": 0
+        },
+        "paired_score_change_p50": -36685
+      }
+    },
+    {
+      "name": "G2-ultimate_reactive-101",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G2",
+        "bot": "ultimate_reactive",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 48202,
+        "end_tick_p50": 4432,
+        "depth_p50": 29,
+        "wins": 0,
+        "nests": 49,
+        "apexes": 21,
+        "downs": 44,
+        "arrivals": 75,
+        "accepted_commands": 368,
+        "max_commands_per_minute": 27,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 12,
+            "loot_centi": 42600
+          },
+          "upgrade": {
+            "count": 205,
+            "loot_centi": 983523600
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 3,
+            "loot_centi": 9000
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 17,
+            "targets": 86,
+            "effective": 62999823
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 14,
+            "targets": 14,
+            "effective": 23580301
+          },
+          "archmage": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          },
+          "saint": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "snipe": 3,
+          "pin": 3,
+          "fireball": 0,
+          "quick_cast": 0,
+          "heal": 0,
+          "blessing": 0
+        },
+        "paired_score_change_p50": 0
+      }
+    },
+    {
+      "name": "G3-ultimate_reactive-101",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G3",
+        "bot": "ultimate_reactive",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 83819,
+        "end_tick_p50": 4398,
+        "depth_p50": 30,
+        "wins": 0,
+        "nests": 49,
+        "apexes": 22,
+        "downs": 50,
+        "arrivals": 92,
+        "accepted_commands": 371,
+        "max_commands_per_minute": 27,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 12,
+            "loot_centi": 42600
+          },
+          "upgrade": {
+            "count": 204,
+            "loot_centi": 951840600
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 3,
+            "loot_centi": 9000
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 17,
+            "targets": 87,
+            "effective": 69146567
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 13,
+            "targets": 13,
+            "effective": 8767771
+          },
+          "archmage": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          },
+          "saint": {
+            "fielded_runs": 0,
+            "casts": 0,
+            "targets": 0,
+            "effective": 0
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "charge": 3,
+          "snipe": 3,
+          "pin": 3,
+          "high_ground": 3,
+          "fireball": 0,
+          "burst": 0,
+          "quick_cast": 0,
+          "heal": 0,
+          "blessing": 0,
+          "retreat": 0
+        },
+        "paired_score_change_p50": 102
+      }
+    },
+    {
+      "name": "G0-ultimate_skilled_human-1",
+      "role": "baseline",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G0",
+        "bot": "ultimate_skilled_human",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 29947,
+        "end_tick_p50": 5300,
+        "depth_p50": 28,
+        "wins": 0,
+        "nests": 30,
+        "apexes": 20,
+        "downs": 114,
+        "arrivals": 4,
+        "accepted_commands": 612,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 374,
+            "loot_centi": 1017769100
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 9,
+            "targets": 34,
+            "effective": 82509451
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 20,
+            "targets": 20,
+            "effective": 24537743
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 23,
+            "targets": 237,
+            "effective": 229922519
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 13,
+            "targets": 16,
+            "effective": 75733101
+          }
+        },
+        "fielded_abilities": {}
+      }
+    },
+    {
+      "name": "G1-ultimate_skilled_human-1",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G1",
+        "bot": "ultimate_skilled_human",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 54369,
+        "end_tick_p50": 5473,
+        "depth_p50": 31,
+        "wins": 0,
+        "nests": 37,
+        "apexes": 20,
+        "downs": 105,
+        "arrivals": 61,
+        "accepted_commands": 603,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 378,
+            "loot_centi": 1196427000
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 12,
+            "targets": 51,
+            "effective": 162307996
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 18,
+            "targets": 18,
+            "effective": 36690007
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 22,
+            "targets": 212,
+            "effective": 313538272
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 9,
+            "targets": 10,
+            "effective": 100730765
+          }
+        },
+        "fielded_abilities": {
+          "brace": 3,
+          "snipe": 3,
+          "fireball": 3,
+          "blessing": 3
+        },
+        "paired_score_change_p50": -16230
+      }
+    },
+    {
+      "name": "G2-ultimate_skilled_human-1",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G2",
+        "bot": "ultimate_skilled_human",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 90761,
+        "end_tick_p50": 5296,
+        "depth_p50": 32,
+        "wins": 0,
+        "nests": 38,
+        "apexes": 22,
+        "downs": 71,
+        "arrivals": 37,
+        "accepted_commands": 600,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 391,
+            "loot_centi": 1409135000
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 10,
+            "targets": 40,
+            "effective": 104696434
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 17,
+            "targets": 17,
+            "effective": 40787977
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 23,
+            "targets": 225,
+            "effective": 393504780
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 8,
+            "targets": 9,
+            "effective": 86838541
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "snipe": 3,
+          "pin": 3,
+          "fireball": 3,
+          "quick_cast": 3,
+          "heal": 3,
+          "blessing": 3
+        },
+        "paired_score_change_p50": 25072
+      }
+    },
+    {
+      "name": "G3-ultimate_skilled_human-1",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G3",
+        "bot": "ultimate_skilled_human",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 41571,
+        "end_tick_p50": 4640,
+        "depth_p50": 28,
+        "wins": 0,
+        "nests": 43,
+        "apexes": 19,
+        "downs": 97,
+        "arrivals": 0,
+        "accepted_commands": 600,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 373,
+            "loot_centi": 1110083000
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 8,
+            "targets": 37,
+            "effective": 94225882
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 13,
+            "targets": 13,
+            "effective": 24126717
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 15,
+            "targets": 140,
+            "effective": 170772902
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 8,
+            "targets": 8,
+            "effective": 41485400
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "charge": 3,
+          "snipe": 3,
+          "pin": 3,
+          "high_ground": 3,
+          "fireball": 3,
+          "burst": 3,
+          "quick_cast": 3,
+          "heal": 3,
+          "blessing": 3,
+          "retreat": 3
+        },
+        "paired_score_change_p50": -35793
+      }
+    },
+    {
+      "name": "G0-ultimate_skilled_human-101",
+      "role": "baseline",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G0",
+        "bot": "ultimate_skilled_human",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 42095,
+        "end_tick_p50": 4440,
+        "depth_p50": 26,
+        "wins": 0,
+        "nests": 36,
+        "apexes": 19,
+        "downs": 153,
+        "arrivals": 9,
+        "accepted_commands": 623,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 356,
+            "loot_centi": 772732800
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 10,
+            "targets": 46,
+            "effective": 25025802
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 14,
+            "targets": 14,
+            "effective": 16631689
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 19,
+            "targets": 179,
+            "effective": 80307914
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 9,
+            "targets": 10,
+            "effective": 11341014
+          }
+        },
+        "fielded_abilities": {}
+      }
+    },
+    {
+      "name": "G1-ultimate_skilled_human-101",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G1",
+        "bot": "ultimate_skilled_human",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 30179,
+        "end_tick_p50": 5170,
+        "depth_p50": 28,
+        "wins": 0,
+        "nests": 37,
+        "apexes": 19,
+        "downs": 135,
+        "arrivals": 19,
+        "accepted_commands": 631,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 374,
+            "loot_centi": 1096963800
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 12,
+            "targets": 48,
+            "effective": 60177905
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 16,
+            "targets": 16,
+            "effective": 46940052
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 21,
+            "targets": 203,
+            "effective": 243257796
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 9,
+            "targets": 10,
+            "effective": 25521814
+          }
+        },
+        "fielded_abilities": {
+          "brace": 3,
+          "snipe": 3,
+          "fireball": 3,
+          "blessing": 3
+        },
+        "paired_score_change_p50": -229
+      }
+    },
+    {
+      "name": "G2-ultimate_skilled_human-101",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G2",
+        "bot": "ultimate_skilled_human",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 54248,
+        "end_tick_p50": 5488,
+        "depth_p50": 31,
+        "wins": 0,
+        "nests": 37,
+        "apexes": 21,
+        "downs": 144,
+        "arrivals": 40,
+        "accepted_commands": 657,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 390,
+            "loot_centi": 1376294400
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 11,
+            "targets": 53,
+            "effective": 163325498
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 18,
+            "targets": 18,
+            "effective": 39982041
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 23,
+            "targets": 236,
+            "effective": 269755498
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 9,
+            "targets": 9,
+            "effective": 1831135
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "snipe": 3,
+          "pin": 3,
+          "fireball": 3,
+          "quick_cast": 3,
+          "heal": 3,
+          "blessing": 3
+        },
+        "paired_score_change_p50": 24069
+      }
+    },
+    {
+      "name": "G3-ultimate_skilled_human-101",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G3",
+        "bot": "ultimate_skilled_human",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 54286,
+        "end_tick_p50": 4960,
+        "depth_p50": 28,
+        "wins": 0,
+        "nests": 42,
+        "apexes": 20,
+        "downs": 106,
+        "arrivals": 1,
+        "accepted_commands": 629,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {},
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 388,
+            "loot_centi": 1348676200
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 5,
+            "targets": 22,
+            "effective": 108851812
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 17,
+            "targets": 17,
+            "effective": 27574559
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 19,
+            "targets": 180,
+            "effective": 285871217
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 9,
+            "targets": 10,
+            "effective": 5082775
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "charge": 3,
+          "snipe": 3,
+          "pin": 3,
+          "high_ground": 3,
+          "fireball": 3,
+          "burst": 3,
+          "quick_cast": 3,
+          "heal": 3,
+          "blessing": 3,
+          "retreat": 3
+        },
+        "paired_score_change_p50": 38
+      }
+    },
+    {
+      "name": "G0-apprentice_session-1",
+      "role": "baseline",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G0",
+        "bot": "apprentice_session",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": [
+          462299189,
+          1629408400,
+          1510614791,
+          537422106
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 29173,
+        "end_tick_p50": 5390,
+        "depth_p50": 28,
+        "wins": 0,
+        "nests": 26,
+        "apexes": 17,
+        "downs": 175,
+        "arrivals": 41,
+        "accepted_commands": 636,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {
+          "not_enough_loot": 4
+        },
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 349,
+            "loot_centi": 737190700
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 13,
+            "targets": 54,
+            "effective": 37026336
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 18,
+            "targets": 18,
+            "effective": 34675098
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 19,
+            "targets": 160,
+            "effective": 181547380
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 12,
+            "targets": 16,
+            "effective": 7881997
+          }
+        },
+        "fielded_abilities": {}
+      }
+    },
+    {
+      "name": "G1-apprentice_session-1",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G1",
+        "bot": "apprentice_session",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": [
+          479397409,
+          398184416,
+          123525599,
+          513534454
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 29405,
+        "end_tick_p50": 5640,
+        "depth_p50": 28,
+        "wins": 0,
+        "nests": 24,
+        "apexes": 17,
+        "downs": 119,
+        "arrivals": 1,
+        "accepted_commands": 641,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 1,
+        "rejected": {
+          "not_enough_loot": 4,
+          "command_cap": 1
+        },
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 344,
+            "loot_centi": 725115500
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 14,
+            "targets": 61,
+            "effective": 96996151
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 18,
+            "targets": 18,
+            "effective": 17306192
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 19,
+            "targets": 159,
+            "effective": 251887755
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 13,
+            "targets": 18,
+            "effective": 12033406
+          }
+        },
+        "fielded_abilities": {
+          "brace": 3,
+          "snipe": 3,
+          "fireball": 3,
+          "blessing": 3
+        },
+        "paired_score_change_p50": 21977
+      }
+    },
+    {
+      "name": "G2-apprentice_session-1",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G2",
+        "bot": "apprentice_session",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": [
+          1475582823,
+          99804806,
+          2055752061,
+          979927716
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 28673,
+        "end_tick_p50": 5170,
+        "depth_p50": 28,
+        "wins": 0,
+        "nests": 26,
+        "apexes": 16,
+        "downs": 159,
+        "arrivals": 0,
+        "accepted_commands": 636,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {
+          "not_enough_loot": 5
+        },
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 340,
+            "loot_centi": 583957000
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 9,
+            "targets": 35,
+            "effective": 993381
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 19,
+            "targets": 19,
+            "effective": 26824373
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 19,
+            "targets": 171,
+            "effective": 110897066
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 10,
+            "targets": 19,
+            "effective": 7188080
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "snipe": 3,
+          "pin": 3,
+          "fireball": 3,
+          "quick_cast": 3,
+          "heal": 3,
+          "blessing": 3
+        },
+        "paired_score_change_p50": -732
+      }
+    },
+    {
+      "name": "G3-apprentice_session-1",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G3",
+        "bot": "apprentice_session",
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "bot_seed": [
+          588648601,
+          2122188258,
+          993336167,
+          2060604216
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 91075,
+        "end_tick_p50": 5713,
+        "depth_p50": 32,
+        "wins": 0,
+        "nests": 28,
+        "apexes": 19,
+        "downs": 152,
+        "arrivals": 23,
+        "accepted_commands": 653,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 2,
+        "rejected": {
+          "not_enough_loot": 3,
+          "command_cap": 2
+        },
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 351,
+            "loot_centi": 946995700
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 14,
+            "targets": 66,
+            "effective": 153853253
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 17,
+            "targets": 17,
+            "effective": 32954693
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 15,
+            "targets": 149,
+            "effective": 200214269
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 14,
+            "targets": 21,
+            "effective": 27797722
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "charge": 3,
+          "snipe": 3,
+          "pin": 3,
+          "high_ground": 3,
+          "fireball": 3,
+          "burst": 3,
+          "quick_cast": 3,
+          "heal": 3,
+          "blessing": 3,
+          "retreat": 3
+        },
+        "paired_score_change_p50": 52886
+      }
+    },
+    {
+      "name": "G0-apprentice_session-101",
+      "role": "baseline",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G0",
+        "bot": "apprentice_session",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": [
+          462299189,
+          1629408400,
+          1510614791,
+          537422106
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 14575,
+        "end_tick_p50": 4710,
+        "depth_p50": 25,
+        "wins": 0,
+        "nests": 28,
+        "apexes": 13,
+        "downs": 174,
+        "arrivals": 1,
+        "accepted_commands": 573,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {
+          "not_enough_loot": 2
+        },
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 297,
+            "loot_centi": 416929700
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 12,
+            "targets": 53,
+            "effective": 14972361
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 14,
+            "targets": 14,
+            "effective": 13763389
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 15,
+            "targets": 122,
+            "effective": 43796054
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 9,
+            "targets": 20,
+            "effective": 13372965
+          }
+        },
+        "fielded_abilities": {}
+      }
+    },
+    {
+      "name": "G1-apprentice_session-101",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G1",
+        "bot": "apprentice_session",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": [
+          479397409,
+          398184416,
+          123525599,
+          513534454
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 23344,
+        "end_tick_p50": 4470,
+        "depth_p50": 25,
+        "wins": 0,
+        "nests": 29,
+        "apexes": 15,
+        "downs": 110,
+        "arrivals": 6,
+        "accepted_commands": 533,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 1,
+        "rejected": {
+          "not_enough_loot": 1,
+          "command_cap": 1
+        },
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 288,
+            "loot_centi": 559947400
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 10,
+            "targets": 46,
+            "effective": 46829329
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 13,
+            "targets": 13,
+            "effective": 15871555
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 12,
+            "targets": 117,
+            "effective": 61660785
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 9,
+            "targets": 11,
+            "effective": 115733572
+          }
+        },
+        "fielded_abilities": {
+          "brace": 3,
+          "snipe": 3,
+          "fireball": 3,
+          "blessing": 3
+        },
+        "paired_score_change_p50": 8769
+      }
+    },
+    {
+      "name": "G2-apprentice_session-101",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G2",
+        "bot": "apprentice_session",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": [
+          1475582823,
+          99804806,
+          2055752061,
+          979927716
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 1604,
+        "end_tick_p50": 2462,
+        "depth_p50": 16,
+        "wins": 0,
+        "nests": 25,
+        "apexes": 8,
+        "downs": 70,
+        "arrivals": 3,
+        "accepted_commands": 409,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {
+          "not_enough_loot": 2
+        },
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 202,
+            "loot_centi": 51598600
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 6,
+            "targets": 22,
+            "effective": 107537
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 8,
+            "targets": 8,
+            "effective": 157296
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 7,
+            "targets": 33,
+            "effective": 670146
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 7,
+            "targets": 12,
+            "effective": 929354
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "snipe": 3,
+          "pin": 3,
+          "fireball": 3,
+          "quick_cast": 3,
+          "heal": 3,
+          "blessing": 3
+        },
+        "paired_score_change_p50": -17137
+      }
+    },
+    {
+      "name": "G3-apprentice_session-101",
+      "role": "candidate",
+      "source": "stage5_checkpoint",
+      "config": {
+        "preparation": "G3",
+        "bot": "apprentice_session",
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "bot_seed": [
+          588648601,
+          2122188258,
+          993336167,
+          2060604216
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 3,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 53490,
+        "end_tick_p50": 5820,
+        "depth_p50": 31,
+        "wins": 0,
+        "nests": 32,
+        "apexes": 20,
+        "downs": 177,
+        "arrivals": 0,
+        "accepted_commands": 706,
+        "max_commands_per_minute": 30,
+        "cap_rejected": 0,
+        "rejected": {
+          "not_enough_loot": 8
+        },
+        "spent": {
+          "recruit": {
+            "count": 24,
+            "loot_centi": 138000
+          },
+          "upgrade": {
+            "count": 380,
+            "loot_centi": 1168306500
+          },
+          "revive": {
+            "count": 0,
+            "loot_centi": 0
+          },
+          "deploy": {
+            "count": 9,
+            "loot_centi": 27900
+          }
+        },
+        "jobs": {
+          "paladin": {
+            "fielded_runs": 3,
+            "casts": 16,
+            "targets": 65,
+            "effective": 62500723
+          },
+          "bowmaster": {
+            "fielded_runs": 3,
+            "casts": 20,
+            "targets": 20,
+            "effective": 85782966
+          },
+          "archmage": {
+            "fielded_runs": 3,
+            "casts": 19,
+            "targets": 210,
+            "effective": 339776221
+          },
+          "saint": {
+            "fielded_runs": 3,
+            "casts": 14,
+            "targets": 20,
+            "effective": 1970360
+          }
+        },
+        "fielded_abilities": {
+          "taunt": 3,
+          "brace": 3,
+          "charge": 3,
+          "snipe": 3,
+          "pin": 3,
+          "high_ground": 3,
+          "fireball": 3,
+          "burst": 3,
+          "quick_cast": 3,
+          "heal": 3,
+          "blessing": 3,
+          "retreat": 3
+        },
+        "paired_score_change_p50": 52378
+      }
+    }
+  ],
+  "metric_notes": {
+    "score_p50": "各3シードの中央値。paired_score_change_p50は同一role/groupで直前の準備との差の中央値。群を合算しない。",
+    "fielded_abilities": "装備職がViewに一度でも出たラン数。個々の条件付きアビリティの発動・効果量ではない。",
+    "jobs": "fielded_runs: 実出撃して冒険者がいたラン、casts/targets/effective: 実成功技/対象数/有効量合計（攻撃と回復の異種量を直接比較しない）。",
+    "spent": "ラン内TP購入回数と1/100TPの支出合計、出撃と増員を区別。",
+    "accepted_commands": "core受理数合計。max_commands_per_minuteは拒否を除いた最大、rejectedはcore拒否理由。Session外側の全拒否件数は未集計。"
+  },
+  "conclusion": {
+    "verified": "全72正常終端・全件陥落。合法schema3保存読込／MP購入／装備ID・枠数／通常originとreplay schemaを検査。代表24 core・8通常Session再現一致。技1133回、core受理12631、拒否はTP不足29、手数上限4、最大30/分。反応型は2職、熟練人・通常アイオライトは4職が全ランに出現。全role/group/準備で実技発動。",
+    "observed": "G2からG3は反応型と見習いで両群の点中央値が上昇、熟練人役では前群90761→41571・後群54248→54286。G1→G2は反応型同点、見習い後群23344→1604、G2→G3で53490。開放・装備差が実際の動作と相互作用し、単調な強さ向上を保証しない。",
+    "effects": "#453 ability-rank-roles.test.ts の12能力別の局所役割と ability-tiers.test.ts の旧v2追加枠・装備移行、#174 ability-slots.test.ts の複数能力実効果を再利用する。これらとfieldedは正式な全効果・価値比較ではない。"
+  },
+  "limitations": [
+    "G0〜G3は全Goldを先に購入した通常合法編成で、同時に取得能力と追加枠が変化する。追加枠単独の因果効果ではない。",
+    "見習いのみ実Sessionで通常profile由来の女神。反応型・熟練人役は合法Setupをbatch技variantで使用し、出撃数・命令方策が違う。装備によって見習いbot seedも変わるため、同seedでも判断差を能力効果だけに帰さない。",
+    "2群各3seedの最低確認であり、正式な能力効率・価格・段の成長・同階級内厳密優劣・人間試遊や人間超越の評価ではない。#53/#376で進行と全体を再評価。",
+    "新規大型実験や旧比較の再実行は行っていない。#453旧240と#174旧900は今回72へ加算しない。"
+  ],
+  "playtest": {
+    "status": "not_run"
+  }
+}

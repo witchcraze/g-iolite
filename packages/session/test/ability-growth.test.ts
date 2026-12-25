@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultSetup, type Setup } from "@g-iolite/core";
 import {
   createSession,
+  abilityGrowthPreview,
   deriveAdjutantSeed,
   firstProfile,
   normalOriginFromProfile,
@@ -44,6 +45,21 @@ describe("debug-only ability growth (#467)", () => {
       }).getSetup(),
     ).toEqual(base);
   });
+  it("provides only the grown ability IDs and resolver-derived caps to the debug chooser", () => {
+    expect(abilityGrowthPreview(resolveSetupPreset("ability_slots_trial"))).toEqual([]);
+    expect(abilityGrowthPreview(resolveSetupPreset("ability_growth_trial"))).toEqual([
+      { ability: "snipe", level: 3, tpCap: 4 },
+      { ability: "pin", level: 2, tpCap: 3 },
+      { ability: "fireball", level: 1, tpCap: 2 },
+      { ability: "quick_cast", level: 3, tpCap: 4 },
+      { ability: "heal", level: 3, tpCap: 4 },
+      { ability: "blessing", level: 3, tpCap: 4 },
+    ]);
+    expect(() => abilityGrowthPreview({ ...setup, ability_levels: { snipe: 4 } })).toThrow(
+      /ability_levels/,
+    );
+  });
+
   it("preserves named trial and reconstructs actual debug replay", () => {
     const preset = resolveSetupPreset("ability_growth_trial");
     expect(preset.ability_levels?.snipe).toBe(3);

@@ -2,6 +2,8 @@ import { BotKind, type BotKindValue } from "@g-iolite/bots";
 import {
   JobTier,
   defaultSetup,
+  defaultContent,
+  resolveAbilityGrowth,
   firstPlaySetup,
   firstStateSetup,
   moreMembersSetup,
@@ -275,4 +277,19 @@ export function adjutantKindForPreset(preset: SetupPresetName): BotKindValue {
 /** Resolves a named built-in setup using @g-iolite/core definitions. */
 export function resolveSetupPreset(preset: SetupPresetName): Setup {
   return SETUP_PRESETS[preset].setup();
+}
+
+/** Narrow read-only debug presentation data; the core resolver owns both levels and caps. */
+export function abilityGrowthPreview(setup: Setup): readonly {
+  readonly ability: string;
+  readonly level: number;
+  readonly tpCap: number;
+}[] {
+  const catalog = defaultContent().abilities;
+  const result = resolveAbilityGrowth(catalog, setup.unlocked.abilities, setup.ability_levels);
+  if (!result.ok) throw new RangeError(result.errors.join("\n"));
+  return catalog.flatMap((entry, i) => {
+    const level = result.levels[i]!;
+    return level === 0 ? [] : [{ ability: entry.name, level, tpCap: result.abilities[i]!.tpCap }];
+  });
 }

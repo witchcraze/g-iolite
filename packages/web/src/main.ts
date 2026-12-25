@@ -23,9 +23,21 @@ import {
   type SessionReplay,
 } from "@g-iolite/session";
 import { AccountController, withoutLoginFailure } from "./account.js";
-import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
+import {
+  RunClient,
+  allAdjutantsOn,
+  hasGoddessAssignment,
+  squadCountOf,
+  type ClientMessagePort,
+} from "./client.js";
 import { EV_ULTIMATE_KIND } from "./combat.js";
-import { ControlPanel, type ControlUiState, type SquadNumber } from "./controlPanel.js";
+import {
+  ControlPanel,
+  runAllGoddessName,
+  runGoddessName,
+  type ControlUiState,
+  type SquadNumber,
+} from "./controlPanel.js";
 import { DEFAULT_CONTROL_BINDINGS, nextSpeed, resolveKeyAction } from "./controls.js";
 import { DebugPanel } from "./debugPanel.js";
 import { showDebugLaunch } from "./debugLaunch.js";
@@ -105,7 +117,7 @@ async function bootstrap(): Promise<void> {
           const profile = store.profile();
           return { ...runFromProfile(profile), normalOrigin: normalOriginFromProfile(profile) };
         };
-  // The current profile has only one goddess kind; picked runs can use the old unnamed bot.
+  // The fallback is for debug/legacy presets; normal names follow each new run's roster.
   const initialRun = nextRun();
   const goddessKind = initialRun.goddess;
   // A normal formation can acquire a technique *after* this page opens.
@@ -206,12 +218,17 @@ async function bootstrap(): Promise<void> {
     if (state.status !== "running" || squad > squadCountOf(state)) {
       return;
     }
+    if (!hasGoddessAssignment(state, squad)) {
+      noticeLog.push("info", state.tick, `部隊${squad}に担当女神がいません`);
+      syncHud();
+      return;
+    }
     const nextEnabled = !state.adjutantSquads[squad - 1];
     if (client.setSquadAdjutant(squad, nextEnabled)) {
       noticeLog.push(
         "info",
         state.tick,
-        `部隊${squad}の${goddessName}を${nextEnabled ? "オン" : "オフ"}にしました`,
+        `部隊${squad}の${runGoddessName(state, squad, goddessName)}を${nextEnabled ? "オン" : "オフ"}にしました`,
       );
       syncHud();
     }
@@ -227,7 +244,7 @@ async function bootstrap(): Promise<void> {
       noticeLog.push(
         "info",
         state.tick,
-        `全部隊の${goddessName}を${nextEnabled ? "オン" : "オフ"}にしました`,
+        `${state.assignedGoddessIds === undefined ? `全部隊の${goddessName}` : runAllGoddessName(state, goddessName)}を${nextEnabled ? "オン" : "オフ"}にしました`,
       );
       syncHud();
     }
@@ -243,7 +260,7 @@ async function bootstrap(): Promise<void> {
       noticeLog.push(
         "warn",
         state.tick,
-        `部隊${squad}は${goddessName}が操作中です（オフにしてください）`,
+        `部隊${squad}は${runGoddessName(state, squad, goddessName)}が操作中です（オフにしてください）`,
       );
       syncHud();
       return;
@@ -288,7 +305,9 @@ async function bootstrap(): Promise<void> {
     resultModal.show(
       result,
       replay,
-      store !== null && replay?.play_mode === "normal" ? starsForRun(result) : null,
+      store !== null && replay?.play_mode === "normal" && replay.normal_goddess_schema_version === 1
+        ? starsForRun(result)
+        : null,
     );
 
   const infoPanel = new InfoPanel(infoRoot, parsedUrl.mode);
@@ -309,7 +328,7 @@ async function bootstrap(): Promise<void> {
           noticeLog.push(
             "warn",
             state.tick,
-            `部隊${squad}は${goddessName}が操作中です（オフにしてください）`,
+            `部隊${squad}は${runGoddessName(state, squad, goddessName)}が操作中です（オフにしてください）`,
           );
           syncHud();
           return;
@@ -396,13 +415,22 @@ async function bootstrap(): Promise<void> {
         : {}),
       onRejections: (rejections, tick) => {
         for (const rej of rejections) {
-          const info = rejectReasonInfo(rej.reason, goddessName);
+          const info = rejectReasonInfo(
+            rej.reason,
+            rej.squad === undefined
+              ? goddessName
+              : runGoddessName(client.getState(), rej.squad, goddessName),
+          );
           noticeLog.push(info.level, rej.tick ?? tick, info.label);
         }
         syncHud();
       },
       onEnded: (result, replay) => {
-        if (store !== null && replay.play_mode === "normal") {
+        if (
+          store !== null &&
+          replay.play_mode === "normal" &&
+          replay.normal_goddess_schema_version === 1
+        ) {
           const problem = store.update((profile) => applyRunResult(profile, result));
           if (problem !== null) {
             noticeLog.push("warn", result.end_tick, SAVE_PROBLEM_LABELS[problem]);

@@ -29,6 +29,7 @@ export const MetaReason = {
   LockedSquad: "locked_squad",
   LockedJob: "locked_job",
   LockedAbility: "locked_ability",
+  LockedGoddess: "locked_goddess",
   AbilitySlots: "ability_slots",
   RepeatedSquad: "repeated_squad",
 } as const;

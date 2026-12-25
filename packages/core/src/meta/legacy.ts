@@ -74,3 +74,30 @@ export const V3_ADDED_ABILITY_RANKS: Readonly<Record<string, string>> = {
   ability_heal: "job_bishop",
   ability_retreat: "job_saint",
 };
+
+/** V3 retained the V2 purchasable ID set but added eight rank requirements.
+ * The only historical exceptions are the applicable ones already acquired
+ * during migration. Newer chart rows (even previously waiting IDs) are not
+ * evidence of a purchase in schema 3. */
+export function validV3Ownership(stars: unknown, opened: unknown, legacy: unknown): boolean {
+  if (!validV2Ownership(stars, opened)) return false;
+  if (legacy !== undefined && !Array.isArray(legacy)) return false;
+  const exceptions: readonly unknown[] = legacy ?? [];
+  if (
+    !exceptions.every(
+      (id, index) =>
+        typeof id === "string" &&
+        Object.hasOwn(V3_ADDED_ABILITY_RANKS, id) &&
+        opened.includes(id) &&
+        !opened.includes(V3_ADDED_ABILITY_RANKS[id]!) &&
+        exceptions.indexOf(id) === index,
+    )
+  )
+    return false;
+  return opened.every(
+    (id) =>
+      !Object.hasOwn(V3_ADDED_ABILITY_RANKS, id) ||
+      opened.includes(V3_ADDED_ABILITY_RANKS[id]!) ||
+      exceptions.includes(id),
+  );
+}

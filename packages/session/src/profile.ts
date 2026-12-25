@@ -1,7 +1,10 @@
-import { BotKind, type BotKindValue } from "@g-iolite/bots";
+import { BotKind, GODDESS_ROSTER_VERSION, type BotKindValue } from "@g-iolite/bots";
 import { TUNING_KEYS, resolveTuning, type Setup, type TuningKey } from "@g-iolite/core";
 import {
   PROFILE_SCHEMA_VERSION,
+  INITIAL_GODDESS_ID,
+  type GoddessId,
+  type GoddessEntitlement,
   defaultChart,
   firstFormation,
   newProfile,
@@ -11,7 +14,8 @@ import {
   type Formation,
   type SavedProfile,
 } from "@g-iolite/core/meta";
-import type { NormalRunOrigin, SessionConfig } from "./types.js";
+import { normalRosterAdjutant } from "./goddessProfiles.js";
+import type { AdjutantConfig, NormalRunOrigin, SessionConfig } from "./types.js";
 
 // Clients reach the saved profile through this package, since they do not
 // import core runtime code (0002 §2, §4.4).
@@ -38,6 +42,9 @@ export interface ProfileRun {
   readonly setup: Setup;
   /** The goddess a squad gets when its goddess is switched on. */
   readonly goddess: BotKindValue;
+  /** All permitted seats including those initially OFF; debug legacy callers
+   * may omit this map. */
+  readonly assignedAdjutants?: Readonly<Partial<Record<number, AdjutantConfig>>>;
   /** The squads whose goddess is on from the start. */
   readonly adjutants: NonNullable<SessionConfig["adjutants"]>;
 }
@@ -46,15 +53,24 @@ export interface ProfileRun {
  * The formation of the next run: the one picked last, or else every open squad
  * with the first open job. Expects a profile that readProfile accepted.
  */
-export function formationOf(profile: SavedProfile): Formation {
+export type AssignedFormation = Formation & {
+  readonly goddess_ids: readonly (GoddessId | null)[];
+};
+
+export function formationOf(profile: SavedProfile): AssignedFormation {
   if (profile.formation !== null) {
-    return profile.formation;
+    return {
+      ...profile.formation,
+      goddess_ids:
+        profile.formation.goddess_ids ?? profile.formation.squad_jobs.map(() => INITIAL_GODDESS_ID),
+    };
   }
   const range = openRange(profile);
   if (!range.ok) {
     throw new Error(`session: the profile gives no formation: ${range.errors[0]!.detail}`);
   }
-  return firstFormation(range.value);
+  const formation = firstFormation(range.value);
+  return { ...formation, goddess_ids: formation.goddess_ids! };
 }
 
 /** Changes a pick only when the core accepts the entire resulting formation. */
@@ -109,7 +125,28 @@ export function withGoddess(profile: SavedProfile, squad: number, on: boolean): 
   const goddess_squads = formation.squad_jobs
     .map((_, i) => i + 1)
     .filter((s) => (s === squad ? on : formation.goddess_squads.includes(s)));
-  return { ...profile, formation: { ...formation, goddess_squads } };
+  return withFormation(profile, { ...formation, goddess_squads });
+}
+
+/** Chooses one owned identity or no assignment, without enabling a previously OFF seat. */
+export function withAssignedGoddess(
+  profile: SavedProfile,
+  squad: number,
+  id: GoddessId | null,
+): SavedProfile {
+  const formation = formationOf(profile);
+  if (!Number.isSafeInteger(squad) || squad < 1 || squad > formation.squad_jobs.length)
+    return profile;
+  const goddess_ids = formation.goddess_ids.map((old, index) => (index === squad - 1 ? id : old));
+  const goddess_squads =
+    id === null ? formation.goddess_squads.filter((q) => q !== squad) : formation.goddess_squads;
+  return withFormation(profile, { ...formation, goddess_ids, goddess_squads });
+}
+
+export function openGoddesses(profile: SavedProfile): readonly GoddessEntitlement[] {
+  const range = openRange(profile);
+  if (!range.ok) throw new Error("session: invalid profile goddess entitlements");
+  return range.value.goddesses;
 }
 
 /** A value of the run that changes with a chart item. */
@@ -142,15 +179,24 @@ export function tuningChanges(id: string): TuningChange[] {
 /** Keep only the inputs to ordinary Setup generation. No MP or profile identity
  * is sent to the Worker or stored in the normal replay origin. */
 export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin {
+  if (
+    profile.schema_version !== PROFILE_SCHEMA_VERSION ||
+    (profile.formation !== null && !Array.isArray(profile.formation.goddess_ids))
+  ) {
+    throw new RangeError("session: new normal origin requires schema-4 profile assignments");
+  }
   const formation = formationOf(profile);
   return {
     ability_schema_version: 3,
+    goddess_schema_version: 1,
+    goddess_profile_version: GODDESS_ROSTER_VERSION,
     opened: [...profile.opened],
     ...(profile.legacy_abilities !== undefined
       ? { legacy_abilities: [...profile.legacy_abilities] }
       : {}),
     formation: {
       squad_jobs: [...formation.squad_jobs],
+      goddess_ids: [...formation.goddess_ids],
       abilities: formation.abilities.map(({ job, ability }) => ({ job, ability })),
     },
   };
@@ -162,13 +208,18 @@ export function runFromProfile(profile: SavedProfile): ProfileRun {
   if (!plan.ok) {
     throw new Error(`session: the profile gives no run: ${plan.errors[0]!.detail}`);
   }
-  // Rank 1 is the only one a profile can have until stronger goddesses open (#91, #154).
-  const goddess = BotKind.ApprenticeGoddess;
+  const assignedAdjutants = Object.fromEntries(
+    plan.value.goddess.assignments.flatMap((entitlement, index) =>
+      entitlement === null ? [] : [[index + 1, normalRosterAdjutant(entitlement)] as const],
+    ),
+  );
   return {
     setup: plan.value.setup,
-    goddess,
+    // Historical single-kind display fallback, not the normal assignment.
+    goddess: BotKind.ApprenticeGoddess,
+    assignedAdjutants,
     adjutants: Object.fromEntries(
-      plan.value.goddess.squads.map((squad) => [squad, { kind: goddess }]),
+      plan.value.goddess.squads.map((squad) => [squad, assignedAdjutants[squad]!]),
     ),
   };
 }
@@ -195,5 +246,10 @@ export function openForNextRun(profile: SavedProfile, id: string): SavedProfile 
   }
   const all = firstFormation(range.value).squad_jobs;
   const squad_jobs = [...formation.squad_jobs, ...all.slice(formation.squad_jobs.length)];
-  return { ...opened.value, formation: { ...formation, squad_jobs } };
+  const assigned = formationOf(opened.value);
+  const goddess_ids = [
+    ...assigned.goddess_ids,
+    ...all.slice(formation.squad_jobs.length).map((): GoddessId => INITIAL_GODDESS_ID),
+  ];
+  return { ...opened.value, formation: { ...formation, squad_jobs, goddess_ids } };
 }

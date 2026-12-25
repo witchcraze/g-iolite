@@ -1,0 +1,1959 @@
+{
+  "measurement_format": 1,
+  "purpose": "#467: minimum ability MP initial effects and later TP cap comparison (no normal sale or formal balance adoption)",
+  "measured_at": "2026-12-25T12:39:29Z",
+  "sources": {
+    "rule27_trial": {
+      "kind": "experiment",
+      "commit": "70728a1219045979eb52e44cf1616f7c269a0d6e",
+      "tree": "b0e07eed8d141436ef0053f0788048fbc86d248d",
+      "rules": 27,
+      "runtime": "v24.24.0",
+      "input_objects": {
+        "packages/core/src": "58151d5f8da8707bc1949af56da07c11d623e23a",
+        "packages/bots/src": "2cf3b2ff805de11bde511d0af82caf312bcc1b8e",
+        "packages/batch/src": "6d0ea9995fa6a88c9add6ea20e5d2b99e4bd56e8",
+        "packages/batch/test/ability-growth.test.ts": "ea7e29786ab47782901737f767952a29ea4bfd61",
+        "packages/batch/configs/stage5-slots-3.json": "26e5e7bc03dc3d74f427c5af53a1b83521d4c98d",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38"
+      },
+      "provenance": "Actual local complete staged tree is identical to the published checkpoint; no product changes between 37e98f8 and measuring this tree except the opt-in measurement test. Node24 local substitute; Docker/CI pinned Node26."
+    }
+  },
+  "cases": [
+    {
+      "name": "apprentice_all-MP0-explore",
+      "role": "baseline",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": "omitted",
+        "bot": "apprentice_all",
+        "run_seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "result_hashes": [
+          "afb5b56ed8e2313c",
+          "6e8d97bfc3436893",
+          "55db46c91204b3ee",
+          "a5d05e0a6a87d295",
+          "c32c4d0174704cdb"
+        ],
+        "score": [
+          117536,
+          89962,
+          39310,
+          55817,
+          87345
+        ],
+        "end_ticks": [
+          5593,
+          5380,
+          5160,
+          5990,
+          5100
+        ],
+        "score_p50": 87345,
+        "end_p50": 5380,
+        "kills_p50": 7431,
+        "nests_p50": 12,
+        "depth_p50": 31,
+        "downs_p50": 61,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 1082,
+        "accepted": 1072,
+        "cap_rejected": 2,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3616,
+          "alive_p50": 12,
+          "hp_ratio_permille_p50": 958,
+          "attack_per_second_p50": 230571
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4800,
+          "guild_hp_p50": 1536,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            2267973,
+            439813,
+            288540
+          ],
+          [
+            17306610596,
+            918637,
+            823737922
+          ]
+        ],
+        "play_wall_ms_p50": 2322,
+        "replay_wall_ms_p50": 910
+      },
+      "deterministic_measure_sha256": "84a460edb132ff9b155515bb195f0570714dfe5117d28a59f8531ec0b8da4597"
+    },
+    {
+      "name": "apprentice_all-MP1-explore",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 1
+        },
+        "bot": "apprentice_all",
+        "run_seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "result_hashes": [
+          "957bfbd2a6c68509",
+          "ea2c2104e5a04bf5",
+          "b3e2638d65f0782e",
+          "16189480c08333fb",
+          "210649fa41206bff"
+        ],
+        "score": [
+          91950,
+          13755,
+          40949,
+          53934,
+          28761
+        ],
+        "end_ticks": [
+          5738,
+          4400,
+          4350,
+          5800,
+          5170
+        ],
+        "score_p50": 40949,
+        "end_p50": 5170,
+        "kills_p50": 6761,
+        "nests_p50": 11,
+        "depth_p50": 28,
+        "downs_p50": 54,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 1073,
+        "accepted": 1068,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3600,
+          "alive_p50": 12,
+          "hp_ratio_permille_p50": 981,
+          "attack_per_second_p50": 233001
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4800,
+          "guild_hp_p50": 780,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 135865071
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            2215826,
+            363088,
+            175827
+          ],
+          [
+            7211090483,
+            2639210,
+            331257744
+          ]
+        ],
+        "play_wall_ms_p50": 1896,
+        "replay_wall_ms_p50": 914
+      },
+      "deterministic_measure_sha256": "53a9faeb86ded0ed0012f6113c7e5a7732537213823e2279e25fb083b01ef924"
+    },
+    {
+      "name": "apprentice_all-MP3-explore",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 3
+        },
+        "bot": "apprentice_all",
+        "run_seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "result_hashes": [
+          "068aa16984c1106c",
+          "d3b4f0b83c281f6e",
+          "e3e7ed14a2ca96b3",
+          "82e9bafeff10de30",
+          "93ab3acc5320dc71"
+        ],
+        "score": [
+          7275,
+          1964,
+          48641,
+          91715,
+          21418
+        ],
+        "end_ticks": [
+          3910,
+          1902,
+          4940,
+          5881,
+          4700
+        ],
+        "score_p50": 21418,
+        "end_p50": 4700,
+        "kills_p50": 5289,
+        "nests_p50": 11,
+        "depth_p50": 25,
+        "downs_p50": 61,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 922,
+        "accepted": 915,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3600,
+          "alive_p50": 12,
+          "hp_ratio_permille_p50": 949,
+          "attack_per_second_p50": 192630
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4200,
+          "guild_hp_p50": 1480,
+          "alive_p50": 11,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 79738137
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            2086013,
+            350365,
+            296930
+          ],
+          [
+            3201738965,
+            424396,
+            710233835
+          ]
+        ],
+        "play_wall_ms_p50": 1656,
+        "replay_wall_ms_p50": 882
+      },
+      "deterministic_measure_sha256": "808d4f68674e5525e553b9bd7a7cdd36abc2c0f0d8947d84f235ebdac8d75b61"
+    },
+    {
+      "name": "apprentice_all-MP0-confirm",
+      "role": "baseline",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": "omitted",
+        "bot": "apprentice_all",
+        "run_seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "result_hashes": [
+          "943e20050ef8357b",
+          "9453e347a5d7030f",
+          "30f89431c2160c7a",
+          "16af5ca2dc45f8c3",
+          "e22ff0195d71d805"
+        ],
+        "score": [
+          26400,
+          5249,
+          53112,
+          86336,
+          55454
+        ],
+        "end_ticks": [
+          4570,
+          3032,
+          5420,
+          5730,
+          6090
+        ],
+        "score_p50": 53112,
+        "end_p50": 5420,
+        "kills_p50": 7654,
+        "nests_p50": 12,
+        "depth_p50": 31,
+        "downs_p50": 44,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 990,
+        "accepted": 985,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3628,
+          "alive_p50": 11,
+          "hp_ratio_permille_p50": 963,
+          "attack_per_second_p50": 206250
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 5400,
+          "guild_hp_p50": 496,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            1925846,
+            335683,
+            303952
+          ],
+          [
+            17969927277,
+            3915202,
+            407470791
+          ]
+        ],
+        "play_wall_ms_p50": 2082,
+        "replay_wall_ms_p50": 849
+      },
+      "deterministic_measure_sha256": "f30e29d5e0d50d79f4567d2224bf6599e1eef4d404f8cd0335660ce179208999"
+    },
+    {
+      "name": "apprentice_all-MP1-confirm",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 1
+        },
+        "bot": "apprentice_all",
+        "run_seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "result_hashes": [
+          "d9d9cd670e759a83",
+          "0ed2ca2984a127f3",
+          "244c1348f2d45ebf",
+          "1f2f01c3a0cf0d66",
+          "a6521a5f45529502"
+        ],
+        "score": [
+          48355,
+          91555,
+          52138,
+          52021,
+          30835
+        ],
+        "end_ticks": [
+          4790,
+          5756,
+          5630,
+          5640,
+          5670
+        ],
+        "score_p50": 52021,
+        "end_p50": 5640,
+        "kills_p50": 7659,
+        "nests_p50": 13,
+        "depth_p50": 31,
+        "downs_p50": 48,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 1085,
+        "accepted": 1073,
+        "cap_rejected": 1,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3488,
+          "alive_p50": 11,
+          "hp_ratio_permille_p50": 957,
+          "attack_per_second_p50": 188412
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 5400,
+          "guild_hp_p50": 712,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            1819069,
+            261892,
+            315472
+          ],
+          [
+            14450130560,
+            9586316,
+            689321039
+          ]
+        ],
+        "play_wall_ms_p50": 2113,
+        "replay_wall_ms_p50": 1003
+      },
+      "deterministic_measure_sha256": "68cc5ae53048464535fa1718c46784e945623aa714cf8befccf26c1a31c6b0c2"
+    },
+    {
+      "name": "apprentice_all-MP3-confirm",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 3
+        },
+        "bot": "apprentice_all",
+        "run_seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "result_hashes": [
+          "48f81f4b35d60d9f",
+          "e478de22376ca233",
+          "293bcbb7875fd162",
+          "3c5551a044416199",
+          "a4d83bd4035f4393"
+        ],
+        "score": [
+          10008,
+          45716,
+          91643,
+          53644,
+          55167
+        ],
+        "end_ticks": [
+          3620,
+          5270,
+          5804,
+          5790,
+          5930
+        ],
+        "score_p50": 53644,
+        "end_p50": 5790,
+        "kills_p50": 7715,
+        "nests_p50": 10,
+        "depth_p50": 31,
+        "downs_p50": 62,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 1063,
+        "accepted": 1058,
+        "cap_rejected": 1,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3600,
+          "alive_p50": 10,
+          "hp_ratio_permille_p50": 900,
+          "attack_per_second_p50": 206733
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 5400,
+          "guild_hp_p50": 900,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            2227742,
+            364865,
+            470245
+          ],
+          [
+            15906696958,
+            1112837,
+            573241263
+          ]
+        ],
+        "play_wall_ms_p50": 2430,
+        "replay_wall_ms_p50": 1153
+      },
+      "deterministic_measure_sha256": "7aa062e487f303d9de1b86fe6b5eab0b5c92a931ad67a5a3211404925ad96474"
+    },
+    {
+      "name": "skilled_human-MP0-explore",
+      "role": "baseline",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": "omitted",
+        "bot": "skilled_human",
+        "run_seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "result_hashes": [
+          "67bfb49e9ad7abdf",
+          "10c42fcd594441a9",
+          "4df0ad840cbdf9f7",
+          "8639427240f251e4",
+          "a9dc001358ace109"
+        ],
+        "score": [
+          152777,
+          54038,
+          78177,
+          90606,
+          9726
+        ],
+        "end_ticks": [
+          5020,
+          5340,
+          5080,
+          5441,
+          3770
+        ],
+        "score_p50": 78177,
+        "end_p50": 5080,
+        "kills_p50": 7183,
+        "nests_p50": 14,
+        "depth_p50": 31,
+        "downs_p50": 36,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 909,
+        "accepted": 909,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3376,
+          "alive_p50": 12,
+          "hp_ratio_permille_p50": 972,
+          "attack_per_second_p50": 607446
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4800,
+          "guild_hp_p50": 496,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            4702815,
+            276510,
+            385900
+          ],
+          [
+            11686081457,
+            1531356,
+            619790642
+          ]
+        ],
+        "play_wall_ms_p50": 1446,
+        "replay_wall_ms_p50": 971
+      },
+      "deterministic_measure_sha256": "c5c2d15c01c78232ca3beb1a9acb74b45bd438f8310e4a507d0ea968f417f3a8"
+    },
+    {
+      "name": "skilled_human-MP1-explore",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 1
+        },
+        "bot": "skilled_human",
+        "run_seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "result_hashes": [
+          "f95aaf6b9311fb2b",
+          "1dc452054d1e4cf1",
+          "3a5f667970521fac",
+          "4f1b9749b739b900",
+          "0e7d9654db4fed37"
+        ],
+        "score": [
+          91121,
+          89731,
+          44744,
+          53769,
+          4245
+        ],
+        "end_ticks": [
+          5521,
+          5081,
+          4190,
+          5420,
+          3780
+        ],
+        "score_p50": 53769,
+        "end_p50": 5081,
+        "kills_p50": 7727,
+        "nests_p50": 12,
+        "depth_p50": 31,
+        "downs_p50": 33,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 902,
+        "accepted": 902,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 2964,
+          "alive_p50": 12,
+          "hp_ratio_permille_p50": 955,
+          "attack_per_second_p50": 696102
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4800,
+          "guild_hp_p50": 1640,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            3945145,
+            347427,
+            232044
+          ],
+          [
+            14633948011,
+            3536269,
+            724604708
+          ]
+        ],
+        "play_wall_ms_p50": 1274,
+        "replay_wall_ms_p50": 817
+      },
+      "deterministic_measure_sha256": "54899b64737e8824e96b6f6c356d84757753e0bdfcd828352172342810f015e6"
+    },
+    {
+      "name": "skilled_human-MP3-explore",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 3
+        },
+        "bot": "skilled_human",
+        "run_seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "result_hashes": [
+          "695368edc8a813a0",
+          "6ff399947b587207",
+          "1b9c4a72c6348cc0",
+          "aae698389f480528",
+          "dbfa7e3698dd5758"
+        ],
+        "score": [
+          90146,
+          89304,
+          10173,
+          53700,
+          48197
+        ],
+        "end_ticks": [
+          5280,
+          5156,
+          3760,
+          5430,
+          4900
+        ],
+        "score_p50": 53700,
+        "end_p50": 5156,
+        "kills_p50": 7600,
+        "nests_p50": 13,
+        "depth_p50": 31,
+        "downs_p50": 26,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 903,
+        "accepted": 903,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 2988,
+          "alive_p50": 12,
+          "hp_ratio_permille_p50": 973,
+          "attack_per_second_p50": 778191
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4800,
+          "guild_hp_p50": 596,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            5299224,
+            273433,
+            243810
+          ],
+          [
+            14256221671,
+            2923991,
+            857998376
+          ]
+        ],
+        "play_wall_ms_p50": 1530,
+        "replay_wall_ms_p50": 1059
+      },
+      "deterministic_measure_sha256": "55277cd6a96da0354677f2f8bebf5a206c1f9e6f7dc8e8af6c1c294f84da891b"
+    },
+    {
+      "name": "skilled_human-MP0-confirm",
+      "role": "baseline",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": "omitted",
+        "bot": "skilled_human",
+        "run_seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "result_hashes": [
+          "075f1e4222ecf4d1",
+          "55d88cb266bea2df",
+          "7c8a0cb89c1ef9bf",
+          "aadbcf4c297bb918",
+          "01349e6c1613f632"
+        ],
+        "score": [
+          29301,
+          154375,
+          91425,
+          60647,
+          31207
+        ],
+        "end_ticks": [
+          4890,
+          5600,
+          5706,
+          4950,
+          5520
+        ],
+        "score_p50": 60647,
+        "end_p50": 5520,
+        "kills_p50": 7252,
+        "nests_p50": 12,
+        "depth_p50": 28,
+        "downs_p50": 46,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 987,
+        "accepted": 987,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3592,
+          "alive_p50": 12,
+          "hp_ratio_permille_p50": 970,
+          "attack_per_second_p50": 578988
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 5400,
+          "guild_hp_p50": 452,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            2674089,
+            439467,
+            146662
+          ],
+          [
+            12188358297,
+            1674759,
+            958088494
+          ]
+        ],
+        "play_wall_ms_p50": 1341,
+        "replay_wall_ms_p50": 862
+      },
+      "deterministic_measure_sha256": "6b848727099f9d5e8d4cc6fe5e25f2a774893429cf6a456fd01638efd994d203"
+    },
+    {
+      "name": "skilled_human-MP1-confirm",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 1
+        },
+        "bot": "skilled_human",
+        "run_seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "result_hashes": [
+          "93af4932015e7f8e",
+          "19571c7790825aac",
+          "e8e709598d9a93fa",
+          "edf7a602abd749a7",
+          "57530e6f36fd2aa8"
+        ],
+        "score": [
+          69385,
+          54687,
+          53730,
+          21530,
+          31057
+        ],
+        "end_ticks": [
+          5290,
+          5840,
+          5510,
+          4630,
+          5520
+        ],
+        "score_p50": 53730,
+        "end_p50": 5510,
+        "kills_p50": 7778,
+        "nests_p50": 11,
+        "depth_p50": 31,
+        "downs_p50": 45,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 981,
+        "accepted": 981,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3592,
+          "alive_p50": 12,
+          "hp_ratio_permille_p50": 991,
+          "attack_per_second_p50": 578988
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 5400,
+          "guild_hp_p50": 1572,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            2749256,
+            447904,
+            141783
+          ],
+          [
+            15255493577,
+            2333058,
+            657251496
+          ]
+        ],
+        "play_wall_ms_p50": 1489,
+        "replay_wall_ms_p50": 1014
+      },
+      "deterministic_measure_sha256": "800a86fe585fe07da094e38ef21467b17ea64b5b830ad64dcc74cf1ca40c14ad"
+    },
+    {
+      "name": "skilled_human-MP3-confirm",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 3
+        },
+        "bot": "skilled_human",
+        "run_seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "result_hashes": [
+          "a779b19959f2c82a",
+          "d8ee922003744f13",
+          "3521deb4c1bc835c",
+          "da280ca3ceeedf9e",
+          "2a485fbb9c9c4549"
+        ],
+        "score": [
+          28734,
+          55173,
+          91869,
+          90196,
+          54604
+        ],
+        "end_ticks": [
+          4730,
+          5820,
+          5674,
+          5523,
+          5790
+        ],
+        "score_p50": 55173,
+        "end_p50": 5674,
+        "kills_p50": 8067,
+        "nests_p50": 12,
+        "depth_p50": 31,
+        "downs_p50": 42,
+        "arrivals_p50": 0,
+        "wins": 0,
+        "submitted": 982,
+        "accepted": 982,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3552,
+          "alive_p50": 12,
+          "hp_ratio_permille_p50": 978,
+          "attack_per_second_p50": 696102
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 5400,
+          "guild_hp_p50": 1516,
+          "alive_p50": 12,
+          "deployed_p50": 4,
+          "attack_per_second_p50": 138750000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            2624371,
+            456016,
+            202390
+          ],
+          [
+            19177663932,
+            1782808,
+            784533863
+          ]
+        ],
+        "play_wall_ms_p50": 1826,
+        "replay_wall_ms_p50": 1100
+      },
+      "deterministic_measure_sha256": "429badad0646ad8b123c2d9483fa046a4e6e2ddbc45b9cb5a35c0951b148b8d3"
+    },
+    {
+      "name": "reactive-MP0-explore",
+      "role": "baseline",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": "omitted",
+        "bot": "reactive",
+        "run_seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "16371180224515968467"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "result_hashes": [
+          "27fea81d1e34bc95",
+          "94e48e2af737b58c",
+          "104e3733aac757df",
+          "d32cd371aab9bba1",
+          "6b6aa9f917404979"
+        ],
+        "score": [
+          47870,
+          49359,
+          73460,
+          49574,
+          48103
+        ],
+        "end_ticks": [
+          4557,
+          4722,
+          4290,
+          4615,
+          4640
+        ],
+        "score_p50": 49359,
+        "end_p50": 4615,
+        "kills_p50": 5982,
+        "nests_p50": 16,
+        "depth_p50": 29,
+        "downs_p50": 14,
+        "arrivals_p50": 2,
+        "wins": 0,
+        "submitted": 559,
+        "accepted": 559,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3468,
+          "alive_p50": 6,
+          "hp_ratio_permille_p50": 914,
+          "attack_per_second_p50": 1152522
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4200,
+          "guild_hp_p50": 1388,
+          "alive_p50": 6,
+          "deployed_p50": 2,
+          "attack_per_second_p50": 78000000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            9262534,
+            1353300,
+            400209
+          ],
+          [
+            12019336181,
+            45131564,
+            513867739
+          ]
+        ],
+        "play_wall_ms_p50": 1097,
+        "replay_wall_ms_p50": 632
+      },
+      "deterministic_measure_sha256": "637f9290a6fa82d75a3b921d698c9ed738a2ceba37f679dae377d9118a0137ef"
+    },
+    {
+      "name": "reactive-MP1-explore",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 1
+        },
+        "bot": "reactive",
+        "run_seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "16371180224515968467"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "result_hashes": [
+          "2ad25006f731f9e8",
+          "ffee5ec436d21c14",
+          "1a37221b186c6aaf",
+          "dc08da4049f485ad",
+          "2dc76761134daff4"
+        ],
+        "score": [
+          48351,
+          84186,
+          73420,
+          22623,
+          43070
+        ],
+        "end_ticks": [
+          4590,
+          4276,
+          4265,
+          3910,
+          4150
+        ],
+        "score_p50": 48351,
+        "end_p50": 4265,
+        "kills_p50": 5184,
+        "nests_p50": 17,
+        "depth_p50": 29,
+        "downs_p50": 11,
+        "arrivals_p50": 2,
+        "wins": 0,
+        "submitted": 541,
+        "accepted": 541,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3468,
+          "alive_p50": 6,
+          "hp_ratio_permille_p50": 907,
+          "attack_per_second_p50": 1429569
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4200,
+          "guild_hp_p50": 1336,
+          "alive_p50": 5,
+          "deployed_p50": 2,
+          "attack_per_second_p50": 78000000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            9268340,
+            1269662,
+            397360
+          ],
+          [
+            9327997483,
+            41818100,
+            386398989
+          ]
+        ],
+        "play_wall_ms_p50": 988,
+        "replay_wall_ms_p50": 605
+      },
+      "deterministic_measure_sha256": "b111197d914572a67ef4ecf2fb508f818172196c6de2aa40c0f5811fd1facaf4"
+    },
+    {
+      "name": "reactive-MP3-explore",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 3
+        },
+        "bot": "reactive",
+        "run_seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "16371180224515968467"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "result_hashes": [
+          "a8bb75b0384be864",
+          "4730d3323c361e39",
+          "c01624b6db0630a6",
+          "6cb56899730c5c72",
+          "7ba044e245229586"
+        ],
+        "score": [
+          48747,
+          14240,
+          36929,
+          48474,
+          28628
+        ],
+        "end_ticks": [
+          4680,
+          4180,
+          4360,
+          4425,
+          4734
+        ],
+        "score_p50": 36929,
+        "end_p50": 4425,
+        "kills_p50": 5624,
+        "nests_p50": 16,
+        "depth_p50": 28,
+        "downs_p50": 11,
+        "arrivals_p50": 2,
+        "wins": 0,
+        "submitted": 547,
+        "accepted": 547,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3468,
+          "alive_p50": 6,
+          "hp_ratio_permille_p50": 958,
+          "attack_per_second_p50": 1152522
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4200,
+          "guild_hp_p50": 1608,
+          "alive_p50": 6,
+          "deployed_p50": 2,
+          "attack_per_second_p50": 78000000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            9717459,
+            1272996,
+            370930
+          ],
+          [
+            11088086716,
+            27177833,
+            454899771
+          ]
+        ],
+        "play_wall_ms_p50": 1081,
+        "replay_wall_ms_p50": 725
+      },
+      "deterministic_measure_sha256": "7d19aefae7546978062687324f5a27cd80e17cf4315098aa1aa0fff3ee6b86ef"
+    },
+    {
+      "name": "reactive-MP0-confirm",
+      "role": "baseline",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": "omitted",
+        "bot": "reactive",
+        "run_seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "16371180224515968467"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "result_hashes": [
+          "223d30987507b55d",
+          "8a453940bc5761e6",
+          "40a0ad078ee8653b",
+          "6ef2c0aff0557072",
+          "717547038bf97b79"
+        ],
+        "score": [
+          28758,
+          37838,
+          47226,
+          28258,
+          48261
+        ],
+        "end_ticks": [
+          4800,
+          4560,
+          4130,
+          4701,
+          4561
+        ],
+        "score_p50": 37838,
+        "end_p50": 4561,
+        "kills_p50": 5771,
+        "nests_p50": 15,
+        "depth_p50": 28,
+        "downs_p50": 14,
+        "arrivals_p50": 2,
+        "wins": 0,
+        "submitted": 566,
+        "accepted": 566,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3336,
+          "alive_p50": 6,
+          "hp_ratio_permille_p50": 930,
+          "attack_per_second_p50": 1152522
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4200,
+          "guild_hp_p50": 1600,
+          "alive_p50": 6,
+          "deployed_p50": 2,
+          "attack_per_second_p50": 78000000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            10155175,
+            1101904,
+            323740
+          ],
+          [
+            10605474001,
+            40763174,
+            503185393
+          ]
+        ],
+        "play_wall_ms_p50": 1060,
+        "replay_wall_ms_p50": 634
+      },
+      "deterministic_measure_sha256": "3ede435ee91b907b8cae6595347c09f2b980c016358b0596c2ad53c86c146a32"
+    },
+    {
+      "name": "reactive-MP1-confirm",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 1
+        },
+        "bot": "reactive",
+        "run_seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "16371180224515968467"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "result_hashes": [
+          "05a3d8d22aec30c5",
+          "ce2819884d46bf2d",
+          "b91f3122d72a5216",
+          "601e03bdf8d3516d",
+          "5751615453f345b7"
+        ],
+        "score": [
+          50185,
+          52825,
+          47245,
+          45430,
+          84582
+        ],
+        "end_ticks": [
+          4811,
+          4450,
+          4107,
+          4739,
+          4410
+        ],
+        "score_p50": 50185,
+        "end_p50": 4450,
+        "kills_p50": 5366,
+        "nests_p50": 15,
+        "depth_p50": 29,
+        "downs_p50": 13,
+        "arrivals_p50": 29,
+        "wins": 0,
+        "submitted": 571,
+        "accepted": 571,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3340,
+          "alive_p50": 6,
+          "hp_ratio_permille_p50": 930,
+          "attack_per_second_p50": 1152522
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4200,
+          "guild_hp_p50": 1604,
+          "alive_p50": 6,
+          "deployed_p50": 2,
+          "attack_per_second_p50": 78000000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            10405442,
+            1123082,
+            323876
+          ],
+          [
+            9890387055,
+            41547082,
+            489301595
+          ]
+        ],
+        "play_wall_ms_p50": 1155,
+        "replay_wall_ms_p50": 622
+      },
+      "deterministic_measure_sha256": "4967e81b6efd83ece09d7769b6ce1a52a420a113d4ab3c0d23c51579a96245b2"
+    },
+    {
+      "name": "reactive-MP3-confirm",
+      "role": "candidate",
+      "source": "rule27_trial",
+      "config": {
+        "base_setup": "packages/batch/configs/stage5-slots-3.json",
+        "ability_levels": {
+          "all_unlocked": 3
+        },
+        "bot": "reactive",
+        "run_seeds": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "bot_seed_base": 1,
+        "effective_bot_seed": "16371180224515968467"
+      },
+      "sample_count": 5,
+      "reproduction": "npm ci && npm run typecheck && G_IOLITE_ABILITY_GROWTH_FULL=1 npx vitest run packages/batch/test/ability-growth.test.ts --maxWorkers=1 --silent=false",
+      "metrics": {
+        "seed_order": [
+          101,
+          102,
+          103,
+          104,
+          105
+        ],
+        "result_hashes": [
+          "69a94b69671e0dbb",
+          "5ccb86078e743b01",
+          "857526c58bca5f05",
+          "3e69ab9ad85d5620",
+          "3d88ecb940a83c27"
+        ],
+        "score": [
+          29121,
+          74669,
+          48205,
+          27547,
+          49220
+        ],
+        "end_ticks": [
+          4850,
+          4514,
+          4366,
+          4600,
+          4778
+        ],
+        "score_p50": 48205,
+        "end_p50": 4600,
+        "kills_p50": 5960,
+        "nests_p50": 15,
+        "depth_p50": 29,
+        "downs_p50": 16,
+        "arrivals_p50": 1,
+        "wins": 0,
+        "submitted": 579,
+        "accepted": 579,
+        "cap_rejected": 0,
+        "replay_exact": 5,
+        "at_tick1800": {
+          "sample_count": 5,
+          "guild_hp_p50": 3364,
+          "alive_p50": 6,
+          "hp_ratio_permille_p50": 963,
+          "attack_per_second_p50": 1429569
+        },
+        "last_minute_snapshot": {
+          "sample_count": 5,
+          "ticks_p50": 4200,
+          "guild_hp_p50": 1444,
+          "alive_p50": 6,
+          "deployed_p50": 2,
+          "attack_per_second_p50": 78000000
+        },
+        "direct_event_amount_p50_early_late": [
+          [
+            9142392,
+            949131,
+            185147
+          ],
+          [
+            11368515136,
+            21392276,
+            523385467
+          ]
+        ],
+        "play_wall_ms_p50": 1239,
+        "replay_wall_ms_p50": 792
+      },
+      "deterministic_measure_sha256": "0fcffce62a6ae2ba651bafac33d122a7eecc2769948f94371dd2f46587da37a3"
+    }
+  ],
+  "comparisons": [
+    {
+      "bot": "apprentice_all",
+      "group": "explore",
+      "baseline": "apprentice_all-MP0-explore",
+      "candidate": "apprentice_all-MP1-explore",
+      "sample_count": 5,
+      "score_delta": [
+        -25586,
+        -76207,
+        1639,
+        -1883,
+        -58584
+      ],
+      "score_delta_p50": -25586,
+      "score_improved": 1,
+      "end_delta_p50": -190
+    },
+    {
+      "bot": "apprentice_all",
+      "group": "explore",
+      "baseline": "apprentice_all-MP0-explore",
+      "candidate": "apprentice_all-MP3-explore",
+      "sample_count": 5,
+      "score_delta": [
+        -110261,
+        -87998,
+        9331,
+        35898,
+        -65927
+      ],
+      "score_delta_p50": -65927,
+      "score_improved": 2,
+      "end_delta_p50": -400
+    },
+    {
+      "bot": "apprentice_all",
+      "group": "confirm",
+      "baseline": "apprentice_all-MP0-confirm",
+      "candidate": "apprentice_all-MP1-confirm",
+      "sample_count": 5,
+      "score_delta": [
+        21955,
+        86306,
+        -974,
+        -34315,
+        -24619
+      ],
+      "score_delta_p50": -974,
+      "score_improved": 2,
+      "end_delta_p50": 210
+    },
+    {
+      "bot": "apprentice_all",
+      "group": "confirm",
+      "baseline": "apprentice_all-MP0-confirm",
+      "candidate": "apprentice_all-MP3-confirm",
+      "sample_count": 5,
+      "score_delta": [
+        -16392,
+        40467,
+        38531,
+        -32692,
+        -287
+      ],
+      "score_delta_p50": -287,
+      "score_improved": 2,
+      "end_delta_p50": 60
+    },
+    {
+      "bot": "skilled_human",
+      "group": "explore",
+      "baseline": "skilled_human-MP0-explore",
+      "candidate": "skilled_human-MP1-explore",
+      "sample_count": 5,
+      "score_delta": [
+        -61656,
+        35693,
+        -33433,
+        -36837,
+        -5481
+      ],
+      "score_delta_p50": -33433,
+      "score_improved": 1,
+      "end_delta_p50": -21
+    },
+    {
+      "bot": "skilled_human",
+      "group": "explore",
+      "baseline": "skilled_human-MP0-explore",
+      "candidate": "skilled_human-MP3-explore",
+      "sample_count": 5,
+      "score_delta": [
+        -62631,
+        35266,
+        -68004,
+        -36906,
+        38471
+      ],
+      "score_delta_p50": -36906,
+      "score_improved": 2,
+      "end_delta_p50": -11
+    },
+    {
+      "bot": "skilled_human",
+      "group": "confirm",
+      "baseline": "skilled_human-MP0-confirm",
+      "candidate": "skilled_human-MP1-confirm",
+      "sample_count": 5,
+      "score_delta": [
+        40084,
+        -99688,
+        -37695,
+        -39117,
+        -150
+      ],
+      "score_delta_p50": -37695,
+      "score_improved": 1,
+      "end_delta_p50": 0
+    },
+    {
+      "bot": "skilled_human",
+      "group": "confirm",
+      "baseline": "skilled_human-MP0-confirm",
+      "candidate": "skilled_human-MP3-confirm",
+      "sample_count": 5,
+      "score_delta": [
+        -567,
+        -99202,
+        444,
+        29549,
+        23397
+      ],
+      "score_delta_p50": 444,
+      "score_improved": 3,
+      "end_delta_p50": 220
+    },
+    {
+      "bot": "reactive",
+      "group": "explore",
+      "baseline": "reactive-MP0-explore",
+      "candidate": "reactive-MP1-explore",
+      "sample_count": 5,
+      "score_delta": [
+        481,
+        34827,
+        -40,
+        -26951,
+        -5033
+      ],
+      "score_delta_p50": -40,
+      "score_improved": 2,
+      "end_delta_p50": -446
+    },
+    {
+      "bot": "reactive",
+      "group": "explore",
+      "baseline": "reactive-MP0-explore",
+      "candidate": "reactive-MP3-explore",
+      "sample_count": 5,
+      "score_delta": [
+        877,
+        -35119,
+        -36531,
+        -1100,
+        -19475
+      ],
+      "score_delta_p50": -19475,
+      "score_improved": 1,
+      "end_delta_p50": 70
+    },
+    {
+      "bot": "reactive",
+      "group": "confirm",
+      "baseline": "reactive-MP0-confirm",
+      "candidate": "reactive-MP1-confirm",
+      "sample_count": 5,
+      "score_delta": [
+        21427,
+        14987,
+        19,
+        17172,
+        36321
+      ],
+      "score_delta_p50": 17172,
+      "score_improved": 5,
+      "end_delta_p50": -23
+    },
+    {
+      "bot": "reactive",
+      "group": "confirm",
+      "baseline": "reactive-MP0-confirm",
+      "candidate": "reactive-MP3-confirm",
+      "sample_count": 5,
+      "score_delta": [
+        363,
+        36831,
+        979,
+        -711,
+        959
+      ],
+      "score_delta_p50": 959,
+      "score_improved": 4,
+      "end_delta_p50": 50
+    }
+  ],
+  "metric_notes": {
+    "reproduction": "The same opt-in command runs all 90 cases and two small input tests. Filter output lines prefixed ABILITY_GROWTH_MEASURE and select the case bot/level/seed. Exact input replay is checked by the test. Ordinary CI does not run the opt-in matrix. Median is the middle of the five samples, not an average across seed groups. Deterministic case digest: Python json.dumps of the five output objects in seed order, omitting wallMs/replayWallMs, sort_keys=True, ensure_ascii=False, separators=(comma,colon), UTF-8 SHA256.",
+    "direct_event_amount_p50_early_late": "Early ticks <1800 and later ticks >=1800, order: raw EV_ADV_HIT (ordinary direct/carry), EV_ADV_HIT_NEST, EV_ENEMY_HIT. Not actual net total HP loss, and not complete splash or technique damage. Ordinary heal has no equivalent event; fixed fixture demonstrates priest/saint intrinsic maximum and aura-tag mitigation.",
+    "at_tick1800": "View at exact minute boundary if the run survives to that tick; sample count given. HP ratio is sum live-party HP / sum live-party maximum HP, permille; composition and upgrades differ. Not direct healing amount.",
+    "last_minute_snapshot": "Last available whole-minute boundary before run end, not final state or equal duration. Attack-per-second is current potential based on public View/base attack and interval; no target count, uptime, or heal guarantee.",
+    "wall_ms": "Sequential Node wall time from performance.now for batch play (including observer) and separate input replay (including event tracing). No warmed/control benchmark, CPU load isolation or real-device performance guarantee. Different ending ticks confound runtime.",
+    "attack_per_second_p50": "Batch attackPerSecond sums public View attack × ticks per second / interval for every adventurer, including downed members. This is a potential attack measure, not actual damage per second or healing; does not count hit eligibility, target count or uptime."
+  },
+  "checks": {
+    "full_cases": 90,
+    "input_replay_exact": 90,
+    "ordinary_input_tests": 2,
+    "submitted": 15242,
+    "accepted": 15198,
+    "cap_rejected": 4,
+    "vitest_elapsed_seconds": 210.61,
+    "fixed_and_boundary_checks": "36/36; related and old conformance 152/152; actual Chromium158 debug/normal Worker E2E 1/1 on product tree dfc744…; no screenshots required."
+  },
+  "conclusion": "Fixed real combat shows Snipe MP3 tagged hit 150→161, unchanged ordinary damage; Pin slow50→53; conditional High Ground extends actual reach; cross-job effect shared, intrinsic healing and aura maximum preserved. QuickCast initial level3 rounds to 3 and existing stage cap; Heal MP3 may remain masked by innate healer. In live seed1–5 all three bot median scores decline across MP0→MP1→MP3; group101–105 mixed, Reactive improves vs baseline. No general monotonic performance improvement from blanket all-ability MP. Revisit individually and in combination with actual TP growth after #477; do not sell these numerical candidates as formal balanced values.",
+  "limitations": [
+    "All twelve unlocked abilities leveled together at 1 or 3 on the existing stage5-slot3 config. Does not isolate each individual ability or the impact of larger conservative reach bounds on coarse far movement. Fixed fixtures distinguish initial direct stats/effects from unequipped upper bounds. MP0/omission preserves legacy results.",
+    "Only five seeds per separated group and three existing bots; not a same-tier strict-upgrade ranking proof. No TP ability purchase, no ordinary MP sale, no human evaluation, no actual terminal-device performance.",
+    "Stage6 job MP and later goddess changes not used as active preparation here. Future #477/#138/#376 or rule changes require renewed evaluation."
+  ],
+  "playtest": {
+    "status": "not_run",
+    "note": "Automated real Chromium Worker test passed; no human play or device performance assessment."
+  }
+}

@@ -14,11 +14,16 @@ import {
   type ChartEffect,
   type ChartItem,
 } from "./chart.js";
+import { goddessChartItems } from "./goddessChart.js";
 import { firstFormation, openRange, planRun } from "./plan.js";
 
 /** The thing an effect sets. Items with the same target form one line of steps. */
 function target(e: ChartEffect): string {
   switch (e.kind) {
+    case "goddess":
+      return `goddess ${e.goddess}`;
+    case "goddess_level":
+      return `goddess_level ${e.goddess} ${e.axis}`;
     case "lineage_ability_slots":
       return `${e.kind} ${e.lineage}`;
     case "tuning":
@@ -46,6 +51,7 @@ function step(e: ChartEffect): number | undefined {
       return e.slots;
     case "job_level":
     case "ability_level":
+    case "goddess_level":
       return e.level;
     case "goddess_rank":
       return e.rank;
@@ -98,6 +104,7 @@ function checkBranchIsolation(
 export function checkChart(chart: Chart): string[] {
   const errs: string[] = [];
   const starterJobs = firstStateSetup().unlocked.jobs;
+  const goddessRows = goddessChartItems();
 
   for (let i = 0; i < chart.length; i++) {
     const it = chart[i]!;
@@ -164,9 +171,27 @@ export function checkChart(chart: Chart): string[] {
       e.kind === "ability" || e.kind === "ability_level" ? abilityOwner(e.ability) : undefined;
     const isStarterAbility =
       e.kind === "ability" && owner !== undefined && starterJobs.includes(owner);
+    const isGoddessRow =
+      e.kind === "goddess_rank" || e.kind === "goddess" || e.kind === "goddess_level";
+    // Independent stage-7 goddess branch starts from the common trunk. Only
+    // the known identity/tier/axis rows with their direct prerequisites qualify.
+    if (isGoddessRow) {
+      const expected = goddessRows.find((row) => row.id === it.id);
+      if (
+        expected === undefined ||
+        it.stage !== expected.stage ||
+        target(e) !== target(expected.effect) ||
+        step(e) !== step(expected.effect) ||
+        it.requires.length !== expected.requires.length ||
+        expected.requires.some((id) => !it.requires.includes(id))
+      ) {
+        add("invalid goddess gate, identity or growth dependency");
+      }
+    }
     if (
       it.stage > FIRST_ITEM_STAGE &&
       !isStarterAbility &&
+      !isGoddessRow &&
       !all.some((c) => c.stage === it.stage - 1)
     ) {
       add(`requires no item of stage ${it.stage - 1}`);
@@ -261,7 +286,7 @@ export function checkChart(chart: Chart): string[] {
         continue;
       }
       const b = step(before.effect);
-      if (e.kind === "job" || e.kind === "ability") {
+      if (e.kind === "job" || e.kind === "ability" || e.kind === "goddess") {
         add(`opens the same thing as "${before.id}"`);
       } else if (!all.includes(before)) {
         add(`sets ${target(e)} like "${before.id}" but does not require it`);

@@ -92,10 +92,10 @@ export interface SessionEvent {
 export interface AdjutantConfig {
   readonly kind: BotKindValue;
   readonly bot_seed?: number;
-  /** Explicit debug-only profile identity and registry version; both required. */
+  /** Profile identity and registry version: debug trial or exact normal-origin entitlement. */
   readonly goddess_id?: string;
   readonly profile_version?: number;
-  /** #154 explicit roster trial levels, not ordinary MP entitlements. */
+  /** Roster trial levels in debug; in normal mode derived from acquired MP chart IDs. */
   readonly capacity_level?: number;
   readonly reaction_level?: number;
 }
@@ -111,7 +111,7 @@ export interface AdjutantToggle {
   readonly bot_seed?: number;
   readonly goddess_id?: string;
   readonly profile_version?: number;
-  /** #154 explicit roster trial levels, not ordinary MP entitlements. */
+  /** Roster trial levels in debug; in normal mode derived from acquired MP chart IDs. */
   readonly capacity_level?: number;
   readonly reaction_level?: number;
 }
@@ -126,9 +126,12 @@ export type PlayMode = "normal" | "debug";
 export interface NormalRunOrigin {
   /** Omitted only in historic replay metadata before acquisition schema 3. */
   readonly ability_schema_version?: 3;
+  /** Absent only in records before ordinary roster assignments. */
+  readonly goddess_schema_version?: 1;
+  readonly goddess_profile_version?: 1;
   readonly legacy_abilities?: readonly string[];
   readonly opened: readonly string[];
-  readonly formation: Pick<Formation, "squad_jobs" | "abilities">;
+  readonly formation: Pick<Formation, "squad_jobs" | "abilities" | "goddess_ids">;
 }
 
 /**
@@ -142,6 +145,7 @@ export interface SessionReplay extends Replay {
   readonly play_mode?: PlayMode;
   /** Schema-3 normal records always carry their origin, including one-slot/basic-only runs. */
   readonly normal_ability_schema_version?: 3;
+  readonly normal_goddess_schema_version?: 1;
   /** Required in new ordinary replays; older recordings may omit this. */
   readonly normal_origin?: NormalRunOrigin;
 }
