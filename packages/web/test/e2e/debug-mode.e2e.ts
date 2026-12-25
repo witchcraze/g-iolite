@@ -1161,7 +1161,14 @@ test("cancelled booked-wave payout is a real debug Worker receipt and isolated r
   }
   expect(reward?.v3).toBe(4000);
   await menu(page).click();
-  await page.getByRole("button", { name: "全女神 ON", exact: true }).click();
+  // The named stage4 preparation uses the apprentice Iolite, unlike the
+  // older anonymous +80 reward trial.
+  const enableIolite = page.getByRole("button", { name: "アイオライト 全部隊 ON", exact: true });
+  await expect(enableIolite).toBeEnabled();
+  await enableIolite.click();
+  await expect(
+    page.getByRole("button", { name: "アイオライト 全部隊 OFF", exact: true }),
+  ).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => window.e2eMode.adjutants))
     .toEqual([true, true, true, true]);
