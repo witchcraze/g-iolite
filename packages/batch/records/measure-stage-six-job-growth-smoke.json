@@ -1,0 +1,712 @@
+{
+  "measurement_format": 1,
+  "purpose": "stage-six-job-growth-smoke (#175)",
+  "measured_at": "2026-12-25T12:20:07Z",
+  "sources": {
+    "trial": {
+      "kind": "experiment",
+      "commit": "af5c34ba503252f2afa6746f70783dd9118c01c9",
+      "tree": "6406ec6c823193ca35deba7c43d78325f9a94ce8",
+      "rules": 26,
+      "input_objects": {
+        "packages/core/src": "4c93ed8b8e1d2a9fd11ca176cf960b762568e563",
+        "packages/bots/src": "2cf3b2ff805de11bde511d0af82caf312bcc1b8e",
+        "packages/batch/src": "d305f4a14bfaeae963dbfa3aa4900645c8379788",
+        "packages/session/src": "abf716b484e29ad3f02a80176b7cff3be83fd337",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd"
+      },
+      "runtime": {
+        "node": "v24.24.0",
+        "platform": "Linux cloud",
+        "workers": 3,
+        "runner": "existing compiled batch CLI; local Node, not Docker"
+      }
+    }
+  },
+  "reproduction_extract_command": "mkdir -p .cache/175 && git show HEAD:packages/batch/records/measure-stage-six-job-growth-smoke.json > .cache/175/measurement-record.json && git checkout --detach af5c34ba503252f2afa6746f70783dd9118c01c9 && npm ci && npm run typecheck",
+  "reproduction_config_command": "node --input-type=module -e 'import {readFileSync,writeFileSync} from \"node:fs\"; const r=JSON.parse(readFileSync(\".cache/175/measurement-record.json\",\"utf8\")); for (const c of r.cases) writeFileSync(`.cache/175/${c.name}.json`,JSON.stringify(c.config,null,2)+\"\\n\");'",
+  "cases": [
+    {
+      "name": "base-1",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "goddess_all"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          }
+        }
+      },
+      "sample_count": 300,
+      "elapsed_seconds": 34.632,
+      "reproduction": "node packages/batch/dist/cli.js batch -config .cache/175/base-1.json -runs .cache/175/base-1.jsonl -summary .cache/175/base-1-summary.json -code-version af5c34ba503252f2afa6746f70783dd9118c01c9 -workers 3",
+      "raw_sha256": "fc644aef744060dcfe211797e272526d4752e97b4dfdc5bfe4f01c0d2aab26f0",
+      "summary_sha256": "42875fa3a4acc27a19a7899d4834f75103c9ac09adc4abb40b3bd67095e303ba",
+      "config_sha256": "954949d435d00d24157078f469008da780ae7871bbb59913280094c3eb598843",
+      "metrics": {
+        "gather": {
+          "runs": 100,
+          "effective_bot_seed": "8046752694641394246",
+          "score": {
+            "n": 100,
+            "p10": 5297,
+            "p50": 5381
+          },
+          "won": 100,
+          "end_tick": {
+            "n": 100,
+            "p10": 9000,
+            "p50": 9000
+          },
+          "attack_per_second_at_12": {
+            "n": 100,
+            "p10": 5557,
+            "p50": 5557
+          },
+          "max_commands_per_minute": 14,
+          "rejections": {}
+        },
+        "reactive": {
+          "runs": 100,
+          "effective_bot_seed": "16371180224515968467",
+          "score": {
+            "n": 100,
+            "p10": 10236,
+            "p50": 15071
+          },
+          "won": 5,
+          "end_tick": {
+            "n": 100,
+            "p10": 7380,
+            "p50": 8200
+          },
+          "attack_per_second_at_12": {
+            "n": 96,
+            "p10": 19233,
+            "p50": 23015
+          },
+          "max_commands_per_minute": 22,
+          "rejections": {}
+        },
+        "goddess_all": {
+          "runs": 100,
+          "effective_bot_seed": "13628427907109306407",
+          "score": {
+            "n": 100,
+            "p10": 8687,
+            "p50": 12306
+          },
+          "won": 76,
+          "end_tick": {
+            "n": 100,
+            "p10": 8440,
+            "p50": 9000
+          },
+          "attack_per_second_at_12": {
+            "n": 99,
+            "p10": 8051,
+            "p50": 10085
+          },
+          "max_commands_per_minute": 22,
+          "rejections": {}
+        }
+      }
+    },
+    {
+      "name": "grown-1",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "goddess_all"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "job_levels": {
+            "warrior": 1,
+            "knight": 2,
+            "paladin": 3,
+            "archer": 1
+          }
+        }
+      },
+      "sample_count": 300,
+      "elapsed_seconds": 30.73,
+      "reproduction": "node packages/batch/dist/cli.js batch -config .cache/175/grown-1.json -runs .cache/175/grown-1.jsonl -summary .cache/175/grown-1-summary.json -code-version af5c34ba503252f2afa6746f70783dd9118c01c9 -workers 3",
+      "raw_sha256": "4b55e3ea695af139e901fcad0f03ab1ed93ed6ecea2121dcccab0d95aa0f737e",
+      "summary_sha256": "3bd2603b692e3b9fab01f5e1b717e8fff48c8041fae54d1c3f0ec0504579a1bb",
+      "config_sha256": "420e51f5f36cd9a209578229d11bb1ca56a7cd5859ba59f7e24fe975ee5437a0",
+      "metrics": {
+        "gather": {
+          "runs": 100,
+          "effective_bot_seed": "8046752694641394246",
+          "score": {
+            "n": 100,
+            "p10": 5297,
+            "p50": 5381
+          },
+          "won": 100,
+          "end_tick": {
+            "n": 100,
+            "p10": 9000,
+            "p50": 9000
+          },
+          "attack_per_second_at_12": {
+            "n": 100,
+            "p10": 7081,
+            "p50": 7081
+          },
+          "max_commands_per_minute": 14,
+          "rejections": {}
+        },
+        "reactive": {
+          "runs": 100,
+          "effective_bot_seed": "16371180224515968467",
+          "score": {
+            "n": 100,
+            "p10": 11739,
+            "p50": 15503
+          },
+          "won": 8,
+          "end_tick": {
+            "n": 100,
+            "p10": 7360,
+            "p50": 8136
+          },
+          "attack_per_second_at_12": {
+            "n": 96,
+            "p10": 26543,
+            "p50": 28358
+          },
+          "max_commands_per_minute": 22,
+          "rejections": {}
+        },
+        "goddess_all": {
+          "runs": 100,
+          "effective_bot_seed": "13628427907109306407",
+          "score": {
+            "n": 100,
+            "p10": 8058,
+            "p50": 12568
+          },
+          "won": 69,
+          "end_tick": {
+            "n": 100,
+            "p10": 7930,
+            "p50": 9000
+          },
+          "attack_per_second_at_12": {
+            "n": 98,
+            "p10": 9489,
+            "p50": 11934
+          },
+          "max_commands_per_minute": 24,
+          "rejections": {}
+        }
+      }
+    },
+    {
+      "name": "base-101",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "goddess_all"
+        ],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          }
+        }
+      },
+      "sample_count": 300,
+      "elapsed_seconds": 29.929,
+      "reproduction": "node packages/batch/dist/cli.js batch -config .cache/175/base-101.json -runs .cache/175/base-101.jsonl -summary .cache/175/base-101-summary.json -code-version af5c34ba503252f2afa6746f70783dd9118c01c9 -workers 3",
+      "raw_sha256": "d0718e687e01ad3005dd7d45d80b37ee8548b9429154bf626adda5d95e7d0be8",
+      "summary_sha256": "ca5e2032beea449de4e804f6aa0f106fff90cb0519c00a8ad50749a7fe997e2f",
+      "config_sha256": "053d86014bcc8eda201a4a3389d89bb5dc885db247b7db4b20890c641c38a140",
+      "metrics": {
+        "gather": {
+          "runs": 100,
+          "effective_bot_seed": "8046752694641394246",
+          "score": {
+            "n": 100,
+            "p10": 5300,
+            "p50": 5368
+          },
+          "won": 99,
+          "end_tick": {
+            "n": 100,
+            "p10": 9000,
+            "p50": 9000
+          },
+          "attack_per_second_at_12": {
+            "n": 100,
+            "p10": 5557,
+            "p50": 5557
+          },
+          "max_commands_per_minute": 14,
+          "rejections": {}
+        },
+        "reactive": {
+          "runs": 100,
+          "effective_bot_seed": "16371180224515968467",
+          "score": {
+            "n": 100,
+            "p10": 11597,
+            "p50": 15482
+          },
+          "won": 9,
+          "end_tick": {
+            "n": 100,
+            "p10": 7510,
+            "p50": 8250
+          },
+          "attack_per_second_at_12": {
+            "n": 99,
+            "p10": 20359,
+            "p50": 24292
+          },
+          "max_commands_per_minute": 22,
+          "rejections": {}
+        },
+        "goddess_all": {
+          "runs": 100,
+          "effective_bot_seed": "13628427907109306407",
+          "score": {
+            "n": 100,
+            "p10": 10245,
+            "p50": 12396
+          },
+          "won": 84,
+          "end_tick": {
+            "n": 100,
+            "p10": 8590,
+            "p50": 9000
+          },
+          "attack_per_second_at_12": {
+            "n": 100,
+            "p10": 8205,
+            "p50": 10097
+          },
+          "max_commands_per_minute": 26,
+          "rejections": {}
+        }
+      }
+    },
+    {
+      "name": "grown-101",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "goddess_all"
+        ],
+        "seed_start": 101,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "job_levels": {
+            "warrior": 1,
+            "knight": 2,
+            "paladin": 3,
+            "archer": 1
+          }
+        }
+      },
+      "sample_count": 300,
+      "elapsed_seconds": 32.578,
+      "reproduction": "node packages/batch/dist/cli.js batch -config .cache/175/grown-101.json -runs .cache/175/grown-101.jsonl -summary .cache/175/grown-101-summary.json -code-version af5c34ba503252f2afa6746f70783dd9118c01c9 -workers 3",
+      "raw_sha256": "99077dbc789a0239daedd5d6e033664ed32bee0c3ba158176698543fdc263466",
+      "summary_sha256": "01b10acd2038282b71c16eea30f9ecfb8be03566d31a75cb1a8c442a11421c0e",
+      "config_sha256": "76435cbef5b2d424dae6a4c4773557e1f1231c483c7746c2c4f03d036e466259",
+      "metrics": {
+        "gather": {
+          "runs": 100,
+          "effective_bot_seed": "8046752694641394246",
+          "score": {
+            "n": 100,
+            "p10": 5311,
+            "p50": 5368
+          },
+          "won": 100,
+          "end_tick": {
+            "n": 100,
+            "p10": 9000,
+            "p50": 9000
+          },
+          "attack_per_second_at_12": {
+            "n": 100,
+            "p10": 7081,
+            "p50": 7081
+          },
+          "max_commands_per_minute": 14,
+          "rejections": {}
+        },
+        "reactive": {
+          "runs": 100,
+          "effective_bot_seed": "16371180224515968467",
+          "score": {
+            "n": 100,
+            "p10": 12747,
+            "p50": 15856
+          },
+          "won": 2,
+          "end_tick": {
+            "n": 100,
+            "p10": 7420,
+            "p50": 8130
+          },
+          "attack_per_second_at_12": {
+            "n": 99,
+            "p10": 26543,
+            "p50": 29800
+          },
+          "max_commands_per_minute": 22,
+          "rejections": {}
+        },
+        "goddess_all": {
+          "runs": 100,
+          "effective_bot_seed": "13628427907109306407",
+          "score": {
+            "n": 100,
+            "p10": 9178,
+            "p50": 12603
+          },
+          "won": 76,
+          "end_tick": {
+            "n": 100,
+            "p10": 8350,
+            "p50": 9000
+          },
+          "attack_per_second_at_12": {
+            "n": 97,
+            "p10": 9397,
+            "p50": 11812
+          },
+          "max_commands_per_minute": 25,
+          "rejections": {
+            "not_enough_loot": 1
+          }
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "baseline": "base-1",
+      "candidate": "grown-1",
+      "metrics": {
+        "gather": {
+          "score_delta": {
+            "n": 100,
+            "p10": -1,
+            "p50": 0
+          },
+          "improved": 28,
+          "same": 61,
+          "worse": 11
+        },
+        "reactive": {
+          "score_delta": {
+            "n": 100,
+            "p10": -3334,
+            "p50": 541
+          },
+          "improved": 58,
+          "same": 0,
+          "worse": 42
+        },
+        "goddess_all": {
+          "score_delta": {
+            "n": 100,
+            "p10": -3006,
+            "p50": 208
+          },
+          "improved": 62,
+          "same": 0,
+          "worse": 38
+        }
+      }
+    },
+    {
+      "baseline": "base-101",
+      "candidate": "grown-101",
+      "metrics": {
+        "gather": {
+          "score_delta": {
+            "n": 100,
+            "p10": 0,
+            "p50": 0
+          },
+          "improved": 19,
+          "same": 75,
+          "worse": 6
+        },
+        "reactive": {
+          "score_delta": {
+            "n": 100,
+            "p10": -3495,
+            "p50": 417
+          },
+          "improved": 58,
+          "same": 0,
+          "worse": 42
+        },
+        "goddess_all": {
+          "score_delta": {
+            "n": 100,
+            "p10": -2598,
+            "p50": 280
+          },
+          "improved": 64,
+          "same": 0,
+          "worse": 36
+        }
+      }
+    }
+  ],
+  "metric_notes": {
+    "score": "All 100 seeds per bot; p10/p50 use the existing batch nearest-rank convention (ceil(p*n/100), 1-based). Raw row aggregation checked against summary.",
+    "end_tick": "Simulation tick, all results including survival at tick 9000.",
+    "attack_per_second_at_12": "Existing batch observation at 12:00: potential sum of trunc(attack * 10 / max(interval, 1)) for all View.adventurers, including downed; not actual damage or group-clear throughput. n counts only rows with available value (>=0).",
+    "won": "Count of runs surviving to 15:00 (tick 9000), not a pass threshold.",
+    "score_delta": "Candidate minus baseline at same seed and same effective bot seed; nearest-rank percentiles.",
+    "rejections": "Counts by core reason in all rows; max_commands_per_minute is max over all 100 rows."
+  },
+  "conclusion": [
+    "1200/1200 required runs produced valid terminal results; all per-minute command maxima <=30. Candidate and baseline differ only in job_levels.",
+    "The 12-minute attack median rises in all six bot/seed comparisons where observable; score and survival are not uniformly favorable. Gather median score is flat in both seed groups, while reactive and ordinary goddess score medians rise slightly; both goddess survival counts decrease and reactive survival decreases in the second group. This satisfies the minimum operating check, not a balance decision."
+  ],
+  "limitations": [
+    "One Gold mixed-start debug trial and one nonzero purchase combination only; warrior lineage sum 6 (+30% of base) and archer sum 1 (+5%), not a multipoint price/level sweep.",
+    "goddess_all is the existing ordinary DEFAULT_GODDESS all-squad policy, not apprentice_all / Iolite nor #154 roster profiles. Batch uses core/bot paths; it does not prove UI/saving.",
+    "No full rerun of the 1200 rows; raw JSONL and summary hashes give reproduction targets. Independent fixed tests, conformance and browser Worker probe are separately verified.",
+    "No adoption of prices, performance, levels, or user enjoyment; re-evaluate across changed gameplay foundations under #399/#138."
+  ],
+  "playtest": {
+    "status": "not_run",
+    "observations": []
+  }
+}

@@ -151,6 +151,7 @@ import {
 import {
   defaultSetup,
   resolveSetup,
+  canonicalJobLevels,
   validateSetup,
   type ResolvedSetup,
   type Setup,
@@ -714,6 +715,16 @@ export class Sim {
         fnvInt(h, cap);
         fnvInt(h, equipment.length);
         for (const a of equipment) fnvInt(h, a);
+      }
+      fnvInt(h, -1);
+    }
+    // Only nonzero purchased levels extend the legacy state identity (#175).
+    if (this.setup.jobLevels.some((level) => level > 0)) {
+      fnvString(h, "job_levels");
+      for (const [job, level] of this.setup.jobLevels.entries()) {
+        if (level === 0) continue;
+        fnvInt(h, job);
+        fnvInt(h, level);
       }
       fnvInt(h, -1);
     }
@@ -1737,7 +1748,13 @@ export class Sim {
           if (a.squad !== c.squad) continue;
           const oldHP = a.maxHP;
           a.stage++;
-          const st = adventurerStats(a.job, a.stage, this.tuning, this.upgradeGrowth);
+          const st = adventurerStats(
+            a.job,
+            a.stage,
+            this.tuning,
+            this.upgradeGrowth,
+            this.setup.jobBaseStats[a.job]!,
+          );
           a.maxHP = st.hp;
           a.attack = st.attack;
           this.refreshAdvViewRange(a);
@@ -1840,7 +1857,13 @@ export class Sim {
   private addAdventurer(squad: number, job: number): void {
     this.nextAdvID++;
     const stage = this.recruitStage(squad);
-    const st = adventurerStats(job, stage, this.tuning, this.upgradeGrowth);
+    const st = adventurerStats(
+      job,
+      stage,
+      this.tuning,
+      this.upgradeGrowth,
+      this.setup.jobBaseStats[job]!,
+    );
     const adv: Adventurer = {
       id: this.nextAdvID,
       job,
@@ -3802,6 +3825,7 @@ const STRIDE_TICKS = 20;
 const STRIDE_LENGTH = TERRAIN_CELL;
 
 function cloneSetup(s: Setup): Setup {
+  const jobLevels = canonicalJobLevels(s.job_levels);
   return {
     unlocked: {
       jobs: [...s.unlocked.jobs],
@@ -3813,6 +3837,7 @@ function cloneSetup(s: Setup): Setup {
     abilities: s.abilities.map((a) => ({ ...a })),
     ...(s.ability_slots !== undefined ? { ability_slots: { ...s.ability_slots } } : {}),
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: [...s.ultimate_jobs] } : {}),
+    ...(jobLevels !== undefined ? { job_levels: jobLevels } : {}),
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
