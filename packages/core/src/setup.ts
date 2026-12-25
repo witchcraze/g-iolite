@@ -10,6 +10,7 @@ import {
   recruitNode,
   tables,
 } from "./params.js";
+import { resolveJobGrowth } from "./job-growth.js";
 import { ultimateForJob } from "./ultimate.js";
 import { resolveTuning, type Tuning, type TuningOverrides } from "./tuning.js";
 
@@ -47,6 +48,8 @@ export interface Setup {
   readonly ability_slots?: Readonly<Record<string, number>>;
   /** Technique permission by unlocked job ID (ordinary plan or explicit trial); absent/empty means none. */
   readonly ultimate_jobs?: readonly string[];
+  /** Explicit debug trial MP purchase levels by job ID (#175); absent/zero has no effect. */
+  readonly job_levels?: Readonly<Record<string, number>>;
   /**
    * The enemy kinds that may come out of nests (#160): "normal"; "strong", from
    * the "strong kinds mix in" escalation; and "fast", as the ring of nests
@@ -271,6 +274,9 @@ export interface ResolvedSetup {
   readonly abilitySlots: readonly number[];
   /** Validated technique permissions, in canonical job table order. */
   readonly ultimateJobs: readonly number[];
+  /** Absolute purchase levels and effective pristine bases, in job table order. */
+  readonly jobLevels: readonly number[];
+  readonly jobBaseStats: readonly { readonly hp: number; readonly attack: number }[];
   /** Validated unlocked ability IDs, in table order. Includes unequipped abilities. */
   readonly unlockedAbilities: readonly number[];
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
@@ -498,6 +504,11 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     add("guild_attack_trial requires nest_composition trial");
   }
 
+  const jobGrowth = resolveJobGrowth(tables.jobs, st.unlocked.jobs, st.job_levels);
+  if (!jobGrowth.ok) {
+    for (const err of jobGrowth.errors) add(err);
+  }
+
   const resolvedTuning = resolveTuning(st.tuning);
   for (const err of resolvedTuning.errors) {
     errs.push(err);
@@ -511,6 +522,8 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       abilityOf,
       abilitySlots,
       ultimateJobs,
+      jobLevels: jobGrowth.ok ? jobGrowth.levels : tables.jobs.map(() => 0),
+      jobBaseStats: jobGrowth.ok ? jobGrowth.baseStats : tables.jobs,
       unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
       nestComposition: st.nest_composition === true,
@@ -525,6 +538,16 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     },
     errors: errs,
   };
+}
+
+/** Only call after validating the raw setup. Omit zero levels in recorded input. */
+export function canonicalJobLevels(levels: Setup["job_levels"]): Setup["job_levels"] {
+  if (levels === undefined) return undefined;
+  const entries = tables.jobs.flatMap((job) => {
+    const level = levels[job.name] ?? 0;
+    return level > 0 ? [[job.name, level] as const] : [];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 export function validateSetup(st: Setup): string[] {

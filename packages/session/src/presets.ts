@@ -137,6 +137,17 @@ const SETUP_PRESETS = {
     setup: () => ({ ...jobTierTrial(GOLD_JOBS), ultimate_jobs: [...GOLD_JOBS] }),
     goddess: BotKind.UltimateGoddess,
   },
+  job_growth_trial: {
+    setup: () => {
+      const base = jobTierTrial(GOLD_JOBS);
+      return {
+        ...base,
+        unlocked: { ...base.unlocked, jobs: [...base.unlocked.jobs, ...SILVER_JOBS] },
+        job_levels: { warrior: 1, knight: 2, paladin: 3, archer: 1 },
+      };
+    },
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
   ability_slots_trial: {
     setup: () => ({
       ...jobTierTrial(["warrior", "ranger", "archmage", "saint"]),
