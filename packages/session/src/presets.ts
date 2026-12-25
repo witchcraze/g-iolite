@@ -163,6 +163,14 @@ const SETUP_PRESETS = {
     },
     goddess: DEFAULT_ADJUTANT_KIND,
   },
+  // Larger profile/capacity trial, not a normal unlock or device guarantee.
+  squads_20_trial: {
+    setup: () => {
+      const base = jobTierTrial(["warrior", "archer", "mage", "priest"]);
+      return { ...base, squad_jobs: Array.from({ length: 5 }, () => base.squad_jobs).flat() };
+    },
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
   // Unlock steps (prototype-spec §4.4). Names and values are 【仮】. The apprentice
   // goddess plays until stronger goddesses open at step 7 (#153, #143).
   // The state before any unlock (#121).

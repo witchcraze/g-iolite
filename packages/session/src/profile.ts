@@ -17,6 +17,7 @@ import type { NormalRunOrigin, SessionConfig } from "./types.js";
 // import core runtime code (0002 §2, §4.4).
 export {
   MetaReason,
+  abilityRankJob,
   applyRunResult,
   defaultChart,
   isAvailable,
@@ -143,7 +144,11 @@ export function tuningChanges(id: string): TuningChange[] {
 export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin {
   const formation = formationOf(profile);
   return {
+    ability_schema_version: 3,
     opened: [...profile.opened],
+    ...(profile.legacy_abilities !== undefined
+      ? { legacy_abilities: [...profile.legacy_abilities] }
+      : {}),
     formation: {
       squad_jobs: [...formation.squad_jobs],
       abilities: formation.abilities.map(({ job, ability }) => ({ job, ability })),

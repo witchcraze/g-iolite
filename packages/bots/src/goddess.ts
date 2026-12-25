@@ -5,6 +5,7 @@ import {
   TICKS_PER_SECOND,
   within,
   type Command,
+  type NestView,
   type TerrainView,
   type U64,
   type Vec,
@@ -26,7 +27,15 @@ import {
   targetPos,
   type Target,
 } from "./reactive.js";
-import { commandsLeft, recruit, upgrade, type Bot, type Purchase } from "./types.js";
+import {
+  commandsLeft,
+  recruit,
+  upgrade,
+  type Bot,
+  type BudgetedBot,
+  type GoddessBudget,
+  type Purchase,
+} from "./types.js";
 import type { GoddessPurpose, GoddessTraceSink } from "./goddessTrace.js";
 import { appendBotUltimate, withUltimatePolicy, type UltimatePolicy } from "./ultimate.js";
 
@@ -160,7 +169,7 @@ export function createGoddess(
   seed: U64 | number | bigint | string,
   params: GoddessParams = DEFAULT_GODDESS,
   trace?: GoddessTraceSink,
-): Bot {
+): BudgetedBot {
   checkParams(params);
   const rng = new BotRng(seed);
   const squad = params.squad;
@@ -183,7 +192,7 @@ export function createGoddess(
     return reactMin + rng.intn(reactMax - reactMin + 1);
   }
 
-  function decide(v: View): Target {
+  function decide(v: View, budget?: GoddessBudget): Target {
     const members = v.squads[squad - 1]!.members;
     let alive = 0;
     let attack = 0;
@@ -209,7 +218,11 @@ export function createGoddess(
         speed = slowest(speed, a.job);
       } else if (
         within(a.pos, v.guild, THREAT_RADIUS) &&
-        within(v.squads[a.squad - 1]!.point, v.guild, THREAT_RADIUS)
+        within(
+          budget?.plannedPoints?.get(a.squad) ?? v.squads[a.squad - 1]!.point,
+          v.guild,
+          THREAT_RADIUS,
+        )
       ) {
         // Only other squads near the guild and ordered to stay there hold it:
         // one sent out does not (#107), even before it has left, so goddesses
@@ -217,7 +230,13 @@ export function createGoddess(
         guard += a.attack;
         // A squad raiding a nest close to the guild is in the guard, but it
         // does not hold the guild itself (#143).
-        if (within(v.squads[a.squad - 1]!.point, v.guild, HOLD_RADIUS)) {
+        if (
+          within(
+            budget?.plannedPoints?.get(a.squad) ?? v.squads[a.squad - 1]!.point,
+            v.guild,
+            HOLD_RADIUS,
+          )
+        ) {
           holding += a.attack;
         }
       }
@@ -269,6 +288,21 @@ export function createGoddess(
     }
 
     const from: Vec = { x: Math.trunc(sx / alive), y: Math.trunc(sy / alive) };
+    // A small same-ID tie-break only: an assigned peer that could already
+    // finish this nest within the existing raid-time threshold does not forbid
+    // reinforcements. Do not widen the viable-target set or predict combat.
+    let coordinationPenalty: ((nest: NestView) => number) | undefined;
+    if (budget?.ownedSeats !== undefined) {
+      const assigned = new Map<string, number>();
+      for (const a of v.adventurers) {
+        if (a.downed || a.squad === squad || !budget.ownedSeats.includes(a.squad)) continue;
+        const p = budget.plannedPoints?.get(a.squad) ?? v.squads[a.squad - 1]!.point;
+        const key = `${p.x}:${p.y}`;
+        assigned.set(key, (assigned.get(key) ?? 0) + a.attack);
+      }
+      coordinationPenalty = (n) =>
+        (assigned.get(`${n.pos.x}:${n.pos.y}`) ?? 0) * judge.maxRaidSeconds >= n.hp ? 100 : 0;
+    }
     const target = bestTarget(
       v,
       from,
@@ -280,6 +314,7 @@ export function createGoddess(
       terrain,
       alone?.maxTravel,
       params.compositionJudgment === true ? compositionPenalty(v, squad) : undefined,
+      coordinationPenalty,
     );
     if (trace !== undefined) {
       movePurpose =
@@ -317,9 +352,9 @@ export function createGoddess(
     }
   }
 
-  function move(v: View, left: number): Command | undefined {
+  function move(v: View, left: number, budget?: GoddessBudget): Command | undefined {
     noticeDropped(v);
-    const want = decide(v);
+    const want = decide(v, budget);
     if (sameTarget(want, out)) {
       pending = undefined;
       const p = targetPos(v, want);
@@ -340,7 +375,7 @@ export function createGoddess(
         phase: "move",
         purpose:
           p !== undefined && want.enemy !== 0 && !within(p, outPos, RETARGET_DIST) && left <= 0
-            ? "command_capacity"
+            ? (budget?.capacityReason ?? "command_capacity")
             : movePurpose,
         tick: v.tick,
       });
@@ -356,7 +391,7 @@ export function createGoddess(
       if (pending !== undefined)
         trace?.({
           phase: "move",
-          purpose: left <= 0 ? "command_capacity" : "reaction_wait",
+          purpose: left <= 0 ? (budget?.capacityReason ?? "command_capacity") : "reaction_wait",
           tick: v.tick,
         });
       return undefined;
@@ -382,11 +417,11 @@ export function createGoddess(
     return command;
   }
 
-  function buy(v: View, left: number): Command | undefined {
+  function buy(v: View, left: number, budget?: GoddessBudget): Command | undefined {
     if (left <= 0 || v.tick < nextBuy) {
       trace?.({
         phase: "buy",
-        purpose: left <= 0 ? "command_capacity" : "purchase_interval",
+        purpose: left <= 0 ? (budget?.capacityReason ?? "command_capacity") : "purchase_interval",
         tick: v.tick,
       });
       return undefined;
@@ -406,6 +441,15 @@ export function createGoddess(
         purpose: best === undefined ? "no_purchase" : "tp_reserve",
         tick: v.tick,
       });
+      return undefined;
+    }
+    if (
+      budget !== undefined &&
+      (budget.loot < best.cost || budget.loot * 100 < best.cost * params.buyReservePct)
+    ) {
+      // A peer's provisional reservation is not a decision to abandon this
+      // purchase; preserve any pending reaction and do not start a cooldown.
+      trace?.({ phase: "buy", purpose: "shared_tp", tick: v.tick });
       return undefined;
     }
     // The same reaction delay as her moves, set by her personality
@@ -431,30 +475,43 @@ export function createGoddess(
     return best.cmd;
   }
 
+  function act(v: View, budget?: GoddessBudget): Command[] {
+    const cmds: Command[] = [];
+    if (squad > v.squads.length) {
+      // The setup does not have her squad (#121): nothing to command.
+      return cmds;
+    }
+    // The squads are split by owner (#92): she runs hers and the person
+    // runs the rest, so she holds back no commands for the person.
+    const left =
+      budget === undefined ? commandsLeft(v) : Math.min(commandsLeft(v), budget.commands);
+    // A profiled seat without admission does not make or consume pending decisions.
+    if (budget !== undefined && left <= 0) {
+      trace?.({ phase: "move", purpose: budget.capacityReason, tick: v.tick });
+      trace?.({ phase: "buy", purpose: budget.capacityReason, tick: v.tick });
+      return cmds;
+    }
+    const m = v.squads[squad - 1]!.deployed ? move(v, left, budget) : undefined;
+    if (m !== undefined) {
+      cmds.push(m);
+    } else if (!v.squads[squad - 1]!.deployed) {
+      trace?.({ phase: "move", purpose: "not_deployed", tick: v.tick });
+    }
+    const b = buy(v, left - cmds.length, budget);
+    if (b !== undefined) {
+      cmds.push(b);
+    }
+    return cmds;
+  }
   return {
     useTerrain(t: TerrainView): void {
       terrain = t;
     },
     act(v: View): Command[] {
-      const cmds: Command[] = [];
-      if (squad > v.squads.length) {
-        // The setup does not have her squad (#121): nothing to command.
-        return cmds;
-      }
-      // The squads are split by owner (#92): she runs hers and the person
-      // runs the rest, so she holds back no commands for the person.
-      const left = commandsLeft(v);
-      const m = v.squads[squad - 1]!.deployed ? move(v, left) : undefined;
-      if (m !== undefined) {
-        cmds.push(m);
-      } else if (!v.squads[squad - 1]!.deployed) {
-        trace?.({ phase: "move", purpose: "not_deployed", tick: v.tick });
-      }
-      const b = buy(v, left - cmds.length);
-      if (b !== undefined) {
-        cmds.push(b);
-      }
-      return cmds;
+      return act(v);
+    },
+    actWithBudget(v: View, budget: GoddessBudget): Command[] {
+      return act(v, budget);
     },
   };
 }
@@ -465,7 +522,7 @@ export function createUltimateGoddess(
   params: GoddessParams,
   policy: UltimatePolicy,
   trace?: GoddessTraceSink,
-): Bot {
+): BudgetedBot {
   return withUltimatePolicy(
     createGoddess(seed, params, trace),
     [params.squad],

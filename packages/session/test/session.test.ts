@@ -23,9 +23,12 @@ import {
   createSession,
   adjutantKindForPreset,
   deriveAdjutantSeed,
+  firstProfile,
+  normalOriginFromProfile,
   isSetupPresetName,
   replaySession,
   resolveSetupPreset,
+  runFromProfile,
   type CommandInput,
   type PlayMode,
   type SessionReplay,
@@ -33,23 +36,47 @@ import {
 
 describe("Session determinism and core parity", () => {
   it("keeps normal/debug provenance outside the deterministic core and preserves unclassified replay", () => {
+    const profile = firstProfile();
+    const setup = runFromProfile(profile).setup;
+    const normalOrigin = normalOriginFromProfile(profile);
     const results = ([undefined, "normal", "debug"] as const).map((playMode) => {
       const session = createSession({
         seed: 2,
-        setup: firstStateSetup(),
+        setup,
         ...(playMode ? { playMode } : {}),
+        ...(playMode === "normal" ? { normalOrigin } : {}),
       });
+      expect(session.getSetup()).toEqual(setup);
+      const input = { type: CommandType.Move, squad: 1, point: { x: 100, y: 0 } } as const;
+      expect(session.enqueue(input, "player").queued).toBe(true);
       while (!session.over()) session.advanceBy(60_000);
       const replay = session.replay();
       expect(Object.hasOwn(replay, "play_mode")).toBe(playMode !== undefined);
       expect(replay.play_mode).toBe(playMode);
+      if (playMode === "normal") {
+        expect(replay.normal_ability_schema_version).toBe(3);
+        expect(replay.normal_origin).toEqual(normalOrigin);
+      } else {
+        expect(replay).not.toHaveProperty("normal_ability_schema_version");
+        expect(replay).not.toHaveProperty("normal_origin");
+      }
+      expect(replay.commands).toHaveLength(1);
       const rebuilt = replaySession(JSON.parse(JSON.stringify(replay)) as SessionReplay);
       expect(rebuilt.result).toEqual(session.result());
       expect(rebuilt.replay).toEqual(replay);
-      return session.result();
+      return { result: session.result(), setup: replay.setup, commands: replay.commands };
     });
     expect(results[1]).toEqual(results[0]);
     expect(results[2]).toEqual(results[0]);
+  });
+
+  it("preserves historic unmarked normal replay without permitting a new raw normal start", () => {
+    const setup = runFromProfile(firstProfile()).setup;
+    expect(() => createSession({ seed: 2, setup, playMode: "normal" })).toThrow(/normal origin/);
+    const session = createSession({ seed: 2, setup });
+    while (!session.over()) session.advanceBy(60_000);
+    const replay = { ...session.replay(), play_mode: "normal" as const };
+    expect(replaySession(replay)).toEqual({ replay, result: session.result() });
   });
 
   it("rejects malformed replay provenance rather than treating it as normal", () => {

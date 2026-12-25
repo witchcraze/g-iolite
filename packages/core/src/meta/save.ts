@@ -1,5 +1,6 @@
 import { defaultChart, type Chart } from "./chart.js";
 import { planRun, type Formation } from "./plan.js";
+import { validV2Ownership, V3_ADDED_ABILITY_RANKS } from "./legacy.js";
 import { MetaReason, checkProfile, refuse, type MetaResult, type Profile } from "./profile.js";
 
 /**
@@ -52,13 +53,28 @@ function upgradeV1ToV2(data: Data): Data {
   return next.length === opened.length ? data : { ...data, opened: next };
 }
 
+/** Only a structurally valid old ownership set can acquire migration exceptions.
+ * V1 has passed its existing first-ability migration before this runs.
+ */
+function upgradeV2ToV3(data: Data): Data {
+  if (data["legacy_abilities"] !== undefined || !validV2Ownership(data["stars"], data["opened"])) {
+    throw new RangeError("invalid legacy ownership");
+  }
+  const opened = data["opened"] as readonly string[];
+  const exceptions = opened.filter((id) => {
+    const rank = V3_ADDED_ABILITY_RANKS[id];
+    return rank !== undefined && !opened.includes(rank);
+  });
+  return exceptions.length === 0 ? data : { ...data, legacy_abilities: exceptions };
+}
+
 /**
  * UPGRADES[0] turns version 1 into 2, and so on. Never change or remove one:
  * old saves go through all of them. Add one when a field changes, or when a
  * chart item is removed, renamed, or requires something else. A new item
  * needs none.
  */
-const UPGRADES: readonly ProfileUpgrade[] = [upgradeV1ToV2];
+const UPGRADES: readonly ProfileUpgrade[] = [upgradeV1ToV2, upgradeV2ToV3];
 
 export const PROFILE_SCHEMA_VERSION = UPGRADES.length + 1;
 
@@ -108,14 +124,19 @@ export function readProfile(
   } catch {
     return refuse(MetaReason.BadProfile, "the save holds a value of a wrong type");
   }
-  const { stars, opened, formation } = data as unknown as Profile & { formation?: unknown };
-  const profile: Profile = { stars, opened };
+  const { stars, opened, legacy_abilities, formation } = data as unknown as Profile & {
+    formation?: unknown;
+  };
+  const profile: Profile = {
+    stars,
+    opened,
+    ...(legacy_abilities !== undefined && legacy_abilities.length > 0 ? { legacy_abilities } : {}),
+  };
   return {
     ok: true,
     value: {
       schema_version: current,
-      stars,
-      opened,
+      ...profile,
       formation: readFormation(profile, formation, chart),
     },
   };

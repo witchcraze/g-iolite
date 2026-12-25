@@ -211,17 +211,18 @@ describe("goddess trace, separate from the simulation inputs", () => {
       adjutants: { 1: { kind: BotKind.ApprenticeGoddess } },
     });
     expect(ordinary.stepOnce()).not.toHaveProperty("goddessDecisions");
-    for (const playMode of ["normal", undefined] as const) {
-      const plain = new Session({
-        seed: 1,
-        setup,
-        playMode,
-        traceGoddessDecisions: true,
-        adjutants: { 1: { kind: BotKind.Goddess } },
-      });
-      expect(plain.stepOnce()).not.toHaveProperty("goddessDecisions");
-      expect(plain.replay()).not.toHaveProperty("goddessDecisions");
-    }
+    expect(ordinary.replay()).not.toHaveProperty("goddessDecisions");
+    expect(
+      () => new Session({ seed: 1, setup, playMode: "normal", traceGoddessDecisions: true }),
+    ).toThrow(/normal origin/);
+    const plain = new Session({
+      seed: 1,
+      setup,
+      traceGoddessDecisions: true,
+      adjutants: { 1: { kind: BotKind.Goddess } },
+    });
+    expect(plain.stepOnce()).not.toHaveProperty("goddessDecisions");
+    expect(plain.replay()).not.toHaveProperty("goddessDecisions");
   });
 });
 

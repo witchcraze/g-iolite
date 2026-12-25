@@ -1,4 +1,10 @@
-import { isSetupPresetName, type PlayMode, type SetupPresetName } from "@g-iolite/session";
+import {
+  isSetupPresetName,
+  isGoddessTrialName,
+  type GoddessTrialName,
+  type PlayMode,
+  type SetupPresetName,
+} from "@g-iolite/session";
 
 export interface ParsedRunUrl {
   /** Only an explicit, unique mode=debug opts into test play (#397). */
@@ -14,6 +20,8 @@ export interface ParsedRunUrl {
   readonly setupWasInvalid: boolean;
   /** ?debug: the exact numbers, the log, and the enemies' routes are shown. */
   readonly debug: boolean;
+  readonly goddessTrial?: GoddessTrialName;
+  readonly goddessTrialWasInvalid?: true;
 }
 
 /**
@@ -36,7 +44,8 @@ export function parseRunUrl(search: string): ParsedRunUrl {
   const params = new URLSearchParams(search);
   const modes = params.getAll("mode");
   const mode = modes.length === 1 && modes[0] === "debug" ? "debug" : "normal";
-  const hasSettings = params.has("seed") || params.has("setup") || params.has("debug");
+  const hasSettings =
+    params.has("seed") || params.has("setup") || params.has("debug") || params.has("goddess");
   if (mode === "normal") {
     return {
       mode,
@@ -80,6 +89,11 @@ export function parseRunUrl(search: string): ParsedRunUrl {
     }
   }
 
+  const goddess = params.getAll("goddess");
+  const goddessTrial =
+    goddess.length === 1 && isGoddessTrialName(goddess[0]!)
+      ? (goddess[0] as GoddessTrialName)
+      : undefined;
   return {
     mode,
     autoStart: hasSettings,
@@ -89,15 +103,26 @@ export function parseRunUrl(search: string): ParsedRunUrl {
     seedWasInvalid,
     setupWasInvalid,
     debug: params.has("debug"),
+    ...(goddessTrial !== undefined
+      ? { goddessTrial }
+      : goddess.length > 0
+        ? { goddessTrialWasInvalid: true as const }
+        : {}),
   };
 }
 
 /** The settings screen uses the same explicit launch URL as test scripts. */
-export function debugRunSearch(setup: SetupPresetName, seed: string, showDetails: boolean): string {
+export function debugRunSearch(
+  setup: SetupPresetName,
+  seed: string,
+  showDetails: boolean,
+  goddessTrial?: GoddessTrialName,
+): string {
   const params = new URLSearchParams({ mode: "debug", setup });
   if (seed.trim() !== "") {
     params.set("seed", seed.trim());
   }
+  if (goddessTrial !== undefined) params.set("goddess", goddessTrial);
   if (showDetails) {
     params.set("debug", "");
   }

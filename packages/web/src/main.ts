@@ -7,6 +7,8 @@ import {
   DEFAULT_MAX_CATCH_UP_TICKS,
   resolveTuning,
   adjutantKindForPreset,
+  PROFILED_GODDESS_KIND,
+  debugGoddessTrialAdjutants,
   applyRunResult,
   normalOriginFromProfile,
   resolveSetupPreset,
@@ -72,11 +74,19 @@ async function bootstrap(): Promise<void> {
   const store = isDebug ? null : new ProfileStore(browserStorage());
   const nextRun: () => ProfileRun & { readonly normalOrigin?: NormalRunOrigin } =
     store === null
-      ? () => ({
-          setup: resolveSetupPreset(parsedUrl.setupPreset),
-          goddess: adjutantKindForPreset(parsedUrl.setupPreset),
-          adjutants: {},
-        })
+      ? () => {
+          const setup = resolveSetupPreset(parsedUrl.setupPreset);
+          const trial = parsedUrl.goddessTrial;
+          return {
+            setup,
+            goddess:
+              trial === undefined
+                ? adjutantKindForPreset(parsedUrl.setupPreset)
+                : PROFILED_GODDESS_KIND,
+            adjutants:
+              trial === undefined ? {} : debugGoddessTrialAdjutants(trial, setup.squad_jobs.length),
+          };
+        }
       : () => {
           const profile = store.profile();
           return { ...runFromProfile(profile), normalOrigin: normalOriginFromProfile(profile) };
@@ -620,6 +630,8 @@ async function bootstrap(): Promise<void> {
   if (parsedUrl.setupWasInvalid) {
     noticeLog.push("warn", 0, "URL の setup 指定が不正なため、標準の準備で開始します。");
   }
+  if (parsedUrl.goddessTrialWasInvalid)
+    noticeLog.push("warn", 0, "URL の goddess 指定が不正なため、従来の女神で開始します。");
   syncHud();
   startLoop();
 
