@@ -12,6 +12,7 @@ import { createUltimateGoddess, type GoddessParams } from "./goddess.js";
 import type { GoddessTraceSink } from "./goddessTrace.js";
 import { commandsLeft, type BudgetedBot, type GoddessBudget } from "./types.js";
 import type { UltimatePolicy } from "./ultimate.js";
+import { LocalInterceptPlanner, type LocalInterceptDirective } from "./localIntercept.js";
 
 /** A resolved identity and judgment profile, supplied by Session; no meta dependency. */
 export interface GoddessProfile {
@@ -50,6 +51,7 @@ interface Capacity {
   used: number;
   /** Last actual submission by this identity, retained across minute boundaries. */
   cursor: number;
+  readonly localIntercept?: LocalInterceptPlanner;
 }
 
 interface Reservation {
@@ -59,6 +61,7 @@ interface Reservation {
   readonly points: Map<number, Vec>;
   readonly seats: number[];
   nextSeat: number;
+  localIntercept?: LocalInterceptDirective;
 }
 
 export interface SharedGoddessCommand {
@@ -126,7 +129,16 @@ export class SharedGoddessPlanner {
     const minute = Math.trunc(tick / WINDOW);
     let cap = this.capacities.get(profile.id);
     if (cap === undefined) {
-      cap = { version: profile.version, cap: profile.capacity, minute, used: 0, cursor: 0 };
+      cap = {
+        version: profile.version,
+        cap: profile.capacity,
+        minute,
+        used: 0,
+        cursor: 0,
+        ...(profile.params.localIntercept === true
+          ? { localIntercept: new LocalInterceptPlanner() }
+          : {}),
+      };
       this.capacities.set(profile.id, cap);
     } else if (cap.version !== profile.version || cap.cap !== profile.capacity) {
       throw new RangeError("bots: goddess identity cannot change version/capacity during a run");
@@ -182,6 +194,15 @@ export class SharedGoddessPlanner {
       reservations.get(seat.profile.id)!.seats.push(seat.squad);
     }
     let left = Math.max(0, commandsLeft(v) - earlierCommands);
+    for (const reserve of reservations.values()) {
+      const local = reserve.capacity.localIntercept?.update(
+        v,
+        reserve.seats,
+        Math.min(left, reserve.slots),
+        earlierPurchases,
+      );
+      if (local !== undefined) reserve.localIntercept = local;
+    }
     // The global cursor controls the ordering of identity turns only. When
     // that identity has a turn, consume its own rotated seat queue. Another
     // identity's later submission must not reset this one's fairness.
@@ -210,6 +231,7 @@ export class SharedGoddessPlanner {
         ...(seat.profile.coordinate
           ? { plannedPoints: reserve.points, ownedSeats: reserve.seats }
           : {}),
+        ...(reserve.localIntercept !== undefined ? { localIntercept: reserve.localIntercept } : {}),
       };
       const commands = seat.bot.actWithBudget(v, budget);
       // Only the built-in profiled goddess is used in production. Guard its
@@ -248,6 +270,7 @@ export class SharedGoddessPlanner {
     if (this.pending?.plan !== plan) throw new Error("bots: unknown goddess plan");
     const order = this.pending.order;
     for (const entry of order) {
+      entry.capacity.localIntercept?.commit(entry.command, submitted.has(entry.command));
       if (submitted.has(entry.command)) {
         entry.capacity.used++;
         entry.capacity.cursor = entry.squad;

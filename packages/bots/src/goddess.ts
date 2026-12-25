@@ -98,6 +98,8 @@ export interface GoddessParams {
   readonly healEscort?: boolean;
   /** #522 debug-only expansion of new raid target choice; no active redistribution. */
   readonly disperseCoveredNests?: boolean;
+  /** #569 explicit debug-only, single-seat local defence coordination. */
+  readonly localIntercept?: boolean;
 }
 
 /** DEFAULT_GODDESS is the gentle M2 goddess (#107). Values are provisional. */
@@ -146,6 +148,17 @@ interface PendingMove {
   readonly tick: number;
   readonly to: Target;
   readonly escort?: HealEscortTarget;
+}
+interface PendingLocalMove {
+  readonly tick: number;
+  readonly enemy: number;
+  readonly point: Vec;
+  readonly purpose:
+    | "local_intercept"
+    | "local_return_gone"
+    | "local_return_moved"
+    | "local_return_guard"
+    | "local_return_time";
 }
 
 function checkParams(p: GoddessParams): void {
@@ -200,7 +213,7 @@ export function createGoddess(
   let terrain: TerrainView | null = null;
   let out: Target = HOME;
   let outPos: Vec = { x: 0, y: 0 };
-  let pending: PendingMove | undefined;
+  let pending: PendingMove | PendingLocalMove | undefined;
   let escort: HealEscortTarget | undefined;
   let desiredEscort: HealEscortTarget | undefined;
   let desiredSpread = false;
@@ -470,6 +483,51 @@ export function createGoddess(
 
   function move(v: View, left: number, budget?: GoddessBudget): Command | undefined {
     noticeDropped(v);
+    const local = params.localIntercept === true ? budget?.localIntercept : undefined;
+    if (local !== undefined && isHome(out)) {
+      if (local.seat !== squad || local.action === "hold") {
+        // Only a new raid from HOME is suppressed. Existing raids/escorts
+        // retain their old logic, and purchases/techniques use the usual cap.
+        pending = undefined;
+        trace?.({ phase: "move", purpose: "local_hold", tick: v.tick });
+        return undefined;
+      }
+      if (
+        pending === undefined ||
+        !("point" in pending) ||
+        pending.enemy !== local.enemy ||
+        !samePoint(pending.point, local.point) ||
+        pending.purpose !== local.purpose
+      ) {
+        pending = {
+          tick: v.tick + delay(),
+          enemy: local.enemy,
+          point: { ...local.point },
+          purpose: local.purpose,
+        };
+        pendingDecisionTick = v.tick;
+      }
+      if (v.tick < pending.tick || left <= 0) {
+        trace?.({
+          phase: "move",
+          purpose: left <= 0 ? (budget?.capacityReason ?? "command_capacity") : "reaction_wait",
+          tick: v.tick,
+        });
+        return undefined;
+      }
+      const command = { tick: v.tick, type: CommandType.Move, squad, point: pending.point };
+      trace?.({
+        phase: "move",
+        purpose: pending.purpose,
+        tick: v.tick,
+        decidedTick: pendingDecisionTick,
+        command,
+        target: { nest: 0, enemy: pending.enemy },
+      });
+      pending = undefined;
+      return command;
+    }
+    if (pending !== undefined && "point" in pending) pending = undefined;
     const want = decide(v, budget);
     if (sameTarget(want, out)) {
       pending = undefined;
