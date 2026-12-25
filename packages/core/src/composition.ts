@@ -104,8 +104,8 @@ export function advancePhase(
 }
 
 /** New phases retain the three fixed tendencies and replace only normal weight. */
-function rangedRate(phase: CompositionPhase, allowed: boolean): number {
-  return allowed ? (phase === 4 ? 5 : phase === 5 ? 10 : phase === 6 ? 20 : 0) : 0;
+function rangedRate(phase: CompositionPhase, allowed: boolean, early = false): number {
+  return allowed ? (phase === 4 ? 5 : phase === 5 ? 10 : phase === 6 ? 20 : early ? 5 : 0) : 0;
 }
 
 export function writeComposition(
@@ -115,6 +115,7 @@ export function writeComposition(
   strongAllowed: boolean,
   fastAllowed: boolean,
   rangedAllowed = false,
+  earlyRanged = false,
 ): void {
   const candidate = CANDIDATES[profile];
   const [strong, fast] = candidate.rates[Math.min(phase, 3)]!;
@@ -124,7 +125,7 @@ export function writeComposition(
   out.swarm_percent = candidate.swarm;
   out.kind_percent.strong = strongAllowed ? strong : 0;
   out.kind_percent.fast = fastAllowed ? fast : 0;
-  const ranged = rangedRate(phase, rangedAllowed);
+  const ranged = rangedRate(phase, rangedAllowed, earlyRanged);
   if (rangedAllowed) out.kind_percent.ranged = ranged;
   else delete out.kind_percent.ranged;
   out.kind_percent.normal = 100 - out.kind_percent.strong - out.kind_percent.fast - ranged;
@@ -154,6 +155,7 @@ export function pickKind(
   strongAllowed: boolean,
   fastAllowed: boolean,
   rangedAllowed = false,
+  earlyRanged = false,
 ): number {
   const [strong, fast] = CANDIDATES[profile].rates[Math.min(phase, 3)]!;
   const s = strongAllowed ? strong : 0;
@@ -162,5 +164,5 @@ export function pickKind(
   // Same one draw, same legacy thresholds; new kinds replace only normal.
   if (draw < s) return ENEMY_STRONG;
   if (draw < s + f) return ENEMY_FAST;
-  return draw < s + f + rangedRate(phase, rangedAllowed) ? ENEMY_RANGED : ENEMY_NORMAL;
+  return draw < s + f + rangedRate(phase, rangedAllowed, earlyRanged) ? ENEMY_RANGED : ENEMY_NORMAL;
 }

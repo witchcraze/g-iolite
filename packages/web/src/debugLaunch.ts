@@ -36,6 +36,8 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, readonly [SetupGroup, stri
   guild_attack_trial: ["enemies", "速敵の拠点優先・到達後も攻撃（試遊）"],
   front_renewal_trial: ["enemies", "旧内側の闇だまり更新（試遊）"],
   ranged_enemy_trial: ["enemies", "進行早送り・新種確認（試遊）"],
+  ranged_early_trial: ["enemies", "遠撃ち5%早期露出・索敵の対照（段4銅・試遊）"],
+  ranged_standoff_trial: ["enemies", "遠撃ち5%早期露出・射程内索敵の候補（段4銅・試遊）"],
   jobs_silver: ["jobs", "シルバー4職の試遊"],
   jobs_gold: ["jobs", "ゴールド4職の試遊"],
   nest_reward_trial: ["enemies", "闇だまり攻略TP前倒し（ゴールド4職・試遊）"],
@@ -101,6 +103,10 @@ const SETUP_NOTES: Partial<Record<SetupPresetName, string>> = {
   front_renewal_trial: "対照：速敵の拠点優先・到達後も攻撃。旧内側の闇だまり更新を追加。",
   nest_reward_trial: "対照：ゴールド4職の試遊。巣撃破時のTP前倒し候補。",
   ranged_enemy_trial: "新種確認用の進行早送り（灯喰いなし）。通常の釣り合いではありません。",
+  ranged_early_trial:
+    "対照：段4銅・TP600・通常由来の戦力。深さ4から次の出現波に遠撃ち5%を混ぜる。索敵は従来のまま、通常採用前の試遊です。",
+  ranged_standoff_trial:
+    "対照：遠撃ち5%早期露出。遠撃ちだけ実射程まで索敵。弓で待機・前進を比較する。通常採用前の試遊です。",
   jobs_silver_ultimate: "対照：シルバー4職の試遊。必殺技を追加。",
   jobs_gold_ultimate: "対照：ゴールド4職の試遊。必殺技を追加。",
   jobs_silver_ultimate_goddess: "対照：シルバー4職・必殺技。準備既定の女神が異なります。",
@@ -352,6 +358,8 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
         setup.value !== "guild_attack_trial" &&
         setup.value !== "front_renewal_trial" &&
         setup.value !== "ranged_enemy_trial" &&
+        setup.value !== "ranged_early_trial" &&
+        setup.value !== "ranged_standoff_trial" &&
         setup.value !== "squads_8_trial" &&
         setup.value !== "squads_20_trial";
   });

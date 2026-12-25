@@ -7,7 +7,9 @@ import {
   EV_NEST_DESTROY,
   EV_NEST_RENEWAL_NOTICE,
   EV_NEST_RETIRE,
+  type Command,
 } from "@g-iolite/core";
+import { createRunBot } from "@g-iolite/bots";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -54,6 +56,9 @@ declare global {
       firstForecast?: Ticked;
       rangedForecast?: Ticked;
       rangedSeen?: Ticked;
+      rangedTrialBorn?: number;
+      rangedTrialHits?: number;
+      runRangedTape?: (commands: readonly Command[], untilTick: number, msPerTick: number) => void;
       maxPhase?: number;
       latestTick?: number;
       latestState?: Ticked;
@@ -74,10 +79,12 @@ function hookMode({
   key,
   save,
   termKey,
+  rangedKind,
 }: {
   key: string;
   save: SavedProfile;
   termKey: string;
+  rangedKind: number;
 }): void {
   const get = Storage.prototype.getItem;
   const set = Storage.prototype.setItem;
@@ -111,12 +118,22 @@ function hookMode({
   Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
     if (message.type === "start") {
       trace.starts.push(structuredClone(message.config));
+      const rangedIds = new Set<number>();
+      const rangedTrial = message.config.setup?.ranged_standoff_trial !== undefined;
       this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
         if (event.data.type === "started") trace.started.push(event.data);
         if (event.data.type === "adjutant_state") trace.adjutants = event.data.adjutantSquads;
         if (event.data.type === "tick" || event.data.type === "ended") {
           for (const ev of event.data.events) {
             if (ev.kind >= 22 && ev.kind <= 25) (trace.ultimateEvents ??= []).push(ev);
+            if (rangedTrial) {
+              if (ev.kind === 5 && ev.v2 >> 8 === rangedKind) {
+                rangedIds.add(ev.v1);
+                trace.rangedTrialBorn = rangedIds.size;
+              }
+              if (ev.kind === 20 && rangedIds.has(ev.v1))
+                trace.rangedTrialHits = (trace.rangedTrialHits ?? 0) + 1;
+            }
             if (
               message.config.setup?.guild_attack_trial === true &&
               [5, 11, 13, 26].includes(ev.kind)
@@ -155,6 +172,26 @@ function hookMode({
         // Same-speed input wakes the real WorkerHost at the fixed clock boundary.
         post.call(this, { type: "set_speed", speed: 1 });
       };
+      // #547: play the actual deterministic guard command tape through the public
+      // Worker protocol. Only the clock is routed by installFixedWorkerClock;
+      // command receipt boundaries are handled by the real WorkerHost.
+      if (rangedTrial) {
+        let atTick = 0;
+        trace.runRangedTape = (commands, untilTick, msPerTick) => {
+          const advance = (tick: number) => {
+            if (tick < atTick) throw Error("test tape ran backwards");
+            trace.advanceClockMs!((tick - atTick) * msPerTick);
+            atTick = tick;
+          };
+          for (const command of commands) {
+            if (command.tick !== atTick) advance(command.tick);
+            const { tick: _tick, ...input } = command;
+            void _tick;
+            post.call(this, { type: "command", command: input, source: "agent" });
+          }
+          advance(untilTick);
+        };
+      }
       post.call(this, { ...message, config: { ...message.config, speed: 0.001 } });
     } else {
       if (message.type === "command" && message.command.type === "ultimate")
@@ -185,7 +222,12 @@ async function assertIsolated(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(hookMode, { key: PROFILE_KEY, save: SAVE, termKey: TERMINATIONS });
+  await page.addInitScript(hookMode, {
+    key: PROFILE_KEY,
+    save: SAVE,
+    termKey: TERMINATIONS,
+    rangedKind: defaultContent().enemies.findIndex((e) => e.name === "ranged"),
+  });
 });
 
 for (const setup of ["default", "first_state"] as const) {
@@ -1542,3 +1584,99 @@ test("grouped native debug chooser keeps all IDs, comparison hints and existing 
   await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
   await assertIsolated(page);
 });
+
+// #547: both named preparations are real debug Worker paths, with the exact
+// measured guard input derived independently in a reference Session. No faster
+// enemy settings or forced fixture enemy is used.
+for (const preset of ["ranged_early_trial", "ranged_standoff_trial"] as const)
+  test(`${preset} reproduces the measured ranged encounter in the real Worker (#547)`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route("**/api/me", (route) =>
+      route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+    );
+    await installFixedWorkerClock(page);
+    await page.goto(`/?mode=normal&setup=${preset}&seed=1`);
+    await expect(formation(page)).toBeVisible();
+    await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+    await formation(page).getByRole("button", { name: "ランを始める" }).click();
+    await expect
+      .poll(() => starts(page))
+      .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+    expect((await starts(page))[0]!.setup?.ranged_standoff_trial).toBeUndefined();
+    await page.goto("/?mode=debug");
+    const setupSelect = chooser(page).getByLabel("試遊する準備");
+    await expect(
+      setupSelect.locator(`optgroup[label="敵・闇だまり・攻略報酬"] option[value="${preset}"]`),
+    ).toContainText("遠撃ち5%早期露出");
+    await setupSelect.selectOption(preset);
+    await expect(chooser(page)).toContainText(
+      preset === "ranged_early_trial" ? "索敵は従来" : "遠撃ちだけ実射程",
+    );
+    await chooser(page)
+      .getByLabel(/シード/)
+      .fill("1");
+    await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+    const setup = resolveSetupPreset(preset);
+    await expect.poll(() => starts(page)).toMatchObject([{ seed: 1, setup, playMode: "debug" }]);
+    await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+    await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+    await expect(page.locator(".nest-composition-card").first()).toContainText("遠0%");
+    await assertIsolated(page);
+    const reference = new Session({ seed: 1, setup, playMode: "debug" });
+    const bot = createRunBot("gather_mix", setup, "5130554675137377117");
+    bot.useTerrain?.(reference.terrainView());
+    let forecast: ReturnType<Session["view"]> | undefined;
+    while (!reference.over()) {
+      for (const cmd of bot.act(reference.view()))
+        expect(reference.enqueue(cmd, "agent").queued).toBe(true);
+      const step = reference.stepOnce();
+      if (forecast === undefined && step.view.markers.some((m) => (m.kind_counts?.ranged ?? 0) > 0))
+        forecast = structuredClone(step.view);
+    }
+    expect(forecast).toBeDefined();
+    const tape = reference.replay().commands;
+    const boundary = forecast!.tick;
+    await page.evaluate(
+      ({ commands, tick, ms }) => {
+        window.e2eMode.advance!(1);
+        window.e2eMode.runRangedTape!(commands, tick, ms);
+      },
+      { commands: tape.filter((c) => c.tick < boundary), tick: boundary, ms: MS_PER_TICK },
+    );
+    await expect
+      .poll(() => page.evaluate(() => window.e2eMode.latestTick), { timeout: 15_000 })
+      .toBe(boundary);
+    expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(forecast);
+    await expect(page.locator(".nest-composition-card").first()).toContainText("遠5%");
+    await page.evaluate(
+      ({ commands, tick, ms }) => window.e2eMode.runRangedTape!(commands, tick, ms),
+      {
+        commands: tape.filter((c) => c.tick >= boundary),
+        // Allow the host to observe the final fall boundary; no more commands.
+        tick: reference.view().tick + 60_000 / MS_PER_TICK,
+        ms: MS_PER_TICK,
+      },
+    );
+    await expect(result(page)).toBeVisible({ timeout: 30_000 });
+    const observed = await page.evaluate(() => ({
+      ended: window.e2eMode.ended,
+      spawned: window.e2eMode.rangedTrialBorn,
+      hits: window.e2eMode.rangedTrialHits,
+    }));
+    expect(observed.ended).toHaveLength(1);
+    const run = observed.ended[0]!;
+    expect(run.result).toEqual(reference.result());
+    expect(run.replay.commands).toEqual(tape);
+    expect(run.replay.setup).toEqual(setup);
+    expect(run.replay.play_mode).toBe("debug");
+    expect(run.replay.command_sources.every((s) => s === "agent")).toBe(true);
+    expect(observed.spawned).toBe(37);
+    expect(observed.hits).toBe(preset === "ranged_early_trial" ? 99 : 2609);
+    expect(replaySession(run.replay).result).toEqual(run.result);
+    await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
+    await assertIsolated(page);
+    expect(errors).toEqual([]);
+  });

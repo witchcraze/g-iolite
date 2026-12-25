@@ -9,6 +9,7 @@ import {
   moreMembersSetup,
   moreSquadsSetup,
   type Setup,
+  type RangedStandoffTrial,
 } from "@g-iolite/core";
 import { setupUpTo, stage4JobSetup, stage5AbilitySetup } from "@g-iolite/core/meta";
 import { DEFAULT_ADJUTANT_KIND } from "./session.js";
@@ -84,6 +85,16 @@ function guildAttackTrialSetup(): Setup {
   };
 }
 
+/** Exact bronze-stage4 preparation from #534; no accelerated gate/tuning. */
+function rangedStandoffTrialSetup(mode: RangedStandoffTrial): Setup {
+  return {
+    ...stage4JobSetup(JobTier.Bronze),
+    nest_composition: true,
+    enemy_kinds: ["normal", "strong", "fast", "ranged"],
+    ranged_standoff_trial: mode,
+  };
+}
+
 const SETUP_PRESETS = {
   default: { setup: defaultSetup, goddess: DEFAULT_ADJUTANT_KIND },
   first_play: { setup: firstPlaySetup, goddess: DEFAULT_ADJUTANT_KIND },
@@ -133,6 +144,14 @@ const SETUP_PRESETS = {
         },
       };
     },
+    goddess: BotKind.CompositionGoddess,
+  },
+  ranged_early_trial: {
+    setup: () => rangedStandoffTrialSetup("early"),
+    goddess: BotKind.CompositionGoddess,
+  },
+  ranged_standoff_trial: {
+    setup: () => rangedStandoffTrialSetup("standoff"),
     goddess: BotKind.CompositionGoddess,
   },
   jobs_silver: {
