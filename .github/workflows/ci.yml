@@ -155,16 +155,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Reject a cancelled workflow
+        if: ${{ cancelled() }}
+        run: exit 1
+
       - name: Require successful browser tests
         if: ${{ always() }}
         env:
           WEB_1_RESULT: ${{ needs.browser-web-1.result }}
           WEB_2_RESULT: ${{ needs.browser-web-2.result }}
           SERVER_RESULT: ${{ needs.browser-server.result }}
-          WORKFLOW_CANCELLED: ${{ cancelled() }}
         run: |
-          printf 'web 1/2: %s\nweb 2/2: %s\nserver: %s\nworkflow cancelled: %s\n' "$WEB_1_RESULT" "$WEB_2_RESULT" "$SERVER_RESULT" "$WORKFLOW_CANCELLED"
-          test "$WEB_1_RESULT" = success && test "$WEB_2_RESULT" = success && test "$SERVER_RESULT" = success && test "$WORKFLOW_CANCELLED" = false
+          printf 'web 1/2: %s\nweb 2/2: %s\nserver: %s\n' "$WEB_1_RESULT" "$WEB_2_RESULT" "$SERVER_RESULT"
+          test "$WEB_1_RESULT" = success && test "$WEB_2_RESULT" = success && test "$SERVER_RESULT" = success
 
   # The server's tables on MariaDB, beside the node job for the same reason.
   database:
