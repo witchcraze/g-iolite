@@ -45,6 +45,8 @@ export const BotKind = {
   ReactiveFull: "reactive_full",
   ReactiveNoNest: "reactive_no_nest",
   Goddess: "goddess",
+  /** Session-only explicit debug profile; not a legacy createBot or batch alias. */
+  ProfiledGoddess: "profiled_goddess",
   /** Explicit trial-only policy; kept out of the legacy standard judgment lists. */
   CompositionGoddess: "composition_goddess",
   UltimateReactive: "ultimate_reactive",

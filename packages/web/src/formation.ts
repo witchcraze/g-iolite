@@ -5,7 +5,7 @@ import {
   runFromProfile,
   withGoddess,
   withSquadJob,
-  withJobAbility,
+  withJobAbilityAt,
   type SavedProfile,
 } from "@g-iolite/session";
 import {
@@ -141,7 +141,7 @@ export class FormationScreen {
 
     const { squad_jobs, goddess_squads, abilities } = formationOf(profile);
     const {
-      setup: { unlocked },
+      setup: { unlocked, ability_slots },
       goddess,
     } = runFromProfile(profile);
     this.squadsEl.replaceChildren(
@@ -161,17 +161,21 @@ export class FormationScreen {
       heading.textContent = "職ごとのアビリティ";
       this.abilitiesEl.append(heading);
       for (const job of unlocked.jobs) {
-        const selected = abilities.find((pick) => pick.job === job)?.ability ?? "";
-        this.abilitiesEl.append(
-          this.picker(
-            `formation-ability-${job}`,
-            `${jobLabel(job)}のアビリティ`,
-            selected,
-            ["", ...unlocked.abilities],
-            (id) => (id === "" ? "なし" : abilityChoiceLabel(id)),
-            (next, value) => withJobAbility(next, job, value === "" ? null : value),
-          ),
-        );
+        const selected = abilities.filter((pick) => pick.job === job).map((pick) => pick.ability);
+        const cap = ability_slots?.[job] ?? 1;
+        for (let slot = 1; slot <= Math.min(cap, selected.length + 1); slot++) {
+          const current = selected[slot - 1] ?? "";
+          this.abilitiesEl.append(
+            this.picker(
+              slot === 1 ? `formation-ability-${job}` : `formation-ability-${job}-${slot}`,
+              `${jobLabel(job)}のアビリティ${cap === 1 ? "" : ` ${slot}/${cap}`}`,
+              current,
+              ["", ...unlocked.abilities.filter((id) => id === current || !selected.includes(id))],
+              (id) => (id === "" ? "なし" : abilityChoiceLabel(id)),
+              (next, value) => withJobAbilityAt(next, job, slot, value === "" ? null : value),
+            ),
+          );
+        }
       }
     }
   }

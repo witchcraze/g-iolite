@@ -85,6 +85,7 @@ describe("unlock chart checks (#167)", () => {
       "3 tuning",
       "4 job",
       "5 ability",
+      "5 lineage_ability_slots",
       "5 ability_slots",
       "6 job_level",
       "6 ability_level",
@@ -98,7 +99,15 @@ describe("unlock chart checks (#167)", () => {
     const amounts = (opened: readonly string[]): number[] => {
       const r = value(openRange({ stars: 0, opened }));
       const { start_loot, loot_per_tick } = resolveTuning(r.tuning).tuning;
-      return [r.squads, r.squadLimit, r.jobs.length, r.abilities.length, start_loot, loot_per_tick];
+      return [
+        r.squads,
+        r.squadLimit,
+        r.jobs.length,
+        r.abilities.length,
+        start_loot,
+        loot_per_tick,
+        Object.values(r.abilitySlots).reduce((sum, cap) => sum + cap, 0),
+      ];
     };
     const opened: string[] = [];
     for (const i of defaultChart().filter(isAvailable)) {
@@ -388,7 +397,9 @@ describe("run plan from a profile and a formation (#167)", () => {
   const upperIds = promotionRows.flatMap((row) => row.slice(1).map((job) => `job_${job}`));
   const legacy = (): Profile => ({
     ...upToStage(LAST_OPEN_STAGE),
-    opened: upToStage(LAST_OPEN_STAGE).opened.filter((id) => !upperIds.includes(id)),
+    opened: upToStage(LAST_OPEN_STAGE).opened.filter(
+      (id) => !upperIds.includes(id) && !id.startsWith("ability_slots_"),
+    ),
   });
 
   it("keeps previous profiles and implicit default locked until each upper job is actually opened", () => {
@@ -605,7 +616,7 @@ describe("run plan from a profile and a formation (#167)", () => {
   // With all items open, only what no Issue has placed in a stage yet differs
   // from the full-unlock setup. When this fails because content was added,
   // give it a chart item; when a difference is settled, take it off the list.
-  it("differs from the full-unlock setup only in what is undecided", () => {
+  it("keeps the legacy full-unlock setup distinct from the available normal chart", () => {
     const full = defaultSetup();
     const { setup } = value(
       planRun(upToStage(LAST_OPEN_STAGE), {
@@ -614,7 +625,17 @@ describe("run plan from a profile and a formation (#167)", () => {
         goddess_squads: [],
       }),
     );
-    const { squad_limit, start, apex_kinds, tuning, unlocked, ...rest } = setup;
+    const { squad_limit, start, apex_kinds, tuning, unlocked, ability_slots, ...rest } = setup;
+    expect(ability_slots).toEqual({
+      knight: 2,
+      ranger: 2,
+      sorcerer: 2,
+      bishop: 2,
+      paladin: 3,
+      bowmaster: 3,
+      archmage: 3,
+      saint: 3,
+    });
     const { start: fullStart, unlocked: fullUnlocked, ...fullRest } = full;
     expect(unlocked.jobs).toEqual(defaultContent().jobs.map((j) => j.name));
     expect(unlocked.abilities).toEqual(fullUnlocked.abilities);

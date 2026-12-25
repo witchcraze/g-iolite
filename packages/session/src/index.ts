@@ -33,6 +33,7 @@ export {
   tuningChanges,
   withGoddess,
   withJobAbility,
+  withJobAbilityAt,
   withSquadJob,
   writeProfile,
   type Chart,
@@ -80,3 +81,11 @@ export {
   type SessionReplay,
   type SessionStepReport,
 } from "./types.js";
+
+export {
+  PROFILED_GODDESS_KIND,
+  GODDESS_TRIAL_NAMES,
+  isGoddessTrialName,
+  debugGoddessTrialAdjutants,
+  type GoddessTrialName,
+} from "./goddessProfiles.js";

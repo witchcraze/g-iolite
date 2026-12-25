@@ -930,3 +930,133 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
     await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).stars),
   ).toBe(2200 + starsForRun(finished.result).total);
 });
+
+test("ordinary MP lineage slots can be purchased, inherited, edited and replayed at 360px (#174)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    if (localStorage.getItem("g-iolite.profile") === null) {
+      localStorage.setItem(
+        "g-iolite.profile",
+        JSON.stringify({
+          schema_version: 2,
+          stars: 40000,
+          opened: [
+            "squads_2",
+            "squads_3",
+            "squads_4",
+            "squad_limit_up_1",
+            "squad_limit_up_2",
+            "start_loot_up_1",
+            "income_up_1",
+            "job_knight",
+            "job_archer",
+            "ability_brace",
+            "ability_charge",
+            "ability_snipe",
+          ],
+          formation: null,
+        }),
+      );
+    }
+  });
+  await installFixedWorkerClock(page);
+  await page.addInitScript(traceDeployment, { fixedClock: true, seed: 2 });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "編成画面" });
+  const row = (id: string) => dialog.locator(`[data-item="${id}"]`);
+  const purchase = async (id: string) => {
+    await expect(row(id)).toHaveAttribute("data-status", "available");
+    await row(id)
+      .getByRole("button", { name: /開ける/ })
+      .click();
+    await expect(row(id)).toHaveAttribute("data-status", "open");
+    await page.waitForTimeout(500);
+  };
+  const picker = (job: string, slot = 1) =>
+    dialog.locator(`#formation-ability-${job}${slot === 1 ? "" : `-${slot}`}`);
+  await expect(row("ability_slots_2")).toHaveCount(0);
+  await expect(row("ability_slots_warrior_3")).toHaveAttribute("data-status", "locked");
+  await expect(row("ability_slots_archer_2")).toHaveAttribute("data-status", "locked");
+  await expect(row("ability_slots_warrior_2")).toContainText("同系統のシルバー・ゴールドで共有");
+  await picker("knight").selectOption("snipe");
+  await expect(picker("knight", 2)).toHaveCount(0);
+  await purchase("ability_slots_warrior_2");
+  await picker("knight", 2).selectOption("brace");
+  await expect(picker("knight", 2).locator('option[value="snipe"]')).toHaveCount(0);
+  await expect(picker("knight", 3)).toHaveCount(0);
+  await purchase("job_paladin");
+  // The purchased second slot is inherited, without buying something again.
+  await picker("paladin").selectOption("brace");
+  await picker("paladin", 2).selectOption("snipe");
+  await expect(picker("paladin", 3)).toHaveCount(0);
+  await picker("archer").selectOption("brace");
+  await expect(picker("archer", 2)).toHaveCount(0);
+  await purchase("ability_slots_warrior_3");
+  await picker("paladin", 3).selectOption("charge");
+  await expect(picker("knight", 3)).toHaveCount(0);
+  await picker("paladin", 2).selectOption("");
+  await expect(picker("paladin", 2)).toHaveValue("charge");
+  await expect(picker("paladin", 3)).toHaveValue("");
+  await picker("paladin", 3).selectOption("snipe");
+  const first = dialog.getByRole("combobox", { name: "部隊1の職" });
+  await first.selectOption("paladin");
+  await dialog.getByRole("button", { name: "部隊1の女神 アイオライト" }).click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+  expect(saved.stars).toBe(20200);
+  expect(saved.formation.abilities.filter((a: { job: string }) => a.job === "paladin")).toEqual([
+    { job: "paladin", ability: "brace" },
+    { job: "paladin", ability: "charge" },
+    { job: "paladin", ability: "snipe" },
+  ]);
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  for (const select of await dialog.locator(".formation-picker select").all()) {
+    const bounds = (await select.boundingBox())!;
+    expect(bounds.height).toBeGreaterThanOrEqual(40);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(360);
+  }
+  await page.reload();
+  await expect(picker("paladin")).toHaveValue("brace");
+  await expect(picker("paladin", 2)).toHaveValue("charge");
+  await expect(picker("paladin", 3)).toHaveValue("snipe");
+  await expect(first).toHaveValue("paladin");
+  await expect(dialog.getByRole("button", { name: "部隊1の女神 アイオライト" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await dialog.getByRole("button", { name: "ランを始める" }).click();
+  await expect(page.getByRole("button", { name: /^部隊1・聖騎士/ })).toBeVisible();
+  const initial = await page.evaluate(() => window.e2eDeploy.state!);
+  if (initial.type !== "started") throw new Error("normal Worker initial view missing");
+  const plan = runFromProfile(saved);
+  expect(initial.setup).toEqual(plan.setup);
+  expect(initial.setup.ability_slots).toEqual({ knight: 2, paladin: 3 });
+  expect(initial.setup.ultimate_jobs).toEqual(["paladin"]);
+  expect(initial.setup.abilities.filter((a) => a.job === "paladin")).toHaveLength(3);
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), RUN_TICKS * MS_PER_TICK);
+  const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+  await expect(result).toBeVisible({ timeout: 40_000 });
+  const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+  expect(finished.replay.play_mode).toBe("normal");
+  expect(finished.replay.normal_origin).toEqual(normalOriginFromProfile(saved));
+  expect(
+    runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
+  ).toEqual(finished.result);
+  expect(replaySession(finished.replay).result).toEqual(finished.result);
+  await result.getByRole("button", { name: "編成画面へ" }).click();
+  await expect(picker("paladin", 3)).toHaveValue("snipe");
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).stars),
+  ).toBe(saved.stars + starsForRun(finished.result).total);
+  // The new named comparison is independently playable, not a normal save or
+  // a way to import its extra slots into the profile.
+  const savedAfter = await page.evaluate(() => localStorage.getItem("g-iolite.profile"));
+  await page.goto("/?mode=debug&setup=stage5_slots_3&seed=2");
+  await expect(page.locator(".debug-mode-badge")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
+  const comparison = await page.evaluate(() => window.e2eDeploy.state!);
+  if (comparison.type !== "started") throw new Error("debug Worker initial view missing");
+  expect(comparison.setup).toEqual(resolveSetupPreset("stage5_slots_3"));
+  expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(savedAfter);
+});
