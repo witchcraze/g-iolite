@@ -66,6 +66,10 @@ export {
   EV_START,
   EV_WIN,
   EV_WINDOW,
+  EV_ULTIMATE,
+  EV_ULTIMATE_HIT,
+  EV_ULTIMATE_HIT_NEST,
+  EV_ULTIMATE_HEAL,
   FORMAT_VERSION,
   RULES_VERSION,
   type ApexRecord,
@@ -77,6 +81,7 @@ export {
   type Replay,
   type Result,
   type RunRecord,
+  type UltimateRecord,
   type TickCheckpoint,
 } from "./result.js";
 export {
@@ -156,6 +161,7 @@ export {
   type MarkerView,
   type NestView,
   type SquadView,
+  type UltimateView,
   type View,
   type ViewBuffer,
 } from "./view.js";

@@ -9,7 +9,7 @@ export const FORMAT_VERSION = 5;
  * Integer version of the simulation rules and default content.
  * Bump whenever the same inputs produce a different result (docs/architecture/0002 §3.5).
  */
-export const RULES_VERSION = 23;
+export const RULES_VERSION = 24;
 
 export interface Rejection {
   readonly tick: number;
@@ -40,7 +40,17 @@ export interface NodeSpend {
   loot_centi: number;
 }
 
+export interface UltimateRecord {
+  readonly tick: number;
+  readonly squad: number;
+  readonly job: string;
+  readonly target_count: number;
+  readonly effective_total: number;
+}
+
 export interface RunRecord {
+  /** Actual successful trial casts; absent from older/no-cast runs. */
+  ultimates?: UltimateRecord[];
   /** ともしび the run started with (Tuning.start_loot, #98). */
   loot_start_centi: number;
   loot_time_centi: number;
@@ -116,6 +126,13 @@ export const EV_ENEMY_HIT = 20; // (tick, kind, enemyId, advId, dmg)
 // Folded into the state hash like 1–17.
 export const EV_DEPTH = 21; // (tick, kind, newDepth)
 
+// Trial presentation notifications; the simulation folds the actual committed
+// effects into its hash independently of whether a sink is installed.
+export const EV_ULTIMATE = 22; // (tick, kind, squad, jobIndex, targetCount)
+export const EV_ULTIMATE_HIT = 23; // (tick, kind, squad, enemyId, effectiveDamage)
+export const EV_ULTIMATE_HIT_NEST = 24; // (tick, kind, squad, nestId, effectiveDamage)
+export const EV_ULTIMATE_HEAL = 25; // (tick, kind, squad, adventurerId, effectiveHeal)
+
 export type EventKindValue =
   | typeof EV_START
   | typeof EV_NEST_FORECAST
@@ -136,7 +153,11 @@ export type EventKindValue =
   | typeof EV_DEPTH
   | typeof EV_ADV_HIT
   | typeof EV_ADV_HIT_NEST
-  | typeof EV_ENEMY_HIT;
+  | typeof EV_ENEMY_HIT
+  | typeof EV_ULTIMATE
+  | typeof EV_ULTIMATE_HIT
+  | typeof EV_ULTIMATE_HIT_NEST
+  | typeof EV_ULTIMATE_HEAL;
 
 /**
  * Primitive-argument callback for presentation events.

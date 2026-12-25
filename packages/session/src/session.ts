@@ -30,6 +30,7 @@ import {
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
+  SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
   type AdjutantConfig,
   type AdjutantToggle,
   type CommandInput,
@@ -152,6 +153,7 @@ function cloneSetup(s: Setup): Setup {
       : {}),
     // A non-list is kept as it is, so the core's setup check reports it.
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: copyList(s.enemy_kinds) } : {}),
+    ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: copyList(s.ultimate_jobs) } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
@@ -164,7 +166,10 @@ function cloneCommandInput(cmd: CommandInput): CommandInput {
     type: cmd.type,
     squad: cmd.squad,
     ...(cmd.point !== undefined ? { point: { x: cmd.point.x, y: cmd.point.y } } : {}),
-    ...(cmd.node !== undefined && cmd.node !== "" ? { node: cmd.node } : {}),
+    // Even an explicitly empty node is invalid for ultimate; preserve it through replay.
+    ...(cmd.node !== undefined && (cmd.node !== "" || cmd.type === CommandType.Ultimate)
+      ? { node: cmd.node }
+      : {}),
   };
 }
 
@@ -268,6 +273,9 @@ export class Session {
       this.setup.enemy_kinds.includes("ranged")
     ) {
       throw new RangeError("session: ranged enemy requires debug play mode");
+    }
+    if (this.playMode !== "debug" && this.setup.ultimate_jobs !== undefined) {
+      throw new RangeError("session: ultimate_jobs requires debug play mode");
     }
     const n = squadCount(this.setup);
     if (this.playMode !== "debug" && n > NORMAL_MAX_SQUADS) {
@@ -707,13 +715,7 @@ export class Session {
           });
           continue;
         }
-        tickCmds.push({
-          tick,
-          type: raw.type,
-          squad: raw.squad,
-          ...(raw.point !== undefined ? { point: { x: raw.point.x, y: raw.point.y } } : {}),
-          ...(raw.node !== undefined && raw.node !== "" ? { node: raw.node } : {}),
-        });
+        tickCmds.push({ tick, ...cloneCommandInput(raw) });
         this.commandSources.push(item.source);
       }
     }
@@ -746,13 +748,16 @@ export class Session {
             });
             continue;
           }
-          tickCmds.push({
-            tick,
-            type: raw.type,
-            squad: raw.squad,
-            ...(raw.point !== undefined ? { point: { x: raw.point.x, y: raw.point.y } } : {}),
-            ...(raw.node !== undefined && raw.node !== "" ? { node: raw.node } : {}),
-          });
+          if (raw.type === CommandType.Ultimate && raw.squad !== i + 1) {
+            this.bufferedSessionRejections.push({
+              tick,
+              type: raw.type,
+              squad: raw.squad,
+              reason: SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
+            });
+            continue;
+          }
+          tickCmds.push({ tick, ...cloneCommandInput(raw) });
           this.commandSources.push("adjutant");
         }
       }

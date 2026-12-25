@@ -23,6 +23,10 @@ import {
   EV_START,
   EV_WIN,
   EV_WINDOW,
+  EV_ULTIMATE,
+  EV_ULTIMATE_HIT,
+  EV_ULTIMATE_HIT_NEST,
+  EV_ULTIMATE_HEAL,
   FORMAT_VERSION,
   RULES_VERSION,
   defaultSetup,
@@ -109,6 +113,10 @@ describe("presentation event sink and minute checkpoints (#63)", () => {
       EV_ADV_HIT_NEST,
       EV_ENEMY_HIT,
       EV_DEPTH,
+      EV_ULTIMATE,
+      EV_ULTIMATE_HIT,
+      EV_ULTIMATE_HIT_NEST,
+      EV_ULTIMATE_HEAL,
     ];
     for (let i = 0; i < ordered.length; i++) {
       expect(ordered[i]).toBe(i === 14 ? undefined : i + 1);

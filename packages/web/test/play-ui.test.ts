@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defaultSetup, runSim } from "@g-iolite/core";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
+  SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
   Session,
   adjutantKindForPreset,
   SETUP_PRESET_NAMES,
@@ -154,6 +155,10 @@ describe("URL parsing and run seed generation", () => {
       ...normal,
       mode: "debug",
     };
+    expect(parseRunUrl("?mode=normal&seed=42&setup=jobs_gold_ultimate")).toEqual({
+      ...normal,
+      ignoredDebugParams: true,
+    });
     expect(parseRunUrl("?mode=debug")).toEqual(debug);
     expect(parseRunUrl("?mode=debug&seed=42&setup=first_play")).toEqual({
       ...debug,
@@ -819,6 +824,20 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
       label: "女神が操作中の部隊には命令できません（女神をオフにしてください）",
       level: "warn",
     });
+  });
+
+  it("expresses all ultimate rejection reasons without exposing internal identifiers", () => {
+    for (const reason of [
+      SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
+      "ultimate_invalid_payload",
+      "ultimate_locked",
+      "ultimate_cooldown",
+      "ultimate_no_caster",
+      "ultimate_no_target",
+    ]) {
+      expect(rejectReasonInfo(reason).label).toContain("必殺技");
+      expect(rejectReasonInfo(reason).label).not.toContain(reason);
+    }
   });
 
   it("shows only the squads the first_state setup has, and its goddess as all of them (#121)", () => {

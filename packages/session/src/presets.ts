@@ -49,6 +49,9 @@ function jobTierTrial(jobs: readonly [string, string, string, string]): Setup {
  * lowercase, since the URL is read without regard to case. README.md describes
  * them for people.
  */
+const SILVER_JOBS = ["knight", "ranger", "sorcerer", "bishop"] as const;
+const GOLD_JOBS = ["paladin", "bowmaster", "archmage", "saint"] as const;
+
 const SETUP_PRESETS = {
   default: { setup: defaultSetup, goddess: DEFAULT_ADJUTANT_KIND },
   first_play: { setup: firstPlaySetup, goddess: DEFAULT_ADJUTANT_KIND },
@@ -94,11 +97,20 @@ const SETUP_PRESETS = {
     goddess: BotKind.CompositionGoddess,
   },
   jobs_silver: {
-    setup: () => jobTierTrial(["knight", "ranger", "sorcerer", "bishop"]),
+    setup: () => jobTierTrial(SILVER_JOBS),
     goddess: DEFAULT_ADJUTANT_KIND,
   },
   jobs_gold: {
-    setup: () => jobTierTrial(["paladin", "bowmaster", "archmage", "saint"]),
+    setup: () => jobTierTrial(GOLD_JOBS),
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
+  // #156: keep the same comparison setup, and only enable the four assigned jobs' ultimates.
+  jobs_silver_ultimate: {
+    setup: () => ({ ...jobTierTrial(SILVER_JOBS), ultimate_jobs: [...SILVER_JOBS] }),
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
+  jobs_gold_ultimate: {
+    setup: () => ({ ...jobTierTrial(GOLD_JOBS), ultimate_jobs: [...GOLD_JOBS] }),
     goddess: DEFAULT_ADJUTANT_KIND,
   },
   ability_slots_trial: {

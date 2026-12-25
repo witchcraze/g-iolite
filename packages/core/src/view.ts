@@ -1,4 +1,4 @@
-import type { OrderKindName, Vec } from "./command.js";
+import type { OrderKindName, RejectReasonValue, Vec } from "./command.js";
 import type { EnemyKindAmounts, NestComposition } from "./composition.js";
 
 export type NestCompositionView = Readonly<Omit<NestComposition, "kind_percent">> & {
@@ -54,6 +54,15 @@ export interface AdventurerView {
   readonly revive_at?: number;
 }
 
+export interface UltimateView {
+  readonly job: string;
+  readonly remaining_ticks: number;
+  readonly ready: boolean;
+  readonly reason?: RejectReasonValue;
+  readonly target_count: number;
+  readonly effective_total: number;
+}
+
 export interface SquadView {
   readonly order: OrderKindName;
   readonly point: Vec;
@@ -63,6 +72,7 @@ export interface SquadView {
   readonly deployed: boolean;
   readonly downed: number;
   readonly upgrade_cost: number;
+  readonly ultimate?: UltimateView;
 }
 
 /** A Hikui (灯喰い, #99), standing or announced. `id` is its enemy id, or 0 while announced. */
@@ -173,6 +183,7 @@ export interface MutableSquadView {
   deployed: boolean;
   downed: number;
   upgrade_cost: number;
+  ultimate?: UltimateView;
 }
 
 export interface MutableApexView {
