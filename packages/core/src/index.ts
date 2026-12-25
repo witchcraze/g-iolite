@@ -185,4 +185,8 @@ export {
   type GoddessTier,
 } from "./content/goddessCatalog.js";
 
-export { abilityUpgradeNode, abilityUpgradeIndex, AbilityUpgradeReject } from "./ability-upgrade.js";
+export {
+  abilityUpgradeNode,
+  abilityUpgradeIndex,
+  AbilityUpgradeReject,
+} from "./ability-upgrade.js";

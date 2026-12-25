@@ -189,7 +189,9 @@ export interface MutableAdventurerView {
   revive_at?: number;
 }
 
-export type MutableAbilityUpgradeView = { -readonly [K in keyof AbilityUpgradeView]: AbilityUpgradeView[K] };
+export type MutableAbilityUpgradeView = {
+  -readonly [K in keyof AbilityUpgradeView]: AbilityUpgradeView[K];
+};
 
 export interface MutableSquadView {
   order: OrderKindName;

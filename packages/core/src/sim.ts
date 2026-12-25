@@ -1672,7 +1672,10 @@ export class Sim {
       if (this.abilityTpLevels !== undefined && abilityUpgradeIndex(c.node) !== undefined) {
         this.buyAbilityUpgrade(c);
       } else {
-        this.buy(c.node === NodeName.Deploy ? NODE_RECRUIT_IDX : nodeIndex(tables, c.node ?? ""), c);
+        this.buy(
+          c.node === NodeName.Deploy ? NODE_RECRUIT_IDX : nodeIndex(tables, c.node ?? ""),
+          c,
+        );
       }
     } else if (c.type === CommandType.Ultimate) {
       this.castUltimate(c.squad);

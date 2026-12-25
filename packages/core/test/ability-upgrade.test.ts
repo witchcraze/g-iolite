@@ -35,6 +35,9 @@ function buy(squad = 1, node = abilityUpgradeNode("snipe")): Command {
 describe("TP ability upgrade plan candidate (#477)", () => {
   it("routes exact stable ability IDs without changing legacy purchases", () => {
     expect(abilityUpgradeIndex(abilityUpgradeNode("snipe"))).toBe(snipe);
+    for (const raw of [123, {}, null, []]) {
+      expect(abilityUpgradeIndex(raw as unknown as string)).toBeUndefined();
+    }
     for (const node of Object.values(NodeName)) {
       expect(abilityUpgradeIndex(node)).toBeUndefined();
       expect(planAbilityUpgrade(setup(1), [], 1, 1000, buy(1, node))).toBeUndefined();

@@ -13,7 +13,9 @@ export function abilityUpgradeNode(ability: string): string {
 
 /** Undefined means a different purchase; -1 means an invalid ability ID. */
 export function abilityUpgradeIndex(node: string | undefined): number | undefined {
-  return node?.startsWith(PREFIX) ? abilityIndex(tables, node.slice(PREFIX.length)) : undefined;
+  return typeof node === "string" && node.startsWith(PREFIX)
+    ? abilityIndex(tables, node.slice(PREFIX.length))
+    : undefined;
 }
 
 export const AbilityUpgradeReject = {
