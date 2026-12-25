@@ -5,6 +5,7 @@ import {
   Session,
   adjutantKindForPreset,
   deriveAdjutantSeed,
+  debugGoddessTrialAdjutants,
   firstProfile,
   normalOriginFromProfile,
   replaySession,
@@ -58,6 +59,39 @@ describe("guild attack trial session (#463)", () => {
           playMode: "normal",
         }),
     ).toThrow(/normal plan/);
+  });
+
+  it("keeps current normal-origin replay separate from the previous simulation rules", () => {
+    const profile = firstProfile();
+    const normal = runFromProfile(profile);
+    const s = new Session({
+      seed: 1,
+      setup: normal.setup,
+      normalOrigin: normalOriginFromProfile(profile),
+      playMode: "normal",
+    });
+    while (!s.over()) s.advanceBy(60_000);
+    const replay = s.replay();
+    expect(replay.normal_ability_schema_version).toBe(3);
+    expect(replay.setup.guild_attack_trial).toBeUndefined();
+    expect(replaySession(replay)).toEqual({ result: s.result(), replay });
+    // Acquisition schema migration is not a compatibility promise across
+    // simulation rule versions. Preserve the original rule-24 replay record.
+    expect(() => replaySession({ ...replay, rules_version: 24 })).toThrow(/rules version 24/);
+  });
+
+  it("can independently select the existing shared tactical debug goddess trial", () => {
+    const setup = resolveSetupPreset("guild_attack_trial");
+    const adjutants = debugGoddessTrialAdjutants("shared_tactical", setup.squad_jobs.length);
+    const s = new Session({ seed: 1, setup, playMode: "debug", adjutants });
+    while (!s.over()) s.advanceBy(60_000);
+    const replay = s.replay();
+    expect(replay.setup.guild_attack_trial).toBe(true);
+    expect(
+      replay.adjutant_log.filter((e) => e.enabled).map((e) => [e.goddess_id, e.profile_version]),
+    ).toEqual(Array.from({ length: setup.squad_jobs.length }, () => ["trial_tactical", 1]));
+    expect(replaySession(replay)).toEqual({ result: s.result(), replay });
+    expect(() => replaySession({ ...replay, play_mode: "normal" })).toThrow(/debug play mode/);
   });
 
   it("delivers separate surviving contact, damage, and later kills; rejects altered replay mode", () => {

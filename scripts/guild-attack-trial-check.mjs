@@ -1,4 +1,6 @@
 // #463: small same-seed actual-core smoke; no new performance values.
+// performance.now() measures wall-clock elapsed time, not process CPU time.
+// Timing fields are not part of the deterministic digest.
 // After the normal workspace build, run from repo root:
 //   node scripts/guild-attack-trial-check.mjs
 import assert from "node:assert/strict";
@@ -120,7 +122,7 @@ function one(seed, role, on) {
     downs: result.record.downs,
     capped: result.record.spawn_capped ?? 0,
     rawHash: sha({ result, inputs }),
-    cpuUsPerStep: Math.round((elapsed * 1000) / steps),
+    wallUsPerStep: Math.round((elapsed * 1000) / steps),
   };
 }
 const rows = [];
@@ -154,7 +156,7 @@ for (const on of [false, true])
           nests: med(cases.map((x) => x.nests)),
           ...counts,
           peakRetained: Math.max(...cases.map((x) => x.peakRetained)),
-          cpuUsPerStep: med(cases.map((x) => x.cpuUsPerStep)),
+          wallUsPerStep: med(cases.map((x) => x.wallUsPerStep)),
         }),
       );
     }
@@ -165,7 +167,7 @@ console.log(
     source: "same assigned bot seed per preparation",
     rawSha: sha(
       rows.map((row) =>
-        Object.fromEntries(Object.entries(row).filter(([key]) => key !== "cpuUsPerStep")),
+        Object.fromEntries(Object.entries(row).filter(([key]) => key !== "wallUsPerStep")),
       ),
     ),
   }),
