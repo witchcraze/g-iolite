@@ -61,6 +61,7 @@ export {
 export {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
+  SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
   type AdjutantConfig,
   type AdjutantToggle,
   type CommandInput,

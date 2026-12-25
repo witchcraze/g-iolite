@@ -2,9 +2,17 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { defaultSetup, firstStateSetup, newSim, RUN_TICKS, type Setup } from "@g-iolite/core";
+import {
+  defaultSetup,
+  firstStateSetup,
+  newSim,
+  RejectReason,
+  RUN_TICKS,
+  type Setup,
+} from "@g-iolite/core";
 import { runCli } from "../src/cli.js";
 import { verifyReplay } from "../src/replay.js";
+import { checkSetup } from "../src/batch.js";
 
 function finished(seed: number, setup: Setup) {
   const sim = newSim({ seed, setup });
@@ -44,6 +52,35 @@ describe("finished replay verification", () => {
       });
     }
   }
+
+  it("preserves explicit empty-node ultimate rejection when verifying a debug replay", () => {
+    const base = defaultSetup();
+    const setup: Setup = {
+      ...base,
+      unlocked: { ...base.unlocked, jobs: [...base.unlocked.jobs, "knight"] },
+      squad_jobs: ["knight", ...base.squad_jobs.slice(1)],
+      start: [{ squad: 1, job: "knight" }],
+      ultimate_jobs: ["knight"],
+    };
+    expect(() => checkSetup(setup, "trial")).not.toThrow();
+    expect(() => checkSetup({ ...setup, ultimate_jobs: ["warrior"] }, "trial")).toThrow(
+      /ultimate_jobs/,
+    );
+    const sim = newSim({ seed: 1, setup });
+    sim.step([{ tick: 0, type: "ultimate", squad: 1, node: "" }]);
+    while (!sim.over()) sim.step();
+    const replay = sim.replay();
+    expect(replay.commands[0]!.node).toBe("");
+    expect(sim.result().record.rejected[0]!.reason).toBe(RejectReason.UltimateInvalidPayload);
+    const verified = verifyReplay(JSON.parse(JSON.stringify({ ...replay, play_mode: "debug" })));
+    expect(verified.report).toMatchObject({ status: "match", result: sim.result() });
+    expect(verified.commands).toEqual(replay.commands);
+    const stripped = verifyReplay({
+      ...replay,
+      commands: [{ tick: 0, type: "ultimate", squad: 1 }],
+    });
+    expect(stripped.report.status).toBe("mismatch");
+  });
 
   it("distinguishes unchanged/mismatching/unsupported and malformed logs", async () => {
     const { replay, result } = finished(1, firstStateSetup());

@@ -107,6 +107,7 @@ import {
   type TerrainView,
 } from "./terrain.js";
 import { makeMap, nestGap } from "./terrainMap.js";
+import { ultimateForJob, ULTIMATE_CD_TICKS, type UltimateDef } from "./ultimate.js";
 import { DEFAULT_TUNING, type Tuning } from "./tuning.js";
 import {
   EV_ADV_HIT,
@@ -129,6 +130,10 @@ import {
   EV_START,
   EV_WIN,
   EV_WINDOW,
+  EV_ULTIMATE,
+  EV_ULTIMATE_HIT,
+  EV_ULTIMATE_HIT_NEST,
+  EV_ULTIMATE_HEAL,
   FORMAT_VERSION,
   RULES_VERSION,
   type ApexRecord,
@@ -169,6 +174,7 @@ import type {
   SquadView,
   View,
   ViewBuffer,
+  UltimateView,
 } from "./view.js";
 
 export interface Config {
@@ -288,6 +294,34 @@ interface Burst {
   radius: number;
 }
 
+type UltimateTargetKind =
+  typeof EV_ULTIMATE_HIT | typeof EV_ULTIMATE_HIT_NEST | typeof EV_ULTIMATE_HEAL;
+interface UltimateTarget {
+  kind: UltimateTargetKind;
+  target: { id: number; pos: Vec; hp: number; maxHP: number };
+  priority: number;
+  rank: number;
+  d2: number;
+  amount: number;
+}
+
+interface UltimatePlan {
+  reason: RejectReasonValue | "";
+  remaining: number;
+  targets: UltimateTarget[];
+}
+
+// Stable, unique order: priority, descending rank, nearest caster, kind, ID.
+function compareUltimateTarget(a: UltimateTarget, b: UltimateTarget): number {
+  return (
+    a.priority - b.priority ||
+    b.rank - a.rank ||
+    a.d2 - b.d2 ||
+    a.kind - b.kind ||
+    a.target.id - b.target.id
+  );
+}
+
 const END_FALL = 0;
 const END_TIME = 1;
 
@@ -325,6 +359,8 @@ export class Sim {
   /** Route to each squad's destination (null on a map without terrain). */
   private readonly squadRoute: (Field | null)[];
   private readonly orderTick: number[];
+  /** Absolute ready ticks, -1 before first deployment; absent in legacy setups. */
+  private readonly ultimateReadyAt?: number[];
   private pending: Spawn[] = [];
 
   private nextAdvID = 0;
@@ -435,6 +471,8 @@ export class Sim {
     this.rawSetup = cloneSetup(cfgSetup);
     this.seed = cfg.seed;
     this.setup = resolved;
+    if (resolved.ultimateJobs.length > 0)
+      this.ultimateReadyAt = new Array<number>(resolved.squadJob.length).fill(-1);
     this.sqMembersScratch = new Int32Array(resolved.squadJob.length);
     this.sqDownedScratch = new Int32Array(resolved.squadJob.length);
     this.tuning = resolved.tuning;
@@ -579,7 +617,9 @@ export class Sim {
         type: c.type,
         squad: c.squad,
         ...(c.point !== undefined ? { point: { x: c.point.x, y: c.point.y } } : {}),
-        ...(c.node !== undefined && c.node !== "" ? { node: c.node } : {}),
+        ...(c.node !== undefined && (c.type === CommandType.Ultimate || c.node !== "")
+          ? { node: c.node }
+          : {}),
       };
       return copy;
     });
@@ -596,7 +636,9 @@ export class Sim {
         type: raw.type,
         squad: raw.squad,
         ...(raw.point !== undefined ? { point: { x: raw.point.x, y: raw.point.y } } : {}),
-        ...(raw.node !== undefined && raw.node !== "" ? { node: raw.node } : {}),
+        ...(raw.node !== undefined && (raw.type === CommandType.Ultimate || raw.node !== "")
+          ? { node: raw.node }
+          : {}),
       };
       this.inputLog.push(c);
       this.command(i, c);
@@ -671,6 +713,16 @@ export class Sim {
         for (const a of equipment) fnvInt(h, a);
       }
       fnvInt(h, -1);
+    }
+    // Techniques are an opt-in setup identity and their absolute CD is state.
+    if (this.ultimateReadyAt !== undefined) {
+      fnvString(h, "ultimate_jobs");
+      for (const j of this.setup.ultimateJobs) fnvInt(h, j);
+      fnvInt(h, -1);
+      for (let q = 0; q < this.ultimateReadyAt.length; q++) {
+        fnvInt(h, this.setup.squadJob[q]!);
+        fnvInt(h, this.ultimateReadyAt[q]!);
+      }
     }
     // The enemy and Hikui kinds (#160) likewise, only when the setup lists them.
     if (this.setup.kindsSet) {
@@ -805,6 +857,9 @@ export class Sim {
         arrivals: this.rec.arrivals,
         downs: this.rec.downs,
         ...(this.capped > 0 ? { spawn_capped: this.capped } : {}),
+        ...(this.rec.ultimates !== undefined
+          ? { ultimates: this.rec.ultimates.map((u) => ({ ...u })) }
+          : {}),
       },
     };
   }
@@ -943,6 +998,8 @@ export class Sim {
           if (this.advs[i]!.downed) downed++;
         }
       }
+      const ultimate =
+        this.ultimateReadyAt === undefined ? undefined : this.ultimateView(q + 1, members);
       squadsArr.push({
         order: orderKindName(o.kind),
         point: { x: o.point.x, y: o.point.y },
@@ -951,6 +1008,7 @@ export class Sim {
         deployed: members > 0,
         downed,
         upgrade_cost: this.upgradeCost(q + 1),
+        ...(ultimate !== undefined ? { ultimate } : {}),
       });
     }
 
@@ -1222,6 +1280,10 @@ export class Sim {
       if (nextDeploySquad === 0 && !sv.deployed) nextDeploySquad = q + 1;
       sv.downed = sqDowned0[q]!;
       sv.upgrade_cost = this.upgradeCost(q + 1);
+      const ultimate =
+        this.ultimateReadyAt === undefined ? undefined : this.ultimateView(q + 1, sv.members);
+      if (ultimate !== undefined) sv.ultimate = ultimate;
+      else if (sv.ultimate !== undefined) delete sv.ultimate;
     }
 
     out.tick = this.tickNum;
@@ -1364,7 +1426,12 @@ export class Sim {
   }
 
   private validateCommand(c: Command): RejectReasonValue | "" {
-    if (c.type !== CommandType.Move && c.type !== CommandType.Run && c.type !== CommandType.Buy) {
+    if (
+      c.type !== CommandType.Move &&
+      c.type !== CommandType.Run &&
+      c.type !== CommandType.Buy &&
+      c.type !== CommandType.Ultimate
+    ) {
       return RejectReason.UnknownType;
     }
     // A squad the setup does not have is unknown too (#121).
@@ -1372,6 +1439,11 @@ export class Sim {
       return RejectReason.UnknownSquad;
     }
     const members = this.squadSize(c.squad);
+    if (c.type === CommandType.Ultimate) {
+      if (members === 0) return RejectReason.Undeployed;
+      if (c.point !== undefined || c.node !== undefined) return RejectReason.UltimateInvalidPayload;
+      return this.ultimatePlan(c.squad, members).reason;
+    }
     if (c.type !== CommandType.Buy) {
       if (members === 0) return RejectReason.Undeployed;
       if (c.point === undefined) {
@@ -1436,7 +1508,9 @@ export class Sim {
         tick: this.tickNum,
         index,
         type: c.type,
-        ...(c.node !== undefined && c.node !== "" ? { node: c.node } : {}),
+        ...(c.node !== undefined && (c.type === CommandType.Ultimate || c.node !== "")
+          ? { node: c.node }
+          : {}),
         reason,
       };
       this.rec.rejected.push(rej);
@@ -1463,8 +1537,178 @@ export class Sim {
       }
     } else if (c.type === CommandType.Buy) {
       this.buy(c.node === NodeName.Deploy ? NODE_RECRUIT_IDX : nodeIndex(tables, c.node ?? ""), c);
+    } else if (c.type === CommandType.Ultimate) {
+      this.castUltimate(c.squad);
     }
     this.event2(EV_COMMAND, index, c.squad);
+  }
+
+  private ultimateDef(squad: number): UltimateDef | undefined {
+    const job = this.setup.squadJob[squad - 1]!;
+    return this.setup.ultimateJobs.includes(job) ? ultimateForJob(jobName(job)) : undefined;
+  }
+
+  private ultimatePlan(squad: number, members: number): UltimatePlan {
+    const def = this.ultimateDef(squad);
+    const until = this.ultimateReadyAt?.[squad - 1] ?? -1;
+    const remaining = until < 0 ? ULTIMATE_CD_TICKS : Math.max(0, until - this.tickNum);
+    const targets: UltimateTarget[] = [];
+    if (members === 0) return { reason: RejectReason.Undeployed, remaining, targets };
+    if (def === undefined) return { reason: RejectReason.UltimateLocked, remaining, targets };
+    if (remaining > 0) return { reason: RejectReason.UltimateCooldown, remaining, targets };
+
+    // Exact current positions and living/eligible members, not the attack-phase
+    // caches: earlier commands in this same tick may have moved the order,
+    // recruited, upgraded, revived, killed, or healed.
+    const job = this.setup.squadJob[squad - 1]!;
+    const casters = this.advs.filter(
+      (a) => a.squad === squad && a.job === job && !a.downed && this.fights(a),
+    );
+    if (casters.length === 0) return { reason: RejectReason.UltimateNoCaster, remaining, targets };
+    const radius = Math.max(1, this.scaled(def.radius));
+    const limit = (radius + 1) * (radius + 1);
+    // Cheap exact broad phase for ready squads. Its bounds come from the
+    // current casters, not a potentially stale combat grid; the per-caster
+    // circle below still decides reach for dispersed formations.
+    let minX = casters[0]!.pos.x,
+      maxX = minX;
+    let minY = casters[0]!.pos.y,
+      maxY = minY;
+    for (const a of casters) {
+      minX = Math.min(minX, a.pos.x);
+      maxX = Math.max(maxX, a.pos.x);
+      minY = Math.min(minY, a.pos.y);
+      maxY = Math.max(maxY, a.pos.y);
+    }
+    minX -= radius;
+    maxX += radius;
+    minY -= radius;
+    maxY += radius;
+    const consider = (
+      kind: UltimateTargetKind,
+      target: UltimateTarget["target"],
+      priority: number,
+      rank: number,
+      maximum: number,
+    ): void => {
+      const { x, y } = target.pos;
+      if (x < minX || x > maxX || y < minY || y > maxY) return;
+      let d2 = limit;
+      let sum = 0;
+      for (const caster of casters) {
+        const d = dist2(caster.pos, target.pos);
+        if (d >= limit) continue;
+        d2 = Math.min(d2, d);
+        sum += caster.attack;
+      }
+      if (d2 === limit) return;
+      // Split the percent product to avoid unsafe intermediate integers at
+      // the upper tuning bounds. One truncation on the total, not per caster.
+      const whole = Math.trunc(sum / 100);
+      const amount = Math.min(maximum, whole * def.pct + Math.trunc(((sum % 100) * def.pct) / 100));
+      if (amount <= 0) return;
+      if (targets.length === def.cap) {
+        const last = targets[targets.length - 1]!;
+        // No allocation for candidates outside the bounded top list.
+        const cmp =
+          priority - last.priority ||
+          last.rank - rank ||
+          d2 - last.d2 ||
+          kind - last.kind ||
+          target.id - last.target.id;
+        if (cmp >= 0) return;
+      }
+      const candidate: UltimateTarget = { kind, target, priority, rank, d2, amount };
+      let at = targets.length;
+      while (at > 0 && compareUltimateTarget(candidate, targets[at - 1]!) < 0) at--;
+      targets.splice(at, 0, candidate);
+      if (targets.length > def.cap) targets.pop();
+    };
+    if (def.kind === "heal") {
+      for (const a of this.advs) {
+        const missing = a.maxHP - a.hp;
+        if (!a.downed && missing > 0) consider(EV_ULTIMATE_HEAL, a, 0, missing, missing);
+      }
+    } else {
+      for (const e of this.enemies) {
+        if (e.hp <= 0) continue;
+        const priority = def.kind === "snipe" ? (e.tier > 0 ? 0 : 2) : 0;
+        const rank = def.kind === "snipe" ? e.maxHP : 0;
+        consider(EV_ULTIMATE_HIT, e, priority, rank, e.hp);
+      }
+      if (def.kind === "snipe") {
+        for (const n of this.nests) {
+          if (n.open && !n.destroyed && n.hp > 0) consider(EV_ULTIMATE_HIT_NEST, n, 1, 0, n.hp);
+        }
+      }
+    }
+    return {
+      reason: targets.length === 0 ? RejectReason.UltimateNoTarget : "",
+      remaining,
+      targets,
+    };
+  }
+
+  private ultimateView(squad: number, members: number): UltimateView | undefined {
+    if (this.ultimateDef(squad) === undefined) return undefined;
+    const plan = this.ultimatePlan(squad, members);
+    const cap =
+      this.cmdMinute === Math.trunc(this.tickNum / TICKS_PER_MINUTE) &&
+      this.cmdUsed >= this.tuning.commands_per_min;
+    const reason = plan.reason || (cap ? RejectReason.CommandCap : "");
+    return {
+      job: jobName(this.setup.squadJob[squad - 1]!),
+      remaining_ticks: plan.remaining,
+      ready: reason === "",
+      ...(reason !== "" ? { reason } : {}),
+      target_count: plan.targets.length,
+      effective_total: plan.targets.reduce((sum, t) => sum + t.amount, 0),
+    };
+  }
+
+  private castUltimate(squad: number): void {
+    // Re-evaluate against the same committed state as validation (only the
+    // shared command counter changed), so no mutable plan survives a command.
+    const { targets } = this.ultimatePlan(squad, this.squadSize(squad));
+    const job = this.setup.squadJob[squad - 1]!;
+    this.ultimateReadyAt![squad - 1] = this.tickNum + ULTIMATE_CD_TICKS;
+    this.rec.ultimates ??= [];
+    const effective = targets.reduce((sum, t) => sum + t.amount, 0);
+    this.rec.ultimates.push({
+      tick: this.tickNum,
+      squad,
+      job: jobName(job),
+      target_count: targets.length,
+      effective_total: effective,
+    });
+    // Commit the actual effect to the replay hash irrespective of the optional
+    // presentation sink. It does not use the sink or presentation state.
+    fnvString(this.hash, "ultimate");
+    fnvInt(this.hash, this.tickNum);
+    fnvInt(this.hash, squad);
+    fnvInt(this.hash, job);
+    fnvInt(this.hash, targets.length);
+    const sink = this.eventSink;
+    if (sink !== undefined) sink(this.tickNum, EV_ULTIMATE, squad, job, targets.length);
+    let deadEnemy = false;
+    for (const t of targets) {
+      const v = t.target;
+      if (t.kind === EV_ULTIMATE_HEAL) v.hp += t.amount;
+      else v.hp -= t.amount;
+      if (t.kind === EV_ULTIMATE_HIT && v.hp === 0) deadEnemy = true;
+      fnvInt(this.hash, t.kind);
+      fnvInt(this.hash, v.id);
+      fnvInt(this.hash, t.amount);
+      if (sink !== undefined) sink(this.tickNum, t.kind, squad, v.id, t.amount);
+    }
+    // Reuse canonical kill/credit and nest destruction paths, not attack(),
+    // its hit/burst bookkeeping, or its cached grid. Later commands and the
+    // normal movement/attack phase see the actual remaining entities.
+    if (deadEnemy) this.removeDead();
+    for (const t of targets) {
+      if (t.kind === EV_ULTIMATE_HIT_NEST && t.target.hp === 0)
+        this.destroyNest(this.nestByID(t.target.id)!);
+    }
   }
 
   private buy(node: number, c: Command): void {
@@ -1611,6 +1855,13 @@ export class Sim {
     };
     this.refreshAdvViewRange(adv);
     this.advs.push(adv);
+    if (
+      this.ultimateReadyAt !== undefined &&
+      this.ultimateReadyAt[squad - 1] === -1 &&
+      this.ultimateDef(squad) !== undefined
+    ) {
+      this.ultimateReadyAt[squad - 1] = this.tickNum + ULTIMATE_CD_TICKS;
+    }
     this.event3(EV_RECRUIT, this.nextAdvID, squad, job);
   }
 
@@ -2623,6 +2874,12 @@ export class Sim {
     const reachable = new Array<boolean>(tables.jobs.length).fill(false);
     for (const job of this.setup.squadJob) reachable[job] = true;
     for (const member of this.setup.start) reachable[jobIndex(tables, member.job)] = true;
+    // Only actual assigned techniques can affect far-enemy stride safety.
+    for (const job of this.setup.squadJob) {
+      if (!this.setup.ultimateJobs.includes(job)) continue;
+      const def = ultimateForJob(jobName(job))!;
+      range = Math.max(range, Math.max(1, this.scaled(def.radius)));
+    }
     const abilities = [-1, ...this.setup.unlockedAbilities];
     for (let i = 0; i < tables.jobs.length; i++) {
       if (!reachable[i]) continue;
@@ -3510,6 +3767,7 @@ function cloneSetup(s: Setup): Setup {
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
     ...(s.ability_slots !== undefined ? { ability_slots: { ...s.ability_slots } } : {}),
+    ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: [...s.ultimate_jobs] } : {}),
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: [...s.apex_kinds] } : {}),

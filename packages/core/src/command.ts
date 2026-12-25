@@ -9,6 +9,7 @@ export const CommandType = {
   Move: "move",
   Run: "run",
   Buy: "buy",
+  Ultimate: "ultimate",
 } as const;
 
 export type CommandTypeValue = (typeof CommandType)[keyof typeof CommandType] | (string & {});
@@ -44,6 +45,11 @@ export const RejectReason = {
   UnknownNode: "unknown_node",
   NoneDowned: "nobody_downed",
   CommandCap: "command_cap",
+  UltimateInvalidPayload: "ultimate_invalid_payload",
+  UltimateLocked: "ultimate_locked",
+  UltimateCooldown: "ultimate_cooldown",
+  UltimateNoCaster: "ultimate_no_caster",
+  UltimateNoTarget: "ultimate_no_target",
 } as const;
 
 export type RejectReasonValue = (typeof RejectReason)[keyof typeof RejectReason];

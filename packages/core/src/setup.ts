@@ -1,4 +1,4 @@
-import { abilityIndex, enemyIndex, jobIndex } from "./content/index.js";
+import { JobTier, abilityIndex, enemyIndex, jobIndex } from "./content/index.js";
 import {
   APEX_KINDS,
   ENEMY_FAST,
@@ -10,6 +10,7 @@ import {
   recruitNode,
   tables,
 } from "./params.js";
+import { ultimateForJob } from "./ultimate.js";
 import { resolveTuning, type Tuning, type TuningOverrides } from "./tuning.js";
 
 export interface Unlocked {
@@ -44,6 +45,8 @@ export interface Setup {
   readonly abilities: readonly JobAbility[];
   /** Opt-in per-job ability capacity (1–3 for the prototype). Omitted jobs have one slot. */
   readonly ability_slots?: Readonly<Record<string, number>>;
+  /** Explicit debug trial permission, by unlocked job ID; absent/empty means no technique. */
+  readonly ultimate_jobs?: readonly string[];
   /**
    * The enemy kinds that may come out of nests (#160): "normal"; "strong", from
    * the "strong kinds mix in" escalation; and "fast", as the ring of nests
@@ -264,6 +267,8 @@ export interface ResolvedSetup {
   readonly start: readonly Member[];
   readonly abilityOf: readonly (readonly number[])[];
   readonly abilitySlots: readonly number[];
+  /** Validated technique permissions, in canonical job table order. */
+  readonly ultimateJobs: readonly number[];
   /** Validated unlocked ability IDs, in table order. Includes unequipped abilities. */
   readonly unlockedAbilities: readonly number[];
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
@@ -327,6 +332,29 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     }
     return { id: j, ok: true };
   };
+
+  const ultimateJobs: number[] = [];
+  if (st.ultimate_jobs !== undefined) {
+    if (!Array.isArray(st.ultimate_jobs)) {
+      add("ultimate_jobs must be a list");
+    } else {
+      for (const name of st.ultimate_jobs) {
+        const { id, ok } = jobOf("ultimate_jobs", name);
+        if (!ok) continue;
+        if (
+          ultimateForJob(name) === undefined ||
+          (tables.jobs[id]!.tier !== JobTier.Silver && tables.jobs[id]!.tier !== JobTier.Gold)
+        ) {
+          add(`ultimate_jobs: job "${name}" has no technique`);
+        } else if (ultimateJobs.includes(id)) {
+          add(`ultimate_jobs: job "${name}" listed twice`);
+        } else {
+          ultimateJobs.push(id);
+        }
+      }
+      ultimateJobs.sort((a, b) => a - b);
+    }
+  }
 
   const count = st.squad_jobs.length;
   if (count < 1 || count > MAX_SQUADS) {
@@ -472,6 +500,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),
       abilityOf,
       abilitySlots,
+      ultimateJobs,
       unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
       nestComposition: st.nest_composition === true,

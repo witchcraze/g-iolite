@@ -197,6 +197,60 @@ for (const setup of ["default", "first_state"] as const) {
   });
 }
 
+for (const preset of ["jobs_silver_ultimate", "jobs_gold_ultimate"] as const) {
+  test(`${preset} starts only the explicit debug trial in the real Worker (#156)`, async ({
+    page,
+  }) => {
+    const expected = resolveSetupPreset(preset);
+    await page.goto("/?mode=debug");
+    const launch = chooser(page);
+    await launch.getByLabel("試遊する準備").selectOption(preset);
+    await launch.getByLabel(/シード/).fill("1");
+    await launch.getByRole("button", { name: "試遊を始める" }).click();
+    await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+    await expect
+      .poll(() => starts(page))
+      .toMatchObject([{ seed: 1, setup: expected, playMode: "debug" }]);
+    await expect
+      .poll(() => page.evaluate(() => window.e2eMode.started))
+      .toMatchObject([
+        {
+          setup: expected,
+          view: {
+            squads: expected.squad_jobs.map((job, i) => ({
+              job,
+              ultimate: {
+                job,
+                remaining_ticks: 600,
+                ready: false,
+                reason: i === 0 ? "ultimate_cooldown" : "not_deployed",
+              },
+            })),
+          },
+        },
+      ]);
+    await assertIsolated(page);
+    await expect(page.getByRole("button", { name: /必殺技/ })).toHaveCount(0);
+
+    // Merely knowing the opt-in preparation name cannot launch it in normal mode.
+    await page.goto(`/?seed=1&setup=${preset}&debug`);
+    await expect(formation(page)).toBeVisible();
+    await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+    await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
+    await formation(page).getByRole("button", { name: "ランを始める" }).click();
+    await expect
+      .poll(() => starts(page))
+      .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+    expect((await starts(page))[0]!.setup?.ultimate_jobs).toBeUndefined();
+    await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+    expect(
+      await page.evaluate(() =>
+        window.e2eMode.started[0]!.view.squads.some((q) => "ultimate" in q),
+      ),
+    ).toBe(false);
+  });
+}
+
 test("multi-slot trial lists actual equipment and starts the isolated debug setup (#184)", async ({
   page,
 }) => {

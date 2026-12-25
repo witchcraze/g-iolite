@@ -1,6 +1,6 @@
 {
   "format_version": 5,
-  "rules_version": 23,
+  "rules_version": 24,
   "cases": [
     {
       "name": "empty",
@@ -24561,6 +24561,210 @@
           "spawn_windows_without_nest": 0,
           "arrivals": 50,
           "downs": 10
+        }
+      }
+    },
+    {
+      "name": "ultimate_trial",
+      "seed": 1,
+      "config": {
+        "seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "knight"
+            },
+            {
+              "squad": 1,
+              "job": "ranger"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5,
+            "range_percent": 2000,
+            "guild_durability": 100000,
+            "adventurer_hp_percent": 1000,
+            "nest_base_hp": 100000,
+            "small_nest_hp": 100000,
+            "terrain_land_count": 0,
+            "terrain_ridge_count": 0
+          },
+          "ultimate_jobs": [
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ]
+        }
+      },
+      "inputs": [
+        {
+          "tick": 0,
+          "type": "ultimate",
+          "squad": 1,
+          "node": ""
+        },
+        {
+          "tick": 0,
+          "type": "buy",
+          "squad": 2,
+          "node": "deploy"
+        },
+        {
+          "tick": 600,
+          "type": "ultimate",
+          "squad": 2
+        },
+        {
+          "tick": 600,
+          "type": "ultimate",
+          "squad": 2
+        },
+        {
+          "tick": 1200,
+          "type": "ultimate",
+          "squad": 1
+        }
+      ],
+      "expected": {
+        "format_version": 5,
+        "seed": 1,
+        "won": false,
+        "fell_tick": 6548,
+        "end_tick": 6548,
+        "depth": 3,
+        "apex_kills": 0,
+        "score": 400,
+        "score_kills": 400,
+        "score_nests": 0,
+        "score_apex": 0,
+        "kills": 277,
+        "nests_destroyed": 0,
+        "adventurers": 3,
+        "loot": 847,
+        "hash": "d5f1af56ac1d61e2",
+        "content_hash": "685bb3b68a2a9fc4",
+        "record": {
+          "loot_start_centi": 60000,
+          "loot_time_centi": 0,
+          "loot_kills_centi": 27700,
+          "loot_spent": [
+            {
+              "node": "recruit",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "upgrade",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "revive",
+              "count": 0,
+              "loot_centi": 0
+            },
+            {
+              "node": "deploy",
+              "count": 1,
+              "loot_centi": 3000
+            }
+          ],
+          "nests_destroyed": [],
+          "guild_fell_tick": 6548,
+          "end_tick": 6548,
+          "depth_ticks": [
+            1882,
+            4110
+          ],
+          "apexes": [
+            {
+              "tier": 2,
+              "kind": "fortress",
+              "forecast_tick": 1882,
+              "appear_tick": 2032,
+              "kill_tick": -1
+            },
+            {
+              "tier": 3,
+              "kind": "fortress",
+              "forecast_tick": 4110,
+              "appear_tick": 4260,
+              "kill_tick": -1
+            }
+          ],
+          "commands_accepted": 2,
+          "rejected": [
+            {
+              "tick": 0,
+              "index": 0,
+              "type": "ultimate",
+              "node": "",
+              "reason": "ultimate_invalid_payload"
+            },
+            {
+              "tick": 600,
+              "index": 1,
+              "type": "ultimate",
+              "reason": "ultimate_cooldown"
+            },
+            {
+              "tick": 1200,
+              "index": 0,
+              "type": "ultimate",
+              "reason": "ultimate_no_target"
+            }
+          ],
+          "spawned": 907,
+          "spawn_decided": 923,
+          "spawn_windows_without_nest": 0,
+          "arrivals": 502,
+          "downs": 32,
+          "ultimates": [
+            {
+              "tick": 600,
+              "squad": 2,
+              "job": "ranger",
+              "target_count": 1,
+              "effective_total": 600
+            }
+          ]
         }
       }
     }
