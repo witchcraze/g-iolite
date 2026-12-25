@@ -16,7 +16,13 @@ import {
   type ChartRow,
 } from "./chartRows.js";
 import { button, resourceHelp } from "./dom.js";
-import { abilityLabel, goddessLabel, jobLabel, RESOURCE_LABELS, resourceName } from "./labels.js";
+import {
+  abilityChoiceLabel,
+  goddessLabel,
+  jobLabel,
+  RESOURCE_LABELS,
+  resourceName,
+} from "./labels.js";
 import { SAVE_PROBLEM_LABELS, type ProfileStore } from "./save.js";
 
 /**
@@ -162,7 +168,7 @@ export class FormationScreen {
             `${jobLabel(job)}のアビリティ`,
             selected,
             ["", ...unlocked.abilities],
-            (id) => (id === "" ? "なし" : abilityLabel(id)),
+            (id) => (id === "" ? "なし" : abilityChoiceLabel(id)),
             (next, value) => withJobAbility(next, job, value === "" ? null : value),
           ),
         );

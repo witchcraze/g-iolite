@@ -178,5 +178,6 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     expect(archer.status).toBe("open");
     const snipe = chartRows(profile).find((r) => r.id === "ability_snipe")!;
     expect(snipe.status).toBe("available");
+    expect(snipe.changes).toContain("闇だまり・灯喰い全型へのダメージ2倍");
   });
 });

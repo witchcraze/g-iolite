@@ -431,3 +431,42 @@ test("Iolite's named assignment is saved and replays with the original bot kind 
     await result.getByRole("button", { name: "編成画面へ" }).click();
   }
 });
+
+test("Snipe explains its all-Hikui targets from the formation screen (#205)", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "g-iolite.profile",
+      JSON.stringify({
+        schema_version: 2,
+        stars: 5000,
+        opened: [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "squad_limit_up_2",
+          "job_archer",
+        ],
+        formation: null,
+      }),
+    );
+  });
+  await page.goto("/");
+  const dialog = screen(page);
+  const item = dialog.locator('[data-item="ability_snipe"]');
+  await expect(
+    item.getByText("闇だまり・灯喰い全型へのダメージ2倍", { exact: true }),
+  ).toBeVisible();
+  await item.getByRole("button", { name: "アビリティ：狙い撃ち を開ける", exact: true }).click();
+  const ability = dialog.getByRole("combobox", { name: "弓使いのアビリティ", exact: true });
+  await expect(ability.locator('option[value="snipe"]')).toHaveText(
+    "狙い撃ち（闇だまり・灯喰い全型へのダメージ2倍）",
+  );
+  await ability.selectOption("snipe");
+  await expect(ability).toHaveValue("snipe");
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  const box = (await ability.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+});

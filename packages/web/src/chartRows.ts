@@ -10,7 +10,7 @@ import {
   type SavedProfile,
   type TuningChange,
 } from "@g-iolite/session";
-import { abilityLabel, jobLabel, RESOURCE_LABELS } from "./labels.js";
+import { abilityDescription, abilityLabel, jobLabel, RESOURCE_LABELS } from "./labels.js";
 
 /**
  * Provisional display names for tuning items whose effect keys do not carry
@@ -148,6 +148,8 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
   const toRow = (item: ChartItem, depth: number): ChartRow => {
     const opened = openItem(profile, item.id, chart);
     const refusal = opened.ok ? null : opened.errors[0]!.reason;
+    const description =
+      item.effect.kind === "ability" ? abilityDescription(item.effect.ability) : undefined;
     return {
       id: item.id,
       name: chartItemName(item),
@@ -156,7 +158,10 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
       depth,
       refusal,
       missing: item.requires.filter((need) => !profile.opened.includes(need)).map(nameOf),
-      changes: changesFor(item.id, isDefault),
+      changes: [
+        ...changesFor(item.id, isDefault),
+        ...(description === undefined ? [] : [description]),
+      ],
     };
   };
 

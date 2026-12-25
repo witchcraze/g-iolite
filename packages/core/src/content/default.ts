@@ -187,7 +187,9 @@ const DEFAULT_CONTENT: ContentSet = {
     },
     {
       name: "snipe",
-      effects: [eff(EffectKind.DamageVsTag, { tag: Tag.Nest | Tag.MidBoss, amount: 100 })],
+      effects: [
+        eff(EffectKind.DamageVsTag, { tag: Tag.Nest | Tag.MidBoss | Tag.Boss, amount: 100 }),
+      ],
     },
     { name: "pin", effects: [eff(EffectKind.SlowOnHit, { amount: 50, ticks: 20 })] },
     {

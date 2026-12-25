@@ -29,6 +29,8 @@ export interface JobPresentation extends NamedPresentation {
 }
 
 export interface AbilityPresentation extends NamedPresentation {
+  /** Short player-facing explanation, if supplied. */
+  readonly description?: string;
   /** No separate effect is needed for the current abilities. */
   readonly effect: "none";
 }
@@ -165,7 +167,12 @@ export const ABILITY_PRESENTATIONS: readonly AbilityPresentation[] = [
   { id: "brace", label: "踏ん張り", effect: "none" },
   { id: "charge", label: "突撃", effect: "none" },
   { id: "taunt", label: "挑発", effect: "none" },
-  { id: "snipe", label: "狙い撃ち", effect: "none" },
+  {
+    id: "snipe",
+    label: "狙い撃ち",
+    description: "闇だまり・灯喰い全型へのダメージ2倍",
+    effect: "none",
+  },
   { id: "pin", label: "牽制", effect: "none" },
   { id: "high_ground", label: "高所", effect: "none" },
   { id: "fireball", label: "火球", effect: "none" },
