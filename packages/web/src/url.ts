@@ -1,6 +1,9 @@
 import {
   isSetupPresetName,
   isGoddessTrialName,
+  goddessRoster,
+  MAX_GODDESS_GROWTH_LEVEL,
+  type RosterTrialSelection,
   type GoddessTrialName,
   type PlayMode,
   type SetupPresetName,
@@ -21,6 +24,7 @@ export interface ParsedRunUrl {
   /** ?debug: the exact numbers, the log, and the enemies' routes are shown. */
   readonly debug: boolean;
   readonly goddessTrial?: GoddessTrialName;
+  readonly rosterTrial?: RosterTrialSelection;
   readonly goddessTrialWasInvalid?: true;
 }
 
@@ -45,7 +49,12 @@ export function parseRunUrl(search: string): ParsedRunUrl {
   const modes = params.getAll("mode");
   const mode = modes.length === 1 && modes[0] === "debug" ? "debug" : "normal";
   const hasSettings =
-    params.has("seed") || params.has("setup") || params.has("debug") || params.has("goddess");
+    params.has("seed") ||
+    params.has("setup") ||
+    params.has("debug") ||
+    params.has("goddess") ||
+    params.has("capacity") ||
+    params.has("reaction");
   if (mode === "normal") {
     return {
       mode,
@@ -90,9 +99,27 @@ export function parseRunUrl(search: string): ParsedRunUrl {
   }
 
   const goddess = params.getAll("goddess");
+  const hasGrowth = params.has("capacity") || params.has("reaction");
   const goddessTrial =
-    goddess.length === 1 && isGoddessTrialName(goddess[0]!)
+    goddess.length === 1 && !hasGrowth && isGoddessTrialName(goddess[0]!)
       ? (goddess[0] as GoddessTrialName)
+      : undefined;
+  // Only named roster entries and fixed integer levels are accepted in debug.
+  const level = (key: string): number | undefined => {
+    const values = params.getAll(key);
+    if (values.length === 0) return 0;
+    if (values.length !== 1 || !/^\d$/.test(values[0]!)) return undefined;
+    const n = Number(values[0]);
+    return n <= MAX_GODDESS_GROWTH_LEVEL ? n : undefined;
+  };
+  const cap = level("capacity"),
+    reaction = level("reaction");
+  const rosterTrial =
+    goddess.length === 1 &&
+    goddessRoster().some((entry) => entry.id === goddess[0]) &&
+    cap !== undefined &&
+    reaction !== undefined
+      ? { id: goddess[0]!, growth: { capacity: cap, reaction } }
       : undefined;
   return {
     mode,
@@ -105,9 +132,11 @@ export function parseRunUrl(search: string): ParsedRunUrl {
     debug: params.has("debug"),
     ...(goddessTrial !== undefined
       ? { goddessTrial }
-      : goddess.length > 0
-        ? { goddessTrialWasInvalid: true as const }
-        : {}),
+      : rosterTrial !== undefined
+        ? { rosterTrial }
+        : goddess.length > 0 || hasGrowth
+          ? { goddessTrialWasInvalid: true as const }
+          : {}),
   };
 }
 
@@ -116,13 +145,18 @@ export function debugRunSearch(
   setup: SetupPresetName,
   seed: string,
   showDetails: boolean,
-  goddessTrial?: GoddessTrialName,
+  goddessTrial?: GoddessTrialName | RosterTrialSelection,
 ): string {
   const params = new URLSearchParams({ mode: "debug", setup });
   if (seed.trim() !== "") {
     params.set("seed", seed.trim());
   }
-  if (goddessTrial !== undefined) params.set("goddess", goddessTrial);
+  if (typeof goddessTrial === "string") params.set("goddess", goddessTrial);
+  else if (goddessTrial !== undefined) {
+    params.set("goddess", goddessTrial.id);
+    params.set("capacity", String(goddessTrial.growth.capacity));
+    params.set("reaction", String(goddessTrial.growth.reaction));
+  }
   if (showDetails) {
     params.set("debug", "");
   }
