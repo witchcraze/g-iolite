@@ -93,7 +93,8 @@ const reasons = (s: Sim) => s.result().record.rejected.map((r) => r.reason);
 describe("run-local ability TP purchases (#477)", () => {
   it("requires explicit positive MP trial input and retains the old MP-only result/hash", () => {
     const trial = setup();
-    const { ability_tp_trial: _flag, ...mpOnly } = trial;
+    const { ability_tp_trial: flag, ...mpOnly } = trial;
+    expect(flag).toBe(true);
     expect(validateSetup({ ...trial, ability_levels: { snipe: 0 } })).toContain(
       "core: setup: ability_tp_trial requires a positive ability_levels purchase",
     );

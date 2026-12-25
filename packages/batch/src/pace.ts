@@ -27,7 +27,7 @@ export interface PlayStyle {
 
 export interface PaceConfig {
   styles: PlayStyle[];
-  /** The chart is opened in the order of its prices, up to this item. */
+  /** The fixed-formation trunk is opened cheapest eligible first, up to this item. */
   until: string;
   bot_seed: number;
   seed_sets: SeedRange[];
@@ -161,23 +161,34 @@ interface ChartState {
   setup: Setup;
 }
 
-/** The first state, then the state after each item, cheapest first, up to `until`. */
+/** Only effects that directly change the fixed first formation's Setup.
+ * Ownership or slots alone do not choose a different job, ability or goddess.
+ */
+function changesFirstSetup(item: ChartItem): boolean {
+  return (
+    item.effect.kind === "squads" ||
+    item.effect.kind === "squad_limit" ||
+    item.effect.kind === "tuning"
+  );
+}
+
+/** The first state, then legal trunk purchases, cheapest eligible first, within the target stage. */
 export function chartStates(until: string): ChartState[] {
   const all = defaultChart().filter(isAvailable);
   const target = all.find((it) => it.id === until);
   if (target === undefined) {
     fail(`until: "${until}" is not an item that can be opened`);
   }
-  if (target.effect.kind === "job" || target.effect.kind === "ability") {
+  if (!changesFirstSetup(target)) {
     // The formation stays the first one, so the runs would not change.
     fail(`until: a run uses "${target.id}" only when the formation picks it`);
   }
   // Array sort is stable, so items of one price stay in the order of the chart.
-  // Skip job/ability branches, which need a formation pick to affect a run (#316).
+  // Skip choices that need a formation pick to affect a run (#316/#319).
+  // Do not include later stages even if a new item has a lower trial price.
   const items = all
-    .filter((it) => it.effect.kind !== "job" && it.effect.kind !== "ability")
+    .filter((it) => it.stage <= target.stage && changesFirstSetup(it))
     .sort((a, b) => a.price - b.price);
-  const last = items.findIndex((it) => it.id === until);
   const opened: string[] = [];
   const setupNow = (): Setup => {
     const profile: Profile = { stars: 0, opened: [...opened] };
@@ -189,11 +200,15 @@ export function chartStates(until: string): ChartState[] {
     return plan.value.setup;
   };
   const states: ChartState[] = [{ setup: setupNow() }];
-  for (const item of items.slice(0, last + 1)) {
-    opened.push(item.id);
+  while (items.length > 0) {
+    const next = items.findIndex((item) => item.requires.every((id) => opened.includes(id)));
+    if (next === -1) break;
+    const [item] = items.splice(next, 1);
+    opened.push(item!.id);
     states.push({ item, setup: setupNow() });
+    if (item!.id === until) return states;
   }
-  return states;
+  return fail(`until: "${until}" cannot be reached by fixed-formation trunk purchases`);
 }
 
 const p50 = (vals: readonly number[]): number => distOf(vals).p50;
