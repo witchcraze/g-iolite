@@ -683,6 +683,12 @@ export class Session {
     requireUltimateTrial(this.setup);
   }
 
+  private checkAbilityTpProfile(optedIn: boolean | undefined): void {
+    if (optedIn === true && (this.playMode !== "debug" || this.setup.ability_tp_trial !== true)) {
+      throw new RangeError("session: ability TP purchase profile requires debug ability_tp_trial");
+    }
+  }
+
   /** Validate without changing a seat or consuming its capacity. Replay checks
    * even profiled toggles that would never be reached in malformed input. */
   validateAdjutantConfig(squad: number, config: AdjutantConfig) {
@@ -692,6 +698,7 @@ export class Session {
         ? resolveNormalProfiledAdjutant(config, this.normalAssignments[squad - 1] ?? null)
         : resolveProfiledAdjutant(config, this.playMode);
     this.checkUltimateAdjutant(config.kind);
+    this.checkAbilityTpProfile(profile?.params.abilityTpPurchase);
     const derived = deriveAdjutantSeed(this.setup, squad);
     const botSeed = config.bot_seed !== undefined ? config.bot_seed : derived;
     assertValidBotSeed(botSeed);
@@ -787,6 +794,7 @@ export class Session {
         throw new RangeError("session: normal profile requires assigned goddess toggles");
       }
       const profile = resolveProfiledAdjutant(config, this.playMode);
+      this.checkAbilityTpProfile(profile?.params.abilityTpPurchase);
       if (profile !== undefined)
         checkGoddessSetting(new Map(this.goddessSettings), config, profile);
       if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
@@ -840,6 +848,7 @@ export class Session {
         config === undefined ? undefined : resolveProfiledAdjutant(config, this.playMode);
       if (config === undefined || profile === undefined)
         throw new RangeError("session: invalid profiled seat assignment");
+      this.checkAbilityTpProfile(profile.params.abilityTpPurchase);
       checkGoddessSetting(settings, config, profile);
       if (config.bot_seed !== undefined) assertValidBotSeed(config.bot_seed);
     }
@@ -1213,7 +1222,7 @@ export class Session {
         }
       }
       if (useShared) {
-        const plan = this.sharedPlanner!.plan(startView, profiled, tickCmds.length);
+        const plan = this.sharedPlanner!.plan(startView, profiled, tickCmds.length, tickCmds);
         const actualByRaw = new Map<Command, Command>();
         const ordinary: { seat: number; command: Command }[] = legacySeats!.map((seat, i) => ({
           seat,

@@ -26,6 +26,11 @@ const basic: GoddessProfile = {
 const identities: Readonly<Record<string, GoddessProfile>> = {
   trial_basic_a: basic,
   trial_basic_b: { ...basic, id: "trial_basic_b" },
+  trial_ability_tp: {
+    ...basic,
+    id: "trial_ability_tp",
+    params: { ...basic.params, abilityTpPurchase: true },
+  },
   trial_tactical: {
     ...basic,
     id: "trial_tactical",
@@ -78,7 +83,12 @@ export function resolveProfiledAdjutant(
   }).profile;
 }
 
-export const GODDESS_TRIAL_NAMES = ["shared_basic", "split_basic", "shared_tactical"] as const;
+export const GODDESS_TRIAL_NAMES = [
+  "shared_basic",
+  "split_basic",
+  "shared_tactical",
+  "shared_ability_tp",
+] as const;
 export type GoddessTrialName = (typeof GODDESS_TRIAL_NAMES)[number];
 export function isGoddessTrialName(name: string): name is GoddessTrialName {
   return GODDESS_TRIAL_NAMES.some((trial) => trial === name);
@@ -99,11 +109,13 @@ export function debugGoddessTrialAdjutants(
   const configs: Record<number, AdjutantConfig> = {};
   for (let q = 1; q <= squads; q++) {
     const id =
-      name === "shared_tactical"
-        ? "trial_tactical"
-        : name === "split_basic" && q % 2 === 0
-          ? "trial_basic_b"
-          : "trial_basic_a";
+      name === "shared_ability_tp"
+        ? "trial_ability_tp"
+        : name === "shared_tactical"
+          ? "trial_tactical"
+          : name === "split_basic" && q % 2 === 0
+            ? "trial_basic_b"
+            : "trial_basic_a";
     configs[q] = {
       kind: PROFILED_GODDESS_KIND,
       goddess_id: id,

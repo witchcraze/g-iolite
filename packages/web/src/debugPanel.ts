@@ -38,6 +38,7 @@ const PURPOSE_LABELS: Readonly<Record<GoddessTraceEntry["purpose"], string>> = {
   tp_reserve: "TP購入条件不足",
   shared_tp: "担当内TP予約待ち",
   buy_cheapest: "最安購入候補",
+  buy_utility: "戦況別TP投資候補",
   ultimate_cooldown: "必殺技準備中",
   ultimate_unavailable: "必殺技・出撃/生存条件不足",
   ultimate_no_offer: "必殺技・有効対象なし",

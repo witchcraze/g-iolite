@@ -8,6 +8,7 @@ import {
 } from "@g-iolite/core";
 import {
   createSession,
+  debugGoddessTrialAdjutants,
   firstProfile,
   normalOriginFromProfile,
   replaySession,
@@ -133,5 +134,52 @@ describe("debug-only ability TP command boundary (#477)", () => {
       result: s.result(),
     });
     expect(() => replaySession({ ...replay, play_mode: "normal" })).toThrow();
+  });
+});
+
+describe("explicit ability TP goddess profile trial (#478)", () => {
+  const configs = debugGoddessTrialAdjutants("shared_ability_tp", 2);
+  it("requires trial preparation and debug mode through single, bulk and replay validation", () => {
+    const plain = { ...starter(), ability_tp_trial: undefined };
+    const s = createSession({ seed: 1, setup: plain, playMode: "debug" });
+    expect(() => s.setSquadAdjutant(1, configs[1]!)).toThrow(/ability_tp_trial/);
+    expect(() => s.setAllSquadAdjutants(configs[1]!)).toThrow(/ability_tp_trial/);
+    const mixed = { ...debugGoddessTrialAdjutants("shared_basic", 2), 2: configs[2]! };
+    expect(() => s.setProfiledSquadAdjutants(mixed)).toThrow(/ability_tp_trial/);
+    expect(s.getAdjutantSquads()).toEqual([false, false]);
+    expect(() => createSession({ seed: 1, setup: starter(), adjutants: configs })).toThrow(/debug/);
+    const trial = createSession({
+      seed: 1,
+      setup: starter(),
+      playMode: "debug",
+      adjutants: configs,
+    });
+    const invalid = { ...trial.replay(), setup: plain };
+    expect(() => replaySession(invalid)).toThrow(/ability_tp_trial/);
+  });
+
+  it("reconstructs the new identity deterministically under existing shared capacity and keeps cheapest control", () => {
+    const setup = starter();
+    for (const name of ["shared_basic", "shared_ability_tp"] as const) {
+      const s = createSession({
+        seed: 1,
+        setup,
+        playMode: "debug",
+        adjutants: debugGoddessTrialAdjutants(name, 2),
+        traceGoddessDecisions: true,
+      });
+      expect(s.enqueue(buy(1)).queued).toBe(false);
+      while (!s.over()) s.advanceBy(60_000);
+      const replay = s.replay();
+      const counts = new Map<number, number>();
+      for (const c of replay.commands) {
+        const minute = Math.trunc(c.tick / 600);
+        counts.set(minute, (counts.get(minute) ?? 0) + 1);
+      }
+      expect(Math.max(0, ...counts.values())).toBeLessThanOrEqual(6);
+      if (name === "shared_basic")
+        expect(replay.commands.some((c) => c.node?.startsWith("ability_upgrade:"))).toBe(false);
+      expect(replaySession(replay).result).toEqual(s.result());
+    }
   });
 });

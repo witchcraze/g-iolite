@@ -237,6 +237,18 @@ describe("URL parsing and run seed generation", () => {
     host.dispose();
   });
 
+  it("opts into the new goddess profile only with the explicit ability TP trial", () => {
+    expect(
+      parseRunUrl("?mode=debug&setup=ability_tp_trial&goddess=shared_ability_tp").goddessTrial,
+    ).toBe("shared_ability_tp");
+    expect(
+      parseRunUrl("?mode=debug&setup=ability_growth_trial&goddess=shared_ability_tp"),
+    ).toMatchObject({ goddessTrialWasInvalid: true });
+    expect(
+      parseRunUrl("?mode=normal&setup=ability_tp_trial&goddess=shared_ability_tp").goddessTrial,
+    ).toBeUndefined();
+  });
+
   it("named roster growth uses only fixed known choices in explicit debug mode", () => {
     const search = debugRunSearch("stage7_goddess_trial", "1", true, {
       id: "mica",
