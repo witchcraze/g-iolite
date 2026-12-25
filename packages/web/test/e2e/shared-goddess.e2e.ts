@@ -1,8 +1,9 @@
-import type {
-  GoddessTraceEntry,
-  SessionConfig,
-  WorkerRequest,
-  WorkerResponse,
+import {
+  replaySession,
+  type GoddessTraceEntry,
+  type SessionConfig,
+  type WorkerRequest,
+  type WorkerResponse,
 } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 import { installFixedWorkerClock } from "./fixedWorkerClock.js";
@@ -290,11 +291,12 @@ for (const [trial, id] of [
     }));
     expect(observed.errors).toEqual([]);
     expect(observed.ended).toHaveLength(1);
-    const replay = observed.ended[0]!.replay;
+    const { replay, result } = observed.ended[0]!;
     expect(replay.adjutant_log.every((e) => e.goddess_id === id && e.profile_version === 1)).toBe(
       true,
     );
     capacity(replay, 10);
+    expect(replaySession(replay)).toEqual({ replay, result });
     expect(observed.rows.some((r) => r.kind === id && r.outcome === "accepted")).toBe(true);
   });
 }
