@@ -136,8 +136,9 @@ export function adventurerStats(
   stage: number,
   t: Tuning,
   growth: readonly number[],
+  base?: { readonly hp: number; readonly attack: number },
 ): { hp: number; attack: number } {
-  const d = tables.jobs[jobId]!;
+  const d = base ?? tables.jobs[jobId]!;
   const f = 100 + t.upgrade_step_percent * (stage - 1);
   const g = growthAt(growth, stage);
   const at = (base: number): number => Math.trunc((Math.trunc((base * f) / 100) * g) / 1000);
