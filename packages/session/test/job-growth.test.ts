@@ -25,9 +25,9 @@ describe("debug-only job growth (#175)", () => {
         normalOrigin: normalOriginFromProfile(firstProfile()),
       }),
     ).toThrow(/job_levels requires debug/);
-    expect(() =>
-      createSession({ seed: 1, setup: { ...setup, job_levels: {} } }),
-    ).toThrow(/job_levels requires debug/);
+    expect(() => createSession({ seed: 1, setup: { ...setup, job_levels: {} } })).toThrow(
+      /job_levels requires debug/,
+    );
   });
 
   it("rejects invalid raw shape instead of silently spreading to an empty object", () => {
@@ -40,8 +40,11 @@ describe("debug-only job growth (#175)", () => {
     const setup = { ...base, job_levels: { warrior: 1 } };
     expect(deriveAdjutantSeed(setup, 1)).toBe(deriveAdjutantSeed(base, 1));
     expect(
-      createSession({ seed: 1, setup: { ...base, job_levels: { warrior: 0 } }, playMode: "debug" })
-        .getSetup(),
+      createSession({
+        seed: 1,
+        setup: { ...base, job_levels: { warrior: 0 } },
+        playMode: "debug",
+      }).getSetup(),
     ).toEqual(base);
     const session = createSession({ seed: 1, setup, playMode: "debug" });
     expect(session.getSetup()).toEqual(setup);

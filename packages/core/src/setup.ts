@@ -541,9 +541,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
 }
 
 /** Only call after validating the raw setup. Omit zero levels in recorded input. */
-export function canonicalJobLevels(
-  levels: Setup["job_levels"],
-): Setup["job_levels"] {
+export function canonicalJobLevels(levels: Setup["job_levels"]): Setup["job_levels"] {
   if (levels === undefined) return undefined;
   const entries = tables.jobs.flatMap((job) => {
     const level = levels[job.name] ?? 0;
