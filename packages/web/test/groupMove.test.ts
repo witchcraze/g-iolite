@@ -52,4 +52,49 @@ describe("debug group Move UI-only plan", () => {
     expect(planGroupMove({ ...state, status: "ended" }, [1, 2]).targets).toEqual([]);
     expect(planGroupMove({ ...state, view: null }, [1, 2]).targets).toEqual([]);
   });
+  it("plans a high numbered seat only when the latest 20-slot View is eligible", () => {
+    // Existing #433 technical fixture: not the named trial's TP600 balance.
+    const base = resolveSetupPreset("squads_20_trial");
+    const extended = new Session({
+      seed: 2,
+      playMode: "debug",
+      setup: { ...base, tuning: { ...base.tuning, start_loot: 5000 } },
+    });
+    const initial = {
+      ...state,
+      setup: extended.getSetup(),
+      view: extended.view(),
+      adjutantSquads: Array(20).fill(false),
+    };
+    expect(toggleGroupSquad([20], 1)).toEqual([1, 20]);
+    expect(toggleGroupSquad([1, 20], 20)).toEqual([1]);
+    expect(planGroupMove(initial, [20, 1, 20, 21])).toEqual({
+      targets: [1],
+      skipped: ["部隊20 未出撃", "部隊21 未出撃"],
+    });
+    for (let q = 2; q <= 20; q++) {
+      expect(extended.enqueue({ type: "buy", squad: q, node: "deploy" }).queued).toBe(true);
+      extended.stepOnce();
+    }
+    const latest = { ...initial, view: extended.view() };
+    expect(latest.view.squads[19]).toMatchObject({ deployed: true, members: 1 });
+    expect(planGroupMove(latest, [20, 1, 19, 20])).toEqual({ targets: [1, 19, 20], skipped: [] });
+    const changed = {
+      ...latest,
+      view: {
+        ...latest.view,
+        squads: latest.view.squads.map((sq, i) => (i === 19 ? { ...sq, downed: sq.members } : sq)),
+      },
+      adjutantSquads: Array.from({ length: 20 }, (_, i) => i === 18),
+    };
+    expect(planGroupMove(changed, [20, 19, 1])).toEqual({
+      targets: [1],
+      skipped: ["部隊19 女神ON", "部隊20 全滅"],
+    });
+    expect(planGroupMove({ ...latest, view: null }, [1, 20])).toEqual({ targets: [], skipped: [] });
+    expect(planGroupMove({ ...latest, status: "ended" }, [1, 20])).toEqual({
+      targets: [],
+      skipped: [],
+    });
+  });
 });
