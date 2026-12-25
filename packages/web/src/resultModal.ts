@@ -1,4 +1,4 @@
-import type { Result } from "@g-iolite/core";
+import type { GuildDamageView, Result } from "@g-iolite/core";
 import type { PlayMode, RunStars, SessionReplay } from "@g-iolite/session";
 import { button, resourceHelp } from "./dom.js";
 import {
@@ -37,6 +37,7 @@ export class ResultModalController {
   private currentResult: Result | null = null;
   private currentReplay: SessionReplay | null = null;
   private currentStars: RunStars | null = null;
+  private guildDamage: GuildDamageView | undefined;
 
   private backdropEl!: HTMLDivElement;
   private titleEl!: HTMLHeadingElement;
@@ -55,12 +56,18 @@ export class ResultModalController {
   }
 
   /** Pass stars only when the run adds them to the profile; the section is left out otherwise. */
-  show(result: Result, replay: SessionReplay | null = null, stars: RunStars | null = null): void {
+  show(
+    result: Result,
+    replay: SessionReplay | null = null,
+    stars: RunStars | null = null,
+    guildDamage?: GuildDamageView,
+  ): void {
     if (!this.open && document.activeElement instanceof HTMLElement) {
       this.previouslyFocused = document.activeElement;
     }
     this.currentResult = result;
     this.currentReplay = replay;
+    this.guildDamage = guildDamage;
     // Debug provenance never presents a normal-profile award.
     this.currentStars =
       this.callbacks.playMode === "debug" || replay?.play_mode === "debug" ? null : stars;
@@ -87,6 +94,7 @@ export class ResultModalController {
   reset(): void {
     this.currentResult = null;
     this.currentReplay = null;
+    this.guildDamage = undefined;
     if (this.replayBtnEl !== undefined) this.replayBtnEl.hidden = true;
     this.currentStars = null;
     this.hide();
@@ -412,6 +420,10 @@ export class ResultModalController {
     this.addKeyValue(cmdGrid, "却下された命令数", String(res.record.rejected.length));
     this.addKeyValue(cmdGrid, "冒険者のダウン回数", String(res.record.downs));
     this.addKeyValue(cmdGrid, "出張所に到達した敵", String(res.record.arrivals));
+    if (this.guildDamage !== undefined) {
+      this.addKeyValue(cmdGrid, "灯喰い圧による耐久損失", String(this.guildDamage.apex_loss));
+      this.addKeyValue(cmdGrid, "侵入による耐久損失", String(this.guildDamage.intrusion_loss));
+    }
     this.addKeyValue(cmdGrid, "出現した敵の総数", String(res.record.spawned));
     if ((this.currentReplay?.setup.ultimate_jobs?.length ?? 0) > 0) {
       const casts = res.record.ultimates ?? [];

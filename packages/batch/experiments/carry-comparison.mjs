@@ -86,7 +86,45 @@ function once(s, from, to) {
   assert.equal(s.split(from).length, 2, "compiled anchor changed: " + from);
   return s.replace(from, to);
 }
+// #528 adds read-only effective guild loss counters without changing the combat
+// rules. The previously recorded sources still use the direct subtraction.
+// Match exactly one complete known variant, never a partial/mixed upgrade or
+// the persistent-strike branch (which already emits EV_GUILD_HIT).
+const legacyGuild = {
+  arrival: "this.guildHP -= e.attack * this.tuning.guild_damage_ratio;",
+  drain: "this.guildHP -= apexDrain(this.apexStanding, this.overflowing(), this.tuning);",
+};
+const accountedGuild = {
+  arrival: "this.recordGuildIntrusion(Math.min(Math.max(0, this.guildHP), damage));",
+  drain: "this.guildApexLoss += Math.min(Math.max(0, this.guildHP), damage);",
+};
+const accountedArrivalBlock = [
+  "const damage = e.attack * this.tuning.guild_damage_ratio;",
+  accountedGuild.arrival,
+  "this.guildHP -= damage;",
+].join("\n                            ");
+const accountedDrainBlock = [
+  "const damage = apexDrain(this.apexStanding, this.overflowing(), this.tuning);",
+  accountedGuild.drain,
+  "this.guildHP -= damage;",
+].join("\n        ");
+
+export function guildProbeAnchors(raw) {
+  const count = (anchor) => raw.split(anchor).length - 1;
+  const legacy = Object.values(legacyGuild).map(count);
+  const accounted = [
+    accountedArrivalBlock,
+    accountedDrainBlock,
+    ...Object.values(accountedGuild),
+  ].map(count);
+  const old = legacy.every((n) => n === 1) && accounted.every((n) => n === 0);
+  const current = legacy.every((n) => n === 0) && accounted.every((n) => n === 1);
+  assert(old || current, "compiled guild probe anchor variant changed or mixed (#528)");
+  return { ...(old ? legacyGuild : accountedGuild), legacy: old };
+}
+
 export function instrument(sim, batch) {
+  const guild = guildProbeAnchors(sim);
   const add = (from, next) => {
     sim = once(sim, from, from + "\n" + next);
   };
@@ -133,16 +171,34 @@ export function instrument(sim, batch) {
     "e.hp = this.apexHP(a.kind, a.tier);",
     "const measuredOldHp=e.hp; e.hp = this.apexHP(a.kind, a.tier); this.eventSink?.(this.tickNum,110,e.hp-measuredOldHp,0,0);",
   );
-  sim = once(
-    sim,
-    "this.guildHP -= e.attack * this.tuning.guild_damage_ratio;",
-    "this.eventSink?.(this.tickNum,111,Math.min(Math.max(0,this.guildHP),e.attack*this.tuning.guild_damage_ratio),0,0);\n                        this.guildHP -= e.attack * this.tuning.guild_damage_ratio;",
-  );
-  sim = once(
-    sim,
-    "this.guildHP -= apexDrain(this.apexStanding, this.overflowing(), this.tuning);",
-    "this.eventSink?.(this.tickNum,112,Math.min(Math.max(0,this.guildHP),apexDrain(this.apexStanding,this.overflowing(),this.tuning)),0,0);\n        this.guildHP -= apexDrain(this.apexStanding, this.overflowing(), this.tuning);",
-  );
+  if (guild.legacy) {
+    // Keep the legacy overlay bytes exactly as recorded.
+    sim = once(
+      sim,
+      guild.arrival,
+      "this.eventSink?.(this.tickNum,111,Math.min(Math.max(0,this.guildHP),e.attack*this.tuning.guild_damage_ratio),0,0);\n                        this.guildHP -= e.attack * this.tuning.guild_damage_ratio;",
+    );
+    sim = once(
+      sim,
+      guild.drain,
+      "this.eventSink?.(this.tickNum,112,Math.min(Math.max(0,this.guildHP),apexDrain(this.apexStanding,this.overflowing(),this.tuning)),0,0);\n        this.guildHP -= apexDrain(this.apexStanding, this.overflowing(), this.tuning);",
+    );
+  } else {
+    // 'damage' has already been computed in the verified block. Observe the
+    // effective loss before the existing counter and unchanged raw subtraction.
+    sim = once(
+      sim,
+      guild.arrival,
+      "this.eventSink?.(this.tickNum,111,Math.min(Math.max(0,this.guildHP),damage),0,0);\n                            " +
+        guild.arrival,
+    );
+    sim = once(
+      sim,
+      guild.drain,
+      "this.eventSink?.(this.tickNum,112,Math.min(Math.max(0,this.guildHP),damage),0,0);\n        " +
+        guild.drain,
+    );
+  }
   sim = once(
     sim,
     "n.hp -= this.nestDmg[i];",

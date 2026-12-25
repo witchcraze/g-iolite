@@ -36,6 +36,11 @@ function assertViewsEqual(actual: View, expected: View, context: string): void {
     actual.guild.x !== expected.guild.x ||
     actual.guild.y !== expected.guild.y ||
     actual.guild_durability !== expected.guild_durability ||
+    actual.guild_damage?.apex_pressure_per_second !==
+      expected.guild_damage?.apex_pressure_per_second ||
+    actual.guild_damage?.apex_loss !== expected.guild_damage?.apex_loss ||
+    actual.guild_damage?.intrusion_loss !== expected.guild_damage?.intrusion_loss ||
+    actual.guild_damage?.last_intrusion_tick !== expected.guild_damage?.last_intrusion_tick ||
     actual.recruit_cost !== expected.recruit_cost ||
     actual.revive_cost !== expected.revive_cost ||
     actual.squad_limit !== expected.squad_limit ||

@@ -172,6 +172,7 @@ export {
   type AbilityUpgradeView,
   type View,
   type ViewBuffer,
+  type GuildDamageView,
 } from "./view.js";
 
 export {

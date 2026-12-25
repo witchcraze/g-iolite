@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TUNING } from "../src/tuning.js";
 import {
+  createViewBuffer,
   defaultSetup,
   EV_ARRIVE,
   EV_ENEMY_HIT,
@@ -64,6 +65,7 @@ interface Inside {
   appearApexes(): void;
   addEnemy(kind: number, stage: number, pos: Vec, weight: number): number;
   takeArrivals(): void;
+  kill(e: Enemy): void;
   decideWindow(): void;
   newSpawn(
     n: Nest,
@@ -189,6 +191,12 @@ describe("guild attack trial (#463)", () => {
     // At tick 0 pressure happens before first contact, contact itself is not a hit.
     expect(contacts).toEqual([[0, EV_ARRIVE, e.id, before - pressure, 0]]);
     expect(before - f.sim.view().guild_durability).toBe(3 * damage + 3 * pressure);
+    expect(f.sim.view().guild_damage).toEqual({
+      apex_pressure_per_second: pressure,
+      apex_loss: 3 * pressure,
+      intrusion_loss: 3 * damage,
+      last_intrusion_tick: 20,
+    });
     expect(f.c.apexStanding).toBe(1);
   });
 
@@ -211,6 +219,121 @@ describe("guild attack trial (#463)", () => {
     expect(f.sim.over()).toBe(true);
     expect(f.sim.result().record.arrivals).toBe(2);
     expect(f.sim.view().guild_durability).toBe(50 - 2 * raw);
+    expect(f.sim.view().guild_damage).toEqual({
+      apex_pressure_per_second: 0,
+      apex_loss: 0,
+      intrusion_loss: 50,
+      last_intrusion_tick: 0,
+    });
+  });
+
+  it.each([false, true])(
+    "accounts effective mixed damage before lethal arrivals (trial %s) (#528)",
+    (trial) => {
+      for (const hp of [2, 5]) {
+        const f = fixed(1, trial, false, { guild_durability: hp, apex_drain_per_second: 4 });
+        f.down();
+        f.c.announceApex(1, 0);
+        f.c.appearApexes();
+        const first = f.spawn(ENEMY_FAST);
+        const second = f.spawn(ENEMY_FAST);
+        const raw = first.attack * DEFAULT_TUNING.guild_damage_ratio;
+        expect(raw).toBeGreaterThan(hp);
+        f.run(1);
+        expect(f.sim.view().guild_durability).toBe(hp - 4 - 2 * raw);
+        expect(f.sim.view().guild_damage).toEqual({
+          apex_pressure_per_second: 4,
+          apex_loss: Math.min(4, hp),
+          intrusion_loss: Math.max(0, hp - 4),
+          last_intrusion_tick: hp > 4 ? 0 : -1,
+        });
+        expect(f.sim.result().record.arrivals).toBe(2);
+        expect(f.c.enemies.includes(first)).toBe(trial);
+        expect(f.c.enemies.includes(second)).toBe(trial);
+      }
+    },
+  );
+
+  it.each([false, true])(
+    "zero-damage contacts are not intrusion damage (trial %s) (#528)",
+    (trial) => {
+      const f = fixed(1, trial, false, { guild_damage_ratio: 0, apex_drain_per_second: 0 });
+      f.down();
+      f.c.announceApex(1, 0);
+      f.c.appearApexes();
+      f.spawn(ENEMY_FAST);
+      f.run(1);
+      expect(f.sim.result().record.arrivals).toBe(1);
+      expect(f.sim.view().guild_durability).toBe(10000);
+      expect(f.sim.view().guild_damage).toEqual({
+        apex_pressure_per_second: 0,
+        apex_loss: 0,
+        intrusion_loss: 0,
+        last_intrusion_tick: -1,
+      });
+    },
+  );
+
+  it("distinguishes trial contact during cooldown, then actual HP loss (#528)", () => {
+    const f = fixed(1);
+    f.down();
+    const enemy = f.spawn(ENEMY_FAST);
+    enemy.cooldown = 5;
+    f.run(1);
+    expect(f.sim.result().record.arrivals).toBe(1);
+    expect(f.events.filter((x) => x[1] === EV_GUILD_HIT)).toHaveLength(0);
+    expect(f.sim.view().guild_damage?.last_intrusion_tick).toBe(-1);
+    expect(f.sim.view().guild_damage?.intrusion_loss).toBe(0);
+    f.run(4);
+    expect(f.events.filter((x) => x[1] === EV_GUILD_HIT)).toHaveLength(1);
+    expect(f.sim.view().guild_damage?.last_intrusion_tick).toBe(4);
+    expect(f.sim.view().guild_damage?.intrusion_loss).toBe(
+      enemy.attack * DEFAULT_TUNING.guild_damage_ratio,
+    );
+  });
+
+  it("reads forecast-only overflow, conditional pressure, and pooled/reset values (#528)", () => {
+    const f = fixed(1, true, false, {
+      apex_overflow: 3,
+      apex_drain_per_second: 7,
+      apex_overflow_drain_mult: 2,
+    });
+    f.down();
+    const buf = createViewBuffer();
+    const initial = f.sim.view();
+    for (const tier of [1, 2, 3]) f.c.announceApex(tier, tier === 1 ? 1 : 100);
+    expect(f.sim.view().depth_stopped).toBe(true);
+    expect(f.sim.view().guild_damage?.apex_pressure_per_second).toBe(0);
+    f.run(2); // appearance at tick 1, not yet a pressure tick
+    expect(f.sim.view().guild_damage).toEqual({
+      apex_pressure_per_second: 14,
+      apex_loss: 0,
+      intrusion_loss: 0,
+      last_intrusion_tick: -1,
+    });
+    expect(f.sim.viewInto(buf)).toEqual(f.sim.view());
+    const pooled = buf.view.guild_damage;
+    f.run(9); // through tick 10
+    expect(f.sim.viewInto(buf).guild_damage).toBe(pooled);
+    expect(f.sim.viewInto(buf)).toEqual(f.sim.view());
+    expect(pooled?.apex_loss).toBe(14);
+    // Isolate the existing kill accounting and removal before the other two forecasts appear.
+    const apex = f.sim.view().apexes.find((a) => a.present)!;
+    const index = f.c.enemies.findIndex((enemy) => enemy.id === apex.id);
+    f.c.kill(f.c.enemies[index]!);
+    f.c.enemies.splice(index, 1);
+    expect(f.sim.view().apexes.filter((a) => a.present)).toHaveLength(0);
+    expect(f.sim.view().depth_stopped).toBe(false);
+    expect(f.sim.view().guild_damage?.apex_pressure_per_second).toBe(0);
+    expect(f.sim.view().guild_damage?.apex_loss).toBe(14);
+    const other = fixed(1, true, false, {
+      apex_overflow: 3,
+      apex_drain_per_second: 7,
+      apex_overflow_drain_mult: 2,
+    });
+    expect(other.sim.viewInto(buf)).toEqual(other.sim.view());
+    expect(other.sim.view().guild_damage).toEqual(initial.guild_damage);
+    expect(pooled?.apex_loss).toBe(0);
   });
 
   for (const seed of [1, 101]) {

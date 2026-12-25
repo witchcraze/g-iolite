@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
+  defaultSetup,
+  runSim,
   EV_ARRIVE,
   EV_KILL,
   EV_ULTIMATE_HIT,
@@ -8,11 +13,111 @@ import {
 } from "@g-iolite/core";
 import {
   compactRecord,
+  combatStock,
+  makeFlowProbe,
   flowAccumulator,
   FLOW_PROBE,
   rate,
   ratio,
 } from "../experiments/combat-flow.mjs";
+import { guildProbeAnchors } from "../experiments/carry-comparison.mjs";
+
+test("guild probe recognizes exactly one complete compiled shape (#528)", () => {
+  const oldArrival = "this.guildHP -= e.attack * this.tuning.guild_damage_ratio;";
+  const oldDrain = "this.guildHP -= apexDrain(this.apexStanding, this.overflowing(), this.tuning);";
+  const arrival = "this.recordGuildIntrusion(Math.min(Math.max(0, this.guildHP), damage));";
+  const drain = "this.guildApexLoss += Math.min(Math.max(0, this.guildHP), damage);";
+  const newArrival = [
+    "const damage = e.attack * this.tuning.guild_damage_ratio;",
+    arrival,
+    "this.guildHP -= damage;",
+  ].join("\n                            ");
+  const newDrain = [
+    "const damage = apexDrain(this.apexStanding, this.overflowing(), this.tuning);",
+    drain,
+    "this.guildHP -= damage;",
+  ].join("\n        ");
+  expect(guildProbeAnchors(oldArrival + "\n" + oldDrain)).toEqual({
+    legacy: true,
+    arrival: oldArrival,
+    drain: oldDrain,
+  });
+  expect(guildProbeAnchors(newArrival + "\n" + newDrain)).toEqual({
+    legacy: false,
+    arrival,
+    drain,
+  });
+  for (const unknown of [
+    oldArrival + "\n" + newDrain,
+    newArrival + "\n" + oldDrain,
+    oldArrival + "\n" + oldDrain + "\n" + oldArrival,
+    newArrival + "\n" + newDrain + "\n" + arrival,
+    newArrival + "\n" + newDrain + "\n" + oldArrival,
+    arrival + "\n" + drain, // not a validated full block
+    "",
+  ]) {
+    expect(() => guildProbeAnchors(unknown)).toThrow(/compiled guild probe anchor variant/);
+  }
+});
+
+test("actual ordinary and persistent guild losses still reconcile in the compiled probe (#528)", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "guild-flow-fixed-"));
+  try {
+    const { core } = await makeFlowProbe(tmp);
+    for (const persistent of [false, true]) {
+      const setup = {
+        ...defaultSetup(),
+        ...(persistent ? { nest_composition: true, guild_attack_trial: true } : {}),
+      };
+      const cfg = { seed: 1, setup };
+      const flow = flowAccumulator();
+      let overkill = 0;
+      const s = core.newSim(cfg, (tick, k, a, b, c) => {
+        flow.event(tick, k, a, b, c);
+        if (k === EV_GUILD_HIT && b > c) overkill++;
+      });
+      const first = combatStock(s, s.view());
+      flow.open(first);
+      let ticks = 0;
+      while (!s.over()) {
+        s.step([]);
+        ticks++;
+      }
+      const v = s.view();
+      const row = flow.close(combatStock(s, v), ticks);
+      const f = row.flow;
+      const damage = v.guild_damage;
+      expect(damage).toBeDefined();
+      expect([
+        row.enemyHpResidual,
+        row.enemyCountResidual,
+        row.allyHpResidual,
+        row.guildResidual,
+      ]).toEqual([0, 0, 0, 0]);
+      expect(f.guildDrain).toBe(damage.apex_loss);
+      expect(f.guildArrivals + f.guildPersistent).toBe(damage.intrusion_loss);
+      expect(damage.apex_loss + damage.intrusion_loss).toBe(
+        first.guildHp - Math.max(0, v.guild_durability),
+      );
+      expect(v.guild_durability).toBeLessThan(0); // raw lethal overkill is not effective HP loss
+      expect(s.result()).toEqual(runSim(cfg, s.inputs()));
+      expect(f.contacts).toBeGreaterThan(0);
+      if (persistent) {
+        expect(f.guildPersistent).toBeGreaterThan(0);
+        expect(overkill).toBeGreaterThan(0); // EV_GUILD_HIT retains both raw and effective
+        expect(f.guildArrivals).toBe(0);
+        expect(f.departedCount).toBe(0); // first contact does not remove the enemy
+      } else {
+        expect(f.guildArrivals).toBeGreaterThan(0);
+        expect(f.guildDrain).toBeGreaterThan(0);
+        expect(f.guildPersistent).toBe(0);
+        expect(f.departedCount).toBe(f.contacts);
+      }
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
 
 test("stock and applied HP reconcile, including persistent contact, old removal, healing, and caps", () => {
   const a = flowAccumulator();
