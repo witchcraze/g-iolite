@@ -101,6 +101,7 @@ export {
   canonicalUltimateLevels,
   validateSetup,
   type JobAbility,
+  type RangedStandoffTrial,
   type Member,
   type Setup,
   type Unlocked,

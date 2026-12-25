@@ -31,6 +31,9 @@ export interface JobAbility {
   readonly ability: string;
 }
 
+/** #547: the two measured early-exposure comparison preparations, debug only. */
+export type RangedStandoffTrial = "early" | "standoff";
+
 export interface Setup {
   readonly unlocked: Unlocked;
   /**
@@ -73,6 +76,8 @@ export interface Setup {
   readonly nest_reward_trial?: boolean;
   /** Explicit front renewal playtest (#500) on the guild-attack control. */
   readonly front_renewal_trial?: boolean;
+  /** Shared early 5% exposure; only standoff adds the ranged acquisition change. */
+  readonly ranged_standoff_trial?: RangedStandoffTrial;
   /**
    * The kinds a Hikui (灯喰い) may take (#160): "fortress", "heavy", "boss".
    * Omitted means all three, drawn as before.
@@ -304,6 +309,7 @@ export interface ResolvedSetup {
   readonly guildAttackTrial: boolean;
   readonly nestRewardTrial: boolean;
   readonly frontRenewalTrial: boolean;
+  readonly rangedStandoffTrial: RangedStandoffTrial | undefined;
   /** Explicit new candidate, only in an opt-in composition trial (#416). */
   readonly rangedAllowed: boolean;
   /** Whether fast enemies mix in as the ring widens (enemy_kinds, #312). */
@@ -516,6 +522,21 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   if (enemyOn !== undefined && st.enemy_kinds!.length > 0 && enemyOn[ENEMY_NORMAL] !== true) {
     add(`enemy_kinds must include "normal"`);
   }
+  if (st.ranged_standoff_trial !== undefined) {
+    if (st.ranged_standoff_trial !== "early" && st.ranged_standoff_trial !== "standoff") {
+      add('ranged_standoff_trial must be "early" or "standoff"');
+    }
+    if (!rangedAllowed || st.nest_composition !== true) {
+      add("ranged_standoff_trial requires nest_composition and ranged enemy kind");
+    }
+    if (
+      st.guild_attack_trial === true ||
+      st.nest_reward_trial === true ||
+      st.front_renewal_trial === true
+    ) {
+      add("ranged_standoff_trial is a separate playtest");
+    }
+  }
   const apexOn = kindList("apex_kinds", st.apex_kinds, APEX_KINDS);
   const apexKinds = apexOn === undefined ? [...APEX_KINDS] : APEX_KINDS.filter((k) => apexOn[k]);
 
@@ -620,6 +641,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       guildAttackTrial: st.guild_attack_trial === true,
       nestRewardTrial,
       frontRenewalTrial: st.front_renewal_trial === true,
+      rangedStandoffTrial: st.ranged_standoff_trial,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
       rangedAllowed,
       apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],

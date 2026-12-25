@@ -359,6 +359,7 @@ export class Sim {
   private readonly rngMix?: Rng;
   private compositionPhase: CompositionPhase = 0;
   private exposedRangedPhase: CompositionPhase = 0;
+  private earlyRangedActive = false;
 
   private readonly guild: Vec;
   private guildHP: number;
@@ -835,6 +836,11 @@ export class Sim {
     }
     if (this.setup.guildAttackTrial) fnvString(h, "guild_attack_trial");
     if (this.setup.nestRewardTrial) fnvString(h, "nest_reward_trial");
+    if (this.setup.rangedStandoffTrial !== undefined) {
+      fnvString(h, "ranged_standoff_trial");
+      fnvString(h, this.setup.rangedStandoffTrial);
+      fnvInt(h, this.earlyRangedActive ? 1 : 0);
+    }
     if (this.setup.frontRenewalTrial) {
       fnvString(h, "front_renewal_trial");
       fnvInt(h, this.frontRenewalStep);
@@ -970,6 +976,7 @@ export class Sim {
       this.setup.strongAllowed,
       this.setup.fastAllowed,
       this.setup.rangedAllowed,
+      this.earlyRangedActive,
     );
   }
 
@@ -2538,6 +2545,15 @@ export class Sim {
       this.rec.spawn_decided += total;
       this.event2(EV_WINDOW, start, total);
     }
+    // #547: latch only when a new, nonempty reservation is decided, never
+    // change already booked waves or advance the ordinary composition phase.
+    if (
+      this.setup.rangedStandoffTrial !== undefined &&
+      total > 0 &&
+      this.rngMix !== undefined &&
+      this.depth >= 4
+    )
+      this.earlyRangedActive = true;
     const swarmPct = bandPercent(start, 20, 40, 60);
     const detourPct = bandPercent(start, 10, 25, 25);
     const newSpawns: { spawn: Spawn; order: number }[] = [];
@@ -2622,6 +2638,7 @@ export class Sim {
           this.setup.strongAllowed,
           this.setup.fastAllowed,
           this.setup.rangedAllowed,
+          this.earlyRangedActive,
         );
         kinds[i] = kind;
         if (kind === ENEMY_STRONG) kindCounts.strong++;
@@ -3436,7 +3453,11 @@ export class Sim {
       this.localStepInto(e.pos.x, e.pos.y, e.home.x, e.home.y, speed, slot);
       return;
     }
-    const t = this.targetFor(e.pos.x, e.pos.y, this.tuning.aggro_range, 0, 0, 0);
+    const chaseRange =
+      this.setup.rangedStandoffTrial === "standoff" && e.nest !== 0 && e.kind === ENEMY_RANGED
+        ? Math.max(this.tuning.aggro_range, this.enemyRange[e.kind]!)
+        : this.tuning.aggro_range;
+    const t = this.targetFor(e.pos.x, e.pos.y, chaseRange, 0, 0, 0);
     // An adventurer behind blocked ground does not hold the enemy: it walks its route on.
     if (
       t >= 0 &&
@@ -4187,6 +4208,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
     ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
+    ...(s.ranged_standoff_trial !== undefined
+      ? { ranged_standoff_trial: s.ranged_standoff_trial }
+      : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: [...s.apex_kinds] } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
