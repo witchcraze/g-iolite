@@ -51,7 +51,7 @@ test("a save put in as text goes on after the page is opened again, with the sta
   const dialog = await openSaveDialog(page);
   const text = dialog.getByRole("textbox");
   // The end of the first run made the first save.
-  expect(JSON.parse(await text.inputValue())).toMatchObject({ schema_version: 3, opened: [] });
+  expect(JSON.parse(await text.inputValue())).toMatchObject({ schema_version: 4, opened: [] });
   await text.fill("hello");
   await dialog.getByRole("button", { name: "読み込む" }).click();
   await expect(dialog.getByRole("status")).toContainText("読めません");
@@ -65,7 +65,12 @@ test("a save put in as text goes on after the page is opened again, with the sta
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   const after = JSON.parse((await stored(page))!) as typeof SAVE;
   expect(after.stars).toBeGreaterThan(SAVE.stars);
-  expect(after).toEqual({ ...SAVE, schema_version: 3, stars: after.stars });
+  expect(after).toEqual({
+    ...SAVE,
+    schema_version: 4,
+    stars: after.stars,
+    formation: { ...SAVE.formation, goddess_ids: ["iolite", "iolite"] },
+  });
 
   await page.reload();
   await start(page);

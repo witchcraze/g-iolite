@@ -139,8 +139,11 @@ function traceDeployment(options?: number | { fixedClock: boolean; seed?: number
         if (!fixedClock) speed(this, 1);
       }
     }
-    if (message.type === "set_squad_adjutant" && message.adjutant !== null) {
-      goal = { squad: message.squad, members: 1 };
+    if (
+      (message.type === "set_squad_adjutant" && message.adjutant !== null) ||
+      (message.type === "set_assigned_goddesses" && message.enabled && message.squad !== undefined)
+    ) {
+      goal = { squad: message.squad!, members: 1 };
       if (!fixedClock) speed(this, 1);
     }
   };
@@ -895,7 +898,7 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.adjutants?.[1])).toBe(true);
   await expect(skill).toBeDisabled();
   await expect(skill).toHaveAccessibleName(/狩人.*女神ON/);
-  oracle.setSquadAdjutant(2, { kind: "apprentice_goddess" });
+  oracle.setAssignedGoddesses(true, 2);
   while (!oracle.over()) oracle.advanceBy(60_000);
   await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), RUN_TICKS * MS_PER_TICK);
   const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
@@ -1120,7 +1123,7 @@ test("rank-conditioned purchase and legacy ability survive normal Worker and rel
   await expect(row("job_paladin")).not.toHaveAttribute("data-status", "open");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
   expect(saved).toMatchObject({
-    schema_version: 3,
+    schema_version: 4,
     stars: 5000,
     legacy_abilities: ["ability_charge"],
   });

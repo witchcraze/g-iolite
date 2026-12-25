@@ -1,6 +1,12 @@
 import {
   Session,
   SessionWorkerHost,
+  firstProfile,
+  normalOriginFromProfile,
+  openForNextRun,
+  runFromProfile,
+  withAssignedGoddess,
+  withGoddess,
   type SessionReplay,
   type GoddessTraceEntry,
   type WorkerClock,
@@ -9,7 +15,7 @@ import {
   type WorkerResponse,
 } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
-import { RunClient, type ClientMessagePort } from "../src/client.js";
+import { RunClient, allAdjutantsOn, type ClientMessagePort } from "../src/client.js";
 import { SPEEDS } from "../src/controls.js";
 
 const TEST_SEED = 1;
@@ -356,3 +362,71 @@ it("forwards only explicit debug goddess decisions through structured clone, and
   client.dispose();
   host.dispose();
 }, 20_000);
+
+it("keeps the normal assigned IDs across Worker ON/OFF, result and restart without enabling null seats (#319)", () => {
+  const { clientPort, workerPort } = createStructuredClonePortPair();
+  const clock = new FakeWorkerClock();
+  const host = new SessionWorkerHost(workerPort, clock);
+  const client = new RunClient(clientPort);
+  let p = { ...firstProfile(), stars: 20_000 };
+  for (const id of [
+    "squads_2",
+    "squads_3",
+    "squads_4",
+    "squad_limit_up_1",
+    "squad_limit_up_2",
+    "goddess_pyrite",
+  ])
+    p = openForNextRun(p, id);
+  p = withGoddess(
+    withAssignedGoddess(
+      withAssignedGoddess(withAssignedGoddess(p, 1, "pyrite"), 2, "pyrite"),
+      3,
+      null,
+    ),
+    1,
+    true,
+  );
+  const run = runFromProfile(p);
+  client.start({
+    seed: 1,
+    playMode: "normal",
+    setup: run.setup,
+    normalOrigin: normalOriginFromProfile(p),
+    adjutants: run.adjutants,
+  });
+  expect(client.getState().assignedGoddessIds).toEqual(["pyrite", "pyrite", null, "iolite"]);
+  expect(client.getState().adjutantSquads).toEqual([true, false, false, false]);
+  expect(client.setSquadAdjutant(3, true)).toBe(false);
+  expect(client.setAllAdjutants(true)).toBe(true);
+  expect(client.getState().adjutantSquads).toEqual([true, true, false, true]);
+  expect(allAdjutantsOn(client.getState())).toBe(true);
+  expect(client.setAllAdjutants(false)).toBe(true);
+  expect(allAdjutantsOn(client.getState())).toBe(false);
+  expect(client.setSquadAdjutant(2, true)).toBe(true);
+  expect(client.getState().adjutantSquads).toEqual([false, true, false, false]);
+  clock.step(1_000_000);
+  expect(client.getState().status).toBe("ended");
+  expect(client.getState().assignedGoddessIds).toEqual(["pyrite", "pyrite", null, "iolite"]);
+  expect(client.getState().replay?.normal_goddess_schema_version).toBe(1);
+  expect(
+    client
+      .getState()
+      .replay?.adjutant_log.filter((row) => row.enabled)
+      .every((row) => row.goddess_id === (row.squad === 4 ? "iolite" : "pyrite")),
+  ).toBe(true);
+  client.restart();
+  expect(client.getState().adjutantSquads).toEqual([true, false, false, false]);
+  const none = withAssignedGoddess(firstProfile(), 1, null);
+  client.start({
+    seed: 1,
+    playMode: "normal",
+    setup: runFromProfile(none).setup,
+    normalOrigin: normalOriginFromProfile(none),
+  });
+  expect(client.getState().assignedGoddessIds).toEqual([null]);
+  expect(client.setAllAdjutants(true)).toBe(false);
+  expect(allAdjutantsOn(client.getState())).toBe(false);
+  client.dispose();
+  host.dispose();
+});

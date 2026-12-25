@@ -85,7 +85,12 @@ describe("ProfileStore (#207)", () => {
     // The formation cannot be picked any more, so it is about to be dropped.
     const old = JSON.stringify({
       ...SAVE,
-      formation: { squad_jobs: ["mage"], abilities: [], goddess_squads: [] },
+      formation: {
+        squad_jobs: ["mage"],
+        abilities: [],
+        goddess_squads: [],
+        goddess_ids: ["iolite"],
+      },
     });
     const storage = new FakeStorage(old);
     expect(new ProfileStore(storage).update(earn)).toBeNull();

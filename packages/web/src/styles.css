@@ -719,6 +719,23 @@ body,
   font: inherit;
 }
 
+/* #319: keep the roster above the fold as a single disclosure, and allow
+ * job, assignment and toggle to wrap naturally on narrow screens. */
+.formation-list > li.formation-squad {
+  flex-wrap: wrap;
+}
+.formation-squad .formation-picker {
+  min-width: 0;
+}
+.goddess-chart summary {
+  min-height: 40px;
+  line-height: 40px;
+  cursor: pointer;
+}
+.goddess-chart .formation-picker select {
+  min-width: 0;
+}
+
 .chart-groups {
   display: flex;
   flex-direction: column;

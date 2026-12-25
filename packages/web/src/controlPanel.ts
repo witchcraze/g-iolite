@@ -232,7 +232,8 @@ export class ControlPanel {
     this.goddessNameEl.textContent = goddessName;
     this.goddessNameEl.hidden = goddessName === "女神";
     this.goddess.btn.classList.toggle("named-goddess", goddessName !== "女神");
-    this.goddess.textEl.before(this.goddessNameEl);
+    this.goddess.btn.removeChild(this.goddess.textEl);
+    this.goddess.btn.append(this.goddessNameEl, this.goddess.textEl);
     buyRow.append(this.goddess.slot);
     this.ultimate =
       callbacks.onUltimate === undefined

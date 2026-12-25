@@ -1,4 +1,12 @@
-import type { SessionConfig, WorkerRequest, WorkerResponse } from "@g-iolite/session";
+import {
+  replaySession,
+  starsForRun,
+  type SessionConfig,
+  type WorkerRequest,
+  type WorkerResponse,
+  type SavedProfile,
+} from "@g-iolite/session";
+import { runSim } from "@g-iolite/core";
 import { expect, test, type Page } from "@playwright/test";
 import { installFixedWorkerClock } from "./fixedWorkerClock.js";
 type Ended = Extract<WorkerResponse, { type: "ended" }>;
@@ -147,7 +155,7 @@ test("20 debug prepared slots share grown Aquamarine identity and levels; no nor
   expect(end.replay.adjutant_log.filter((e) => e.enabled)).toHaveLength(20);
   expect(end.replay.commands.length).toBeGreaterThan(0);
 });
-test("normal mode ignores roster and levels, retains schema3 normal origin and ordinary Iolite", async ({
+test("normal mode ignores roster and levels, retains schema3 ability and schema1 goddess origin and ordinary Iolite", async ({
   page,
 }) => {
   await installFixedWorkerClock(page);
@@ -166,7 +174,145 @@ test("normal mode ignores roster and levels, retains schema3 normal origin and o
   expect(cfg.playMode).toBe("normal");
   expect(cfg.normalOrigin?.ability_schema_version).toBe(3);
   expect(cfg.traceGoddessDecisions).toBeUndefined();
-  expect(cfg.adjutants).toEqual({ 1: { kind: "apprentice_goddess" } });
+  expect(cfg.normalOrigin?.goddess_schema_version).toBe(1);
+  expect(cfg.normalOrigin?.formation.goddess_ids).toEqual(["iolite"]);
+  expect(cfg.adjutants).toEqual({
+    1: {
+      kind: "profiled_goddess",
+      goddess_id: "iolite",
+      profile_version: 1,
+      capacity_level: 0,
+      reaction_level: 0,
+    },
+  });
   await expect.poll(() => page.evaluate(() => window.roster154.states.at(-1))).toEqual([true]);
   await expect(page.locator('[aria-label="女神の判断ログ"]')).toHaveCount(0);
+});
+
+test("ordinary mixed goddess assignments survive real Worker toggles, result and reload (#319)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 780 });
+  await installFixedWorkerClock(page);
+  await page.addInitScript(hook);
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("roster319-seeded")) return;
+    sessionStorage.setItem("roster319-seeded", "1");
+    localStorage.setItem(
+      "g-iolite.profile",
+      JSON.stringify({
+        schema_version: 4,
+        stars: 123,
+        opened: [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "squad_limit_up_2",
+          "squad_limit_up_3",
+          "start_loot_up_1",
+          "income_up_1",
+          "goddess_rank_2",
+          "goddess_selenite",
+          "goddess_level_selenite_capacity_1",
+        ],
+        formation: null,
+      }),
+    );
+  });
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await page.goto("/?mode=normal&goddess=mica&capacity=3&reaction=3&debug");
+  const formation = page.getByRole("dialog", { name: "編成画面" });
+  await formation.locator("#formation-goddess-1").selectOption("selenite");
+  await formation.locator("#formation-goddess-2").selectOption("selenite");
+  await formation.locator("#formation-goddess-3").selectOption("");
+  await formation.locator("#formation-goddess-toggle-1").click();
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("g-iolite.profile")!) as SavedProfile,
+  );
+  expect(saved.formation?.goddess_ids).toEqual(["selenite", "selenite", null, "iolite"]);
+  expect(saved.formation?.goddess_squads).toEqual([1]);
+  await formation.getByRole("button", { name: "ランを始める" }).press("Enter");
+  await expect
+    .poll(() => page.evaluate(() => window.roster154.states.at(-1)))
+    .toEqual([true, false, false, false]);
+  const cfg = await page.evaluate(() => window.roster154.starts[0]!);
+  expect(cfg.playMode).toBe("normal");
+  expect(cfg.normalOrigin?.formation.goddess_ids).toEqual(saved.formation?.goddess_ids);
+  expect(cfg.adjutants).toEqual({
+    1: {
+      kind: "profiled_goddess",
+      goddess_id: "selenite",
+      profile_version: 1,
+      capacity_level: 1,
+      reaction_level: 0,
+    },
+  });
+  expect(cfg.traceGoddessDecisions).toBeUndefined();
+  await expect(page.locator('[aria-label="女神の判断ログ"]')).toHaveCount(0);
+  const toggle = page.locator(".goddess-btn");
+  await expect(toggle).toHaveAccessibleName("セレナイト: ON");
+  await page.getByRole("button", { name: /^部隊2・/ }).click();
+  await expect(toggle).toHaveAccessibleName("セレナイト: OFF");
+  await toggle.click();
+  await expect
+    .poll(() => page.evaluate(() => window.roster154.states.at(-1)))
+    .toEqual([true, true, false, false]);
+  await page.getByRole("button", { name: /^部隊3・/ }).click();
+  await expect(toggle).toHaveAccessibleName("担当なし");
+  await expect(toggle).toBeDisabled();
+  await page.getByRole("button", { name: "メニュー" }).click();
+  await page.getByRole("button", { name: "担当女神 ON" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.roster154.states.at(-1)))
+    .toEqual([true, true, false, true]);
+  await page.evaluate(() => window.roster154.advance!(30_000));
+  await expect.poll(() => page.evaluate(() => window.roster154.tick)).toBeGreaterThanOrEqual(300);
+  await page.getByRole("button", { name: "担当女神 OFF" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.roster154.states.at(-1)))
+    .toEqual([false, false, false, false]);
+  await page.getByRole("button", { name: "担当女神 ON" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.roster154.states.at(-1)))
+    .toEqual([true, true, false, true]);
+  const requests = await page.evaluate(() =>
+    window.roster154.requests.filter((req) => req.type === "set_assigned_goddesses"),
+  );
+  expect(requests).toEqual([
+    { type: "set_assigned_goddesses", squad: 2, enabled: true },
+    { type: "set_assigned_goddesses", enabled: true },
+    { type: "set_assigned_goddesses", enabled: false },
+    { type: "set_assigned_goddesses", enabled: true },
+  ]);
+  const ended = await finish(page);
+  expect(ended.replay.normal_goddess_schema_version).toBe(1);
+  expect(
+    ended.replay.adjutant_log
+      .filter((row) => row.enabled)
+      .every((row) =>
+        row.squad === 4
+          ? row.goddess_id === "iolite" && row.capacity_level === 0
+          : row.squad < 3 && row.goddess_id === "selenite" && row.capacity_level === 1,
+      ),
+  ).toBe(true);
+  expect(replaySession(ended.replay)).toEqual({ replay: ended.replay, result: ended.result });
+  expect(
+    runSim({ seed: ended.replay.seed, setup: ended.replay.setup }, ended.replay.commands),
+  ).toEqual(ended.result);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!))).toEqual({
+    ...saved,
+    stars: saved.stars + starsForRun(ended.result).total,
+  });
+  await page.getByRole("button", { name: "編成画面へ" }).click();
+  await page.reload();
+  await expect(formation.locator("#formation-goddess-1")).toHaveValue("selenite");
+  await expect(formation.locator("#formation-goddess-2")).toHaveValue("selenite");
+  await expect(formation.locator("#formation-goddess-toggle-2")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(formation.locator("#formation-goddess-toggle-3")).toBeDisabled();
 });

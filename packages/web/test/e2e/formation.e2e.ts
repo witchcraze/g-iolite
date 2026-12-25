@@ -3,6 +3,7 @@ import {
   normalOriginFromProfile,
   replaySession,
   resolveSetupPreset,
+  runFromProfile,
   type WorkerRequest,
   type WorkerResponse,
 } from "@g-iolite/session";
@@ -10,7 +11,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { availableChartItems } from "../../src/chartRows.js";
 
 const SQUADS_2_PRICE = 3;
-const ITEMS = availableChartItems().length;
+// Goddess purchases live behind a separate collapsed disclosure (#319).
+const ITEMS = availableChartItems().filter(
+  (item) => !["goddess", "goddess_level", "goddess_rank"].includes(item.effect.kind),
+).length;
 
 declare global {
   interface Window {
@@ -373,7 +377,7 @@ test("chooses unlocked jobs and shared abilities, then starts two runs with the 
 
 // #370: normal profile, not a test-preset URL. The exact same saved assignment
 // is sent to the real worker on both starts and reproduces the Node Session.
-test("Iolite's named assignment is saved and replays with the original bot kind (#370)", async ({
+test("Iolite's named assignment is saved and replays with the ordinary roster identity (#370/#319)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
@@ -408,10 +412,15 @@ test("Iolite's named assignment is saved and replays with the original bot kind 
   await assignment.click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
   expect(saved).toEqual({
-    schema_version: 3,
+    schema_version: 4,
     stars: 0,
     opened: [],
-    formation: { squad_jobs: ["warrior"], abilities: [], goddess_squads: [1] },
+    formation: {
+      squad_jobs: ["warrior"],
+      abilities: [],
+      goddess_squads: [1],
+      goddess_ids: ["iolite"],
+    },
   });
   await page.reload();
   await expect(assignment).toHaveText("アイオライト: ON");
@@ -422,7 +431,7 @@ test("Iolite's named assignment is saved and replays with the original bot kind 
     normalOrigin: normalOriginFromProfile(saved),
     seed: 2,
     setup: resolveSetupPreset("first_state"),
-    adjutants: { 1: { kind: "apprentice_goddess" } },
+    adjutants: runFromProfile(saved).adjutants,
   });
   while (!session.over()) session.stepOnce();
   const expected = session.result();
@@ -440,7 +449,7 @@ test("Iolite's named assignment is saved and replays with the original bot kind 
         { type: "ended" }
       >,
     }));
-    expect(adjutants).toEqual({ 1: { kind: "apprentice_goddess" } });
+    expect(adjutants).toEqual(runFromProfile(saved).adjutants);
     expect(end.result).toEqual(expected);
     expect(end.replay).toEqual(session.replay());
     expect(replaySession(end.replay).result.hash).toBe(expected.hash);
@@ -485,4 +494,95 @@ test("Snipe explains its all-Hikui targets from the formation screen (#205)", as
   const box = (await ability.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(360);
+});
+
+test("ordinary goddess purchase, shared assignment and compact growth persist (#319)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("goddess319-seeded") !== null) return;
+    sessionStorage.setItem("goddess319-seeded", "1");
+    localStorage.setItem(
+      "g-iolite.profile",
+      JSON.stringify({
+        schema_version: 4,
+        stars: 200000,
+        opened: [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "squad_limit_up_2",
+          "squad_limit_up_3",
+          "squad_limit_up_4",
+          "income_up_1",
+          "income_up_2",
+        ],
+        formation: null,
+      }),
+    );
+  });
+  await page.goto("/");
+  const dialog = screen(page);
+  await expect(dialog.locator('[data-item^="goddess_"]')).toHaveCount(0);
+  await expect(
+    dialog.getByText("同じ女神を複数部隊に担当させると、手数を共有します。", { exact: true }),
+  ).toBeVisible();
+  const disclosure = dialog.locator("#formation-goddess-disclosure");
+  await disclosure.click();
+  const selected = dialog.locator("#formation-goddess-chart");
+  await expect(selected.locator("option")).toHaveCount(9);
+  await selected.selectOption("selenite");
+  const buy = (id: string) => dialog.locator(`[data-item="${id}"]`).getByRole("button");
+  await expect(buy("goddess_selenite")).toBeDisabled();
+  await expect(dialog.locator(".goddess-chart [data-item]")).toHaveCount(3);
+  await buy("goddess_rank_2").click();
+  await buy("goddess_selenite").click();
+  await expect(dialog.locator(".goddess-chart [data-item]")).toHaveCount(5);
+  await buy("goddess_level_selenite_capacity_1").click();
+  await expect(dialog.locator('[data-item="goddess_level_selenite_capacity_1"]')).toHaveCount(0);
+  await expect(buy("goddess_level_selenite_capacity_2")).toBeEnabled();
+  await expect(buy("goddess_level_selenite_reaction_1")).toBeEnabled();
+  await expect(dialog.locator(".goddess-chart").getByText("手数 Lv1/3・反応 Lv0/3")).toBeVisible();
+
+  for (const squad of [1, 2]) {
+    const picker = dialog.locator(`#formation-goddess-${squad}`);
+    await picker.selectOption("selenite");
+    const toggle = dialog.locator(`#formation-goddess-toggle-${squad}`);
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  }
+  // OFF leaves the assignment; null removes it and forbids enabling.
+  await dialog.locator("#formation-goddess-toggle-1").click();
+  await dialog.locator("#formation-goddess-2").selectOption("");
+  await expect(dialog.locator("#formation-goddess-toggle-2")).toBeDisabled();
+  await expect(dialog.locator("#formation-goddess-toggle-2")).toHaveText("担当なし");
+  await page.reload();
+  await expect(dialog.locator("#formation-goddess-1")).toHaveValue("selenite");
+  await expect(dialog.locator("#formation-goddess-toggle-1")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(dialog.locator("#formation-goddess-2")).toHaveValue("");
+  await expect(dialog.locator("#formation-goddess-toggle-2")).toBeDisabled();
+  await disclosure.click();
+  await selected.selectOption("selenite");
+  await expect(dialog.locator(".goddess-chart").getByText("手数 Lv1/3・反応 Lv0/3")).toBeVisible();
+  for (const width of [360, 412]) {
+    await page.setViewportSize({ width, height: 640 });
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    for (const control of [
+      selected,
+      disclosure,
+      dialog.locator("#formation-goddess-1"),
+      dialog.locator("#formation-goddess-toggle-1"),
+    ]) {
+      await control.scrollIntoViewIfNeeded();
+      const box = (await control.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(40);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+  }
 });
