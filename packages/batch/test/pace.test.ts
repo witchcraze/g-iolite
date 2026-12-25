@@ -127,11 +127,52 @@ describe("pace of the unlocks (#135)", () => {
     expect(text).toMatch(/length of run 1: \d+:\d\d\.\d, 3: /);
   }, 60_000);
 
+  it("rejects every optional stage-6 growth path, not its now-legal ownership (#486)", () => {
+    const chart = defaultChart();
+    const growth = chart.filter((item) => item.stage === 6 && isAvailable(item));
+    expect(growth).toHaveLength(96);
+    expect(new Set(growth.map((item) => item.effect.kind))).toEqual(
+      new Set(["job_level", "ability_level", "ultimate_level"]),
+    );
+    for (const row of growth) {
+      expect(() => parsePaceConfig(small({ until: row.id }))).toThrow(
+        /not a fixed-formation trunk purchase/,
+      );
+    }
+    // An acquired warrior level really changes even the default warrior
+    // formation. Pace must not pretend it is unavailable or automatically
+    // include it in the common trunk.
+    const row = chart.find((item) => item.id === "job_level_warrior_1")!;
+    const ids = new Set(row.requires);
+    for (const id of ids)
+      chart.find((item) => item.id === id)!.requires.forEach((need) => ids.add(need));
+    const profile: Profile = {
+      stars: row.price,
+      opened: chart.filter((item) => ids.has(item.id)).map((item) => item.id),
+    };
+    const bought = openItem(profile, row.id);
+    if (!bought.ok) throw new Error(JSON.stringify(bought.errors));
+    const range = openRange(bought.value);
+    if (!range.ok) throw new Error(JSON.stringify(range.errors));
+    expect(planRun(bought.value, firstFormation(range.value))).toMatchObject({
+      ok: true,
+      value: { setup: { job_levels: { warrior: 1 } } },
+    });
+    expect(
+      chartStates("income_up_2").every(
+        (state) =>
+          state.setup.job_levels === undefined &&
+          state.setup.ability_levels === undefined &&
+          state.setup.ultimate_levels === undefined,
+      ),
+    ).toBe(true);
+    expect(() => chartStates("ability_slots_2")).toThrow(/not an item that can be opened/);
+  });
+
   it("rejects bad configs and flags", async () => {
     const bad = (over: Record<string, unknown>) => () => parsePaceConfig(small(over));
     expect(bad({ until: "nope" })).toThrow(/not an item that can be opened/);
     expect(bad({ until: "ability_slots_2" })).toThrow(/not an item that can be opened/);
-    expect(bad({ until: "job_level_warrior_1" })).toThrow(/not an item that can be opened/);
     for (const id of [
       "goddess_rank_2",
       "goddess_pyrite",
@@ -139,10 +180,10 @@ describe("pace of the unlocks (#135)", () => {
       "ability_slots_warrior_2",
     ]) {
       expect(isAvailable(defaultChart().find((item) => item.id === id)!)).toBe(true);
-      expect(bad({ until: id })).toThrow(/only when the formation picks it/);
+      expect(bad({ until: id })).toThrow(/not a fixed-formation trunk purchase/);
     }
     expect(parsePaceConfig(small({ until: "income_up_2" })).until).toBe("income_up_2");
-    expect(bad({ until: "job_archer" })).toThrow(/only when the formation picks it/);
+    expect(bad({ until: "job_archer" })).toThrow(/not a fixed-formation trunk purchase/);
     expect(bad({ styles: [] })).toThrow(/styles/);
     expect(bad({ styles: [{ name: "a", bot: "nope" }] })).toThrow(/nope/);
     expect(bad({ draws: 0 })).toThrow(/draws/);
