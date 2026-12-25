@@ -70,6 +70,15 @@ const TRIAL_ROLE_LABELS: Readonly<Record<GoddessRole, string>> = {
   cooperative_attack: "協同攻撃",
   crisis_support: "危機対応",
 };
+/** Ordinary assignments use the character name, not its internal tier. */
+export function goddessIdentityLabel(id: string): string {
+  const entry = goddessRoster().find((candidate) => candidate.id === id);
+  return entry === undefined ? "女神" : `${entry.name}${entry.proposedName ? "【仮名】" : ""}`;
+}
+export function goddessRoleLabel(id: string): string {
+  const entry = goddessRoster().find((candidate) => candidate.id === id);
+  return entry === undefined ? "" : TRIAL_ROLE_LABELS[entry.role];
+}
 export function rosterEntryLabel(entry: GoddessRosterEntry): string {
   return `${entry.name}${entry.proposedName ? "【仮名】" : ""}（${TRIAL_TIER_LABELS[entry.tier]}・${TRIAL_ROLE_LABELS[entry.role]}）`;
 }

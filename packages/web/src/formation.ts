@@ -2,6 +2,10 @@ import {
   MetaReason,
   formationOf,
   openForNextRun,
+  openGoddesses,
+  goddessRoster,
+  withAssignedGoddess,
+  type GoddessId,
   runFromProfile,
   withGoddess,
   withSquadJob,
@@ -12,13 +16,15 @@ import {
   chartGroups,
   chartStateText,
   chartStatusLabel,
+  goddessVisibleRows,
   type ChartGroup,
   type ChartRow,
 } from "./chartRows.js";
 import { button, resourceHelp } from "./dom.js";
 import {
   abilityChoiceLabel,
-  goddessLabel,
+  goddessIdentityLabel,
+  goddessRoleLabel,
   jobLabel,
   RESOURCE_LABELS,
   resourceName,
@@ -39,6 +45,8 @@ export class FormationScreen {
   private readonly abilitiesEl = document.createElement("div");
   private readonly startBtn: HTMLButtonElement;
   private open = false;
+  private goddessChartOpen = false;
+  private goddessChartId: GoddessId = "iolite";
 
   constructor(
     root: HTMLElement,
@@ -137,12 +145,14 @@ export class FormationScreen {
       branchesEl.append(...branches.map((group) => this.chartGroup(group)));
       nodes.push(branchesEl);
     }
+    const goddessGroup = groups.find((group) => group.kind === "goddess");
+    const goddesses = openGoddesses(profile);
+    if (goddessGroup !== undefined) nodes.push(this.goddessChart(goddessGroup, goddesses));
     this.chartEl.replaceChildren(...nodes);
 
-    const { squad_jobs, goddess_squads, abilities } = formationOf(profile);
+    const { squad_jobs, goddess_squads, goddess_ids, abilities } = formationOf(profile);
     const {
       setup: { unlocked, ability_slots },
-      goddess,
     } = runFromProfile(profile);
     this.squadsEl.replaceChildren(
       ...squad_jobs.map((job, i) =>
@@ -151,7 +161,8 @@ export class FormationScreen {
           job,
           goddess_squads.includes(i + 1),
           unlocked.jobs,
-          goddessLabel(goddess),
+          goddess_ids[i] ?? null,
+          goddesses.map(({ id }) => id),
         ),
       ),
     );
@@ -233,14 +244,68 @@ export class FormationScreen {
     return sectionEl;
   }
 
+  private goddessChart(
+    group: ChartGroup,
+    goddesses: ReturnType<typeof openGoddesses>,
+  ): HTMLElement {
+    const details = document.createElement("details");
+    details.className = "chart-group goddess-chart";
+    details.open = this.goddessChartOpen;
+    details.addEventListener("toggle", () => {
+      // A redraw can queue a toggle on the detached previous details.
+      if (details.isConnected) this.goddessChartOpen = details.open;
+    });
+    const summary = document.createElement("summary");
+    summary.textContent = `女神の開放・育成（${goddesses.length}/${goddessRoster().length}人）`;
+    const label = document.createElement("label");
+    label.className = "formation-picker";
+    label.textContent = "育成する女神";
+    const select = document.createElement("select");
+    select.id = "formation-goddess-chart";
+    label.htmlFor = select.id;
+    for (const entry of goddessRoster()) {
+      const owned = goddesses.some((g) => g.id === entry.id);
+      select.add(new Option(
+        `${goddessIdentityLabel(entry.id)}・${goddessRoleLabel(entry.id)}${owned ? "" : "（未開放）"}`,
+        entry.id,
+      ));
+    }
+    select.value = this.goddessChartId;
+    select.addEventListener("change", () => {
+      const chosen = goddessRoster().find((entry) => entry.id === select.value);
+      if (chosen === undefined) return;
+      this.goddessChartId = chosen.id;
+      this.goddessChartOpen = true;
+      this.render();
+      document.getElementById(select.id)?.focus();
+    });
+    label.append(select);
+    const help = document.createElement("p");
+    help.className = "formation-change";
+    help.textContent = "手数は同じ女神の担当部隊で共有します。反応と手数を個別にMPで育成できます。判断の個性や戦闘力を直接強化するものではありません。";
+    const entitlement = goddesses.find((g) => g.id === this.goddessChartId);
+    const level = document.createElement("p");
+    level.className = "formation-change";
+    level.textContent = entitlement === undefined
+      ? "未開放"
+      : `手数 Lv${entitlement.capacity}/3・反応 Lv${entitlement.reaction}/3`;
+    const list = document.createElement("ul");
+    list.className = "formation-list";
+    list.append(...goddessVisibleRows(group, this.goddessChartId).map((row) => this.chartItem(row)));
+    details.append(summary, label, level, help, list);
+    return details;
+  }
+
   private squadItem(
     squad: number,
     job: string,
     goddessOn: boolean,
     jobs: readonly string[],
-    goddessName: string,
+    goddessId: GoddessId | null,
+    goddessIds: readonly GoddessId[],
   ): HTMLLIElement {
     const itemEl = document.createElement("li");
+    itemEl.className = "formation-squad";
     if (jobs.length > 1) {
       itemEl.append(
         this.picker(
@@ -255,12 +320,28 @@ export class FormationScreen {
     } else {
       itemEl.append(`部隊${squad}・${jobLabel(job)}`);
     }
-    const goddessBtn = button(`${goddessName}: ${goddessOn ? "ON" : "OFF"}`, () => {
+    itemEl.append(
+      this.picker(
+        `formation-goddess-${squad}`,
+        `部隊${squad}の担当女神`,
+        goddessId ?? "",
+        ["", ...goddessIds],
+        (id) => id === "" ? "担当なし" : goddessIdentityLabel(id),
+        (next, value) => {
+          const id = goddessIds.find((candidate) => candidate === value);
+          return withAssignedGoddess(next, squad, id ?? null);
+        },
+      ),
+    );
+    const goddessName = goddessId === null ? "担当なし" : goddessIdentityLabel(goddessId);
+    const goddessBtn = button(goddessId === null ? "担当なし" : `${goddessName}: ${goddessOn ? "ON" : "OFF"}`, () => {
       this.store.update((profile) => withGoddess(profile, squad, !goddessOn));
       this.render();
       // The list was made anew.
-      this.squadsEl.querySelectorAll("button")[squad - 1]?.focus();
+      document.getElementById(`formation-goddess-toggle-${squad}`)?.focus();
     });
+    goddessBtn.id = `formation-goddess-toggle-${squad}`;
+    goddessBtn.disabled = goddessId === null;
     goddessBtn.classList.toggle("active", goddessOn);
     goddessBtn.setAttribute("aria-pressed", String(goddessOn));
     goddessBtn.setAttribute("aria-label", `部隊${squad}の女神 ${goddessName}`);
@@ -314,7 +395,9 @@ export class FormationScreen {
           this.render();
           this.callbacks.onOpened();
           // The button is gone. Not to the start of a run, which the same key would press.
-          this.chartEl.querySelector<HTMLElement>(`[data-item="${row.id}"]`)?.focus();
+          const updated = this.chartEl.querySelector<HTMLElement>(`[data-item="${row.id}"]`);
+          if (updated !== null) updated.focus();
+          else document.getElementById("formation-goddess-chart")?.focus();
         },
         row.status === "available" ? "hud-button primary" : "hud-button",
       );

@@ -14,6 +14,7 @@ import {
   chartRows,
   chartStateText,
   chartStatusLabel,
+  goddessVisibleRows,
 } from "../src/chartRows.js";
 
 const texts = (profile: Partial<SavedProfile>) =>
@@ -225,5 +226,36 @@ describe("ordinary lineage slot rows (#174)", () => {
     expect(rows.find((r) => r.id === "ability_slots_archer_2")).toMatchObject({
       status: "locked",
     });
+  });
+});
+
+
+describe("ordinary goddess chart disclosure (#319)", () => {
+  const groupOf = (profile: SavedProfile) => chartGroups(profile).find((g) => g.kind === "goddess")!;
+  it("keeps the full chart for prerequisites but exposes only one character's next purchases", () => {
+    let p = { ...firstProfile(), stars: 100000 };
+    const group = groupOf(p);
+    expect(group.rows.length).toBeGreaterThan(54);
+    expect(goddessVisibleRows(group, "pyrite").map((r) => r.id)).toEqual([
+      "goddess_rank_2", "goddess_rank_3", "goddess_pyrite",
+    ]);
+    expect(goddessVisibleRows(group, "iolite").map((r) => r.id)).toEqual([
+      "goddess_rank_2", "goddess_rank_3",
+      "goddess_level_iolite_capacity_1", "goddess_level_iolite_reaction_1",
+    ]);
+    for (const id of ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2", "goddess_pyrite"]) {
+      const next = openForNextRun(p, id);
+      expect(next, id).not.toBe(p);
+      p = next;
+    }
+    expect(goddessVisibleRows(groupOf(p), "pyrite").map((r) => r.id)).toEqual([
+      "goddess_rank_2", "goddess_rank_3", "goddess_pyrite",
+      "goddess_level_pyrite_capacity_1", "goddess_level_pyrite_reaction_1",
+    ]);
+    p = openForNextRun(p, "goddess_level_pyrite_capacity_1");
+    const rows = goddessVisibleRows(groupOf(p), "pyrite");
+    expect(rows.map((r) => r.id)).toContain("goddess_level_pyrite_capacity_2");
+    expect(rows.map((r) => r.id)).not.toContain("goddess_level_pyrite_capacity_1");
+    expect(rows.map((r) => r.id)).toContain("goddess_level_pyrite_reaction_1");
   });
 });
