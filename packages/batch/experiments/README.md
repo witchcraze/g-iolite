@@ -252,4 +252,6 @@ const sourceObjects = provenance.sourceObjects();
 
 小さい即時報酬を既存購入価格や初期/中盤の攻略深度に照らし、遅延倍率を抑える方向は次の隔離試遊候補とする（80/64の正式採用なし）。大きな終盤所得を一律初巣へ移さず、#489の有限排出/未排出報酬と二重計上しない。#487の防衛・拠点攻撃/復活、#376の敵強化、#478/#479のTP育成、現行の技・能力・通常女神の代表編成で再評価する。時間収入ありの準備は今回の対象外。実装は #488 の後続Issueで判断し、人の試遊は未実施。
 
-再現は記録のsource commitで `reproduction.host` と `commands` を順に実行（隔離の生ログ `.cache/488/rows.json` のJSON.stringify SHA-256、完全集計 `.cache/488/measurement.json` のSHA-256、コンパクト `.cache/488/compact.json` を照合）。通常core/bots/session/batchの実装・既定値・conformanceは変更しない。
+再現環境の区別：実測は **Node v24.24.0 / npm 11.21.3**（Dockerなし、同一lockfileで用意済みの依存をコピーしてビルド。以下のclean npm ci自体は再実行していない）。記録をsource checkoutとは別に保存し、記録のsource commitで `reproduction.host`、`reproduction.environment_note.exact_node24.commands` を順に実行する。最後のverifyコマンドへ保存した記録のパスを渡すと、raw rows SHA-256・完全集計 SHA-256・生成compact内容を照合する。記録に手書きで加えた環境注記 `reproduction.environment_note` だけをcompact比較から外す。既存の実測SHA・値やsource scriptは変更しない。
+
+`reproduction.commands` はプロジェクト標準のDocker Node26での再生成用。Node26ではsource.nodeが異なり、それを含む完全集計SHA-256やcompact全体はNode24実測と一致しないので、rows SHA-256を確認し、数値・固定fixture・集計の比較に限る（実測済みという主張ではない）。差があれば環境を明記して別計測とする。通常core/bots/session/batchの実装・既定値・conformanceは変更しない。
