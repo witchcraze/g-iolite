@@ -59,6 +59,9 @@ interface Inside {
   pending: Spawn[];
   tickNum: number;
   nextWindow: number;
+  apexStanding: number;
+  announceApex(tier: number, ahead: number): void;
+  appearApexes(): void;
   addEnemy(kind: number, stage: number, pos: Vec, weight: number): number;
   takeArrivals(): void;
   decideWindow(): void;
@@ -161,6 +164,53 @@ describe("guild attack trial (#463)", () => {
     expect(runSim({ seed: a.replay.seed, setup: a.replay.setup }, a.replay.commands)).toEqual(
       a.result,
     );
+  });
+
+  it("distinguishes actual standing Hikui pressure from contact and recurring guild strikes", () => {
+    const f = fixed(1);
+    f.down();
+    // Use the actual forecast/appearance path at a controlled instant, not a
+    // manually assigned tier or standing counter. no_boss prevents extra
+    // natural announcements in this short fixture.
+    f.c.announceApex(1, 0);
+    f.c.appearApexes();
+    expect(f.c.apexStanding).toBe(1);
+    expect(f.sim.view().apexes.filter((a) => a.present)).toHaveLength(1);
+    const e = f.spawn(ENEMY_FAST);
+    const before = f.sim.view().guild_durability;
+    f.run(21);
+    const hits = f.events.filter((x) => x[1] === EV_GUILD_HIT);
+    const damage = e.attack * DEFAULT_TUNING.guild_damage_ratio;
+    const pressure = DEFAULT_TUNING.apex_drain_per_second;
+    expect(hits.map((x) => [x[0], x[2], x[3], x[4]])).toEqual(
+      [0, 10, 20].map((t) => [t, e.id, damage, damage]),
+    );
+    const contacts = f.events.filter((x) => x[1] === EV_ARRIVE);
+    // At tick 0 pressure happens before first contact, contact itself is not a hit.
+    expect(contacts).toEqual([[0, EV_ARRIVE, e.id, before - pressure, 0]]);
+    expect(before - f.sim.view().guild_durability).toBe(3 * damage + 3 * pressure);
+    expect(f.c.apexStanding).toBe(1);
+  });
+
+  it("clamps effective damage to remaining HP and then zero on a lethal shared tick", () => {
+    const f = fixed(1, true, false, { guild_durability: 50 });
+    f.down();
+    const first = f.spawn(ENEMY_FAST);
+    const second = f.spawn(ENEMY_FAST);
+    f.run(1);
+    const raw = first.attack * DEFAULT_TUNING.guild_damage_ratio;
+    expect(raw).toBeGreaterThan(50);
+    expect(f.events.filter((x) => x[1] === EV_GUILD_HIT)).toEqual([
+      [0, EV_GUILD_HIT, first.id, raw, 50],
+      [0, EV_GUILD_HIT, second.id, raw, 0],
+    ]);
+    expect(f.events.filter((x) => x[1] === EV_ARRIVE)).toEqual([
+      [0, EV_ARRIVE, first.id, 50, 0],
+      [0, EV_ARRIVE, second.id, 50 - raw, 0],
+    ]);
+    expect(f.sim.over()).toBe(true);
+    expect(f.sim.result().record.arrivals).toBe(2);
+    expect(f.sim.view().guild_durability).toBe(50 - 2 * raw);
   });
 
   for (const seed of [1, 101]) {
