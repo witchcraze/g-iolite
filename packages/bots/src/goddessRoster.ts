@@ -1,3 +1,10 @@
+import {
+  MAX_GODDESS_GROWTH_LEVEL,
+  goddessIdentities,
+  type GoddessId,
+  type GoddessTier,
+} from "@g-iolite/core/meta";
+export { MAX_GODDESS_GROWTH_LEVEL, type GoddessTier };
 import type { GoddessParams } from "./goddess.js";
 import type { GoddessProfile } from "./sharedGoddess.js";
 import type { UltimatePolicy } from "./ultimate.js";
@@ -6,8 +13,6 @@ import type { UltimatePolicy } from "./ultimate.js";
  * initial Iolite tier are established; additional names, other tiers, roles'
  * exact numerical implementation, and every price are not adoption decisions. */
 export const GODDESS_ROSTER_VERSION = 1;
-export const MAX_GODDESS_GROWTH_LEVEL = 3;
-export type GoddessTier = "apprentice" | "upper" | "supreme";
 export type GoddessRole =
   | "generalist"
   | "offense"
@@ -27,7 +32,7 @@ export interface GoddessGrowthLevels {
 }
 
 export interface GoddessRosterEntry {
-  readonly id: string;
+  readonly id: GoddessId;
   readonly name: string;
   readonly proposedName: boolean;
   readonly tier: GoddessTier;
@@ -39,7 +44,7 @@ export interface GoddessRosterEntry {
 interface TrialParams extends Omit<GoddessParams, "squad"> {
   readonly hikuiWorth: number;
 }
-interface TrialDefinition extends GoddessRosterEntry {
+interface TrialDefinition extends Omit<GoddessRosterEntry, "tier"> {
   readonly capacity: number;
   readonly params: TrialParams;
   readonly ultimate: UltimatePolicy;
@@ -73,7 +78,6 @@ const roster = [
     id: "iolite",
     name: "アイオライト",
     proposedName: false,
-    tier: "apprentice",
     role: "generalist",
     capacity: 6,
     params: base,
@@ -84,7 +88,6 @@ const roster = [
     id: "pyrite",
     name: "パイライト",
     proposedName: false,
-    tier: "apprentice",
     role: "offense",
     capacity: 6,
     params: {
@@ -102,7 +105,6 @@ const roster = [
     id: "turquoise",
     name: "ターコイズ",
     proposedName: false,
-    tier: "apprentice",
     role: "defense",
     capacity: 6,
     params: {
@@ -119,7 +121,6 @@ const roster = [
     id: "selenite",
     name: "セレナイト",
     proposedName: false,
-    tier: "upper",
     role: "hikui",
     capacity: 8,
     params: { ...upper, hikuiWorth: 4, maxRaidSeconds: 65 },
@@ -130,7 +131,6 @@ const roster = [
     id: "citrine",
     name: "シトリン",
     proposedName: false,
-    tier: "upper",
     role: "economy",
     capacity: 8,
     params: { ...upper, buyReservePct: 100, maxRaidSeconds: 35 },
@@ -141,7 +141,6 @@ const roster = [
     id: "fluorite",
     name: "フローライト",
     proposedName: true,
-    tier: "upper",
     role: "composition",
     capacity: 8,
     params: { ...upper, compositionJudgment: true },
@@ -155,7 +154,6 @@ const roster = [
     id: "mica",
     name: "マイカ",
     proposedName: false,
-    tier: "supreme",
     role: "multifront",
     capacity: 14,
     params: { ...supreme, compositionJudgment: false, maxRaidSeconds: 45 },
@@ -166,7 +164,6 @@ const roster = [
     id: "garnet",
     name: "ガーネット",
     proposedName: true,
-    tier: "supreme",
     role: "cooperative_attack",
     capacity: 10,
     params: {
@@ -184,7 +181,6 @@ const roster = [
     id: "aquamarine",
     name: "アクアマリン",
     proposedName: true,
-    tier: "supreme",
     role: "crisis_support",
     capacity: 10,
     params: {
@@ -207,7 +203,9 @@ export interface ResolvedRosterGoddess {
 }
 
 function entryOf(d: TrialDefinition): GoddessRosterEntry {
-  return { id: d.id, name: d.name, proposedName: d.proposedName, tier: d.tier, role: d.role };
+  const identity = goddessIdentities().find((g) => g.id === d.id);
+  if (identity === undefined) throw new RangeError("bots: missing goddess identity metadata");
+  return { ...identity, name: d.name, proposedName: d.proposedName, role: d.role };
 }
 
 /** Return fresh metadata, not references to the private decision table. */

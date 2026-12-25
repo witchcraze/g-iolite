@@ -18,6 +18,12 @@ import {
   type Chart,
 } from "./chart.js";
 import {
+  INITIAL_GODDESS_ID,
+  goddessIdentities,
+  type GoddessId,
+  type GoddessGrowthAxis,
+} from "./goddessCatalog.js";
+import {
   MetaReason,
   checkProfile,
   type MetaError,
@@ -34,12 +40,21 @@ export interface Formation {
   readonly abilities: readonly JobAbility[];
   /** Squads (from 1) the goddess takes charge of. */
   readonly goddess_squads: readonly number[];
+  /** Seat-indexed identity; null is no assignment. Omission is the historical
+   * all-Iolite assignment (internal old preparation callers only). */
+  readonly goddess_ids?: readonly (GoddessId | null)[];
 }
 
 /**
  * Everything a run starts from. The goddess stays beside the setup because the
  * core does not read her (0002 §4.1).
  */
+export interface GoddessEntitlement {
+  readonly id: GoddessId;
+  readonly capacity: number;
+  readonly reaction: number;
+}
+
 export interface RunPlan {
   readonly setup: Setup;
   readonly goddess: {
@@ -47,6 +62,8 @@ export interface RunPlan {
     readonly rank: number;
     /** Ascending. */
     readonly squads: readonly number[];
+    /** Every seat, including initially OFF seats. */
+    readonly assignments: readonly (GoddessEntitlement | null)[];
   };
 }
 
@@ -62,6 +79,7 @@ export interface OpenRange {
   /** Purchased capacity per open job, in content-table order. */
   readonly abilitySlots: Readonly<Record<string, number>>;
   readonly goddessRank: number;
+  readonly goddesses: readonly GoddessEntitlement[];
   readonly tuning: TuningOverrides;
 }
 
@@ -73,6 +91,10 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
   let apexKinds = base.apex_kinds!;
   const jobs = [...base.unlocked.jobs];
   const abilities = [...base.unlocked.abilities];
+  let goddessRank = 1;
+  const goddessLevels = new Map<GoddessId, Record<GoddessGrowthAxis, number>>([
+    [INITIAL_GODDESS_ID, { capacity: 0, reaction: 0 }],
+  ]);
   const tuning: Record<string, number | undefined> = { ...base.tuning };
 
   // Chart order, never the order of profile.opened: a later item of the same
@@ -105,10 +127,20 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
       case "lineage_ability_slots":
         // Capacity is derived from the lineage and purchased items below.
         break;
+      case "goddess_rank":
+        goddessRank = e.rank;
+        break;
+      case "goddess":
+        goddessLevels.set(e.goddess, { capacity: 0, reaction: 0 });
+        break;
+      case "goddess_level": {
+        const growth = goddessLevels.get(e.goddess);
+        if (growth !== undefined) growth[e.axis] = e.level;
+        break;
+      }
       case "ability_slots":
       case "job_level":
       case "ability_level":
-      case "goddess_rank":
         // WAITING_EFFECTS: checkProfile refuses profiles that hold these.
         break;
     }
@@ -123,7 +155,11 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
     abilitySlots: Object.fromEntries(
       openJobs.map((job) => [job, jobAbilitySlotCapacity(job, profile.opened, chart)]),
     ),
-    goddessRank: 1,
+    goddessRank,
+    goddesses: goddessIdentities().flatMap(({ id }) => {
+      const growth = goddessLevels.get(id);
+      return growth === undefined ? [] : [{ id, ...growth }];
+    }),
     tuning: tuning as TuningOverrides,
   };
 }
@@ -141,6 +177,7 @@ export function firstFormation(range: OpenRange): Formation {
     squad_jobs: new Array<string>(range.squads).fill(range.jobs[0]!),
     abilities: [],
     goddess_squads: [],
+    goddess_ids: new Array<GoddessId>(range.squads).fill(INITIAL_GODDESS_ID),
   };
 }
 
@@ -205,6 +242,23 @@ export function planRun(
     equipped.push(ability);
     carrying.set(job, equipped);
   }
+  const ids =
+    formation.goddess_ids === undefined
+      ? new Array<GoddessId>(count).fill(INITIAL_GODDESS_ID)
+      : formation.goddess_ids;
+  const assignments: Array<GoddessEntitlement | null> = [];
+  if (!Array.isArray(ids) || ids.length !== count) {
+    add(MetaReason.LockedGoddess, "goddess assignments must match the squad count");
+  } else {
+    for (let i = 0; i < count; i++) {
+      const id = ids[i];
+      const entitlement = open.goddesses.find((g) => g.id === id);
+      if (id !== null && entitlement === undefined) {
+        add(MetaReason.LockedGoddess, `squad ${i + 1}: goddess is not open`);
+      }
+      assignments.push(entitlement ?? null);
+    }
+  }
   const goddessSquads = [...formation.goddess_squads].sort((a, b) => a - b);
   for (let i = 0; i < goddessSquads.length; i++) {
     const q = goddessSquads[i]!;
@@ -212,6 +266,8 @@ export function planRun(
       add(MetaReason.LockedSquad, `goddess: the formation has no squad ${q}`);
     } else if (i > 0 && goddessSquads[i - 1] === q) {
       add(MetaReason.RepeatedSquad, `goddess: squad ${q} is listed twice`);
+    } else if (assignments[q - 1] === null) {
+      add(MetaReason.LockedGoddess, `goddess: squad ${q} has no assignment`);
     }
   }
   if (errs.length > 0) {
@@ -252,7 +308,7 @@ export function planRun(
   };
   return {
     ok: true,
-    value: { setup, goddess: { rank: open.goddessRank, squads: goddessSquads } },
+    value: { setup, goddess: { rank: open.goddessRank, squads: goddessSquads, assignments } },
   };
 }
 

@@ -44,3 +44,15 @@ export {
   type ProfileUpgrade,
   type SavedProfile,
 } from "./save.js";
+
+export {
+  INITIAL_GODDESS_ID,
+  GODDESS_GROWTH_AXES,
+  MAX_GODDESS_GROWTH_LEVEL,
+  goddessIdentities,
+  type GoddessId,
+  type GoddessIdentity,
+  type GoddessTier,
+  type GoddessGrowthAxis,
+} from "./goddessCatalog.js";
+export type { GoddessEntitlement } from "./plan.js";

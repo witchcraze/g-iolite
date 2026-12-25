@@ -1,3 +1,4 @@
+import { goddessIdentities } from "@g-iolite/core/meta";
 import { describe, expect, it } from "vitest";
 import {
   GODDESS_ROSTER_VERSION,
@@ -23,6 +24,7 @@ function judgment(profile: GoddessProfile) {
 describe("#154 explicit trial roster", () => {
   it("has three distinct identities per tier, with established names and three labeled proposed names", () => {
     const roster = goddessRoster();
+    expect(roster.map(({ id, tier }) => ({ id, tier }))).toEqual(goddessIdentities());
     expect(roster.map((r) => r.id)).toEqual([
       "iolite",
       "pyrite",

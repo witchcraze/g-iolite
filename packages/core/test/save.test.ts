@@ -28,7 +28,12 @@ const SAVE: SavedProfile = {
   schema_version: PROFILE_SCHEMA_VERSION,
   stars: 12,
   opened: ["squads_2"],
-  formation: { squad_jobs: ["warrior", "warrior"], abilities: [], goddess_squads: [2] },
+  formation: {
+    squad_jobs: ["warrior", "warrior"],
+    abilities: [],
+    goddess_squads: [2],
+    goddess_ids: ["iolite", "iolite"],
+  },
 };
 const RUN = { score: 400, score_nests: 50, score_apex: 0 };
 
