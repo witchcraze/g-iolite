@@ -18,6 +18,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   jobs_silver: "シルバー4職の試遊",
   jobs_gold: "ゴールド4職の試遊",
   ability_slots_trial: "階級別アビリティ枠（試遊）",
+  squads_8_trial: "8部隊の順次出撃（試遊）",
   first_state: "開放前（戦士1人）",
   squads_2: "部隊2つ",
   squads_3: "部隊3つ",
@@ -101,7 +102,9 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
   setup.addEventListener("change", () => {
     if (!detailsChosen)
       details.checked =
-        setup.value !== "nest_composition_trial" && setup.value !== "ranged_enemy_trial";
+        setup.value !== "nest_composition_trial" &&
+        setup.value !== "ranged_enemy_trial" &&
+        setup.value !== "squads_8_trial";
   });
   detailsLabel.append(details, "詳細デバッグ表示（数値・ログ・敵の道筋）");
   const problem = document.createElement("p");

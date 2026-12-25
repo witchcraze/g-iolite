@@ -6,6 +6,7 @@ import {
   ENEMY_NORMAL,
   ENEMY_STRONG,
   MAX_SQUADS,
+  NORMAL_MAX_SQUADS,
   recruitNode,
   tables,
 } from "./params.js";
@@ -185,13 +186,15 @@ export function moreSquadsTuning(squads: number): TuningOverrides {
 
 /**
  * moreSquadsSetup is unlock step 2 (prototype-spec §4.4, #143): the first
- * state with 2 to MAX_SQUADS squads open and moreSquadsTuning on top.
+ * state with 2 to NORMAL_MAX_SQUADS squads open and moreSquadsTuning on top.
  * Everything else stays as in the first state, so a run still starts with one
  * adventurer in squad 1, and the other squads get theirs by deploying. 【仮】
  */
 export function moreSquadsSetup(squads: number): Setup {
-  if (!Number.isSafeInteger(squads) || squads < 2 || squads > MAX_SQUADS) {
-    throw new RangeError(`core: moreSquadsSetup takes 2 to ${MAX_SQUADS} squads (got ${squads})`);
+  if (!Number.isSafeInteger(squads) || squads < 2 || squads > NORMAL_MAX_SQUADS) {
+    throw new RangeError(
+      `core: moreSquadsSetup takes 2 to ${NORMAL_MAX_SQUADS} squads (got ${squads})`,
+    );
   }
   const first = firstStateSetup();
   return {
@@ -239,7 +242,7 @@ export function moreMembersSetup(limit: number): Setup {
       `core: moreMembersSetup takes a limit of ${MEMBER_LIMITS.join(", ")} (got ${limit})`,
     );
   }
-  const four = moreSquadsSetup(MAX_SQUADS);
+  const four = moreSquadsSetup(NORMAL_MAX_SQUADS);
   return {
     ...four,
     squad_limit: limit,

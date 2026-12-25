@@ -2,6 +2,8 @@ export {
   EV_APEX_FORECAST,
   EV_DEPTH,
   Ground,
+  MAX_SQUADS,
+  NORMAL_MAX_SQUADS,
   defaultContent,
   nestRing,
   resolveTuning,

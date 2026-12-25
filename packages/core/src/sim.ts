@@ -422,8 +422,8 @@ export class Sim {
   private readonly nearRange: number;
   /** The fastest an adventurer can ever walk in this run, per tick. */
   private readonly topAdvSpeed: number;
-  private readonly sqMembersScratch = new Int32Array(4);
-  private readonly sqDownedScratch = new Int32Array(4);
+  private readonly sqMembersScratch: Int32Array;
+  private readonly sqDownedScratch: Int32Array;
 
   constructor(cfg: Config, eventSink?: EventSink) {
     const cfgSetup = configSetup(cfg);
@@ -435,6 +435,8 @@ export class Sim {
     this.rawSetup = cloneSetup(cfgSetup);
     this.seed = cfg.seed;
     this.setup = resolved;
+    this.sqMembersScratch = new Int32Array(resolved.squadJob.length);
+    this.sqDownedScratch = new Int32Array(resolved.squadJob.length);
     this.tuning = resolved.tuning;
     this.contentHash = resolved.contentHash;
     this.statMult =

@@ -16,8 +16,10 @@ export const MAX_STAGE = 14;
 /** Highest depth (夜の深さ) with its own multiplier; deeper tiers reuse this one (#99). */
 export const MAX_DEPTH = 200;
 export const MAP_HALF_SIZE = 12000;
-/** The most squads a setup may have (prototype-spec §4.3). A setup has 1 to MAX_SQUADS (#121). */
-export const MAX_SQUADS = 4;
+/** Technical limit of the variable squad trial (#433), not a normal unlock. */
+export const MAX_SQUADS = 20;
+/** The normal profile and the legacy unlock-step preparations still allow four. */
+export const NORMAL_MAX_SQUADS = 4;
 export const MAX_REVIVE_PRICES = 60;
 
 /**

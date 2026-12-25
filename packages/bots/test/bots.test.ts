@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CommandType,
+  MAX_SQUADS,
   NodeName,
   RejectReason,
   TERRAIN_CELL,
@@ -340,9 +341,13 @@ describe("@g-iolite/bots", () => {
       expect(checked).toBeGreaterThan(0);
     }, 30_000);
 
-    it("rejects a squad outside the run and negative settings", () => {
+    it("rejects an invalid squad number and negative settings, but accepts the technical trial boundary", () => {
       expect(() => createGoddess(1, { ...DEFAULT_GODDESS, squad: 0 })).toThrow(RangeError);
-      expect(() => createGoddess(1, { ...DEFAULT_GODDESS, squad: 5 })).toThrow(RangeError);
+      expect(() => createGoddess(1, { ...DEFAULT_GODDESS, squad: MAX_SQUADS + 1 })).toThrow(
+        RangeError,
+      );
+      const high = createGoddess(1, { ...DEFAULT_GODDESS, squad: MAX_SQUADS });
+      expect(high.act(newSim({ seed: 1 }).view())).toEqual([]);
       expect(() => createGoddess(1, { ...DEFAULT_GODDESS, buyReservePct: -1 })).toThrow(RangeError);
       expect(() =>
         createGoddess(1, { ...DEFAULT_GODDESS, reactMinSeconds: 5, reactMaxSeconds: 4 }),

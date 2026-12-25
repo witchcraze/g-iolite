@@ -1043,3 +1043,26 @@ body,
 .debug-launch .hud-button {
   min-height: 40px;
 }
+
+/* #433: expanded trial squads get a dedicated, bounded, touch-scrollable row.
+ * Keep the normal four controls exactly as before. */
+#control-panel.many-squads {
+  width: min(900px, calc(100% - 12px));
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.many-squads .control-squads {
+  flex: 1 0 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  padding: 2px 0 4px;
+}
+.many-squads .control-squads .control-slot {
+  flex: 0 0 auto;
+}
+.squad-btn.selected {
+  border-color: var(--squad-color, #475569);
+}

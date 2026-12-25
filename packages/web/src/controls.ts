@@ -12,14 +12,14 @@ export function nextSpeed(speed: Speed): Speed {
  * Kept in a single table so custom keybindings can be added later without changing UI logic.
  */
 export interface ControlBindings {
-  readonly squadKeys: readonly [string, string, string, string];
+  readonly squadKeys: readonly string[];
   readonly gatherGuildKey: string;
   readonly toggleAdjutantKey: string;
   readonly nextSpeedKey: string;
 }
 
 export const DEFAULT_CONTROL_BINDINGS: ControlBindings = {
-  squadKeys: ["1", "2", "3", "4"],
+  squadKeys: ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
   gatherGuildKey: "g",
   toggleAdjutantKey: "a",
   nextSpeedKey: "f",
@@ -30,7 +30,7 @@ export interface KeyModifiers {
 }
 
 export type KeyAction =
-  | { readonly kind: "select_squad"; readonly squad: 1 | 2 | 3 | 4 }
+  | { readonly kind: "select_squad"; readonly squad: number }
   | { readonly kind: "gather_guild" }
   | { readonly kind: "toggle_squad_adjutant" }
   | { readonly kind: "toggle_all_adjutants" }
@@ -52,7 +52,7 @@ export function resolveKeyAction(
   }
   for (let i = 0; i < bindings.squadKeys.length; i++) {
     if (normalized === bindings.squadKeys[i]!.toLowerCase()) {
-      return { kind: "select_squad", squad: (i + 1) as 1 | 2 | 3 | 4 };
+      return { kind: "select_squad", squad: i + 1 };
     }
   }
   if (normalized === bindings.gatherGuildKey.toLowerCase()) {
