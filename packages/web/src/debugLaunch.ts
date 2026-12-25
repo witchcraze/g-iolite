@@ -120,7 +120,7 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
       const notice = document.createElement("li");
       notice.textContent =
         setup.value === "ability_tp_trial"
-          ? "部隊別TP強化の試遊契約（購入UI・女神判断は後続）。詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。"
+          ? "部隊別TP強化の試遊（購入は部隊パネルから、女神判断は後続）。詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。"
           : "この比較準備ではTP強化なし（上限は候補）、詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。";
       equipment.append(notice);
     }

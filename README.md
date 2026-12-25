@@ -157,7 +157,7 @@ docker compose run --rm node npm run build:web
 - [複数アビリティ枠](http://localhost:4173/?mode=debug&setup=ability_slots_trial)：1〜3枠の固定装備を試す。
 - [職基礎MP改修](http://localhost:4173/?mode=debug&setup=job_growth_trial)：階級別の購入段を同系統の基礎HP/攻撃へ共有する試遊。通常購入・保存への追加はなし。
 - [能力MP改修・TP上限候補](http://localhost:4173/?mode=debug&setup=ability_growth_trial)：装備先職に依存しない能力ID別の初期効果を試す。この比較準備ではTP購入を無効にする。通常購入・保存は変更しない。
-- [部隊別能力TP強化](http://localhost:4173/?mode=debug&setup=ability_tp_trial)：同じMP育成設定で部隊ごとのTP能力購入契約を有効にした試遊。購入UIと女神判断は別の後続Issue。
+- [部隊別能力TP強化](http://localhost:4173/?mode=debug&setup=ability_tp_trial)：同じMP育成設定で部隊ごとのTP能力購入契約を有効にした試遊。既存部隊パネルに装備能力のTP段階・次費用・定義上の次効果（実効は状況による）を表示し、部隊一覧側の出撃操作と分ける。女神判断は別の後続Issue。
 - [遠距離の新敵](http://localhost:4173/?mode=debug&setup=ranged_enemy_trial)：新種確認用の進行早送り準備。通常のバランス値ではない。
 - [8部隊の順次出撃](http://localhost:4173/?mode=debug&setup=squads_8_trial)：4職×2、空枠を順番に出撃させて複数方面や操作を試す。通常の開放上限は4部隊のまま。
 - [8部隊・同じ女神IDの共有手数](http://localhost:4173/?mode=debug&setup=squads_8_trial&goddess=shared_basic&seed=1&debug)：同じ女神が全担当する仮の共有枠。`goddess=split_basic` で同性能の別IDへ交互に分担、`goddess=shared_tactical` で容量・反応を同じに判断だけ変更できる。

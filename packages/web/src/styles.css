@@ -359,12 +359,15 @@ body,
   border-color: var(--squad-4);
 }
 
-.buy-btn.unaffordable:not(:disabled) {
+.buy-btn.unaffordable:not(:disabled),
+.deploy-btn.unaffordable:not(:disabled) {
   color: var(--text-muted);
 }
 
 /* What can be bought now asks to be pressed. */
-.buy-btn.affordable {
+.buy-btn.affordable,
+.deploy-btn.affordable,
+.ability-tp-btn.affordable {
   border-color: #fde047;
   color: #fef9c3;
   box-shadow: 0 0 12px 2px rgba(253, 224, 71, 0.6);
@@ -1096,4 +1099,54 @@ body,
 }
 .squad-btn.selected {
   border-color: var(--squad-color, #475569);
+}
+
+/* #479: a compact row of actual equipped ability offers, explicit debug only.
+   Keep deployment next to the squad selector, separate from in-run purchases. */
+#control-panel.ability-tp-trial {
+  width: min(900px, calc(100% - 12px));
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.control-abilities {
+  order: -1;
+  flex: 1 0 100%;
+  justify-content: center;
+  min-width: 0;
+}
+.control-abilities[hidden] {
+  display: none;
+}
+.control-abilities .control-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 180px;
+}
+.ability-tp-btn {
+  width: 100%;
+  min-width: 40px;
+  min-height: 56px;
+  height: auto;
+  padding: 3px 2px;
+  white-space: normal;
+  line-height: 1.2;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ability-tp-effect,
+.ability-tp-reason {
+  font-size: 10px;
+}
+@media (max-width: 600px) {
+  #control-panel.ability-tp-trial {
+    justify-content: space-between;
+  }
+  .ability-tp-btn {
+    font-size: 11px;
+  }
+  .deploy-btn {
+    width: 56px;
+    height: 48px;
+  }
 }
