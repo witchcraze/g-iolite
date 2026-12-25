@@ -1161,3 +1161,21 @@ body,
     height: 48px;
   }
 }
+
+/* #532: eight-slot debug trial only; never introduces a normal control. */
+.group-move-row {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 6px;
+}
+.group-move-toggle {
+  min-width: 40px;
+  min-height: 40px;
+  flex: 0 0 auto;
+}
+.group-move-detail {
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

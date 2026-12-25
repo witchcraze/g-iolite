@@ -1,3 +1,4 @@
+import { planGroupMove } from "./groupMove.js";
 import type { AbilityUpgradeView, SquadView, View } from "@g-iolite/core";
 import {
   allAdjutantsOn,
@@ -61,6 +62,7 @@ const ULTIMATE_REASONS: Readonly<Record<string, string>> = {
 export interface ControlCallbacks {
   readonly onRestart: () => void;
   readonly onSelectSquad: (squad: SquadNumber) => void;
+  readonly onToggleGroupMove?: () => void;
   readonly onBuyNode: (node: string) => void;
   readonly onOpenResultModal: () => void;
   readonly onNextSpeed: () => void;
@@ -74,6 +76,8 @@ export interface ControlCallbacks {
 
 export interface ControlUiState {
   readonly selectedSquad: SquadNumber;
+  readonly groupSelection?: readonly SquadNumber[] | undefined;
+  readonly groupLastSubmission?: string | undefined;
   readonly speed: Speed;
   /** Whether the map shows the view the game chooses, so that there is nothing to go back to. */
   readonly wholeMap: boolean;
@@ -215,6 +219,8 @@ export class ControlPanel {
   private readonly goddessNameEl = element("span", "goddess-name");
   private readonly ultimate: PictureButton | null;
   private readonly ultimateReason = element("span", "ultimate-reason");
+  private readonly groupMove: HTMLButtonElement | null;
+  private readonly groupDetail: HTMLElement | null;
   private readonly speed: PictureButton;
   private readonly wholeMap: PictureButton;
   private readonly menu: PictureButton;
@@ -231,6 +237,11 @@ export class ControlPanel {
     private readonly goddessName = "女神",
   ) {
     this.ensureSquads(SQUAD_SLOTS);
+    this.groupMove =
+      callbacks.onToggleGroupMove === undefined
+        ? null
+        : button("複数選択", callbacks.onToggleGroupMove, "hud-button group-move-toggle");
+    this.groupDetail = this.groupMove === null ? null : element("span", "group-move-detail");
 
     this.deploy = pictureButton(
       "recruit",
@@ -320,6 +331,9 @@ export class ControlPanel {
       this.resultBtn,
       this.abilityRow,
       this.squadRow,
+      ...(this.groupMove === null
+        ? []
+        : [element("div", "group-move-row", [this.groupMove, this.groupDetail!])]),
       this.deploy.slot,
       buyRow,
       toolRow,
@@ -356,6 +370,8 @@ export class ControlPanel {
   update(state: RunClientState, ui: ControlUiState): void {
     const { view, adjutantSquads } = state;
     const running = state.status === "running";
+    const grouping = ui.groupSelection !== undefined;
+    const canSingle = running && !grouping;
     const selectionChanged = this.selectedSquad !== ui.selectedSquad;
     this.selectedSquad = ui.selectedSquad;
 
@@ -367,9 +383,10 @@ export class ControlPanel {
       const squad = i + 1;
       const goddessOn = Boolean(adjutantSquads[i]);
       part.slot.hidden = squad > count;
-      part.btn.classList.toggle("selected", ui.selectedSquad === squad);
+      const selected = ui.groupSelection?.includes(squad) ?? ui.selectedSquad === squad;
+      part.btn.classList.toggle("selected", selected);
       part.btn.classList.toggle("goddess-on", goddessOn);
-      part.btn.setAttribute("aria-pressed", String(ui.selectedSquad === squad));
+      part.btn.setAttribute("aria-pressed", String(selected));
       const sq = view?.squads[i];
       if (view === null || sq === undefined) {
         part.textEl.textContent = "—";
@@ -404,6 +421,16 @@ export class ControlPanel {
         inline: "nearest",
       });
     }
+    if (this.groupMove !== null && this.groupDetail !== null) {
+      this.groupMove.disabled = !running || view === null;
+      this.groupMove.setAttribute("aria-pressed", String(grouping));
+      this.groupMove.textContent = grouping ? "解除" : "複数選択";
+      this.groupMove.setAttribute("aria-label", grouping ? "複数選択を解除" : "複数選択");
+      const plan = planGroupMove(state, ui.groupSelection ?? []);
+      this.groupDetail.textContent = grouping
+        ? `選択 ${ui.groupSelection!.length}・送信候補 ${plan.targets.length}・残り枠目安 ${Math.max(0, (view?.command_cap ?? 0) - (view?.commands_used ?? 0))}${plan.skipped.length ? `｜除外: ${plan.skipped.join("、")}` : ""}｜地図で移動、個別操作は解除後`
+        : (ui.groupLastSubmission ?? "移動先を一括指定");
+    }
     const goddessOn = Boolean(adjutantSquads[ui.selectedSquad - 1]);
     const goddessName = runGoddessName(state, ui.selectedSquad, this.goddessName);
     const assigned = hasGoddessAssignment(state, ui.selectedSquad);
@@ -421,7 +448,7 @@ export class ControlPanel {
     this.deploy.btn.disabled = true;
     if (!this.deploy.slot.hidden && states !== null) {
       this.deploy.textEl.textContent = states.recruit.cost;
-      this.deploy.btn.disabled = !running || goddessOn || !states.recruit.possible;
+      this.deploy.btn.disabled = !canSingle || goddessOn || !states.recruit.possible;
       this.deploy.btn.classList.toggle(
         "affordable",
         !this.deploy.btn.disabled && states.recruit.affordable,
@@ -443,7 +470,7 @@ export class ControlPanel {
           : states?.[node];
       const label = nodeLabel(node === "recruit" ? this.recruitIntent : node);
       part.textEl.textContent = buy?.cost ?? "—";
-      part.btn.disabled = !running || goddessOn || buy === undefined || !buy.possible;
+      part.btn.disabled = !canSingle || goddessOn || buy === undefined || !buy.possible;
       part.btn.classList.toggle("affordable", !part.btn.disabled && buy!.affordable);
       part.btn.classList.toggle("unaffordable", buy !== undefined && !buy.affordable);
       const text = goddessOn
@@ -463,7 +490,7 @@ export class ControlPanel {
       const part = this.ultimate;
       const skill = view?.squads[ui.selectedSquad - 1]?.ultimate;
       part.slot.hidden = skill === undefined;
-      part.btn.disabled = !running || goddessOn || !skill?.ready;
+      part.btn.disabled = !canSingle || goddessOn || !skill?.ready;
       part.btn.classList.toggle("active", !part.btn.disabled);
       if (skill !== undefined) {
         setJob(part.btn, skill.job);
@@ -491,7 +518,7 @@ export class ControlPanel {
     this.goddessNameEl.textContent = goddessName;
     this.goddessNameEl.hidden = goddessName === "女神";
     this.goddess.btn.classList.toggle("named-goddess", goddessName !== "女神");
-    this.goddess.btn.disabled = !running || !assigned;
+    this.goddess.btn.disabled = !canSingle || !assigned;
     this.goddess.btn.classList.toggle("active", goddessOn);
     this.goddess.btn.setAttribute("aria-pressed", String(goddessOn));
     describe(
@@ -505,7 +532,7 @@ export class ControlPanel {
     );
 
     const allOn = allAdjutantsOn(state);
-    this.allGoddessBtn.disabled = !running || !hasAnyGoddessAssignment(state);
+    this.allGoddessBtn.disabled = !canSingle || !hasAnyGoddessAssignment(state);
     this.allGoddessBtn.classList.toggle("active", allOn);
     this.allGoddessBtn.setAttribute("aria-pressed", String(allOn));
     const allLabel = runAllGoddessName(state, this.goddessName);

@@ -113,6 +113,7 @@ export class TopDownRenderer {
   private routesView: View | null = null;
   private routesKey: string | null = null;
   private selectedSquad = 1;
+  private groupSelection: readonly number[] | undefined;
   private guildMax = 0;
   private scale: MapScale = mapScale();
   private newsBottom = 0;
@@ -196,6 +197,15 @@ export class TopDownRenderer {
 
   setSelectedSquad(squad: number): void {
     this.selectedSquad = squad;
+    this.groupSelection = undefined;
+  }
+
+  setGroupSelection(selection: readonly number[]): void {
+    this.groupSelection = selection;
+  }
+
+  private isSelectedSquad(squad: number): boolean {
+    return this.groupSelection?.includes(squad) ?? squad === this.selectedSquad;
   }
 
   /**
@@ -439,7 +449,7 @@ export class TopDownRenderer {
     for (let i = 0; i < view.squads.length; i++) {
       const squad = view.squads[i]!;
       const squadNum = i + 1;
-      const isSelected = squadNum === this.selectedSquad;
+      const isSelected = this.isSelectedSquad(squadNum);
       if (!squad.deployed) {
         continue;
       }
@@ -703,7 +713,7 @@ export class TopDownRenderer {
           continue;
         }
         this.stepWithBlow("adventurer", adv.id, interpolator, alpha, nowMs, point);
-        if (adv.squad === this.selectedSquad) {
+        if (this.isSelectedSquad(adv.squad)) {
           const ring = layer.show(this.shapes.ring, point.x, point.y, r * 1.35);
           ring.tint = squadColor(adv.squad);
         }
