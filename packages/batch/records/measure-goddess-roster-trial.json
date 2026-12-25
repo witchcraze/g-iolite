@@ -1,0 +1,1093 @@
+{
+  "measurement_format": 1,
+  "purpose": "#154 roster judgment and independent growth minimum debug trial; no formal balance adoption",
+  "measured_at": "2026-12-25T11:46:22Z",
+  "sources": {
+    "roster_rule24": {
+      "kind": "experiment",
+      "commit": "f31df005637edee4b2df7a367471ba10cf1c6762",
+      "tree": "acb9a3623622313f26b39061fb52b4c52b5c25d3",
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "input_objects": {
+        "packages/core/src": "fdadc442341a2bd10923155c3d6ebfabd97c15c9",
+        "packages/bots/src": "2cf3b2ff805de11bde511d0af82caf312bcc1b8e",
+        "packages/session/src": "86352ce04a1548d489e88177e3aca72c074ba237",
+        "packages/session/test/goddess-roster.test.ts": "76feb41b9e7e48d4ab34eb3b3f3418f139e7cc4d",
+        "packages/bots/test/goddess-roster-judgment.test.ts": "29d203028837b7a20d9e1ce0315496cae040b690",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113"
+      },
+      "provenance": "Actual local measured commit 0d5180c5e0ac8f5609177d4761615db3b7011702; public checkpoint has identical complete Git tree (including the tested strict-normal #474 head), not a relabeled later rules version."
+    }
+  },
+  "preparations": {
+    "stage7_goddess_trial": {
+      "setup_sha256": "03e0947b214af47a6c295e554a61fb3932cc529196da0f42e90345d4455a2fa0",
+      "bot_seed_by_squad": {
+        "1": 1517954783,
+        "2": 321302574,
+        "3": 45735425,
+        "4": 1545766488
+      }
+    },
+    "squads_8_trial": {
+      "setup_sha256": "d0a378d0f2f1092c5dfacc1c74064c4c3ab3739903ab0b73655ba4e09d18a6be",
+      "bot_seed_by_squad": {
+        "1": 746198010,
+        "2": 786606611,
+        "3": 603012964,
+        "4": 290968013,
+        "5": 1788605206,
+        "6": 483594367,
+        "7": 782904128,
+        "8": 1013665065
+      }
+    },
+    "squads_20_trial": {
+      "setup_sha256": "92afe450cb142e75b278fbe6e6942aff1daab1edafc711659c155d89cf37cafe",
+      "bot_seed_by_squad": {
+        "1": 1171963654,
+        "2": 1914258081,
+        "3": 447951744,
+        "4": 405984659,
+        "5": 1218516138,
+        "6": 1606464901,
+        "7": 4983268,
+        "8": 1234294487,
+        "9": 882244558,
+        "10": 1496527958,
+        "11": 642291391,
+        "12": 1337682896,
+        "13": 1031972209,
+        "14": 1232056762,
+        "15": 1809964387,
+        "16": 1794026548,
+        "17": 1264397909,
+        "18": 1371165662,
+        "19": 984431079,
+        "20": 69078359
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "iolite",
+      "role": "baseline",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "iolite",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'iolite > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 231,
+            "end": 1480,
+            "depth": 8,
+            "deployed": 4,
+            "attempted": 18,
+            "accepted": 18,
+            "rejected": 0,
+            "waits": 36,
+            "unsubmitted": 1,
+            "nests": 1,
+            "techniques": 4,
+            "techniqueEffective": 6901,
+            "spent": 21900
+          },
+          {
+            "seed": 101,
+            "score": 235,
+            "end": 1500,
+            "depth": 8,
+            "deployed": 4,
+            "attempted": 18,
+            "accepted": 18,
+            "rejected": 0,
+            "waits": 36,
+            "unsubmitted": 1,
+            "nests": 1,
+            "techniques": 4,
+            "techniqueEffective": 8715,
+            "spent": 21900
+          }
+        ]
+      }
+    },
+    {
+      "name": "pyrite",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "pyrite",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'pyrite > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 231,
+            "end": 1480,
+            "depth": 8,
+            "deployed": 4,
+            "attempted": 18,
+            "accepted": 18,
+            "rejected": 0,
+            "waits": 36,
+            "unsubmitted": 1,
+            "nests": 1,
+            "techniques": 4,
+            "techniqueEffective": 6901,
+            "spent": 21900
+          },
+          {
+            "seed": 101,
+            "score": 235,
+            "end": 1500,
+            "depth": 8,
+            "deployed": 4,
+            "attempted": 18,
+            "accepted": 18,
+            "rejected": 0,
+            "waits": 36,
+            "unsubmitted": 1,
+            "nests": 1,
+            "techniques": 4,
+            "techniqueEffective": 8715,
+            "spent": 21900
+          }
+        ]
+      }
+    },
+    {
+      "name": "turquoise",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "turquoise",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'turquoise > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 231,
+            "end": 1480,
+            "depth": 8,
+            "deployed": 4,
+            "attempted": 18,
+            "accepted": 18,
+            "rejected": 0,
+            "waits": 36,
+            "unsubmitted": 1,
+            "nests": 1,
+            "techniques": 4,
+            "techniqueEffective": 6901,
+            "spent": 21900
+          },
+          {
+            "seed": 101,
+            "score": 235,
+            "end": 1500,
+            "depth": 8,
+            "deployed": 4,
+            "attempted": 18,
+            "accepted": 18,
+            "rejected": 0,
+            "waits": 36,
+            "unsubmitted": 1,
+            "nests": 1,
+            "techniques": 4,
+            "techniqueEffective": 8715,
+            "spent": 21900
+          }
+        ]
+      }
+    },
+    {
+      "name": "selenite",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "selenite",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'selenite > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 453,
+            "end": 2274,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 32,
+            "accepted": 32,
+            "rejected": 0,
+            "waits": 48,
+            "unsubmitted": 0,
+            "nests": 1,
+            "techniques": 7,
+            "techniqueEffective": 28200,
+            "spent": 74100
+          },
+          {
+            "seed": 101,
+            "score": 461,
+            "end": 2243,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 32,
+            "accepted": 32,
+            "rejected": 0,
+            "waits": 48,
+            "unsubmitted": 1,
+            "nests": 1,
+            "techniques": 7,
+            "techniqueEffective": 25752,
+            "spent": 74100
+          }
+        ]
+      }
+    },
+    {
+      "name": "citrine",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "citrine",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'citrine > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 453,
+            "end": 2274,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 32,
+            "accepted": 32,
+            "rejected": 0,
+            "waits": 48,
+            "unsubmitted": 0,
+            "nests": 1,
+            "techniques": 7,
+            "techniqueEffective": 28200,
+            "spent": 74100
+          },
+          {
+            "seed": 101,
+            "score": 461,
+            "end": 2243,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 32,
+            "accepted": 32,
+            "rejected": 0,
+            "waits": 48,
+            "unsubmitted": 1,
+            "nests": 1,
+            "techniques": 7,
+            "techniqueEffective": 25752,
+            "spent": 74100
+          }
+        ]
+      }
+    },
+    {
+      "name": "fluorite",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "fluorite",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'fluorite > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 453,
+            "end": 2274,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 32,
+            "accepted": 32,
+            "rejected": 0,
+            "waits": 48,
+            "unsubmitted": 0,
+            "nests": 1,
+            "techniques": 7,
+            "techniqueEffective": 28200,
+            "spent": 74100
+          },
+          {
+            "seed": 101,
+            "score": 461,
+            "end": 2243,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 32,
+            "accepted": 32,
+            "rejected": 0,
+            "waits": 48,
+            "unsubmitted": 1,
+            "nests": 1,
+            "techniques": 7,
+            "techniqueEffective": 25752,
+            "spent": 74100
+          }
+        ]
+      }
+    },
+    {
+      "name": "mica",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "mica",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'mica > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 865,
+            "end": 2820,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 70,
+            "accepted": 70,
+            "rejected": 0,
+            "waits": 60,
+            "unsubmitted": 1,
+            "nests": 2,
+            "techniques": 8,
+            "techniqueEffective": 108038,
+            "spent": 895600
+          },
+          {
+            "seed": 101,
+            "score": 1308,
+            "end": 3020,
+            "depth": 12,
+            "deployed": 4,
+            "attempted": 76,
+            "accepted": 76,
+            "rejected": 0,
+            "waits": 60,
+            "unsubmitted": 0,
+            "nests": 3,
+            "techniques": 12,
+            "techniqueEffective": 154282,
+            "spent": 1483900
+          }
+        ]
+      }
+    },
+    {
+      "name": "garnet",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "garnet",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'garnet > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 530,
+            "end": 2237,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 40,
+            "accepted": 40,
+            "rejected": 0,
+            "waits": 48,
+            "unsubmitted": 1,
+            "nests": 2,
+            "techniques": 8,
+            "techniqueEffective": 69823,
+            "spent": 118700
+          },
+          {
+            "seed": 101,
+            "score": 551,
+            "end": 2242,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 40,
+            "accepted": 40,
+            "rejected": 0,
+            "waits": 48,
+            "unsubmitted": 0,
+            "nests": 2,
+            "techniques": 7,
+            "techniqueEffective": 56364,
+            "spent": 118800
+          }
+        ]
+      }
+    },
+    {
+      "name": "aquamarine",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "aquamarine",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'aquamarine > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 433,
+            "end": 1783,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 30,
+            "accepted": 30,
+            "rejected": 0,
+            "waits": 36,
+            "unsubmitted": 0,
+            "nests": 1,
+            "techniques": 4,
+            "techniqueEffective": 14921,
+            "spent": 68400
+          },
+          {
+            "seed": 101,
+            "score": 585,
+            "end": 2310,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 40,
+            "accepted": 40,
+            "rejected": 0,
+            "waits": 48,
+            "unsubmitted": 0,
+            "nests": 2,
+            "techniques": 7,
+            "techniqueEffective": 59146,
+            "spent": 118800
+          }
+        ]
+      }
+    },
+    {
+      "name": "iolite-capacity3",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "iolite",
+            "profile_version": 1,
+            "capacity_level": 3,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'iolite-capacity3 > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 1409,
+            "end": 3510,
+            "depth": 13,
+            "deployed": 4,
+            "attempted": 72,
+            "accepted": 72,
+            "rejected": 0,
+            "waits": 72,
+            "unsubmitted": 0,
+            "nests": 1,
+            "techniques": 13,
+            "techniqueEffective": 274691,
+            "spent": 1542800
+          },
+          {
+            "seed": 101,
+            "score": 932,
+            "end": 2830,
+            "depth": 10,
+            "deployed": 4,
+            "attempted": 60,
+            "accepted": 60,
+            "rejected": 0,
+            "waits": 60,
+            "unsubmitted": 0,
+            "nests": 2,
+            "techniques": 10,
+            "techniqueEffective": 126782,
+            "spent": 569900
+          }
+        ]
+      }
+    },
+    {
+      "name": "iolite-reaction3",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "iolite",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 3,
+            "squads": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'iolite-reaction3 > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 172,
+            "end": 1211,
+            "depth": 6,
+            "deployed": 4,
+            "attempted": 12,
+            "accepted": 12,
+            "rejected": 0,
+            "waits": 24,
+            "unsubmitted": 0,
+            "nests": 1,
+            "techniques": 2,
+            "techniqueEffective": 1567,
+            "spent": 14200
+          },
+          {
+            "seed": 101,
+            "score": 169,
+            "end": 1188,
+            "depth": 6,
+            "deployed": 4,
+            "attempted": 12,
+            "accepted": 12,
+            "rejected": 0,
+            "waits": 24,
+            "unsubmitted": 0,
+            "nests": 1,
+            "techniques": 2,
+            "techniqueEffective": 123,
+            "spent": 14200
+          }
+        ]
+      }
+    },
+    {
+      "name": "mica-8",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "squads_8_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "mica",
+            "profile_version": 1,
+            "capacity_level": 3,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'mica-8 > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 3965,
+            "end": 7729,
+            "depth": 4,
+            "deployed": 8,
+            "attempted": 80,
+            "accepted": 80,
+            "rejected": 0,
+            "waits": 16,
+            "unsubmitted": 0,
+            "nests": 2,
+            "techniques": 0,
+            "techniqueEffective": 0,
+            "spent": 697200
+          },
+          {
+            "seed": 101,
+            "score": 2703,
+            "end": 6497,
+            "depth": 5,
+            "deployed": 8,
+            "attempted": 84,
+            "accepted": 84,
+            "rejected": 0,
+            "waits": 16,
+            "unsubmitted": 0,
+            "nests": 2,
+            "techniques": 0,
+            "techniqueEffective": 0,
+            "spent": 457300
+          }
+        ]
+      }
+    },
+    {
+      "name": "mica-20",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "squads_20_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "mica",
+            "profile_version": 1,
+            "capacity_level": 3,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'mica-20 > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 3645,
+            "end": 7579,
+            "depth": 4,
+            "deployed": 10,
+            "attempted": 81,
+            "accepted": 81,
+            "rejected": 0,
+            "waits": 40,
+            "unsubmitted": 0,
+            "nests": 2,
+            "techniques": 0,
+            "techniqueEffective": 0,
+            "spent": 647300
+          },
+          {
+            "seed": 101,
+            "score": 2912,
+            "end": 7057,
+            "depth": 4,
+            "deployed": 10,
+            "attempted": 93,
+            "accepted": 93,
+            "rejected": 0,
+            "waits": 40,
+            "unsubmitted": 0,
+            "nests": 2,
+            "techniques": 0,
+            "techniqueEffective": 0,
+            "spent": 508600
+          }
+        ]
+      }
+    },
+    {
+      "name": "mixed-mica-fluorite-aquamarine",
+      "role": "candidate",
+      "source": "roster_rule24",
+      "config": {
+        "setup": "stage7_goddess_trial",
+        "play_mode": "debug",
+        "run_seeds": [
+          1,
+          101
+        ],
+        "bot_kind": "profiled_goddess",
+        "assignment_groups": [
+          {
+            "id": "mica",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "fluorite",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              3
+            ]
+          },
+          {
+            "id": "aquamarine",
+            "profile_version": 1,
+            "capacity_level": 0,
+            "reaction_level": 0,
+            "squads": [
+              4
+            ]
+          }
+        ]
+      },
+      "sample_count": 2,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false -t 'mixed-mica-fluorite-aquamarine > seed'",
+      "metrics": {
+        "replay_exact": 2,
+        "by_seed": [
+          {
+            "seed": 1,
+            "score": 85387,
+            "end": 4760,
+            "depth": 29,
+            "deployed": 4,
+            "attempted": 215,
+            "accepted": 215,
+            "rejected": 0,
+            "waits": 57,
+            "unsubmitted": 0,
+            "nests": 12,
+            "techniques": 21,
+            "techniqueEffective": 44614849,
+            "spent": 315195600
+          },
+          {
+            "seed": 101,
+            "score": 10167,
+            "end": 4260,
+            "depth": 22,
+            "deployed": 4,
+            "attempted": 199,
+            "accepted": 199,
+            "rejected": 0,
+            "waits": 57,
+            "unsubmitted": 1,
+            "nests": 9,
+            "techniques": 17,
+            "techniqueEffective": 6548976,
+            "spent": 110356200
+          }
+        ]
+      }
+    }
+  ],
+  "verification": {
+    "cases": 14,
+    "samples": 28,
+    "replay_exact": 28,
+    "commands_submitted": 1504,
+    "commands_accepted": 1504,
+    "core_rejections": 0,
+    "ultimate_casts": 177,
+    "id_capacity_violations": 0,
+    "global_capacity_violations": 0,
+    "scope_violations": 0,
+    "fixed_bot_tests": 20,
+    "fixed_session_tests": 2,
+    "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
+    "note": "Full 64/64 focused tests include 14 legacy #318 Session cases and all 50 new tests. Standard always runs seed1 for each case; opt-in additionally runs seed101."
+  },
+  "metric_notes": {
+    "by_seed": "Actual Session results, seeds listed individually (one sample in each seed group, not medians). end in ticks; spent TP in centi-TP; tech effective total from successful core technique record.",
+    "waits": "Observed shared-capacity wait-state transitions in bounded #451 reports, not total wait ticks or all unseen entries.",
+    "unsubmitted": "Observed bot/session arbitration transitions in bounded reports.",
+    "attempted": "Final core-submitted commands, including rejection. Shared ID counts and global accepted 30 cap verified per simulation minute.",
+    "setup_sha256": "SHA256 of JSON.stringify of the resolved named Setup on exact measured source; no hidden run information passed to bot.",
+    "preparation_seeds": "Each case references one of the input preparation hashes and a per-squad bot seed map in preparations; assignment_groups lists the exact levels and identities."
+  },
+  "conclusion": [
+    "Equal-budget fixed scenes distinguish offense/defense, Hikui priority, TP spending, composition, planned guard, early retreat and technique choice. Capacity level only adds admission, reaction level only changes time.",
+    "In the stage-7 surrogate the three apprentice identities had equal scores (231/235) and the three upper identities had equal scores (453/461): those roles did not surface in these two runs despite the fixed scene differences.",
+    "Iolite capacity level3 (1409/932) improved these seeds, while reaction-only level3 (172/169) worsened. Mica/Garnet/Aquamarine and mixed results also conflate different total capacities/reaction profiles and gameplay depth, not a proof of higher intelligence.",
+    "20 slots Mica had 10 actual deployed in both runs; does not establish 20 simultaneous active squads or real-device performance."
+  ],
+  "limitations": [
+    "Rule24 results are historical input evidence; after rule25 changes, recheck affected conditions before using numeric conclusions.",
+    "Stage7 trial uses stage5 Gold3-slot preparation plus nest composition; stage6 improvements not implemented here. Same-tier diversity and formal rank/values/MP prices not adopted. Two seeds only.",
+    "No same-budget skilled-human end-to-end comparison or human playtest; fixed equal-budget scenes are a contract check, not proof of enjoyable or superhuman judgment.",
+    "Mixed identities have a different aggregate ID capacity; not a pure IQ comparison. Further #139/#376 evaluation needed."
+  ],
+  "playtest": {
+    "status": "not_run",
+    "observations": []
+  }
+}

@@ -156,22 +156,17 @@ test("normal mode ignores roster and levels, retains schema3 normal origin and o
     route.fulfill({ json: { status: "guest", providers: ["google"] } }),
   );
   await page.goto("/?mode=normal&goddess=garnet&capacity=3&reaction=3&debug");
-  await page
-    .getByRole("dialog", { name: "編成画面" })
-    .getByRole("button", { name: "ランを始める" })
-    .click();
+  const formation = page.getByRole("dialog", { name: "編成画面" });
+  const iolite = formation.getByRole("button", { name: "部隊1の女神 アイオライト" });
+  await iolite.click();
+  await expect(iolite).toHaveAttribute("aria-pressed", "true");
+  await formation.getByRole("button", { name: "ランを始める" }).click();
   await expect.poll(() => page.evaluate(() => window.roster154.starts.length)).toBe(1);
   const cfg = await page.evaluate(() => window.roster154.starts[0]!);
   expect(cfg.playMode).toBe("normal");
   expect(cfg.normalOrigin?.ability_schema_version).toBe(3);
   expect(cfg.traceGoddessDecisions).toBeUndefined();
-  expect(
-    Object.values(cfg.adjutants ?? {}).every(
-      (c) =>
-        c?.kind === "apprentice_goddess" &&
-        c.capacity_level === undefined &&
-        c.reaction_level === undefined,
-    ),
-  ).toBe(true);
+  expect(cfg.adjutants).toEqual({ 1: { kind: "apprentice_goddess" } });
+  await expect.poll(() => page.evaluate(() => window.roster154.states.at(-1))).toEqual([true]);
   await expect(page.locator('[aria-label="女神の判断ログ"]')).toHaveCount(0);
 });
