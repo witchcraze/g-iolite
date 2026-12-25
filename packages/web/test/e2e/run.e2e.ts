@@ -3,11 +3,14 @@ import {
   SETUP_PRESET_NAMES,
   Session,
   resolveSetupPreset,
+  replaySession,
   type SetupPresetName,
   type WorkerRequest,
   type WorkerResponse,
 } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
+
+import { installFixedWorkerClock } from "./fixedWorkerClock.js";
 
 const SEED = 1;
 /** Game speed in the tests: a full 15-minute run takes about 15 seconds. */
@@ -15,6 +18,14 @@ const SPEED = 60;
 
 declare global {
   interface Window {
+    readiness556: {
+      starts: number;
+      requests: WorkerRequest[];
+      accepted: Extract<WorkerResponse, { type: "command_ack" }>[];
+      ended: Extract<WorkerResponse, { type: "ended" }> | null;
+      release: (() => void) | null;
+      advance: (() => void) | null;
+    };
     /** The result of each finished run, in order, as the session Worker posted it. */
     e2eResults: Result[];
     /** Real Worker run boundaries and the result dialog state at each boundary. */
@@ -254,4 +265,119 @@ test("a run ending while hidden retains its result on restoration (#351)", async
   await expect(page.getByRole("dialog", { name: "ラン結果の内訳" })).toBeVisible();
   expect(await page.evaluate(() => window.e2eResults)).toEqual([expected]);
   expect(errors).toEqual([]);
+});
+
+// Hold only delivery to RunClient, not the actual Worker or its start. Its
+// genuine snapshots/messages are released in original order without alteration.
+function delayStarted(): void {
+  const observed: Window["readiness556"] = (window.readiness556 = {
+    starts: 0,
+    requests: [],
+    accepted: [],
+    ended: null,
+    release: null,
+    advance: null,
+  });
+  const RealWorker = Worker;
+  window.Worker = class extends RealWorker {
+    private waiting = false;
+    private pending: WorkerResponse[] = [];
+    constructor(url: string | URL, options?: WorkerOptions) {
+      super(url, options);
+      this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+        const message = event.data;
+        if (this.waiting) {
+          event.stopImmediatePropagation();
+          this.pending.push(message);
+          if (message.type === "started") observed.starts++;
+          return;
+        }
+        if (message.type === "command_ack") observed.accepted.push(message);
+        if (message.type === "ended") observed.ended = message;
+      });
+    }
+    override postMessage(message: WorkerRequest): void {
+      observed.requests.push(structuredClone(message));
+      if (message.type === "start") {
+        this.waiting = true;
+        this.pending = [];
+        observed.release = () => {
+          this.waiting = false;
+          for (const data of this.pending)
+            this.dispatchEvent(new MessageEvent("message", { data }));
+          this.pending = [];
+        };
+        observed.advance = () => {
+          super.postMessage({ type: "e2e_clock_advance", ms: 900_000 });
+          super.postMessage({ type: "set_speed", speed: 1 });
+        };
+      }
+      super.postMessage(message);
+    }
+  };
+}
+
+test("initial and restarted debug Worker: no control requests before started delivery (#556)", async ({
+  page,
+}) => {
+  await installFixedWorkerClock(page);
+  await page.addInitScript(delayStarted);
+  await page.goto("/?mode=debug&setup=squads_8_trial&goddess=shared_basic&seed=1");
+  const toggle = page.locator(".goddess-btn");
+  const group = page.getByRole("button", { name: "複数選択", exact: true });
+  const menu = page.getByRole("button", { name: "メニュー", exact: true });
+  const canvas = page.locator("#stage-root canvas");
+  const assertWaiting = async (starts: number): Promise<void> => {
+    await expect.poll(() => page.evaluate(() => window.readiness556.starts)).toBe(starts);
+    await expect(toggle).toBeDisabled();
+    await expect(toggle).toHaveAccessibleName(/開始待ち/);
+    await expect(group).toBeDisabled();
+    await expect(canvas).toBeVisible();
+    await menu.click();
+    await expect(
+      page.locator(".control-menu").getByRole("button", { name: /開始待ち$/ }),
+    ).toBeDisabled();
+    await menu.click();
+    await page.keyboard.press("a");
+    await page.keyboard.press("Shift+A");
+    await page.keyboard.press("g");
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.63, box.y + box.height * 0.4);
+    expect(await page.evaluate(() => window.readiness556.requests.map((r) => r.type))).toEqual(
+      Array(starts).fill("start"),
+    );
+    await page.evaluate(() => window.readiness556.release!());
+    await expect(toggle).toBeEnabled();
+    await expect(toggle).toHaveAccessibleName(/: ON$/);
+    await expect(group).toBeEnabled();
+  };
+  await assertWaiting(1);
+  await menu.click();
+  await page.getByRole("button", { name: "新しいラン" }).click();
+  await assertWaiting(2);
+  // After authoritative ON arrives, A means OFF, not ON derived from
+  // placeholder flags. A separate G then sends exactly one ordinary Move.
+  await page.keyboard.press("a");
+  await expect(toggle).toHaveAccessibleName(/: OFF$/);
+  await page.keyboard.press("g");
+  await expect.poll(() => page.evaluate(() => window.readiness556.accepted.length)).toBe(1);
+  const observed = await page.evaluate(() => ({
+    requests: window.readiness556.requests,
+    accepted: window.readiness556.accepted,
+  }));
+  expect(observed.requests.map((r) => r.type)).toEqual([
+    "start",
+    "start",
+    "set_squad_adjutant",
+    "command",
+  ]);
+  expect(observed.requests[2]).toEqual({ type: "set_squad_adjutant", squad: 1, adjutant: null });
+  expect(observed.accepted[0]).toMatchObject({ requestId: 1, queued: true });
+  await page.evaluate(() => window.readiness556.advance!());
+  await expect
+    .poll(() => page.evaluate(() => window.readiness556.ended !== null), { timeout: 25_000 })
+    .toBe(true);
+  const ended = await page.evaluate(() => window.readiness556.ended!);
+  expect(ended.replay.command_sources.filter((c) => c === "player")).toHaveLength(1);
+  expect(replaySession(ended.replay)).toEqual({ replay: ended.replay, result: ended.result });
 });

@@ -4,6 +4,7 @@ import {
   allAdjutantsOn,
   hasAnyGoddessAssignment,
   hasGoddessAssignment,
+  isRunCommandReady,
   SQUAD_SLOTS,
   squadCountOf,
   type RunClientState,
@@ -369,7 +370,7 @@ export class ControlPanel {
 
   update(state: RunClientState, ui: ControlUiState): void {
     const { view, adjutantSquads } = state;
-    const running = state.status === "running";
+    const running = isRunCommandReady(state);
     const grouping = ui.groupSelection !== undefined;
     const canSingle = running && !grouping;
     const selectionChanged = this.selectedSquad !== ui.selectedSquad;
@@ -422,7 +423,7 @@ export class ControlPanel {
       });
     }
     if (this.groupMove !== null && this.groupDetail !== null) {
-      this.groupMove.disabled = !running || view === null;
+      this.groupMove.disabled = !running;
       this.groupMove.setAttribute("aria-pressed", String(grouping));
       this.groupMove.textContent = grouping ? "解除" : "複数選択";
       this.groupMove.setAttribute("aria-label", grouping ? "複数選択を解除" : "複数選択");
@@ -513,7 +514,8 @@ export class ControlPanel {
       }
     }
 
-    const onOff = assigned ? (goddessOn ? "ON" : "OFF") : "—";
+    const waiting = state.status === "running" && view === null;
+    const onOff = assigned ? (waiting ? "開始待ち" : goddessOn ? "ON" : "OFF") : "—";
     this.goddess.textEl.textContent = onOff;
     this.goddessNameEl.textContent = goddessName;
     this.goddessNameEl.hidden = goddessName === "女神";
@@ -526,9 +528,11 @@ export class ControlPanel {
       assigned ? `${goddessName}: ${onOff}` : "担当なし",
       !assigned
         ? `部隊${ui.selectedSquad}には編成で女神を割り当ててください`
-        : goddessOn
-          ? `部隊${ui.selectedSquad}は${goddessName}が操作中（押すと自分で操作）`
-          : `部隊${ui.selectedSquad}を${goddessName}に任せる`,
+        : waiting
+          ? "開始応答を待っています"
+          : goddessOn
+            ? `部隊${ui.selectedSquad}は${goddessName}が操作中（押すと自分で操作）`
+            : `部隊${ui.selectedSquad}を${goddessName}に任せる`,
     );
 
     const allOn = allAdjutantsOn(state);
@@ -536,7 +540,7 @@ export class ControlPanel {
     this.allGoddessBtn.classList.toggle("active", allOn);
     this.allGoddessBtn.setAttribute("aria-pressed", String(allOn));
     const allLabel = runAllGoddessName(state, this.goddessName);
-    this.allGoddessBtn.textContent = `${allLabel} ${allOn ? "OFF" : "ON"}`;
+    this.allGoddessBtn.textContent = `${allLabel} ${waiting ? "開始待ち" : allOn ? "OFF" : "ON"}`;
 
     this.speed.textEl.textContent = `${ui.speed}倍`;
     this.speed.btn.classList.toggle("active", ui.speed !== 1);
@@ -577,19 +581,18 @@ export class ControlPanel {
         continue;
       }
       const label = abilityLabel(offer.ability);
-      const status =
-        state.status !== "running"
-          ? "終了"
-          : goddessOn
-            ? "女神ON"
-            : offer.ready
-              ? "購入可"
-              : (ABILITY_TP_REASONS[offer.reason ?? ""] ?? "購入不可");
+      const status = !isRunCommandReady(state)
+        ? "終了"
+        : goddessOn
+          ? "女神ON"
+          : offer.ready
+            ? "購入可"
+            : (ABILITY_TP_REASONS[offer.reason ?? ""] ?? "購入不可");
       caption.textContent = label;
       part.textEl.textContent = `Lv${offer.level}/${offer.cap}・${offer.next_cost === 0 ? "—" : offer.next_cost + " TP"}`;
       effect.textContent = abilityTpEffectText(offer);
       reason.textContent = status;
-      part.btn.disabled = state.status !== "running" || goddessOn || !offer.ready;
+      part.btn.disabled = !isRunCommandReady(state) || goddessOn || !offer.ready;
       part.btn.classList.toggle("affordable", !part.btn.disabled);
       const detail = goddessOn
         ? `${goddessName}が操作中（オフにしてください）`

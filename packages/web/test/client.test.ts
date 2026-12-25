@@ -195,6 +195,68 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     expect(terminated()).toBe(true);
   });
 
+  it("does not send view-dependent commands until the active start is acknowledged (#556)", () => {
+    const sent: WorkerRequest[] = [];
+    let listener: ((event: { readonly data: unknown }) => void) | undefined;
+    const client = new RunClient({
+      postMessage: (message) => sent.push(message),
+      addEventListener: (_type, receive) => {
+        listener = receive;
+      },
+      removeEventListener: () => {
+        listener = undefined;
+      },
+    });
+    const session = new Session({ seed: TEST_SEED });
+    const view = session.view();
+    const started: WorkerResponse = {
+      type: "started",
+      tick: 0,
+      setup: session.getSetup(),
+      view,
+      terrain: session.terrainView(),
+      events: [],
+      adjutantSquads: [true, false, false, false],
+    };
+    const move = { type: "move", squad: 1, point: view.guild } as const;
+    const checkWaiting = (): void => {
+      const count = sent.length;
+      expect(client.getState().status).toBe("running");
+      expect(client.getState().view).toBeNull();
+      expect(client.sendCommand(move)).toBe(false);
+      expect(client.setSquadAdjutant(1, true)).toBe(false);
+      expect(client.setAllAdjutants(true)).toBe(false);
+      expect(sent).toHaveLength(count);
+    };
+
+    client.start({ seed: TEST_SEED });
+    checkWaiting();
+    client.setSpeed(2);
+    expect(sent.map((r) => r.type)).toEqual(["start", "set_speed"]);
+    client.restart();
+    checkWaiting();
+    listener!({ data: started }); // superseded start
+    listener!({ data: { type: "tick", tick: 1, view, events: [], ticksAdvanced: 1 } });
+    checkWaiting();
+    listener!({ data: started }); // active restart
+    expect(client.getState().view).toEqual(view);
+    expect(client.getState().adjutantSquads[0]).toBe(true);
+    expect(client.setSquadAdjutant(1, false)).toBe(true);
+    expect(sent.at(-1)).toEqual({ type: "set_squad_adjutant", squad: 1, adjutant: null });
+    expect(client.sendCommand(move)).toBe(true);
+    expect(sent.at(-1)).toEqual({ type: "command", command: move, source: "player", requestId: 1 });
+    expect(sent.map((r) => r.type)).toEqual([
+      "start",
+      "set_speed",
+      "start",
+      "set_squad_adjutant",
+      "command",
+    ]);
+    client.restart();
+    checkWaiting(); // acknowledged old View was cleared, not reused
+    client.dispose();
+  });
+
   it("ignores stale tick/ended messages queued after restart() or stop() and computes catch-up ticksAdvanced on ended", () => {
     const listeners = new Set<(event: { readonly data: unknown }) => void>();
     const sent: WorkerRequest[] = [];
