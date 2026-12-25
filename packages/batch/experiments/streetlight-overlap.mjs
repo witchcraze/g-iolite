@@ -71,7 +71,29 @@ function fixed() {
     ),
     0,
   );
+  const acc = bins(),
+    window = project(acc),
+    expected = JSON.stringify(window);
+  for (const key of [
+    "allyTicks",
+    "ordinaryTicks",
+    "ordinaryWeightTicks",
+    "apexTicks",
+    "hitCount",
+    "rawDamage",
+    "effectiveDamage",
+    "ordinaryEntries",
+    "apexEntries",
+  ])
+    acc[key][0]++;
+  acc.ordinaryEver[0].add(1);
+  acc.apexEver[0].add(2);
+  acc.pairTicks++;
+  acc.overlapTicks++;
+  assert.equal(JSON.stringify(window), expected, "past snapshot changed");
+  assert.notEqual(JSON.stringify(project(acc)), expected);
   return {
+    snapshotImmutable: true,
     nextTickOnset: true,
     singleBoundary: true,
     tangentNoArea: true,
@@ -138,17 +160,17 @@ function sample(b, sim, lamps, r) {
 }
 function project(b) {
   return {
-    allyTicks: b.allyTicks,
-    ordinaryTicks: b.ordinaryTicks,
-    ordinaryWeightTicks: b.ordinaryWeightTicks,
-    apexTicks: b.apexTicks,
-    hitCount: b.hitCount,
-    rawDamage: b.rawDamage,
-    effectiveDamage: b.effectiveDamage,
+    allyTicks: b.allyTicks.slice(),
+    ordinaryTicks: b.ordinaryTicks.slice(),
+    ordinaryWeightTicks: b.ordinaryWeightTicks.slice(),
+    apexTicks: b.apexTicks.slice(),
+    hitCount: b.hitCount.slice(),
+    rawDamage: b.rawDamage.slice(),
+    effectiveDamage: b.effectiveDamage.slice(),
     ordinaryEver: b.ordinaryEver.map((x) => x.size),
     apexEver: b.apexEver.map((x) => x.size),
-    ordinaryEntries: b.ordinaryEntries,
-    apexEntries: b.apexEntries,
+    ordinaryEntries: b.ordinaryEntries.slice(),
+    apexEntries: b.apexEntries.slice(),
     pairTicks: b.pairTicks,
     overlapTicks: b.overlapTicks,
   };
