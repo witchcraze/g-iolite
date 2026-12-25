@@ -278,6 +278,10 @@ const SETUP_PRESETS = {
     setup: () => stage4JobSetup(JobTier.Bronze),
     goddess: BotKind.ApprenticeGoddess,
   },
+  stage4_bronze_cancelled_wave_payout: {
+    setup: () => ({ ...stage4JobSetup(JobTier.Bronze), cancelled_wave_payout_trial: true }),
+    goddess: BotKind.ApprenticeGoddess,
+  },
   stage4_silver: {
     setup: () => stage4JobSetup(JobTier.Silver),
     goddess: BotKind.ApprenticeGoddess,
@@ -285,6 +289,10 @@ const SETUP_PRESETS = {
   stage4_gold: { setup: () => stage4JobSetup(JobTier.Gold), goddess: BotKind.ApprenticeGoddess },
   // Same Gold lineup / normal techniques, progressively opened equipment (#174).
   stage5_slots_1: { setup: () => stage5AbilitySetup(1), goddess: BotKind.UltimateGoddess },
+  stage5_slots_1_cancelled_wave_payout: {
+    setup: () => ({ ...stage5AbilitySetup(1), cancelled_wave_payout_trial: true }),
+    goddess: BotKind.UltimateGoddess,
+  },
   stage5_slots_2: { setup: () => stage5AbilitySetup(2), goddess: BotKind.UltimateGoddess },
   stage5_slots_3: { setup: () => stage5AbilitySetup(3), goddess: BotKind.UltimateGoddess },
   // #154: representative stage-7 judgment trial; stage-6 growth is not assumed.

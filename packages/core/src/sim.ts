@@ -549,7 +549,9 @@ export class Sim {
       loot_start_centi: this.loot,
       loot_time_centi: 0,
       loot_kills_centi: 0,
-      ...(this.setup.nestRewardTrial ? { loot_nests_centi: 0 } : {}),
+      ...(this.setup.nestRewardTrial || this.setup.cancelledWavePayoutTrial
+        ? { loot_nests_centi: 0 }
+        : {}),
       loot_spent: lootSpent,
       nests_destroyed: [],
       ...(this.setup.frontRenewalTrial ? { nest_renewals: [], spawn_renewal_dropped: 0 } : {}),
@@ -836,6 +838,7 @@ export class Sim {
     }
     if (this.setup.guildAttackTrial) fnvString(h, "guild_attack_trial");
     if (this.setup.nestRewardTrial) fnvString(h, "nest_reward_trial");
+    if (this.setup.cancelledWavePayoutTrial) fnvString(h, "cancelled_wave_payout_trial");
     if (this.setup.rangedStandoffTrial !== undefined) {
       fnvString(h, "ranged_standoff_trial");
       fnvString(h, this.setup.rangedStandoffTrial);
@@ -3890,9 +3893,7 @@ export class Sim {
       this.gain(shareOfNeed(this.depthTab, this.depth, this.tuning.depth_apex_permille));
     } else if (d.role === Role.Normal) {
       gain = killLoot(e.kind, e.stage, this.destroyed, this.tuning);
-      if (w !== 1000) {
-        gain = Math.trunc((gain * w) / 1000);
-      }
+      gain = weightedLoot(gain, w);
       this.gain(
         w === 1000
           ? this.tuning.depth_per_kill
@@ -4044,7 +4045,23 @@ export class Sim {
     if (this.setup.frontRenewalTrial) this.finishFrontRenewal(n, "destroyed");
     n.destroyed = true;
     n.open = false;
-    this.credit(n.id);
+    let cancelledDirect = 0;
+    if (this.setup.cancelledWavePayoutTrial) {
+      // Only already scheduled, not yet emitted ordinary heads of this origin.
+      // Read stage and destroyed count before credit changes either of them.
+      const stage = this.stage();
+      for (const sp of this.pending) {
+        if (sp.nest !== n.id) continue;
+        for (const kind of sp.kinds) {
+          if (tables.enemies[kind]!.role !== Role.Normal) continue;
+          cancelledDirect += weightedLoot(
+            killLoot(kind, stage, this.destroyed, this.tuning),
+            sp.weight,
+          );
+        }
+      }
+    }
+    this.credit(n.id, cancelledDirect);
     let write = 0;
     for (let i = 0; i < this.pending.length; i++) {
       const sp = this.pending[i]!;
@@ -4056,9 +4073,9 @@ export class Sim {
     this.pending.length = write;
   }
 
-  private credit(nestID: number): void {
+  private credit(nestID: number, cancelledDirect = 0): void {
     this.destroyed++;
-    const direct = this.setup.nestRewardTrial ? NEST_REWARD_TRIAL_CENTI : 0;
+    const direct = this.setup.nestRewardTrial ? NEST_REWARD_TRIAL_CENTI : cancelledDirect;
     if (direct > 0) {
       this.loot += direct;
       this.rec.loot_nests_centi = (this.rec.loot_nests_centi ?? 0) + direct;
@@ -4207,6 +4224,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
+    ...(s.cancelled_wave_payout_trial !== undefined
+      ? { cancelled_wave_payout_trial: s.cancelled_wave_payout_trial }
+      : {}),
     ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
     ...(s.ranged_standoff_trial !== undefined
       ? { ranged_standoff_trial: s.ranged_standoff_trial }
@@ -4224,6 +4244,10 @@ function cloneSetup(s: Setup): Setup {
 function killLoot(kind: number, stage: number, destroyed: number, t: Tuning): number {
   const base = (1 + Math.trunc(stage / 3)) * (tables.enemies[kind]!.loot ?? 0);
   return Math.trunc((base * (100 + t.nest_loot_bonus * destroyed) * t.kill_loot_percent) / 100);
+}
+
+function weightedLoot(gain: number, weight: number): number {
+  return weight === 1000 ? gain : Math.trunc((gain * weight) / 1000);
 }
 
 export function newSim(cfg: Config, eventSink?: EventSink): Sim {

@@ -9,7 +9,7 @@ export const FORMAT_VERSION = 5;
  * Integer version of the simulation rules and default content.
  * Bump whenever the same inputs produce a different result (docs/architecture/0002 §3.5).
  */
-export const RULES_VERSION = 32;
+export const RULES_VERSION = 33;
 
 export interface Rejection {
   readonly tick: number;
@@ -125,7 +125,7 @@ export const EV_REJECT = 8;
 export const EV_DOWN = 9;
 export const EV_REVIVE = 10;
 export const EV_KILL = 11;
-export const EV_NEST_DESTROY = 12; // (tick, kind, nestId, escalation, direct TP centi-units; 0 outside #495 trial)
+export const EV_NEST_DESTROY = 12; // (tick, kind, nestId, escalation, direct TP centi-units; 0 outside #495/#561 trials)
 // Legacy: one-hit arrival, enemy removed, v2 is post-damage guild HP.
 // Guild-attack trial: first surviving contact, v2 is current HP before this
 // enemy's strike (if any). Use EV_GUILD_HIT for the actual strike.

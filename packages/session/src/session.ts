@@ -195,6 +195,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
+    ...(s.cancelled_wave_payout_trial !== undefined
+      ? { cancelled_wave_payout_trial: s.cancelled_wave_payout_trial }
+      : {}),
     ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
     ...(s.ranged_standoff_trial !== undefined
       ? { ranged_standoff_trial: s.ranged_standoff_trial }
@@ -506,6 +509,9 @@ export class Session {
     }
     if (this.playMode !== "debug" && this.setup.guild_attack_trial !== undefined) {
       throw new RangeError("session: guild_attack_trial requires debug play mode");
+    }
+    if (this.playMode !== "debug" && this.setup.cancelled_wave_payout_trial !== undefined) {
+      throw new RangeError("session: cancelled_wave_payout_trial requires debug play mode");
     }
     if (this.playMode !== "debug" && this.setup.nest_reward_trial !== undefined) {
       throw new RangeError("session: nest_reward_trial requires debug play mode");
