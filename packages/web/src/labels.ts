@@ -191,7 +191,7 @@ export function abilityChoiceLabel(ability: string): string {
 const TP_EFFECT_LABELS: Readonly<Record<EffectKindValue, string>> = {
   1: "被ダメージ軽減",
   2: "移動速度",
-  3: "射程",
+  3: "射程加算",
   4: "特効加算",
   5: "減速",
   6: "範囲攻撃",
@@ -209,7 +209,9 @@ export function abilityTpEffectText(offer: AbilityUpgradeView): string {
     const old = before[i]!;
     const label = TP_EFFECT_LABELS[effect.kind];
     return [
-      ...(effect.amount !== old.amount ? [`${label} ${old.amount}→${effect.amount}%`] : []),
+      ...(effect.amount !== old.amount
+        ? [`${label} ${old.amount}→${effect.amount}${effect.kind === 3 ? "" : "%"}`]
+        : []),
       ...(effect.radius !== old.radius ? [`${label} ${old.radius}→${effect.radius}`] : []),
     ];
   });

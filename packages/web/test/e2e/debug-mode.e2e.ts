@@ -1193,6 +1193,7 @@ test("ability TP trial uses the real control panel and Worker without normal sto
   await expect(page.locator(".deploy-btn")).toBeHidden();
   await buy(ability("狙い撃ち"), 2, "ability_upgrade:snipe");
   await buy(recruit, 2, "recruit");
+  await buy(page.getByRole("button", { name: /^強化/ }), 2, "upgrade");
   await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv1\/4/);
   expect(reference.view().squads[1]!.members).toBe(2);
 
@@ -1213,12 +1214,10 @@ test("ability TP trial uses the real control panel and Worker without normal sto
   await squad(q).click();
   await buy(page.getByRole("button", { name: /^その場の復活/ }), q, "revive");
   await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv1\/4/);
-  const beforeEnd = reference.tick();
   while (!reference.over()) reference.stepOnce();
-  await page.evaluate(
-    (ms) => window.e2eMode.advanceClockMs!(ms),
-    (reference.tick() - beforeEnd) * MS_PER_TICK,
-  );
+  // Oversupply elapsed time to permit the terminal tick despite any fractional
+  // clock remainder. The full reference result and replay must still be exact.
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   const [ended] = await page.evaluate(() => window.e2eMode.ended);
   expect(ended!.replay.setup.ability_tp_trial).toBe(true);

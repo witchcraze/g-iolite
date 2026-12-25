@@ -28,6 +28,7 @@ import { DebugPanel } from "../src/debugPanel.js";
 import { DEFAULT_CONTROL_BINDINGS, resolveKeyAction } from "../src/controls.js";
 import { extractForecasts } from "../src/forecasts.js";
 import {
+  abilityTpEffectText,
   formatCentiLoot,
   formatGameTime,
   goddessLabel,
@@ -812,6 +813,17 @@ describe("selected squad ability TP controls (#479)", () => {
       const view = state.view!;
       const q = view.squads[0]!;
       const offer = q.ability_upgrades![0]!;
+      expect(
+        abilityTpEffectText({
+          ...offer,
+          effect_changes: true,
+          next_effects: {
+            before: [{ kind: 3, amount: 115, radius: 0 }],
+            after: [{ kind: 3, amount: 135, radius: 0 }],
+          },
+        }),
+      ).toBe("射程加算 115→135");
+      expect(abilityTpEffectText({ ...offer, effect_changes: false })).toBe("次効果変化なし");
       const show = (
         row: Partial<typeof offer> = {},
         overrides: Partial<typeof q> = {},
