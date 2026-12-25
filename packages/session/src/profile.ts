@@ -69,16 +69,37 @@ export function withSquadJob(profile: SavedProfile, squad: number, job: string):
   return withFormation(profile, { ...formation, squad_jobs });
 }
 
-/** Sets a job's one ability, shared by all squads of that job, or clears it. */
+/** Edits the ordered picks of one job; gaps are not meaningful in a flat
+ * formation. Clearing a slot compacts later picks. The core rejects locked,
+ * duplicate and excess equipment and all squads of a job share the result. */
+export function withJobAbilityAt(
+  profile: SavedProfile,
+  job: string,
+  slot: number,
+  ability: string | null,
+): SavedProfile {
+  const formation = formationOf(profile);
+  const picks = formation.abilities.filter((pick) => pick.job === job);
+  if (!Number.isSafeInteger(slot) || slot < 1 || slot > picks.length + 1) return profile;
+  if (ability === null) {
+    if (slot > picks.length) return profile;
+    picks.splice(slot - 1, 1);
+  } else if (slot === picks.length + 1) {
+    picks.push({ job, ability });
+  } else {
+    picks[slot - 1] = { job, ability };
+  }
+  const abilities = [...formation.abilities.filter((pick) => pick.job !== job), ...picks];
+  return withFormation(profile, { ...formation, abilities });
+}
+
+/** The first-slot operation remains compatible with earlier one-slot callers. */
 export function withJobAbility(
   profile: SavedProfile,
   job: string,
   ability: string | null,
 ): SavedProfile {
-  const formation = formationOf(profile);
-  const abilities = formation.abilities.filter((pick) => pick.job !== job);
-  if (ability !== null) abilities.push({ job, ability });
-  return withFormation(profile, { ...formation, abilities });
+  return withJobAbilityAt(profile, job, 1, ability);
 }
 
 /** Picks whether a squad starts its runs with the goddess on. */
@@ -118,7 +139,7 @@ export function tuningChanges(id: string): TuningChange[] {
 }
 
 /** Keep only the inputs to ordinary Setup generation. No MP or profile identity
- * is sent to the Worker or stored in technique-enabled replays. */
+ * is sent to the Worker or stored in the normal replay origin. */
 export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin {
   const formation = formationOf(profile);
   return {

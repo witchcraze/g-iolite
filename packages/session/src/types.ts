@@ -126,7 +126,7 @@ export interface SessionReplay extends Replay {
   readonly adjutant_log: AdjutantToggle[];
   /** Omitted by legacy/headless sessions: unclassified, not implicitly normal. */
   readonly play_mode?: PlayMode;
-  /** Required to reconstruct new normal technique-enabled runs; absent in old records. */
+  /** Required to reconstruct normal technique-enabled or multi-slot runs; absent in old records. */
   readonly normal_origin?: NormalRunOrigin;
 }
 

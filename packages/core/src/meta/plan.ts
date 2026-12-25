@@ -10,7 +10,7 @@ import {
 import type { TuningOverrides } from "../tuning.js";
 import { JobTier } from "../content/index.js";
 import { ultimateForJob } from "../ultimate.js";
-import { JOB_BRANCHES, defaultChart, type Chart } from "./chart.js";
+import { JOB_BRANCHES, defaultChart, jobAbilitySlotCapacity, type Chart } from "./chart.js";
 import {
   MetaReason,
   checkProfile,
@@ -24,7 +24,7 @@ import {
 export interface Formation {
   /** The job of each squad, squad 1 first. Its length is the number of squads to bring. */
   readonly squad_jobs: readonly string[];
-  /** The ability each job carries. Jobs left out carry none. */
+  /** The abilities each job carries (one row per equipped ability). Unselected jobs may keep their picks. */
   readonly abilities: readonly JobAbility[];
   /** Squads (from 1) the goddess takes charge of. */
   readonly goddess_squads: readonly number[];
@@ -53,6 +53,8 @@ export interface OpenRange {
   /** In the order of the content tables. */
   readonly jobs: readonly string[];
   readonly abilities: readonly string[];
+  /** Purchased capacity per open job, in content-table order. */
+  readonly abilitySlots: Readonly<Record<string, number>>;
   readonly goddessRank: number;
   readonly tuning: TuningOverrides;
 }
@@ -94,6 +96,9 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
       case "ability":
         abilities.push(e.ability);
         break;
+      case "lineage_ability_slots":
+        // Capacity is derived from the lineage and purchased items below.
+        break;
       case "ability_slots":
       case "job_level":
       case "ability_level":
@@ -102,12 +107,16 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
         break;
     }
   }
+  const openJobs = tables.jobs.map((j) => j.name).filter((n) => jobs.includes(n));
   return {
     squads,
     squadLimit,
     apexKinds,
-    jobs: tables.jobs.map((j) => j.name).filter((n) => jobs.includes(n)),
+    jobs: openJobs,
     abilities: tables.abilities.map((a) => a.name).filter((n) => abilities.includes(n)),
+    abilitySlots: Object.fromEntries(
+      openJobs.map((job) => [job, jobAbilitySlotCapacity(job, profile.opened, chart)]),
+    ),
     goddessRank: 1,
     tuning: tuning as TuningOverrides,
   };
@@ -172,7 +181,7 @@ export function planRun(
       add(MetaReason.LockedJob, `squad ${q + 1}: job "${job}" is not open`);
     }
   }
-  const carrying: string[] = [];
+  const carrying = new Map<string, string[]>();
   for (const { job, ability } of formation.abilities) {
     if (!open.jobs.includes(job)) {
       add(MetaReason.LockedJob, `abilities: job "${job}" is not open`);
@@ -180,10 +189,15 @@ export function planRun(
     if (!open.abilities.includes(ability)) {
       add(MetaReason.LockedAbility, `ability "${ability}" is not open`);
     }
-    if (carrying.includes(job)) {
-      add(MetaReason.AbilitySlots, `job "${job}" has one ability slot`);
+    const equipped = carrying.get(job) ?? [];
+    const cap = open.abilitySlots[job] ?? 1;
+    if (equipped.includes(ability)) {
+      add(MetaReason.AbilitySlots, `job "${job}" has ability "${ability}" twice`);
+    } else if (equipped.length >= cap) {
+      add(MetaReason.AbilitySlots, `job "${job}" has ${cap} ability slot(s)`);
     }
-    carrying.push(job);
+    equipped.push(ability);
+    carrying.set(job, equipped);
   }
   const goddessSquads = [...formation.goddess_squads].sort((a, b) => a - b);
   for (let i = 0; i < goddessSquads.length; i++) {
@@ -207,6 +221,12 @@ export function planRun(
   const ultimateJobs = open.jobs.filter(
     (job) => formation.squad_jobs.includes(job) && normalJobHasUltimate(job),
   );
+  // Leave the field absent for every old one-slot preparation/replay.
+  const slots = Object.fromEntries(
+    open.jobs
+      .filter((job) => open.abilitySlots[job]! > 1)
+      .map((job) => [job, open.abilitySlots[job]!]),
+  );
   const setup: Setup = {
     ...base,
     unlocked: { jobs: open.jobs, abilities: open.abilities },
@@ -216,10 +236,11 @@ export function planRun(
     start: base.start.map((m) => ({ squad: m.squad, job: formation.squad_jobs[m.squad - 1]! })),
     // Content-table order, so the same picks give the same setup.
     abilities: open.jobs.flatMap((job) =>
-      formation.abilities
-        .filter((a) => a.job === job)
-        .map((a) => ({ job: a.job, ability: a.ability })),
+      open.abilities
+        .filter((ability) => carrying.get(job)?.includes(ability))
+        .map((ability) => ({ job, ability })),
     ),
+    ...(Object.keys(slots).length > 0 ? { ability_slots: slots } : {}),
     ...(ultimateJobs.length > 0 ? { ultimate_jobs: ultimateJobs } : {}),
     tuning: open.tuning,
   };
@@ -267,6 +288,40 @@ export function stage4JobSetup(tier: number): Setup {
   const { ultimate_jobs: _techniques, ...control } = plan.value.setup;
   void _techniques;
   return control;
+}
+
+/** Stage-5 comparison (#174): the same four Gold jobs and TP as stage 4,
+ * with one, two or three of each lineage's abilities equipped. The normal
+ * job techniques are present in all three. Stage-4 historic controls stay
+ * technique-free. Prices and equipment are comparison candidates only.
+ */
+export function stage5AbilitySetup(slots: 1 | 2 | 3): Setup {
+  const chart = defaultChart();
+  const jobs = JOB_BRANCHES.map((branch) => branch.upper[1]);
+  const needed = new Set<string>();
+  const include = (id: string): void => {
+    if (needed.has(id)) return;
+    const row = chart.find((it) => it.id === id);
+    if (row === undefined) throw new Error(`core: no stage-5 chart item "${id}"`);
+    needed.add(id);
+    for (const pre of row.requires) include(pre);
+  };
+  for (const id of ["squad_limit_up_2", "start_loot_up_1", "income_up_1"]) include(id);
+  for (const job of jobs) include(`job_${job}`);
+  const abilities = JOB_BRANCHES.flatMap((branch) => {
+    if (slots > 1) include(`ability_slots_${branch.job}_${slots}`);
+    return [branch.first, ...branch.rest].slice(0, slots).map((ability) => {
+      include(`ability_${ability}`);
+      return { job: branch.upper[1], ability };
+    });
+  });
+  const plan = planRun(
+    { stars: 0, opened: chart.filter((it) => needed.has(it.id)).map((it) => it.id) },
+    { squad_jobs: jobs, abilities, goddess_squads: [] },
+    chart,
+  );
+  if (!plan.ok) throw new Error(`core: invalid stage-5 comparison: ${JSON.stringify(plan.errors)}`);
+  return plan.value.setup;
 }
 
 /**

@@ -33,6 +33,7 @@ export {
   tuningChanges,
   withGoddess,
   withJobAbility,
+  withJobAbilityAt,
   withSquadJob,
   writeProfile,
   type Chart,
