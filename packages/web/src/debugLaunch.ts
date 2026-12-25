@@ -38,6 +38,9 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   stage4_bronze: "段4・通常開放ブロンズ編成（比較）",
   stage4_silver: "段4・通常開放シルバー編成（比較）",
   stage4_gold: "段4・通常開放ゴールド編成（比較）",
+  stage5_slots_1: "段5・ゴールド1枠装備（比較）",
+  stage5_slots_2: "段5・ゴールド2枠装備（比較）",
+  stage5_slots_3: "段5・ゴールド3枠装備（比較）",
 };
 
 interface DebugLaunchCallbacks {

@@ -17,6 +17,12 @@ declare global {
   interface Window {
     /** The result of each finished run, in order, as the session Worker posted it. */
     e2eResults: Result[];
+    /** Real Worker run boundaries and the result dialog state at each boundary. */
+    e2eRunBoundaries: {
+      type: "started" | "ended";
+      tick: number;
+      resultVisible: boolean;
+    }[];
     /** The setup of each run, in order, as the page sent it to the Worker. */
     e2eSetups: (Setup | undefined)[];
     /** First actual Worker tick received while hidden at or past the restore boundary. */
@@ -42,6 +48,7 @@ function hookSessionWorker({
   waitForDraw?: boolean;
 }): void {
   window.e2eResults = [];
+  window.e2eRunBoundaries = [];
   window.e2eSetups = [];
   window.e2eRestoredAt = null;
   window.e2eAccelerateRun = null;
@@ -65,6 +72,16 @@ function hookSessionWorker({
           window.e2eRestoredAt = event.data.tick;
           Object.defineProperty(document, "hidden", { configurable: true, value: false });
           document.dispatchEvent(new Event("visibilitychange"));
+        }
+        if (event.data.type === "started" || event.data.type === "ended") {
+          // RunClient registered its listener before the first postMessage.
+          // Its synchronous UI update has already run at this boundary.
+          const dialog = document.querySelector('[role="dialog"][aria-label="ラン結果の内訳"]');
+          window.e2eRunBoundaries.push({
+            type: event.data.type,
+            tick: event.data.tick,
+            resultVisible: dialog?.checkVisibility({ checkVisibilityCSS: true }) ?? false,
+          });
         }
         if (event.data.type === "ended") {
           window.e2eResults.push(event.data.result);
@@ -143,11 +160,29 @@ for (const { setup, squads } of PRESETS) {
     const resultScreen = page.getByRole("dialog", { name: "ラン結果の内訳" });
     await expect(resultScreen).toBeVisible({ timeout: 30_000 });
     await resultScreen.getByRole("button", { name: "もう一度遊ぶ" }).click();
-    await expect(resultScreen).toBeHidden();
-    await expect(resultScreen).toBeVisible({ timeout: 30_000 });
+    // The second run can finish at 60x before Playwright next polls the dialog.
+    // Wait for the real second result, and verify the transient hidden state at
+    // the Worker's started message instead of polling after the click.
+    await page.waitForFunction(() => window.e2eResults.length === 2, null, {
+      polling: 50,
+      timeout: 30_000,
+    });
+    await expect(resultScreen).toBeVisible();
 
     const expected = runInNode(setup);
-    const results = await page.evaluate(() => window.e2eResults);
+    const { results, setups, boundaries } = await page.evaluate(() => ({
+      results: window.e2eResults,
+      setups: window.e2eSetups,
+      boundaries: window.e2eRunBoundaries,
+    }));
+    const expectedSetup = resolveSetupPreset(setup);
+    expect(setups).toEqual([expectedSetup, expectedSetup]);
+    expect(boundaries).toEqual([
+      { type: "started", tick: 0, resultVisible: false },
+      { type: "ended", tick: expected.end_tick, resultVisible: true },
+      { type: "started", tick: 0, resultVisible: false },
+      { type: "ended", tick: expected.end_tick, resultVisible: true },
+    ]);
     expect(results.map((r) => r.hash)).toEqual([expected.hash, expected.hash]);
     expect(results).toEqual([expected, expected]);
     expect(errors).toEqual([]);

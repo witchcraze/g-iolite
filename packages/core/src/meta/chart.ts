@@ -11,6 +11,7 @@ export type ChartEffect =
   | { readonly kind: "job"; readonly job: string }
   | { readonly kind: "ability"; readonly ability: string }
   | { readonly kind: "ability_slots"; readonly slots: number }
+  | { readonly kind: "lineage_ability_slots"; readonly lineage: string; readonly slots: 2 | 3 }
   | { readonly kind: "job_level"; readonly job: string; readonly level: number }
   | { readonly kind: "ability_level"; readonly ability: string; readonly level: number }
   | { readonly kind: "goddess_rank"; readonly rank: number };
@@ -21,7 +22,8 @@ export type ChartEffectKind = ChartEffect["kind"];
  * Effects whose content is undecided or that a run cannot take yet. Items with
  * one of them are listed, so the order of the stages is visible, but cannot be
  * opened. Remove a kind here, and apply it in plan.ts, when its Issue lands:
- *  - ability_slots: the setup holds one ability per job (#147, #184)
+ *  - ability_slots: legacy global slot purchase; never available. #174 uses
+ *    the lineage_ability_slots effect instead (same saved IDs remain invalid).
  *  - job_level, ability_level: what a level raises is undecided (#148, #175)
  *  - goddess_rank: what a rank changes is undecided (#91, #154)
  */
@@ -148,6 +150,51 @@ const upperJobItems: Chart = JOB_BRANCHES.flatMap((b) =>
   ),
 );
 
+/** MP purchases are shared within a lineage, capped separately by each job's rank.
+ * The second slot requires the Silver job; the third also requires Gold and
+ * the same lineage's second slot. Prices are trial values (#174).
+ */
+const lineageSlotItems: Chart = JOB_BRANCHES.flatMap((b) => {
+  const secondId = `ability_slots_${b.job}_2`;
+  return [
+    item(5, secondId, 6000, [`job_${b.upper[0]}`], {
+      kind: "lineage_ability_slots",
+      lineage: b.job,
+      slots: 2,
+    }),
+    item(5, `ability_slots_${b.job}_3`, 9000, [`job_${b.upper[1]}`, secondId], {
+      kind: "lineage_ability_slots",
+      lineage: b.job,
+      slots: 3,
+    }),
+  ];
+});
+
+/** A known open job starts with one slot. An acquired slot applies to this
+ * lineage only and never exceeds the job tier's 1/2/3 cap.
+ * Profile validity and job availability are checked by the caller.
+ */
+export function jobAbilitySlotCapacity(
+  job: string,
+  opened: readonly string[],
+  chart: Chart = defaultChart(),
+): number {
+  const branch = JOB_BRANCHES.find((b) => b.job === job || b.upper.includes(job));
+  if (branch === undefined || branch.job === job) return 1;
+  const cap = branch.upper[0] === job ? 2 : 3;
+  let purchased = 1;
+  for (const { id, effect } of chart) {
+    if (
+      effect.kind === "lineage_ability_slots" &&
+      effect.lineage === branch.job &&
+      opened.includes(id)
+    ) {
+      purchased = Math.max(purchased, effect.slots);
+    }
+  }
+  return Math.min(purchased, cap);
+}
+
 const abilityItems: Chart = JOB_BRANCHES.flatMap((b) => {
   const firstId = `ability_${b.first}`;
   const firstReq = b.starter ? TRUNK_SPLIT : `job_${b.job}`;
@@ -224,6 +271,8 @@ const DEFAULT_CHART: Chart = [
   // saved IDs keep their old meaning. Stages describe branch depth rather
   // than a mandatory global purchase order. The costs are trial values.
   ...upperJobItems,
+  ...lineageSlotItems,
+  // Retired global waiting item: preserve its ID and rejection, not a migration.
   item(5, "ability_slots_2", 6000, ids(jobItems), { kind: "ability_slots", slots: 2 }),
 
   // Stage 6: levels of jobs and abilities (#148).

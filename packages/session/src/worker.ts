@@ -4,6 +4,7 @@ import type {
   AdjutantConfig,
   CommandInput,
   ExternalCommandSource,
+  GoddessTraceEntry,
   SessionConfig,
   SessionEvent,
   SessionRejectReason,
@@ -65,6 +66,7 @@ export type WorkerResponse =
       readonly view: View;
       readonly events: readonly SessionEvent[];
       readonly rejections?: readonly SessionRejection[];
+      readonly goddessDecisions?: readonly GoddessTraceEntry[];
     }
   | {
       readonly type: "command_ack";
@@ -83,6 +85,7 @@ export type WorkerResponse =
       readonly view: View;
       readonly events: readonly SessionEvent[];
       readonly rejections?: readonly SessionRejection[];
+      readonly goddessDecisions?: readonly GoddessTraceEntry[];
       readonly result: Result;
       readonly replay: SessionReplay;
     }
@@ -363,6 +366,9 @@ export class SessionWorkerHost {
             view: report.view,
             events: report.events,
             ...(report.rejections.length > 0 ? { rejections: report.rejections } : {}),
+            ...(report.goddessDecisions?.length
+              ? { goddessDecisions: report.goddessDecisions }
+              : {}),
             result: report.result!,
             replay: report.replay!,
           });
@@ -375,6 +381,9 @@ export class SessionWorkerHost {
             view: report.view,
             events: report.events,
             ...(report.rejections.length > 0 ? { rejections: report.rejections } : {}),
+            ...(report.goddessDecisions?.length
+              ? { goddessDecisions: report.goddessDecisions }
+              : {}),
           });
           if (report.remainingTicks > 0) {
             this.scheduleCatchUp();

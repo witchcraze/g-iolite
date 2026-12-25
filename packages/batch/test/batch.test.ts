@@ -12,7 +12,7 @@ import {
   moreSquadsSetup,
   type Setup,
 } from "@g-iolite/core";
-import { setupUpTo, stage4JobSetup } from "@g-iolite/core/meta";
+import { setupUpTo, stage4JobSetup, stage5AbilitySetup } from "@g-iolite/core/meta";
 import { BOT_KINDS, BotKind } from "@g-iolite/bots";
 import {
   buildBreakdown,
@@ -66,6 +66,18 @@ describe("@g-iolite/batch", () => {
       );
       expect(config.setup).toEqual(stage4JobSetup(tier));
       expect(config.bots).toEqual([BotKind.Gather, BotKind.Reactive, BotKind.ApprenticeAll]);
+    },
+  );
+
+  it.each([1, 2, 3] as const)(
+    "keeps the stage-5 slots-%i batch condition equal to the normal chart-derived setup (#174)",
+    (slots) => {
+      const config = parseConfigJson(
+        readFileSync(new URL(`../configs/stage5-slots-${slots}.json`, import.meta.url), "utf8"),
+      );
+      expect(config.setup).toEqual(stage5AbilitySetup(slots));
+      expect(config.bots).toEqual([BotKind.Gather, BotKind.Reactive, BotKind.ApprenticeAll]);
+      expect(config).toMatchObject({ seed_start: 1, seed_count: 100, bot_seed: 1 });
     },
   );
 

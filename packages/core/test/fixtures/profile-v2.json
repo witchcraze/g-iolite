@@ -34,6 +34,14 @@
     "job_sorcerer": ["job_mage"],
     "job_archmage": ["job_sorcerer"],
     "job_bishop": ["job_priest"],
-    "job_saint": ["job_bishop"]
+    "job_saint": ["job_bishop"],
+    "ability_slots_warrior_2": ["job_knight"],
+    "ability_slots_warrior_3": ["job_paladin", "ability_slots_warrior_2"],
+    "ability_slots_archer_2": ["job_ranger"],
+    "ability_slots_archer_3": ["job_bowmaster", "ability_slots_archer_2"],
+    "ability_slots_mage_2": ["job_sorcerer"],
+    "ability_slots_mage_3": ["job_archmage", "ability_slots_mage_2"],
+    "ability_slots_priest_2": ["job_bishop"],
+    "ability_slots_priest_3": ["job_saint", "ability_slots_priest_2"]
   }
 }
