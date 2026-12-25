@@ -1,5 +1,6 @@
 import { BotKind, type BotKindValue } from "@g-iolite/bots";
 import {
+  JobTier,
   defaultSetup,
   firstPlaySetup,
   firstStateSetup,
@@ -7,7 +8,7 @@ import {
   moreSquadsSetup,
   type Setup,
 } from "@g-iolite/core";
-import { setupUpTo } from "@g-iolite/core/meta";
+import { setupUpTo, stage4JobSetup } from "@g-iolite/core/meta";
 import { DEFAULT_ADJUTANT_KIND } from "./session.js";
 
 interface SetupPreset {
@@ -173,6 +174,17 @@ const SETUP_PRESETS = {
     goddess: BotKind.ApprenticeGoddess,
   },
   income_up_2: { setup: () => setupUpTo("income_up_2"), goddess: BotKind.ApprenticeGoddess },
+  // Normal chart ownership + actual selected jobs, not the isolated mixed-start
+  // jobs_* trial setups (#173).
+  stage4_bronze: {
+    setup: () => stage4JobSetup(JobTier.Bronze),
+    goddess: BotKind.ApprenticeGoddess,
+  },
+  stage4_silver: {
+    setup: () => stage4JobSetup(JobTier.Silver),
+    goddess: BotKind.ApprenticeGoddess,
+  },
+  stage4_gold: { setup: () => stage4JobSetup(JobTier.Gold), goddess: BotKind.ApprenticeGoddess },
 } as const satisfies Readonly<Record<string, SetupPreset>>;
 
 /** Name of a built-in setup, which clients can select without importing core runtime code. */

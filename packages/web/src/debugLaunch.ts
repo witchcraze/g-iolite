@@ -35,6 +35,9 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   income_up_1: "毎秒TP 1段目",
   start_loot_up_2: "初期TP 2段目",
   income_up_2: "毎秒TP 2段目",
+  stage4_bronze: "段4・通常開放ブロンズ編成（比較）",
+  stage4_silver: "段4・通常開放シルバー編成（比較）",
+  stage4_gold: "段4・通常開放ゴールド編成（比較）",
 };
 
 interface DebugLaunchCallbacks {

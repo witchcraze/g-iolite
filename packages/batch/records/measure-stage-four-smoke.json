@@ -1,0 +1,1153 @@
+{
+  "measurement_format": 1,
+  "purpose": "stage-four-minimum-check",
+  "measured_at": "2026-12-25T06:38:00Z",
+  "sources": {
+    "candidate": {
+      "kind": "experiment",
+      "commit": "c6c8a992cb128b63a3632d12dbf54e8aedcc2373",
+      "tree": "bf261f8665bcf65b2bc63470284c3c23d4bff9f4",
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "input_objects": {
+        "packages/core/src": "02fc8fadff919a81eefffc758da0b4ac2fcd494f",
+        "packages/bots/src": "16717ea0cfb816ecea42f884a5dde09594e65fa7",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/batch/configs": "4e6ed66683960bbca2e4312452540e35d528d5c1",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/session/src/presets.ts": "720c9e05d4817f63bbd1d020b2caf529eca8da1a"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "bronze",
+      "role": "baseline",
+      "source": "candidate",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "apprentice_all"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": []
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "squad_limit": 3,
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            }
+          ],
+          "abilities": [],
+          "apex_kinds": [
+            "fortress",
+            "heavy",
+            "boss"
+          ],
+          "tuning": {
+            "upgrade_step_percent": 0,
+            "upgrade_growth_percent": 50,
+            "upgrade_cost_growth_percent": 17,
+            "upgrade_member_cost_percent": 25,
+            "recruit_stage_percent": 100,
+            "start_loot": 600,
+            "kill_loot_percent": 1000,
+            "carry_max_targets": 8,
+            "spawn_per_window": 12000,
+            "spawn_growth_percent": 50,
+            "stat_step_percent": 40,
+            "depth_need": 600,
+            "depth_need_step_percent": 5,
+            "depth_per_kill": 1,
+            "apex_depth_interval": 3,
+            "apex_drain_per_second": 4,
+            "guild_durability": 4000,
+            "adventurer_hp_percent": 40,
+            "revive_ticks": 80,
+            "adventurer_speed_percent": 200,
+            "small_nest_hp": 3000,
+            "nest_base_hp": 9000,
+            "nest_score": 50,
+            "nest_loot_bonus": 30,
+            "range_percent": 400,
+            "aggro_range": 600,
+            "nest_attack_range": 250,
+            "guild_reach_range": 80,
+            "loot_per_tick": 50
+          }
+        }
+      },
+      "sample_count": 300,
+      "reproduction": "npm run sim -- batch -config packages/batch/configs/stage4-bronze.json -workers 2 -code-version c6c8a992cb128b63a3632d12dbf54e8aedcc2373 -runs .cache/173/bronze.jsonl -summary .cache/173/bronze.json",
+      "raw_sha256": "d6f4aae64eaf76806c57dcd824cf3b6b7bb3ce4b3050fb27a534a9bc0e0bc2df",
+      "summary_sha256": "8d5509bb204c991258625a4c1e1cd1e952b6c5116e371101e3b15101465f54cd",
+      "metrics": [
+        {
+          "bot": "gather",
+          "sample_count": 100,
+          "effective_bot_seed": "8046752694641394246",
+          "wins": 0,
+          "fell": 100,
+          "end_tick": {
+            "n": 100,
+            "min": 3020,
+            "p10": 3030,
+            "p50": 3030,
+            "p90": 3030,
+            "max": 3030
+          },
+          "score": {
+            "n": 100,
+            "min": 779,
+            "p10": 793,
+            "p25": 797,
+            "p50": 806,
+            "p75": 812,
+            "p90": 817,
+            "max": 827
+          },
+          "depth": {
+            "n": 100,
+            "min": 10,
+            "p10": 10,
+            "p25": 10,
+            "p50": 10,
+            "p75": 10,
+            "p90": 10,
+            "max": 10
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 0,
+            "p75": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "nests_destroyed": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 0,
+            "p75": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "adventurers": {
+            "n": 100,
+            "min": 3,
+            "p10": 3,
+            "p25": 3,
+            "p50": 3,
+            "p75": 3,
+            "p90": 3,
+            "max": 3
+          },
+          "downs_first_3min": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "deployed_squads": {
+            "1": 100
+          },
+          "command_rejections_by_reason": {},
+          "max_commands_per_minute": 11,
+          "ultimate_casts": 0
+        },
+        {
+          "bot": "reactive",
+          "sample_count": 100,
+          "effective_bot_seed": "16371180224515968467",
+          "wins": 0,
+          "fell": 100,
+          "end_tick": {
+            "n": 100,
+            "min": 2900,
+            "p10": 3406,
+            "p50": 3910,
+            "p90": 4580,
+            "max": 5000
+          },
+          "score": {
+            "n": 100,
+            "min": 2442,
+            "p10": 6636,
+            "p25": 10660,
+            "p50": 14676,
+            "p75": 24819,
+            "p90": 33941,
+            "max": 44973
+          },
+          "depth": {
+            "n": 100,
+            "min": 16,
+            "p10": 22,
+            "p25": 23,
+            "p50": 24,
+            "p75": 25,
+            "p90": 27,
+            "max": 27
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 2,
+            "p10": 4,
+            "p25": 5,
+            "p50": 5,
+            "p75": 6,
+            "p90": 6,
+            "max": 7
+          },
+          "nests_destroyed": {
+            "n": 100,
+            "min": 7,
+            "p10": 9,
+            "p25": 10,
+            "p50": 11,
+            "p75": 12,
+            "p90": 14,
+            "max": 16
+          },
+          "adventurers": {
+            "n": 100,
+            "min": 6,
+            "p10": 6,
+            "p25": 6,
+            "p50": 6,
+            "p75": 6,
+            "p90": 6,
+            "max": 6
+          },
+          "downs_first_3min": {
+            "n": 100,
+            "min": 0,
+            "p10": 1,
+            "p50": 3,
+            "p90": 8,
+            "max": 12
+          },
+          "deployed_squads": {
+            "2": 100
+          },
+          "command_rejections_by_reason": {},
+          "max_commands_per_minute": 26,
+          "ultimate_casts": 0
+        },
+        {
+          "bot": "apprentice_all",
+          "sample_count": 100,
+          "effective_bot_seed": "12455949182121006634",
+          "wins": 0,
+          "fell": 100,
+          "end_tick": {
+            "n": 100,
+            "min": 1277,
+            "p10": 3570,
+            "p50": 4360,
+            "p90": 5181,
+            "max": 5740
+          },
+          "score": {
+            "n": 100,
+            "min": 354,
+            "p10": 2432,
+            "p25": 4041,
+            "p50": 7369,
+            "p75": 12892,
+            "p90": 21173,
+            "max": 50753
+          },
+          "depth": {
+            "n": 100,
+            "min": 8,
+            "p10": 16,
+            "p25": 19,
+            "p50": 21,
+            "p75": 23,
+            "p90": 25,
+            "max": 29
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 1,
+            "p10": 2,
+            "p25": 3,
+            "p50": 4,
+            "p75": 5,
+            "p90": 5,
+            "max": 7
+          },
+          "nests_destroyed": {
+            "n": 100,
+            "min": 2,
+            "p10": 3,
+            "p25": 4,
+            "p50": 5,
+            "p75": 6,
+            "p90": 7,
+            "max": 10
+          },
+          "adventurers": {
+            "n": 100,
+            "min": 12,
+            "p10": 12,
+            "p25": 12,
+            "p50": 12,
+            "p75": 12,
+            "p90": 12,
+            "max": 12
+          },
+          "downs_first_3min": {
+            "n": 100,
+            "min": 1,
+            "p10": 7,
+            "p50": 19,
+            "p90": 28,
+            "max": 38
+          },
+          "deployed_squads": {
+            "4": 100
+          },
+          "command_rejections_by_reason": {
+            "command_cap": 3,
+            "not_enough_loot": 138
+          },
+          "max_commands_per_minute": 30,
+          "ultimate_casts": 0
+        }
+      ]
+    },
+    {
+      "name": "silver",
+      "role": "candidate",
+      "source": "candidate",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "apprentice_all"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop"
+            ],
+            "abilities": []
+          },
+          "squad_jobs": [
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ],
+          "squad_limit": 3,
+          "start": [
+            {
+              "squad": 1,
+              "job": "knight"
+            }
+          ],
+          "abilities": [],
+          "apex_kinds": [
+            "fortress",
+            "heavy",
+            "boss"
+          ],
+          "tuning": {
+            "upgrade_step_percent": 0,
+            "upgrade_growth_percent": 50,
+            "upgrade_cost_growth_percent": 17,
+            "upgrade_member_cost_percent": 25,
+            "recruit_stage_percent": 100,
+            "start_loot": 600,
+            "kill_loot_percent": 1000,
+            "carry_max_targets": 8,
+            "spawn_per_window": 12000,
+            "spawn_growth_percent": 50,
+            "stat_step_percent": 40,
+            "depth_need": 600,
+            "depth_need_step_percent": 5,
+            "depth_per_kill": 1,
+            "apex_depth_interval": 3,
+            "apex_drain_per_second": 4,
+            "guild_durability": 4000,
+            "adventurer_hp_percent": 40,
+            "revive_ticks": 80,
+            "adventurer_speed_percent": 200,
+            "small_nest_hp": 3000,
+            "nest_base_hp": 9000,
+            "nest_score": 50,
+            "nest_loot_bonus": 30,
+            "range_percent": 400,
+            "aggro_range": 600,
+            "nest_attack_range": 250,
+            "guild_reach_range": 80,
+            "loot_per_tick": 50
+          }
+        }
+      },
+      "sample_count": 300,
+      "reproduction": "npm run sim -- batch -config packages/batch/configs/stage4-silver.json -workers 2 -code-version c6c8a992cb128b63a3632d12dbf54e8aedcc2373 -runs .cache/173/silver.jsonl -summary .cache/173/silver.json",
+      "raw_sha256": "00943a311056df5edc97dfef387671d827c8794dd16f97a17887057f2e07d1f8",
+      "summary_sha256": "873a24b49932f4d23fd1e2ccf1e81a832f4704f56ce6de20e7a89e500d61f7e6",
+      "metrics": [
+        {
+          "bot": "gather",
+          "sample_count": 100,
+          "effective_bot_seed": "8046752694641394246",
+          "wins": 0,
+          "fell": 100,
+          "end_tick": {
+            "n": 100,
+            "min": 3020,
+            "p10": 3030,
+            "p50": 3030,
+            "p90": 3030,
+            "max": 3030
+          },
+          "score": {
+            "n": 100,
+            "min": 779,
+            "p10": 793,
+            "p25": 798,
+            "p50": 806,
+            "p75": 812,
+            "p90": 817,
+            "max": 829
+          },
+          "depth": {
+            "n": 100,
+            "min": 10,
+            "p10": 10,
+            "p25": 10,
+            "p50": 10,
+            "p75": 10,
+            "p90": 10,
+            "max": 10
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 0,
+            "p75": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "nests_destroyed": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 0,
+            "p75": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "adventurers": {
+            "n": 100,
+            "min": 3,
+            "p10": 3,
+            "p25": 3,
+            "p50": 3,
+            "p75": 3,
+            "p90": 3,
+            "max": 3
+          },
+          "downs_first_3min": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "deployed_squads": {
+            "1": 100
+          },
+          "command_rejections_by_reason": {},
+          "max_commands_per_minute": 11,
+          "ultimate_casts": 0
+        },
+        {
+          "bot": "reactive",
+          "sample_count": 100,
+          "effective_bot_seed": "16371180224515968467",
+          "wins": 0,
+          "fell": 100,
+          "end_tick": {
+            "n": 100,
+            "min": 2530,
+            "p10": 3492,
+            "p50": 3837,
+            "p90": 4491,
+            "max": 4727
+          },
+          "score": {
+            "n": 100,
+            "min": 1114,
+            "p10": 13916,
+            "p25": 22637,
+            "p50": 34120,
+            "p75": 44353,
+            "p90": 46350,
+            "max": 81241
+          },
+          "depth": {
+            "n": 100,
+            "min": 10,
+            "p10": 24,
+            "p25": 25,
+            "p50": 27,
+            "p75": 28,
+            "p90": 28,
+            "max": 28
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 5,
+            "p25": 6,
+            "p50": 6,
+            "p75": 7,
+            "p90": 7,
+            "max": 8
+          },
+          "nests_destroyed": {
+            "n": 100,
+            "min": 5,
+            "p10": 12,
+            "p25": 13,
+            "p50": 14,
+            "p75": 15,
+            "p90": 16,
+            "max": 19
+          },
+          "adventurers": {
+            "n": 100,
+            "min": 6,
+            "p10": 6,
+            "p25": 6,
+            "p50": 6,
+            "p75": 6,
+            "p90": 6,
+            "max": 6
+          },
+          "downs_first_3min": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p50": 1,
+            "p90": 4,
+            "max": 9
+          },
+          "deployed_squads": {
+            "2": 100
+          },
+          "command_rejections_by_reason": {},
+          "max_commands_per_minute": 29,
+          "ultimate_casts": 0
+        },
+        {
+          "bot": "apprentice_all",
+          "sample_count": 100,
+          "effective_bot_seed": "12455949182121006634",
+          "wins": 0,
+          "fell": 100,
+          "end_tick": {
+            "n": 100,
+            "min": 1330,
+            "p10": 3450,
+            "p50": 4840,
+            "p90": 5580,
+            "max": 5704
+          },
+          "score": {
+            "n": 100,
+            "min": 293,
+            "p10": 2607,
+            "p25": 6895,
+            "p50": 20264,
+            "p75": 29052,
+            "p90": 50512,
+            "max": 87097
+          },
+          "depth": {
+            "n": 100,
+            "min": 8,
+            "p10": 17,
+            "p25": 20,
+            "p50": 25,
+            "p75": 28,
+            "p90": 30,
+            "max": 30
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 3,
+            "p25": 4,
+            "p50": 5,
+            "p75": 6,
+            "p90": 7,
+            "max": 8
+          },
+          "nests_destroyed": {
+            "n": 100,
+            "min": 3,
+            "p10": 6,
+            "p25": 7,
+            "p50": 8,
+            "p75": 8,
+            "p90": 9,
+            "max": 12
+          },
+          "adventurers": {
+            "n": 100,
+            "min": 12,
+            "p10": 12,
+            "p25": 12,
+            "p50": 12,
+            "p75": 12,
+            "p90": 12,
+            "max": 12
+          },
+          "downs_first_3min": {
+            "n": 100,
+            "min": 0,
+            "p10": 4,
+            "p50": 10,
+            "p90": 24,
+            "max": 33
+          },
+          "deployed_squads": {
+            "4": 100
+          },
+          "command_rejections_by_reason": {
+            "command_cap": 4,
+            "not_enough_loot": 118
+          },
+          "max_commands_per_minute": 30,
+          "ultimate_casts": 0
+        }
+      ]
+    },
+    {
+      "name": "gold",
+      "role": "candidate",
+      "source": "candidate",
+      "config": {
+        "bots": [
+          "gather",
+          "reactive",
+          "apprentice_all"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "knight",
+              "ranger",
+              "sorcerer",
+              "bishop",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": []
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "squad_limit": 3,
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            }
+          ],
+          "abilities": [],
+          "apex_kinds": [
+            "fortress",
+            "heavy",
+            "boss"
+          ],
+          "tuning": {
+            "upgrade_step_percent": 0,
+            "upgrade_growth_percent": 50,
+            "upgrade_cost_growth_percent": 17,
+            "upgrade_member_cost_percent": 25,
+            "recruit_stage_percent": 100,
+            "start_loot": 600,
+            "kill_loot_percent": 1000,
+            "carry_max_targets": 8,
+            "spawn_per_window": 12000,
+            "spawn_growth_percent": 50,
+            "stat_step_percent": 40,
+            "depth_need": 600,
+            "depth_need_step_percent": 5,
+            "depth_per_kill": 1,
+            "apex_depth_interval": 3,
+            "apex_drain_per_second": 4,
+            "guild_durability": 4000,
+            "adventurer_hp_percent": 40,
+            "revive_ticks": 80,
+            "adventurer_speed_percent": 200,
+            "small_nest_hp": 3000,
+            "nest_base_hp": 9000,
+            "nest_score": 50,
+            "nest_loot_bonus": 30,
+            "range_percent": 400,
+            "aggro_range": 600,
+            "nest_attack_range": 250,
+            "guild_reach_range": 80,
+            "loot_per_tick": 50
+          }
+        }
+      },
+      "sample_count": 300,
+      "reproduction": "npm run sim -- batch -config packages/batch/configs/stage4-gold.json -workers 2 -code-version c6c8a992cb128b63a3632d12dbf54e8aedcc2373 -runs .cache/173/gold.jsonl -summary .cache/173/gold.json",
+      "raw_sha256": "634d1a0e33f689aa09f8a2cd7c8f1f12607560a01b54597c3cab832fee743f3e",
+      "summary_sha256": "df054619f153b12d660b1a968c3702418366aa420c83517827b141e2c9433190",
+      "metrics": [
+        {
+          "bot": "gather",
+          "sample_count": 100,
+          "effective_bot_seed": "8046752694641394246",
+          "wins": 0,
+          "fell": 100,
+          "end_tick": {
+            "n": 100,
+            "min": 3020,
+            "p10": 3020,
+            "p50": 3030,
+            "p90": 3030,
+            "max": 3030
+          },
+          "score": {
+            "n": 100,
+            "min": 792,
+            "p10": 799,
+            "p25": 805,
+            "p50": 813,
+            "p75": 818,
+            "p90": 826,
+            "max": 836
+          },
+          "depth": {
+            "n": 100,
+            "min": 10,
+            "p10": 10,
+            "p25": 10,
+            "p50": 10,
+            "p75": 10,
+            "p90": 10,
+            "max": 10
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 0,
+            "p75": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "nests_destroyed": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 0,
+            "p75": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "adventurers": {
+            "n": 100,
+            "min": 3,
+            "p10": 3,
+            "p25": 3,
+            "p50": 3,
+            "p75": 3,
+            "p90": 3,
+            "max": 3
+          },
+          "downs_first_3min": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "deployed_squads": {
+            "1": 100
+          },
+          "command_rejections_by_reason": {},
+          "max_commands_per_minute": 11,
+          "ultimate_casts": 0
+        },
+        {
+          "bot": "reactive",
+          "sample_count": 100,
+          "effective_bot_seed": "16371180224515968467",
+          "wins": 0,
+          "fell": 100,
+          "end_tick": {
+            "n": 100,
+            "min": 2630,
+            "p10": 3992,
+            "p50": 4338,
+            "p90": 4636,
+            "max": 4910
+          },
+          "score": {
+            "n": 100,
+            "min": 1072,
+            "p10": 26241,
+            "p25": 37146,
+            "p50": 47478,
+            "p75": 63751,
+            "p90": 83881,
+            "max": 85246
+          },
+          "depth": {
+            "n": 100,
+            "min": 10,
+            "p10": 28,
+            "p25": 28,
+            "p50": 29,
+            "p75": 29,
+            "p90": 30,
+            "max": 30
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 6,
+            "p25": 6,
+            "p50": 7,
+            "p75": 7,
+            "p90": 8,
+            "max": 8
+          },
+          "nests_destroyed": {
+            "n": 100,
+            "min": 4,
+            "p10": 13,
+            "p25": 14,
+            "p50": 15,
+            "p75": 17,
+            "p90": 18,
+            "max": 19
+          },
+          "adventurers": {
+            "n": 100,
+            "min": 6,
+            "p10": 6,
+            "p25": 6,
+            "p50": 6,
+            "p75": 6,
+            "p90": 6,
+            "max": 6
+          },
+          "downs_first_3min": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 2,
+            "max": 5
+          },
+          "deployed_squads": {
+            "2": 100
+          },
+          "command_rejections_by_reason": {},
+          "max_commands_per_minute": 28,
+          "ultimate_casts": 0
+        },
+        {
+          "bot": "apprentice_all",
+          "sample_count": 100,
+          "effective_bot_seed": "12455949182121006634",
+          "wins": 0,
+          "fell": 100,
+          "end_tick": {
+            "n": 100,
+            "min": 1633,
+            "p10": 3280,
+            "p50": 5270,
+            "p90": 5762,
+            "max": 6045
+          },
+          "score": {
+            "n": 100,
+            "min": 680,
+            "p10": 4114,
+            "p25": 14725,
+            "p50": 44985,
+            "p75": 68914,
+            "p90": 88209,
+            "max": 152572
+          },
+          "depth": {
+            "n": 100,
+            "min": 11,
+            "p10": 18,
+            "p25": 25,
+            "p50": 28,
+            "p75": 31,
+            "p90": 31,
+            "max": 32
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 1,
+            "p10": 3,
+            "p25": 5,
+            "p50": 6,
+            "p75": 7,
+            "p90": 8,
+            "max": 9
+          },
+          "nests_destroyed": {
+            "n": 100,
+            "min": 5,
+            "p10": 8,
+            "p25": 8,
+            "p50": 9,
+            "p75": 11,
+            "p90": 12,
+            "max": 16
+          },
+          "adventurers": {
+            "n": 100,
+            "min": 12,
+            "p10": 12,
+            "p25": 12,
+            "p50": 12,
+            "p75": 12,
+            "p90": 12,
+            "max": 12
+          },
+          "downs_first_3min": {
+            "n": 100,
+            "min": 0,
+            "p10": 3,
+            "p50": 8,
+            "p90": 17,
+            "max": 27
+          },
+          "deployed_squads": {
+            "4": 100
+          },
+          "command_rejections_by_reason": {
+            "command_cap": 14,
+            "not_enough_loot": 104
+          },
+          "max_commands_per_minute": 30,
+          "ultimate_casts": 0
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "bot": "gather",
+      "candidate": "silver",
+      "baseline": "bronze",
+      "score_delta": {
+        "n": 100,
+        "min": -7,
+        "p10": -1,
+        "p50": 0,
+        "p90": 1,
+        "max": 7
+      },
+      "score_improved_same_worse": [
+        17,
+        63,
+        20
+      ]
+    },
+    {
+      "bot": "reactive",
+      "candidate": "silver",
+      "baseline": "bronze",
+      "score_delta": {
+        "n": 100,
+        "min": -21530,
+        "p10": -10462,
+        "p50": 15896,
+        "p90": 33766,
+        "max": 70581
+      },
+      "score_improved_same_worse": [
+        80,
+        0,
+        20
+      ]
+    },
+    {
+      "bot": "apprentice_all",
+      "candidate": "silver",
+      "baseline": "bronze",
+      "score_delta": {
+        "n": 100,
+        "min": -20964,
+        "p10": -4164,
+        "p50": 8241,
+        "p90": 41175,
+        "max": 83832
+      },
+      "score_improved_same_worse": [
+        78,
+        0,
+        22
+      ]
+    },
+    {
+      "bot": "gather",
+      "candidate": "gold",
+      "baseline": "bronze",
+      "score_delta": {
+        "n": 100,
+        "min": -2,
+        "p10": 3,
+        "p50": 7,
+        "p90": 12,
+        "max": 24
+      },
+      "score_improved_same_worse": [
+        97,
+        0,
+        3
+      ]
+    },
+    {
+      "bot": "reactive",
+      "candidate": "gold",
+      "baseline": "bronze",
+      "score_delta": {
+        "n": 100,
+        "min": -16522,
+        "p10": 4391,
+        "p50": 32350,
+        "p90": 67370,
+        "max": 78872
+      },
+      "score_improved_same_worse": [
+        96,
+        0,
+        4
+      ]
+    },
+    {
+      "bot": "apprentice_all",
+      "candidate": "gold",
+      "baseline": "bronze",
+      "score_delta": {
+        "n": 100,
+        "min": -17896,
+        "p10": -2306,
+        "p50": 32897,
+        "p90": 81028,
+        "max": 140671
+      },
+      "score_improved_same_worse": [
+        88,
+        0,
+        12
+      ]
+    }
+  ],
+  "metric_notes": {
+    "deployed_squads": "各ランで初期1部隊 + 成功したdeploy購入件数（RunRecord.loot_spentのcount）。最終の累積出撃部隊数、同時生存部隊数ではない。",
+    "end_tick": "全ランの終端tick（10tick/秒、9000完走）。p10/p50/p90は昇順nearest-rank。",
+    "command_rejections_by_reason": "RunRecord.rejectedのreasonで全拒否を集計。",
+    "score_improved_same_worse": "銅と比較して同seed・同botにおける正、零、負の点差の件数。"
+  },
+  "conclusion": "900ランすべて正常完了し、18件の逐次再実行も元のJSONLのrun行と完全一致。全900ラン陥落、見習いallは全条件で4部隊出撃、gatherは1・反応型は2部隊。銅→銀→金の点中央値は gather 806→806→813、反応型14,676→34,120→47,478、見習いall7,369→20,264→44,985。反応型の陥落中央値は銅3910tick→銀3837tickで短縮し、銀点が銅より低いseedも反応型20/100・見習いall22/100。反応型・見習いallは上位職による攻略差を観測できたが、単純な点増だけで難易度やゲーム体験が改善したとは判断しない。拒否は見習いallのTP不足360件（138+118+104）と手数上限21件（3+4+14）のみ、技発動・その他の拒否は0。段4の通常開放が実戦で動作する最低点検で、正式な釣り合いは#136。",
+  "limitations": [
+    "3階級とも通常開放経路の代表4部隊（各3人上限）、初期TP600、TP毎秒5。同一の調整値、同階級4系統。技・能力装備・複数能力枠・敵構成試遊なし。",
+    "seed1–100のみ・3botの最小点検で、正式性能、MP価格、難易度、階級間の総合力の採否は検証しない。正式な段4点検は#136。",
+    "職開放・形成・Worker/E2Eは別試験。人の遊び心地・実端末性能は未測定。"
+  ],
+  "playtest": {
+    "status": "not_run"
+  },
+  "verification": {
+    "run_count": 900,
+    "run_time_utc": [
+      "2026-12-25T06:35:39Z",
+      "2026-12-25T06:38:00Z"
+    ],
+    "all_completed": true,
+    "spot_repeat": {
+      "sample_count": 18,
+      "seeds": [
+        1,
+        100
+      ],
+      "method": "executeSync with only the seed interval narrowed; marshalRun compared byte-for-byte to the corresponding run JSONL entry (full config unchanged except seed range).",
+      "identical_run_count": 18
+    }
+  }
+}

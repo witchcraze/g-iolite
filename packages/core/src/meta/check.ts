@@ -7,6 +7,7 @@ import {
   abilityOwner,
   isAvailable,
   jobBranchAbilities,
+  jobPromotionRequirement,
   type Chart,
   type ChartEffect,
   type ChartItem,
@@ -162,6 +163,17 @@ export function checkChart(chart: Chart): string[] {
     }
     if (isAvailable(it) && all.some((c) => !isAvailable(c))) {
       add("requires an item that is not available yet");
+    }
+
+    // The #173 rank line is in the same family, independent of abilities.
+    if (e.kind === "job") {
+      const predecessor = jobPromotionRequirement(e.job);
+      if (
+        predecessor !== undefined &&
+        (it.requires.length !== 1 || it.requires[0] !== predecessor)
+      ) {
+        add(`promotion requires "${predecessor}" only`);
+      }
     }
 
     // Branch ownership checks (prototype-spec §4.4, #316).

@@ -51,6 +51,7 @@ describe("the unlock chart on the screen (#168, #317)", () => {
       "job_mage",
       "job_priest",
       "ability_brace",
+      "job_knight",
     ]);
     const chart = defaultChart();
     const seen = new Set<string>();
@@ -176,6 +177,15 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     }
     const archer = chartRows(profile).find((r) => r.id === "job_archer")!;
     expect(archer.status).toBe("open");
+    const ranger = chartRows(profile).find((r) => r.id === "job_ranger")!;
+    const bowmaster = chartRows(profile).find((r) => r.id === "job_bowmaster")!;
+    expect(ranger).toMatchObject({ name: "職：狩人", price: 2400, status: "short" });
+    expect(bowmaster).toMatchObject({
+      name: "職：弓聖",
+      price: 4800,
+      status: "locked",
+      missing: ["職：狩人"],
+    });
     const snipe = chartRows(profile).find((r) => r.id === "ability_snipe")!;
     expect(snipe.status).toBe("available");
     expect(snipe.changes).toContain("闇だまり・灯喰い全型へのダメージ2倍");

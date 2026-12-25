@@ -15,6 +15,7 @@ export {
   openRange,
   planRun,
   setupUpTo,
+  stage4JobSetup,
   type Formation,
   type OpenRange,
   type RunPlan,

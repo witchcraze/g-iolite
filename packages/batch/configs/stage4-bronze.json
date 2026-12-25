@@ -1,0 +1,53 @@
+{
+  "bots": ["gather", "reactive", "apprentice_all"],
+  "seed_start": 1,
+  "seed_count": 100,
+  "bot_seed": 1,
+  "setup": {
+    "unlocked": {
+      "jobs": ["warrior", "archer", "mage", "priest"],
+      "abilities": []
+    },
+    "squad_jobs": ["warrior", "archer", "mage", "priest"],
+    "squad_limit": 3,
+    "start": [
+      {
+        "squad": 1,
+        "job": "warrior"
+      }
+    ],
+    "abilities": [],
+    "apex_kinds": ["fortress", "heavy", "boss"],
+    "tuning": {
+      "upgrade_step_percent": 0,
+      "upgrade_growth_percent": 50,
+      "upgrade_cost_growth_percent": 17,
+      "upgrade_member_cost_percent": 25,
+      "recruit_stage_percent": 100,
+      "start_loot": 600,
+      "kill_loot_percent": 1000,
+      "carry_max_targets": 8,
+      "spawn_per_window": 12000,
+      "spawn_growth_percent": 50,
+      "stat_step_percent": 40,
+      "depth_need": 600,
+      "depth_need_step_percent": 5,
+      "depth_per_kill": 1,
+      "apex_depth_interval": 3,
+      "apex_drain_per_second": 4,
+      "guild_durability": 4000,
+      "adventurer_hp_percent": 40,
+      "revive_ticks": 80,
+      "adventurer_speed_percent": 200,
+      "small_nest_hp": 3000,
+      "nest_base_hp": 9000,
+      "nest_score": 50,
+      "nest_loot_bonus": 30,
+      "range_percent": 400,
+      "aggro_range": 600,
+      "nest_attack_range": 250,
+      "guild_reach_range": 80,
+      "loot_per_tick": 50
+    }
+  }
+}
