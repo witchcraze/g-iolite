@@ -137,6 +137,14 @@ const SETUP_PRESETS = {
     setup: () => ({ ...jobTierTrial(GOLD_JOBS), ultimate_jobs: [...GOLD_JOBS] }),
     goddess: BotKind.UltimateGoddess,
   },
+  ultimate_growth_trial: {
+    setup: () => ({
+      ...jobTierTrial(GOLD_JOBS),
+      ultimate_jobs: [...GOLD_JOBS],
+      ultimate_levels: { paladin: 1, bowmaster: 3, archmage: 2, saint: 1 },
+    }),
+    goddess: BotKind.UltimateGoddess,
+  },
   job_growth_trial: {
     setup: () => {
       const base = jobTierTrial(GOLD_JOBS);

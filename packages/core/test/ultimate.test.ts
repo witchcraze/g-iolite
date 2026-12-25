@@ -292,16 +292,18 @@ describe("ultimate trial permissions and lifecycle (#156)", () => {
 });
 
 describe("all eight techniques use the actual role, reach, cap and multiplier", () => {
-  it.each(rows)(
-    "%s: fixed engagement cap/role and exact damage or recovery",
-    (job, radius, cap, pct) => {
+  it.each(rows.flatMap((row) => [0, 3].map((level) => [...row, level] as const)))(
+    "%s: fixed engagement cap/role and exact damage or recovery (%s/%s/%s, level %s)",
+    (job, radius, cap, pct, level) => {
       const heal = job === "bishop" || job === "saint";
       const extras = heal ? Array.from({ length: 8 }, () => ({ squad: 2, job: "warrior" })) : [];
       const { s, c, enemy, command, events } = fixed(
-        setup([job, "warrior"], [{ squad: 1, job }, ...extras]),
+        setup([job, "warrior"], [{ squad: 1, job }, ...extras], {
+          ...(level > 0 ? { ultimate_levels: { [job]: level } } : {}),
+        }),
       );
       const a = c.advs[0]!;
-      const amount = Math.trunc((a.attack * pct) / 100);
+      const amount = Math.trunc((a.attack * Math.trunc((pct * (100 + 10 * level)) / 100)) / 100);
       const targets: TestTarget[] = [];
       if (heal) {
         c.advs.slice(1).forEach((t, i) => {
@@ -631,5 +633,83 @@ describe("rewards, stride reach and real input replay", () => {
     expect(rerun.result()).toEqual(run.result());
     expect(rerun.checkpoints()).toEqual(replay.checkpoints);
     expect(rerun.inputs()).toEqual(replay.commands);
+  });
+});
+
+describe("individual technique MP trial identity (#466)", () => {
+  it("preserves absent and zero inputs, rejects invalid job or raw values", () => {
+    const base = setup(["knight", "paladin"]);
+    const a = newSim({ seed: 1, setup: base });
+    const b = newSim({ seed: 1, setup: { ...base, ultimate_levels: { knight: 0, paladin: 0 } } });
+    for (let i = 0; i < 50; i++) {
+      a.step([]);
+      b.step([]);
+    }
+    expect(b.view()).toEqual(a.view());
+    expect(b.result()).toEqual(a.result());
+    expect(b.replay()).toEqual(a.replay());
+    for (const bad of [
+      null,
+      [],
+      { knight: 4 },
+      { warrior: 0 },
+      { ranger: 0 },
+      Object.create({ knight: 1 }),
+    ]) {
+      expect(validateSetup({ ...base, ultimate_levels: bad } as Setup)).not.toEqual([]);
+    }
+  });
+
+  it("uses the improved caster attack once, with individual technique growth and unchanged CD", () => {
+    const { s, c, enemy, command } = fixed(
+      setup(
+        ["knight", "paladin"],
+        [{ squad: 1, job: "knight" }, { squad: 1, job: "knight" }, { squad: 2, job: "paladin" }],
+        { job_levels: { knight: 2 }, ultimate_levels: { knight: 3 } },
+      ),
+    );
+    const a = c.advs[0]!;
+    const b = c.advs[1]!;
+    const paladin = c.advs[2]!;
+    expect(a.attack).toBe(121);
+    expect(b.attack).toBe(121);
+    expect(paladin.attack).toBe(148);
+    const target = enemy(10);
+    const knightEffect = Math.trunc(((a.attack + b.attack) * 390) / 100);
+    expect(s.view().squads[0]!.ultimate?.effective_total).toBe(knightEffect);
+    const pEffect = Math.trunc((paladin.attack * 400) / 100);
+    expect(s.view().squads[1]!.ultimate?.effective_total).toBe(pEffect);
+    command(tech(s, 1));
+    expect(target.hp).toBe(10000 - knightEffect);
+    expect(s.view().squads[0]!.ultimate?.remaining_ticks).toBe(600);
+    command(tech(s, 2));
+    expect(target.hp).toBe(10000 - knightEffect - pEffect);
+  });
+
+  it("keeps grown effects capped by remaining health and missing healing", () => {
+    const { s, c, command, enemy } = fixed(
+      setup(["knight", "saint", "warrior"], undefined, {
+        ultimate_levels: { knight: 3, saint: 3 },
+      }),
+    );
+    const t = enemy(10, 7);
+    c.advs[2]!.hp = c.advs[2]!.maxHP - 9;
+    expect(s.view().squads[0]!.ultimate?.effective_total).toBe(7);
+    expect(s.view().squads[1]!.ultimate?.effective_total).toBe(9);
+    command(tech(s, 1));
+    command(tech(s, 2));
+    expect(t.hp).toBe(0);
+    expect(c.advs[2]!.hp).toBe(c.advs[2]!.maxHP);
+    expect(s.result().record.ultimates?.map((u) => u.effective_total)).toEqual([7, 9]);
+  });
+
+  it("normalizes growth record order/zeros and hashes individual purchases", () => {
+    const base = setup(["knight", "paladin"]);
+    const a = newSim({ seed: 3, setup: { ...base, ultimate_levels: { knight: 3, paladin: 1 } } });
+    const b = newSim({ seed: 3, setup: { ...base, ultimate_levels: { paladin: 1, knight: 3 } } });
+    const c = newSim({ seed: 3, setup: { ...base, ultimate_levels: { knight: 3, paladin: 0 } } });
+    expect(b.replay()).toEqual(a.replay());
+    expect(c.stateHashHex()).not.toBe(a.stateHashHex());
+    expect(c.replay().setup.ultimate_levels).toEqual({ knight: 3 });
   });
 });

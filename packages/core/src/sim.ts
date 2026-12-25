@@ -107,7 +107,7 @@ import {
   type TerrainView,
 } from "./terrain.js";
 import { makeMap, nestGap } from "./terrainMap.js";
-import { ultimateForJob, ULTIMATE_CD_TICKS, type UltimateDef } from "./ultimate.js";
+import { ULTIMATE_CD_TICKS, type UltimateDef } from "./ultimate.js";
 import { DEFAULT_TUNING, type Tuning } from "./tuning.js";
 import {
   EV_ADV_HIT,
@@ -153,6 +153,7 @@ import {
   resolveSetup,
   canonicalJobLevels,
   canonicalAbilityLevels,
+  canonicalUltimateLevels,
   validateSetup,
   type ResolvedSetup,
   type Setup,
@@ -735,6 +736,16 @@ export class Sim {
       for (const [ability, level] of this.setup.abilityLevels.entries()) {
         if (level === 0) continue;
         fnvInt(h, ability);
+        fnvInt(h, level);
+      }
+      fnvInt(h, -1);
+    }
+    // Explicit technique MP purchases are distinct from permissions and current CD.
+    if (this.setup.ultimateLevels.some((level) => level > 0)) {
+      fnvString(h, "ultimate_levels");
+      for (const [job, level] of this.setup.ultimateLevels.entries()) {
+        if (level === 0) continue;
+        fnvInt(h, job);
         fnvInt(h, level);
       }
       fnvInt(h, -1);
@@ -1582,7 +1593,7 @@ export class Sim {
 
   private ultimateDef(squad: number): UltimateDef | undefined {
     const job = this.setup.squadJob[squad - 1]!;
-    return this.setup.ultimateJobs.includes(job) ? ultimateForJob(jobName(job)) : undefined;
+    return this.setup.ultimateDefinitions[job];
   }
 
   private ultimatePlan(squad: number, members: number): UltimatePlan {
@@ -2927,7 +2938,7 @@ export class Sim {
     // Only actual assigned techniques can affect far-enemy stride safety.
     for (const job of this.setup.squadJob) {
       if (!this.setup.ultimateJobs.includes(job)) continue;
-      const def = ultimateForJob(jobName(job))!;
+      const def = this.setup.ultimateDefinitions[job]!;
       range = Math.max(range, Math.max(1, this.scaled(def.radius)));
     }
     const abilities = [-1, ...this.setup.unlockedAbilities];
@@ -3848,6 +3859,7 @@ const STRIDE_LENGTH = TERRAIN_CELL;
 function cloneSetup(s: Setup): Setup {
   const jobLevels = canonicalJobLevels(s.job_levels);
   const abilityLevels = canonicalAbilityLevels(s.ability_levels);
+  const ultimateLevels = canonicalUltimateLevels(s.ultimate_levels);
   return {
     unlocked: {
       jobs: [...s.unlocked.jobs],
@@ -3861,6 +3873,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: [...s.ultimate_jobs] } : {}),
     ...(jobLevels !== undefined ? { job_levels: jobLevels } : {}),
     ...(abilityLevels !== undefined ? { ability_levels: abilityLevels } : {}),
+    ...(ultimateLevels !== undefined ? { ultimate_levels: ultimateLevels } : {}),
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),

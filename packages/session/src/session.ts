@@ -25,6 +25,7 @@ import {
   configSetup,
   canonicalJobLevels,
   canonicalAbilityLevels,
+  canonicalUltimateLevels,
   createViewBuffer,
   newSim,
   squadCount,
@@ -157,6 +158,7 @@ function copyList(l: readonly string[]): readonly string[] {
 function cloneSetup(s: Setup): Setup {
   const jobLevels = canonicalJobLevels(s.job_levels);
   const abilityLevels = canonicalAbilityLevels(s.ability_levels);
+  const ultimateLevels = canonicalUltimateLevels(s.ultimate_levels);
   return {
     unlocked: {
       jobs: [...s.unlocked.jobs],
@@ -181,6 +183,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: copyList(s.ultimate_jobs) } : {}),
     ...(jobLevels !== undefined ? { job_levels: jobLevels } : {}),
     ...(abilityLevels !== undefined ? { ability_levels: abilityLevels } : {}),
+    ...(ultimateLevels !== undefined ? { ultimate_levels: ultimateLevels } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
@@ -372,6 +375,14 @@ export class Session {
     if (cfg.setup?.ability_levels !== undefined) {
       if (this.playMode !== "debug") {
         throw new RangeError("session: ability_levels requires debug play mode");
+      }
+      const errors = validateSetup(cfg.setup);
+      if (errors.length > 0) throw new RangeError(errors.join("\n"));
+    }
+
+    if (cfg.setup?.ultimate_levels !== undefined) {
+      if (this.playMode !== "debug") {
+        throw new RangeError("session: ultimate_levels requires debug play mode");
       }
       const errors = validateSetup(cfg.setup);
       if (errors.length > 0) throw new RangeError(errors.join("\n"));

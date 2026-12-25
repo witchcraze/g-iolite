@@ -12,7 +12,8 @@ import {
 } from "./params.js";
 import { resolveAbilityGrowth, type AbilityGrowthRow } from "./ability-growth.js";
 import { resolveJobGrowth } from "./job-growth.js";
-import { ultimateForJob } from "./ultimate.js";
+import { ultimateForJob, type UltimateDef } from "./ultimate.js";
+import { resolveUltimateGrowth } from "./ultimateGrowth.js";
 import { resolveTuning, type Tuning, type TuningOverrides } from "./tuning.js";
 
 export interface Unlocked {
@@ -49,6 +50,8 @@ export interface Setup {
   readonly ability_slots?: Readonly<Record<string, number>>;
   /** Technique permission by unlocked job ID (ordinary plan or explicit trial); absent/empty means none. */
   readonly ultimate_jobs?: readonly string[];
+  /** Explicit debug trial technique MP levels by enabled job ID (#466). */
+  readonly ultimate_levels?: Readonly<Record<string, number>>;
   /** Explicit debug trial MP purchase levels by job ID (#175); absent/zero has no effect. */
   readonly job_levels?: Readonly<Record<string, number>>;
   /** Explicit debug trial MP levels by ability ID (#467), independent of equipment/job. */
@@ -277,6 +280,9 @@ export interface ResolvedSetup {
   readonly abilitySlots: readonly number[];
   /** Validated technique permissions, in canonical job table order. */
   readonly ultimateJobs: readonly number[];
+  /** Per-job absolute purchased levels and resolved enabled definitions. */
+  readonly ultimateLevels: readonly number[];
+  readonly ultimateDefinitions: readonly (UltimateDef | undefined)[];
   /** Absolute purchase levels and effective pristine bases, in job table order. */
   readonly jobLevels: readonly number[];
   /** Absolute MP levels and complete effect rows at each permitted TP level. */
@@ -524,6 +530,15 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     for (const err of abilityGrowth.errors) add(err);
   }
 
+  const ultimateGrowth = resolveUltimateGrowth(
+    st.ultimate_levels,
+    st.unlocked.jobs,
+    ultimateJobs.map((job) => tables.jobs[job]!.name),
+  );
+  for (const err of ultimateGrowth.errors) add(err);
+  const techniqueLevels =
+    ultimateGrowth.errors.length === 0 ? canonicalUltimateLevels(st.ultimate_levels) : undefined;
+
   const resolvedTuning = resolveTuning(st.tuning);
   for (const err of resolvedTuning.errors) {
     errs.push(err);
@@ -537,6 +552,8 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       abilityOf,
       abilitySlots,
       ultimateJobs,
+      ultimateLevels: tables.jobs.map((job) => techniqueLevels?.[job.name] ?? 0),
+      ultimateDefinitions: tables.jobs.map((job) => ultimateGrowth.definitions.get(job.name)),
       jobLevels: jobGrowth.ok ? jobGrowth.levels : tables.jobs.map(() => 0),
       abilityLevels: abilityGrowth.ok ? abilityGrowth.levels : tables.abilities.map(() => 0),
       abilityGrowth: abilityGrowth.ok
@@ -575,6 +592,16 @@ export function canonicalAbilityLevels(levels: Setup["ability_levels"]): Setup["
   const entries = tables.abilities.flatMap((ability) => {
     const level = levels[ability.name] ?? 0;
     return level > 0 ? [[ability.name, level] as const] : [];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+/** Only call after validating the raw setup. Omit zero levels in recorded input. */
+export function canonicalUltimateLevels(levels: Setup["ultimate_levels"]): Setup["ultimate_levels"] {
+  if (levels === undefined) return undefined;
+  const entries = tables.jobs.flatMap((job) => {
+    const level = levels[job.name] ?? 0;
+    return level > 0 ? [[job.name, level] as const] : [];
   });
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }

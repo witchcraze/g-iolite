@@ -34,6 +34,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   ability_slots_trial: "階級別アビリティ枠（試遊）",
   job_growth_trial: "職基礎MP改修（試遊）",
   ability_growth_trial: "能力MP改修・TP上限候補（試遊）",
+  ultimate_growth_trial: "必殺技個別MP育成（試遊）",
   squads_8_trial: "8部隊の順次出撃（試遊）",
   squads_20_trial: "20部隊の順次出撃（試遊）",
   first_state: "開放前（戦士1人）",

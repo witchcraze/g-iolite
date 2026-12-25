@@ -95,6 +95,7 @@ export {
   squadCount,
   canonicalJobLevels,
   canonicalAbilityLevels,
+  canonicalUltimateLevels,
   validateSetup,
   type JobAbility,
   type Member,
