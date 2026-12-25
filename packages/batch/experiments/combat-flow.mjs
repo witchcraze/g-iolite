@@ -295,13 +295,15 @@ export function flowAccumulator() {
 
 // Disposable core copy. #372's encounter is a fixed experiment, not a claim
 // that the same stationary targets or one-dimensional power exist in a run.
-export async function makeFlowProbe(tmp) {
+export async function makeFlowProbe(tmp, decorate = (source) => source) {
   const coreDir = join(tmp, "core");
   cpSync("packages/core/dist", join(coreDir, "dist"), { recursive: true });
   cpSync("packages/core/package.json", join(coreDir, "package.json"));
   const path = join(coreDir, "dist/sim.js");
   const raw = readFileSync(path, "utf8");
-  const patched = instrumentFlow(raw, readFileSync("packages/batch/dist/batch.js", "utf8"));
+  const patched = decorate(
+    instrumentFlow(raw, readFileSync("packages/batch/dist/batch.js", "utf8")),
+  );
   writeFileSync(path, patched);
   return {
     core: await import(pathToFileURL(join(coreDir, "dist/index.js")).href),
@@ -328,13 +330,29 @@ export function fixedReferences(core) {
   return rows;
 }
 
-export function observeRunFlow(core, setup, role, seed, replay = true, checkBatch = false) {
+export function observeRunFlow(
+  core,
+  setup,
+  role,
+  seed,
+  replay = true,
+  checkBatch = false,
+  observe,
+) {
   const cfg = { seed, setup };
   const skilled = setup.ultimate_jobs?.length ? "ultimate_skilled_human" : "skilled_human";
   const name = role === "delayed" || role === "early" ? skilled : "gather_mix";
   const bot = role === "idle" ? null : createRunBot(name, setup, botSeed(1, name));
   const accumulator = flowAccumulator();
-  const sim = core.newSim(cfg, accumulator.event);
+  const sim = core.newSim(
+    cfg,
+    observe?.event
+      ? (...args) => {
+          accumulator.event(...args);
+          observe.event(...args);
+        }
+      : accumulator.event,
+  );
   bot?.useTerrain?.(sim.terrainView());
   const buffer = core.createViewBuffer();
   let v = sim.viewInto(buffer);
@@ -366,12 +384,14 @@ export function observeRunFlow(core, setup, role, seed, replay = true, checkBatc
     steps++;
     windowSteps++;
     v = sim.viewInto(buffer);
+    observe?.view?.(v);
     if (sim.over() || steps % (60 * TPS) === 0) {
       windows.push(accumulator.close(combatStock(sim, v), windowSteps));
       windowSteps = 0;
     }
   }
   const result = sim.result();
+  observe?.finish?.(result);
   if (replay)
     assert.deepEqual(runSim(cfg, sim.inputs()), result, "observation changed normal replay");
   if (checkBatch) {
@@ -471,7 +491,7 @@ const rateCols = [
   "enemyNominalRelativeGrowth",
 ];
 
-function summarize(group) {
+export function summarize(group) {
   const outcome = [
     "end_tick",
     "score",
@@ -506,7 +526,7 @@ function summarize(group) {
   };
 }
 
-function pairDelta(a, b) {
+export function pairDelta(a, b) {
   assert.deepEqual(
     a.map((r) => r.seed),
     b.map((r) => r.seed),
