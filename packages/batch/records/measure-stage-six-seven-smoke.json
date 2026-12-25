@@ -1,0 +1,4611 @@
+{
+  "source": {
+    "commit": "455e0575eb350ba4e266aa81f9c8398427176a01",
+    "tree": "62081103372049d72a16ef95c2c48fcfcfcc330a",
+    "input_objects": {
+      "packages/core/src": "67536fc8192fad5fc6d458c822324704d45a4bbe",
+      "packages/bots/src": "0bd66a54ffd3b8b8746c495e83863622d3ed40bb",
+      "packages/batch/src": "b46104eb1459104b689e4727b61d5fac2587f287",
+      "packages/batch/configs": "9b257ba7195a33fd08a39289a2a43b7df7069d7c",
+      "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+      "package.json": "3e996aa304c0ace8422f9a518197b47433fa29c7",
+      "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+      "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+      "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+      "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+      "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+      "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+      "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+      "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+      "packages/session/src/presets.ts": "2acea7f84b5411595779b8f0af3af4a87142857f",
+      "packages/session/src/index.ts": "a43ee74f2261882e42d02085bfd7ab890953c689",
+      "packages/session/src/session.ts": "b89a863707c44162239d4f7b1a72fb3881a1d3b7",
+      "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+      "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+      "packages/session/src": "ebec3332d6922b3ba8ba61d0230a07d8d6801065",
+      "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db",
+      "scripts/stage-six-seven-smoke.mjs": "6f13edb0502557375199bebec423db4e3adbf1f5"
+    }
+  },
+  "rules": 31,
+  "node": "v24.24.0",
+  "smoke": false,
+  "groups": [
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      101,
+      102,
+      103
+    ]
+  ],
+  "humanSeed": 742,
+  "initialMp": 300000,
+  "purpose": {
+    "stage6": "same legal three-slot mixed Gold setup at growth zero vs MP growth and TP replacement; common five-member/income2 trunk differs from historical #137",
+    "stage7": "same grown Setup, normal per-seat derived seed, Iolite axis contrasts and matched 10 hands/min 1–4 sec cross-tier identities; independent skilled reference uses global limit30"
+  },
+  "preparations": [
+    {
+      "name": "G0-skilled",
+      "role": "skilled",
+      "identity": "iolite",
+      "capacity": 0,
+      "reaction": 0,
+      "resolved": [
+        6,
+        3,
+        6
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 0,
+        "goddessMp": 0,
+        "remainingMp": 162397,
+        "combatOwned": [],
+        "goddessOwned": []
+      },
+      "setupHash": "0535e32122b947ee6bce4b5eb412892385df61689af6f12719029672f5286b53"
+    },
+    {
+      "name": "G1-skilled",
+      "role": "skilled",
+      "identity": "iolite",
+      "capacity": 0,
+      "reaction": 0,
+      "resolved": [
+        6,
+        3,
+        6
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 94000,
+        "goddessMp": 0,
+        "remainingMp": 68397,
+        "combatOwned": [
+          "job_level_warrior_1",
+          "job_level_archer_1",
+          "job_level_mage_1",
+          "job_level_priest_1",
+          "ability_level_brace_1",
+          "ability_level_charge_1",
+          "ability_level_taunt_1",
+          "ability_level_snipe_1",
+          "ability_level_pin_1",
+          "ability_level_high_ground_1",
+          "ability_level_fireball_1",
+          "ability_level_burst_1",
+          "ability_level_quick_cast_1",
+          "ability_level_blessing_1",
+          "ability_level_heal_1",
+          "ability_level_retreat_1",
+          "ultimate_level_paladin_1",
+          "ultimate_level_bowmaster_1",
+          "ultimate_level_archmage_1",
+          "ultimate_level_saint_1"
+        ],
+        "goddessOwned": []
+      },
+      "setupHash": "581d23744bf88324173310171d085fd530e6bc4d02591119e124ba1af855d56e"
+    },
+    {
+      "name": "G1tp-skilled",
+      "role": "tp",
+      "identity": "iolite",
+      "capacity": 0,
+      "reaction": 0,
+      "resolved": [
+        6,
+        3,
+        6
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 94000,
+        "goddessMp": 0,
+        "remainingMp": 68397,
+        "combatOwned": [
+          "job_level_warrior_1",
+          "job_level_archer_1",
+          "job_level_mage_1",
+          "job_level_priest_1",
+          "ability_level_brace_1",
+          "ability_level_charge_1",
+          "ability_level_taunt_1",
+          "ability_level_snipe_1",
+          "ability_level_pin_1",
+          "ability_level_high_ground_1",
+          "ability_level_fireball_1",
+          "ability_level_burst_1",
+          "ability_level_quick_cast_1",
+          "ability_level_blessing_1",
+          "ability_level_heal_1",
+          "ability_level_retreat_1",
+          "ultimate_level_paladin_1",
+          "ultimate_level_bowmaster_1",
+          "ultimate_level_archmage_1",
+          "ultimate_level_saint_1"
+        ],
+        "goddessOwned": []
+      },
+      "setupHash": "581d23744bf88324173310171d085fd530e6bc4d02591119e124ba1af855d56e"
+    },
+    {
+      "name": "G0-iolite",
+      "role": "iolite",
+      "identity": "iolite",
+      "capacity": 0,
+      "reaction": 0,
+      "resolved": [
+        6,
+        3,
+        6
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 0,
+        "goddessMp": 0,
+        "remainingMp": 162397,
+        "combatOwned": [],
+        "goddessOwned": []
+      },
+      "setupHash": "0535e32122b947ee6bce4b5eb412892385df61689af6f12719029672f5286b53"
+    },
+    {
+      "name": "G1-iolite",
+      "role": "iolite",
+      "identity": "iolite",
+      "capacity": 0,
+      "reaction": 0,
+      "resolved": [
+        6,
+        3,
+        6
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 94000,
+        "goddessMp": 0,
+        "remainingMp": 68397,
+        "combatOwned": [
+          "job_level_warrior_1",
+          "job_level_archer_1",
+          "job_level_mage_1",
+          "job_level_priest_1",
+          "ability_level_brace_1",
+          "ability_level_charge_1",
+          "ability_level_taunt_1",
+          "ability_level_snipe_1",
+          "ability_level_pin_1",
+          "ability_level_high_ground_1",
+          "ability_level_fireball_1",
+          "ability_level_burst_1",
+          "ability_level_quick_cast_1",
+          "ability_level_blessing_1",
+          "ability_level_heal_1",
+          "ability_level_retreat_1",
+          "ultimate_level_paladin_1",
+          "ultimate_level_bowmaster_1",
+          "ultimate_level_archmage_1",
+          "ultimate_level_saint_1"
+        ],
+        "goddessOwned": []
+      },
+      "setupHash": "581d23744bf88324173310171d085fd530e6bc4d02591119e124ba1af855d56e"
+    },
+    {
+      "name": "G1-iolite-cap",
+      "role": "iolite",
+      "identity": "iolite",
+      "capacity": 2,
+      "reaction": 0,
+      "resolved": [
+        10,
+        3,
+        6
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 94000,
+        "goddessMp": 5400,
+        "remainingMp": 62997,
+        "combatOwned": [
+          "job_level_warrior_1",
+          "job_level_archer_1",
+          "job_level_mage_1",
+          "job_level_priest_1",
+          "ability_level_brace_1",
+          "ability_level_charge_1",
+          "ability_level_taunt_1",
+          "ability_level_snipe_1",
+          "ability_level_pin_1",
+          "ability_level_high_ground_1",
+          "ability_level_fireball_1",
+          "ability_level_burst_1",
+          "ability_level_quick_cast_1",
+          "ability_level_blessing_1",
+          "ability_level_heal_1",
+          "ability_level_retreat_1",
+          "ultimate_level_paladin_1",
+          "ultimate_level_bowmaster_1",
+          "ultimate_level_archmage_1",
+          "ultimate_level_saint_1"
+        ],
+        "goddessOwned": [
+          "goddess_level_iolite_capacity_1",
+          "goddess_level_iolite_capacity_2"
+        ]
+      },
+      "setupHash": "581d23744bf88324173310171d085fd530e6bc4d02591119e124ba1af855d56e"
+    },
+    {
+      "name": "G1-iolite-react",
+      "role": "iolite",
+      "identity": "iolite",
+      "capacity": 0,
+      "reaction": 2,
+      "resolved": [
+        6,
+        1,
+        4
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 94000,
+        "goddessMp": 5400,
+        "remainingMp": 62997,
+        "combatOwned": [
+          "job_level_warrior_1",
+          "job_level_archer_1",
+          "job_level_mage_1",
+          "job_level_priest_1",
+          "ability_level_brace_1",
+          "ability_level_charge_1",
+          "ability_level_taunt_1",
+          "ability_level_snipe_1",
+          "ability_level_pin_1",
+          "ability_level_high_ground_1",
+          "ability_level_fireball_1",
+          "ability_level_burst_1",
+          "ability_level_quick_cast_1",
+          "ability_level_blessing_1",
+          "ability_level_heal_1",
+          "ability_level_retreat_1",
+          "ultimate_level_paladin_1",
+          "ultimate_level_bowmaster_1",
+          "ultimate_level_archmage_1",
+          "ultimate_level_saint_1"
+        ],
+        "goddessOwned": [
+          "goddess_level_iolite_reaction_1",
+          "goddess_level_iolite_reaction_2"
+        ]
+      },
+      "setupHash": "581d23744bf88324173310171d085fd530e6bc4d02591119e124ba1af855d56e"
+    },
+    {
+      "name": "G1-iolite-both",
+      "role": "iolite",
+      "identity": "iolite",
+      "capacity": 2,
+      "reaction": 2,
+      "resolved": [
+        10,
+        1,
+        4
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 94000,
+        "goddessMp": 10800,
+        "remainingMp": 57597,
+        "combatOwned": [
+          "job_level_warrior_1",
+          "job_level_archer_1",
+          "job_level_mage_1",
+          "job_level_priest_1",
+          "ability_level_brace_1",
+          "ability_level_charge_1",
+          "ability_level_taunt_1",
+          "ability_level_snipe_1",
+          "ability_level_pin_1",
+          "ability_level_high_ground_1",
+          "ability_level_fireball_1",
+          "ability_level_burst_1",
+          "ability_level_quick_cast_1",
+          "ability_level_blessing_1",
+          "ability_level_heal_1",
+          "ability_level_retreat_1",
+          "ultimate_level_paladin_1",
+          "ultimate_level_bowmaster_1",
+          "ultimate_level_archmage_1",
+          "ultimate_level_saint_1"
+        ],
+        "goddessOwned": [
+          "goddess_level_iolite_capacity_1",
+          "goddess_level_iolite_capacity_2",
+          "goddess_level_iolite_reaction_1",
+          "goddess_level_iolite_reaction_2"
+        ]
+      },
+      "setupHash": "581d23744bf88324173310171d085fd530e6bc4d02591119e124ba1af855d56e"
+    },
+    {
+      "name": "G1-selenite",
+      "role": "selenite",
+      "identity": "selenite",
+      "capacity": 1,
+      "reaction": 1,
+      "resolved": [
+        10,
+        1,
+        4
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 94000,
+        "goddessMp": 40000,
+        "remainingMp": 28397,
+        "combatOwned": [
+          "job_level_warrior_1",
+          "job_level_archer_1",
+          "job_level_mage_1",
+          "job_level_priest_1",
+          "ability_level_brace_1",
+          "ability_level_charge_1",
+          "ability_level_taunt_1",
+          "ability_level_snipe_1",
+          "ability_level_pin_1",
+          "ability_level_high_ground_1",
+          "ability_level_fireball_1",
+          "ability_level_burst_1",
+          "ability_level_quick_cast_1",
+          "ability_level_blessing_1",
+          "ability_level_heal_1",
+          "ability_level_retreat_1",
+          "ultimate_level_paladin_1",
+          "ultimate_level_bowmaster_1",
+          "ultimate_level_archmage_1",
+          "ultimate_level_saint_1"
+        ],
+        "goddessOwned": [
+          "goddess_rank_2",
+          "goddess_selenite",
+          "goddess_level_selenite_capacity_1",
+          "goddess_level_selenite_reaction_1"
+        ]
+      },
+      "setupHash": "581d23744bf88324173310171d085fd530e6bc4d02591119e124ba1af855d56e"
+    },
+    {
+      "name": "G1-aquamarine",
+      "role": "aquamarine",
+      "identity": "aquamarine",
+      "capacity": 0,
+      "reaction": 0,
+      "resolved": [
+        10,
+        1,
+        4
+      ],
+      "botSeeds": [
+        1049905821,
+        958919320,
+        927445671,
+        511171570
+      ],
+      "wallet": {
+        "initialMp": 300000,
+        "commonMp": 137603,
+        "combatMp": 94000,
+        "goddessMp": 42000,
+        "remainingMp": 26397,
+        "combatOwned": [
+          "job_level_warrior_1",
+          "job_level_archer_1",
+          "job_level_mage_1",
+          "job_level_priest_1",
+          "ability_level_brace_1",
+          "ability_level_charge_1",
+          "ability_level_taunt_1",
+          "ability_level_snipe_1",
+          "ability_level_pin_1",
+          "ability_level_high_ground_1",
+          "ability_level_fireball_1",
+          "ability_level_burst_1",
+          "ability_level_quick_cast_1",
+          "ability_level_blessing_1",
+          "ability_level_heal_1",
+          "ability_level_retreat_1",
+          "ultimate_level_paladin_1",
+          "ultimate_level_bowmaster_1",
+          "ultimate_level_archmage_1",
+          "ultimate_level_saint_1"
+        ],
+        "goddessOwned": [
+          "goddess_rank_2",
+          "goddess_rank_3",
+          "goddess_aquamarine"
+        ]
+      },
+      "setupHash": "581d23744bf88324173310171d085fd530e6bc4d02591119e124ba1af855d56e"
+    }
+  ],
+  "setup0": {
+    "unlocked": {
+      "jobs": [
+        "warrior",
+        "archer",
+        "mage",
+        "priest",
+        "knight",
+        "ranger",
+        "sorcerer",
+        "bishop",
+        "paladin",
+        "bowmaster",
+        "archmage",
+        "saint"
+      ],
+      "abilities": [
+        "taunt",
+        "brace",
+        "charge",
+        "snipe",
+        "pin",
+        "high_ground",
+        "fireball",
+        "burst",
+        "quick_cast",
+        "heal",
+        "blessing",
+        "retreat"
+      ]
+    },
+    "squad_jobs": [
+      "paladin",
+      "bowmaster",
+      "archmage",
+      "saint"
+    ],
+    "squad_limit": 5,
+    "start": [
+      {
+        "squad": 1,
+        "job": "paladin"
+      }
+    ],
+    "abilities": [
+      {
+        "job": "paladin",
+        "ability": "taunt"
+      },
+      {
+        "job": "paladin",
+        "ability": "brace"
+      },
+      {
+        "job": "paladin",
+        "ability": "charge"
+      },
+      {
+        "job": "bowmaster",
+        "ability": "snipe"
+      },
+      {
+        "job": "bowmaster",
+        "ability": "pin"
+      },
+      {
+        "job": "bowmaster",
+        "ability": "high_ground"
+      },
+      {
+        "job": "archmage",
+        "ability": "fireball"
+      },
+      {
+        "job": "archmage",
+        "ability": "burst"
+      },
+      {
+        "job": "archmage",
+        "ability": "quick_cast"
+      },
+      {
+        "job": "saint",
+        "ability": "heal"
+      },
+      {
+        "job": "saint",
+        "ability": "blessing"
+      },
+      {
+        "job": "saint",
+        "ability": "retreat"
+      }
+    ],
+    "apex_kinds": [
+      "fortress",
+      "heavy",
+      "boss"
+    ],
+    "tuning": {
+      "upgrade_step_percent": 0,
+      "upgrade_growth_percent": 50,
+      "upgrade_cost_growth_percent": 17,
+      "upgrade_member_cost_percent": 18,
+      "recruit_stage_percent": 100,
+      "start_loot": 600,
+      "kill_loot_percent": 1000,
+      "carry_max_targets": 8,
+      "spawn_per_window": 12000,
+      "spawn_growth_percent": 50,
+      "stat_step_percent": 40,
+      "depth_need": 600,
+      "depth_need_step_percent": 5,
+      "depth_per_kill": 1,
+      "apex_depth_interval": 3,
+      "apex_drain_per_second": 4,
+      "guild_durability": 4000,
+      "adventurer_hp_percent": 40,
+      "revive_ticks": 80,
+      "adventurer_speed_percent": 200,
+      "small_nest_hp": 3000,
+      "nest_base_hp": 9000,
+      "nest_score": 50,
+      "nest_loot_bonus": 30,
+      "range_percent": 400,
+      "aggro_range": 600,
+      "nest_attack_range": 250,
+      "guild_reach_range": 80,
+      "loot_per_tick": 100
+    },
+    "ability_slots": {
+      "knight": 2,
+      "ranger": 2,
+      "sorcerer": 2,
+      "bishop": 2,
+      "paladin": 3,
+      "bowmaster": 3,
+      "archmage": 3,
+      "saint": 3
+    },
+    "ultimate_jobs": [
+      "paladin",
+      "bowmaster",
+      "archmage",
+      "saint"
+    ]
+  },
+  "setup1": {
+    "unlocked": {
+      "jobs": [
+        "warrior",
+        "archer",
+        "mage",
+        "priest",
+        "knight",
+        "ranger",
+        "sorcerer",
+        "bishop",
+        "paladin",
+        "bowmaster",
+        "archmage",
+        "saint"
+      ],
+      "abilities": [
+        "taunt",
+        "brace",
+        "charge",
+        "snipe",
+        "pin",
+        "high_ground",
+        "fireball",
+        "burst",
+        "quick_cast",
+        "heal",
+        "blessing",
+        "retreat"
+      ]
+    },
+    "squad_jobs": [
+      "paladin",
+      "bowmaster",
+      "archmage",
+      "saint"
+    ],
+    "squad_limit": 5,
+    "start": [
+      {
+        "squad": 1,
+        "job": "paladin"
+      }
+    ],
+    "abilities": [
+      {
+        "job": "paladin",
+        "ability": "taunt"
+      },
+      {
+        "job": "paladin",
+        "ability": "brace"
+      },
+      {
+        "job": "paladin",
+        "ability": "charge"
+      },
+      {
+        "job": "bowmaster",
+        "ability": "snipe"
+      },
+      {
+        "job": "bowmaster",
+        "ability": "pin"
+      },
+      {
+        "job": "bowmaster",
+        "ability": "high_ground"
+      },
+      {
+        "job": "archmage",
+        "ability": "fireball"
+      },
+      {
+        "job": "archmage",
+        "ability": "burst"
+      },
+      {
+        "job": "archmage",
+        "ability": "quick_cast"
+      },
+      {
+        "job": "saint",
+        "ability": "heal"
+      },
+      {
+        "job": "saint",
+        "ability": "blessing"
+      },
+      {
+        "job": "saint",
+        "ability": "retreat"
+      }
+    ],
+    "apex_kinds": [
+      "fortress",
+      "heavy",
+      "boss"
+    ],
+    "tuning": {
+      "upgrade_step_percent": 0,
+      "upgrade_growth_percent": 50,
+      "upgrade_cost_growth_percent": 17,
+      "upgrade_member_cost_percent": 18,
+      "recruit_stage_percent": 100,
+      "start_loot": 600,
+      "kill_loot_percent": 1000,
+      "carry_max_targets": 8,
+      "spawn_per_window": 12000,
+      "spawn_growth_percent": 50,
+      "stat_step_percent": 40,
+      "depth_need": 600,
+      "depth_need_step_percent": 5,
+      "depth_per_kill": 1,
+      "apex_depth_interval": 3,
+      "apex_drain_per_second": 4,
+      "guild_durability": 4000,
+      "adventurer_hp_percent": 40,
+      "revive_ticks": 80,
+      "adventurer_speed_percent": 200,
+      "small_nest_hp": 3000,
+      "nest_base_hp": 9000,
+      "nest_score": 50,
+      "nest_loot_bonus": 30,
+      "range_percent": 400,
+      "aggro_range": 600,
+      "nest_attack_range": 250,
+      "guild_reach_range": 80,
+      "loot_per_tick": 100
+    },
+    "ability_slots": {
+      "knight": 2,
+      "ranger": 2,
+      "sorcerer": 2,
+      "bishop": 2,
+      "paladin": 3,
+      "bowmaster": 3,
+      "archmage": 3,
+      "saint": 3
+    },
+    "ultimate_jobs": [
+      "paladin",
+      "bowmaster",
+      "archmage",
+      "saint"
+    ],
+    "job_levels": {
+      "warrior": 1,
+      "archer": 1,
+      "mage": 1,
+      "priest": 1
+    },
+    "ability_levels": {
+      "taunt": 1,
+      "brace": 1,
+      "charge": 1,
+      "snipe": 1,
+      "pin": 1,
+      "high_ground": 1,
+      "fireball": 1,
+      "burst": 1,
+      "quick_cast": 1,
+      "heal": 1,
+      "blessing": 1,
+      "retreat": 1
+    },
+    "ability_tp_trial": true,
+    "ultimate_levels": {
+      "paladin": 1,
+      "bowmaster": 1,
+      "archmage": 1,
+      "saint": 1
+    }
+  },
+  "notes": [
+    "Fielded living seconds and ability offer levels measure exposure and TP use, not every passive ability's realized combat effect. Technique record is realized target count/effect. MP effectiveness and enemy pressure remain open.",
+    "All arms genuine profile purchases and normal mode. Comparison run mode has no human playtest; MP reward arithmetic is checked separately from existing Worker UI evidence.",
+    "Ordinary goddess AI does not buy ability TP yet: #478 explicit debug comparison remains independent. TP arm substitutes same hand; actual command counts and spending may differ.",
+    "No final value or human-superiority adoption. Existing #137/#486/#53/#154/#512 rows retained in their original rules and preparations."
+  ],
+  "rowsSha": "7e0a6c44423c3d2b5e91b2c81226cce65ce9d917c2caeedbcd29c9283105abc6",
+  "summary": [
+    {
+      "name": "G0-skilled",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 47159,
+        "end": 4330,
+        "depth": 27,
+        "nests": 13,
+        "apex": 7,
+        "kills": 5209,
+        "downs": 56,
+        "arrivals": 0,
+        "spawned": 6586,
+        "reward": 4715,
+        "commands": 195,
+        "maxHands": 30,
+        "accepted": 195,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          48,
+          479700
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          362,
+          1010223000
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          1461,
+          5,
+          {},
+          5,
+          15,
+          11152822
+        ],
+        [
+          "bowmaster",
+          3,
+          1424,
+          5,
+          {},
+          13,
+          13,
+          119035276
+        ],
+        [
+          "archmage",
+          3,
+          1450,
+          5,
+          {},
+          19,
+          181,
+          302978795
+        ],
+        [
+          "saint",
+          3,
+          1433,
+          5,
+          {},
+          8,
+          9,
+          10865013
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 3944,
+          "depth": 5,
+          "loot": 1201,
+          "deployed": 4,
+          "enemyHp": 33726
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3432,
+          "depth": 15,
+          "loot": 13426,
+          "deployed": 4,
+          "enemyHp": 3244791
+        },
+        {
+          "tick": 3000,
+          "n": 3,
+          "guildHp": 2680,
+          "depth": 22,
+          "loot": 11263,
+          "deployed": 4,
+          "enemyHp": 157479291
+        }
+      ],
+      "comparedTo": "G0-skilled",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 0,
+        "end": 0,
+        "commands": 0
+      }
+    },
+    {
+      "name": "G0-skilled",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 155330,
+        "end": 5544,
+        "depth": 34,
+        "nests": 15,
+        "apex": 9,
+        "kills": 7766,
+        "downs": 44,
+        "arrivals": 15,
+        "spawned": 9073,
+        "reward": 15533,
+        "commands": 211,
+        "maxHands": 30,
+        "accepted": 211,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          48,
+          479700
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          402,
+          1954596000
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          1651,
+          5,
+          {},
+          4,
+          15,
+          182085841
+        ],
+        [
+          "bowmaster",
+          3,
+          1649,
+          5,
+          {},
+          16,
+          16,
+          158271096
+        ],
+        [
+          "archmage",
+          3,
+          1654,
+          5,
+          {},
+          15,
+          129,
+          774888988
+        ],
+        [
+          "saint",
+          3,
+          1631,
+          5,
+          {},
+          15,
+          17,
+          19852583
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 3944,
+          "depth": 5,
+          "loot": 936,
+          "deployed": 4,
+          "enemyHp": 33660
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3176,
+          "depth": 14,
+          "loot": 9262,
+          "deployed": 4,
+          "enemyHp": 2794052
+        },
+        {
+          "tick": 3000,
+          "n": 3,
+          "guildHp": 2108,
+          "depth": 22,
+          "loot": 21397,
+          "deployed": 4,
+          "enemyHp": 97414827
+        }
+      ],
+      "comparedTo": "G0-skilled",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 0,
+        "end": 0,
+        "commands": 0
+      }
+    },
+    {
+      "name": "G1-skilled",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 93380,
+        "end": 5749,
+        "depth": 34,
+        "nests": 15,
+        "apex": 8,
+        "kills": 8912,
+        "downs": 44,
+        "arrivals": 2,
+        "spawned": 10228,
+        "reward": 9338,
+        "commands": 209,
+        "maxHands": 30,
+        "accepted": 209,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          48,
+          479700
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          396,
+          1869761400
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          1597,
+          5,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          4,
+          15,
+          106450119
+        ],
+        [
+          "bowmaster",
+          3,
+          1584,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          18,
+          18,
+          93769485
+        ],
+        [
+          "archmage",
+          3,
+          1596,
+          5,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          20,
+          204,
+          501859744
+        ],
+        [
+          "saint",
+          3,
+          1587,
+          5,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          10,
+          12,
+          29078290
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 3944,
+          "depth": 5,
+          "loot": 1201,
+          "deployed": 4,
+          "enemyHp": 33726
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3380,
+          "depth": 14,
+          "loot": 20265,
+          "deployed": 4,
+          "enemyHp": 3258794
+        },
+        {
+          "tick": 3000,
+          "n": 3,
+          "guildHp": 2428,
+          "depth": 23,
+          "loot": 23881,
+          "deployed": 4,
+          "enemyHp": 182239788
+        }
+      ],
+      "comparedTo": "G0-skilled",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 60738,
+        "end": 200,
+        "commands": 1
+      }
+    },
+    {
+      "name": "G1-skilled",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 154825,
+        "end": 5549,
+        "depth": 34,
+        "nests": 14,
+        "apex": 8,
+        "kills": 8258,
+        "downs": 61,
+        "arrivals": 2,
+        "spawned": 9616,
+        "reward": 15482,
+        "commands": 217,
+        "maxHands": 30,
+        "accepted": 217,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          48,
+          479700
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          355,
+          1481258200
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          1439,
+          5,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          7,
+          29,
+          310798726
+        ],
+        [
+          "bowmaster",
+          3,
+          1393,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          11,
+          11,
+          114527757
+        ],
+        [
+          "archmage",
+          3,
+          1435,
+          5,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          18,
+          154,
+          934442197
+        ],
+        [
+          "saint",
+          3,
+          1407,
+          5,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          13,
+          15,
+          44103993
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 3944,
+          "depth": 5,
+          "loot": 936,
+          "deployed": 4,
+          "enemyHp": 33660
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3356,
+          "depth": 14,
+          "loot": 7258,
+          "deployed": 4,
+          "enemyHp": 3809890
+        },
+        {
+          "tick": 3000,
+          "n": 3,
+          "guildHp": 2344,
+          "depth": 22,
+          "loot": 21189,
+          "deployed": 4,
+          "enemyHp": 118894799
+        }
+      ],
+      "comparedTo": "G0-skilled",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 1118,
+        "end": 79,
+        "commands": 6
+      }
+    },
+    {
+      "name": "G1tp-skilled",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 157227,
+        "end": 5993,
+        "depth": 34,
+        "nests": 11,
+        "apex": 9,
+        "kills": 8702,
+        "downs": 61,
+        "arrivals": 27,
+        "spawned": 10049,
+        "reward": 15722,
+        "commands": 237,
+        "maxHands": 30,
+        "accepted": 237,
+        "rejected": 0,
+        "replaced": 22,
+        "abilityBuys": 22
+      },
+      "spending": {
+        "ability_upgrade:blessing": [
+          6,
+          6000
+        ],
+        "ability_upgrade:brace": [
+          6,
+          6000
+        ],
+        "ability_upgrade:burst": [
+          6,
+          6000
+        ],
+        "ability_upgrade:charge": [
+          6,
+          6000
+        ],
+        "ability_upgrade:fireball": [
+          6,
+          6000
+        ],
+        "ability_upgrade:heal": [
+          6,
+          6000
+        ],
+        "ability_upgrade:high_ground": [
+          6,
+          6000
+        ],
+        "ability_upgrade:pin": [
+          6,
+          6000
+        ],
+        "ability_upgrade:retreat": [
+          6,
+          6000
+        ],
+        "ability_upgrade:snipe": [
+          6,
+          6000
+        ],
+        "ability_upgrade:taunt": [
+          6,
+          6000
+        ],
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          48,
+          479700
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          399,
+          1838553300
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          1831,
+          5,
+          {
+            "brace": 2,
+            "charge": 2,
+            "taunt": 2
+          },
+          8,
+          36,
+          284268600
+        ],
+        [
+          "bowmaster",
+          3,
+          1812,
+          5,
+          {
+            "high_ground": 2,
+            "pin": 2,
+            "snipe": 2
+          },
+          19,
+          19,
+          47144051
+        ],
+        [
+          "archmage",
+          3,
+          1826,
+          5,
+          {
+            "burst": 2,
+            "fireball": 2,
+            "quick_cast": 0
+          },
+          24,
+          244,
+          865939964
+        ],
+        [
+          "saint",
+          3,
+          1825,
+          5,
+          {
+            "blessing": 2,
+            "heal": 2,
+            "retreat": 2
+          },
+          15,
+          15,
+          37869751
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 3988,
+          "depth": 4,
+          "loot": 1496,
+          "deployed": 4,
+          "enemyHp": 18958
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3552,
+          "depth": 13,
+          "loot": 9165,
+          "deployed": 4,
+          "enemyHp": 1175403
+        },
+        {
+          "tick": 3000,
+          "n": 3,
+          "guildHp": 2436,
+          "depth": 22,
+          "loot": 14133,
+          "deployed": 4,
+          "enemyHp": 43285720
+        }
+      ],
+      "comparedTo": "G1-skilled",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 2309,
+        "end": 651,
+        "commands": 26
+      }
+    },
+    {
+      "name": "G1tp-skilled",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 85848,
+        "end": 5290,
+        "depth": 29,
+        "nests": 11,
+        "apex": 7,
+        "kills": 6979,
+        "downs": 96,
+        "arrivals": 0,
+        "spawned": 8289,
+        "reward": 8584,
+        "commands": 244,
+        "maxHands": 30,
+        "accepted": 244,
+        "rejected": 0,
+        "replaced": 22,
+        "abilityBuys": 22
+      },
+      "spending": {
+        "ability_upgrade:blessing": [
+          6,
+          6000
+        ],
+        "ability_upgrade:brace": [
+          6,
+          6000
+        ],
+        "ability_upgrade:burst": [
+          6,
+          6000
+        ],
+        "ability_upgrade:charge": [
+          6,
+          6000
+        ],
+        "ability_upgrade:fireball": [
+          6,
+          6000
+        ],
+        "ability_upgrade:heal": [
+          6,
+          6000
+        ],
+        "ability_upgrade:high_ground": [
+          6,
+          6000
+        ],
+        "ability_upgrade:pin": [
+          6,
+          6000
+        ],
+        "ability_upgrade:retreat": [
+          6,
+          6000
+        ],
+        "ability_upgrade:snipe": [
+          6,
+          6000
+        ],
+        "ability_upgrade:taunt": [
+          6,
+          6000
+        ],
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          48,
+          479700
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          378,
+          1428367800
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          1656,
+          5,
+          {
+            "brace": 2,
+            "charge": 2,
+            "taunt": 2
+          },
+          8,
+          43,
+          148220437
+        ],
+        [
+          "bowmaster",
+          3,
+          1578,
+          5,
+          {
+            "high_ground": 2,
+            "pin": 2,
+            "snipe": 2
+          },
+          18,
+          18,
+          140038661
+        ],
+        [
+          "archmage",
+          3,
+          1612,
+          5,
+          {
+            "burst": 2,
+            "fireball": 2,
+            "quick_cast": 0
+          },
+          19,
+          173,
+          352016812
+        ],
+        [
+          "saint",
+          3,
+          1595,
+          5,
+          {
+            "blessing": 2,
+            "heal": 2,
+            "retreat": 2
+          },
+          14,
+          14,
+          29425892
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 4,
+          "loot": 1509,
+          "deployed": 4,
+          "enemyHp": 8866
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3476,
+          "depth": 12,
+          "loot": 10566,
+          "deployed": 4,
+          "enemyHp": 928949
+        },
+        {
+          "tick": 3000,
+          "n": 3,
+          "guildHp": 2012,
+          "depth": 21,
+          "loot": 28947,
+          "deployed": 4,
+          "enemyHp": 71673145
+        }
+      ],
+      "comparedTo": "G1-skilled",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": -294,
+        "end": 284,
+        "commands": 23
+      }
+    },
+    {
+      "name": "G0-iolite",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 250,
+        "end": 1570,
+        "depth": 8,
+        "nests": 1,
+        "apex": 0,
+        "kills": 200,
+        "downs": 5,
+        "arrivals": 6,
+        "spawned": 290,
+        "reward": 25,
+        "commands": 18,
+        "maxHands": 6,
+        "accepted": 18,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          3,
+          11100
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          30,
+          26700
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          459,
+          2,
+          {},
+          3,
+          4,
+          235
+        ],
+        [
+          "bowmaster",
+          3,
+          446,
+          1,
+          {},
+          3,
+          3,
+          4112
+        ],
+        [
+          "archmage",
+          3,
+          434,
+          1,
+          {},
+          3,
+          36,
+          16765
+        ],
+        [
+          "saint",
+          3,
+          422,
+          1,
+          {},
+          3,
+          3,
+          1455
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1543,
+          "deployed": 4,
+          "enemyHp": 7917
+        }
+      ],
+      "comparedTo": "G0-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 0,
+        "end": 0,
+        "commands": 0
+      }
+    },
+    {
+      "name": "G0-iolite",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 240,
+        "end": 1540,
+        "depth": 8,
+        "nests": 1,
+        "apex": 0,
+        "kills": 190,
+        "downs": 5,
+        "arrivals": 7,
+        "spawned": 284,
+        "reward": 24,
+        "commands": 18,
+        "maxHands": 6,
+        "accepted": 18,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          3,
+          11100
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          30,
+          26400
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          457,
+          2,
+          {},
+          3,
+          8,
+          1534
+        ],
+        [
+          "bowmaster",
+          3,
+          444,
+          1,
+          {},
+          3,
+          3,
+          4942
+        ],
+        [
+          "archmage",
+          3,
+          433,
+          1,
+          {},
+          3,
+          33,
+          15127
+        ],
+        [
+          "saint",
+          3,
+          421,
+          1,
+          {},
+          3,
+          3,
+          1455
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1553,
+          "deployed": 4,
+          "enemyHp": 7585
+        }
+      ],
+      "comparedTo": "G0-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 0,
+        "end": 0,
+        "commands": 0
+      }
+    },
+    {
+      "name": "G1-iolite",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 252,
+        "end": 1580,
+        "depth": 8,
+        "nests": 1,
+        "apex": 0,
+        "kills": 202,
+        "downs": 5,
+        "arrivals": 11,
+        "spawned": 292,
+        "reward": 25,
+        "commands": 18,
+        "maxHands": 6,
+        "accepted": 18,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          3,
+          11100
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          31,
+          28500
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          462,
+          2,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          3,
+          3,
+          481
+        ],
+        [
+          "bowmaster",
+          3,
+          449,
+          1,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          4,
+          4,
+          4919
+        ],
+        [
+          "archmage",
+          3,
+          437,
+          1,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          3,
+          33,
+          17049
+        ],
+        [
+          "saint",
+          3,
+          426,
+          1,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          1,
+          1,
+          225
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1543,
+          "deployed": 4,
+          "enemyHp": 7442
+        }
+      ],
+      "comparedTo": "G0-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 2,
+        "end": 10,
+        "commands": 0
+      }
+    },
+    {
+      "name": "G1-iolite",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 246,
+        "end": 1592,
+        "depth": 8,
+        "nests": 1,
+        "apex": 0,
+        "kills": 196,
+        "downs": 5,
+        "arrivals": 7,
+        "spawned": 307,
+        "reward": 24,
+        "commands": 18,
+        "maxHands": 6,
+        "accepted": 18,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          3,
+          11100
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          31,
+          28500
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          483,
+          2,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          3,
+          10,
+          2466
+        ],
+        [
+          "bowmaster",
+          3,
+          469,
+          1,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          3,
+          3,
+          4148
+        ],
+        [
+          "archmage",
+          3,
+          458,
+          1,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          3,
+          33,
+          17557
+        ],
+        [
+          "saint",
+          3,
+          447,
+          1,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          2,
+          2,
+          979
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1563,
+          "deployed": 4,
+          "enemyHp": 7451
+        }
+      ],
+      "comparedTo": "G0-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 1,
+        "end": 7,
+        "commands": 0
+      }
+    },
+    {
+      "name": "G1-iolite-cap",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 857,
+        "end": 2930,
+        "depth": 10,
+        "nests": 1,
+        "apex": 0,
+        "kills": 807,
+        "downs": 10,
+        "arrivals": 0,
+        "spawned": 1004,
+        "reward": 85,
+        "commands": 50,
+        "maxHands": 10,
+        "accepted": 50,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          39,
+          314400
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          68,
+          345400
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          869,
+          5,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          6,
+          29,
+          60256
+        ],
+        [
+          "bowmaster",
+          3,
+          867,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          10,
+          10,
+          10616
+        ],
+        [
+          "archmage",
+          3,
+          855,
+          4,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          9,
+          90,
+          157940
+        ],
+        [
+          "saint",
+          3,
+          843,
+          4,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          3,
+          3,
+          2731
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1529,
+          "deployed": 4,
+          "enemyHp": 6997
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3408,
+          "depth": 9,
+          "loot": 9441,
+          "deployed": 4,
+          "enemyHp": 237245
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 605,
+        "end": 1350,
+        "commands": 32
+      }
+    },
+    {
+      "name": "G1-iolite-cap",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 878,
+        "end": 2920,
+        "depth": 10,
+        "nests": 1,
+        "apex": 0,
+        "kills": 813,
+        "downs": 15,
+        "arrivals": 0,
+        "spawned": 1007,
+        "reward": 87,
+        "commands": 50,
+        "maxHands": 10,
+        "accepted": 50,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          39,
+          314400
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          67,
+          329700
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          864,
+          5,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          8,
+          32,
+          60899
+        ],
+        [
+          "bowmaster",
+          3,
+          820,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          9,
+          9,
+          12489
+        ],
+        [
+          "archmage",
+          3,
+          838,
+          3,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          9,
+          74,
+          120171
+        ],
+        [
+          "saint",
+          3,
+          826,
+          4,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          3,
+          3,
+          8247
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 4,
+          "loot": 1539,
+          "deployed": 4,
+          "enemyHp": 7946
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3408,
+          "depth": 9,
+          "loot": 10009,
+          "deployed": 4,
+          "enemyHp": 265053
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 622,
+        "end": 1191,
+        "commands": 32
+      }
+    },
+    {
+      "name": "G1-iolite-react",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 248,
+        "end": 1552,
+        "depth": 8,
+        "nests": 1,
+        "apex": 0,
+        "kills": 198,
+        "downs": 4,
+        "arrivals": 6,
+        "spawned": 292,
+        "reward": 24,
+        "commands": 18,
+        "maxHands": 6,
+        "accepted": 18,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          0,
+          0
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          33,
+          31200
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          455,
+          1,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          3,
+          13,
+          9698
+        ],
+        [
+          "bowmaster",
+          3,
+          449,
+          1,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          6,
+          6,
+          4078
+        ],
+        [
+          "archmage",
+          3,
+          444,
+          1,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          3,
+          7,
+          2018
+        ],
+        [
+          "saint",
+          3,
+          439,
+          1,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          0,
+          0,
+          0
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1559,
+          "deployed": 4,
+          "enemyHp": 7760
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": -4,
+        "end": -20,
+        "commands": 0
+      }
+    },
+    {
+      "name": "G1-iolite-react",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 243,
+        "end": 1575,
+        "depth": 8,
+        "nests": 1,
+        "apex": 0,
+        "kills": 193,
+        "downs": 4,
+        "arrivals": 7,
+        "spawned": 303,
+        "reward": 24,
+        "commands": 18,
+        "maxHands": 6,
+        "accepted": 18,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          0,
+          0
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          33,
+          31200
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          453,
+          1,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          4,
+          20,
+          6699
+        ],
+        [
+          "bowmaster",
+          3,
+          445,
+          1,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          5,
+          5,
+          1684
+        ],
+        [
+          "archmage",
+          3,
+          443,
+          1,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          3,
+          21,
+          9184
+        ],
+        [
+          "saint",
+          3,
+          437,
+          1,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          0,
+          0,
+          0
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1569,
+          "deployed": 4,
+          "enemyHp": 7508
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": -14,
+        "end": -100,
+        "commands": 0
+      }
+    },
+    {
+      "name": "G1-iolite-both",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 848,
+        "end": 2930,
+        "depth": 10,
+        "nests": 1,
+        "apex": 0,
+        "kills": 798,
+        "downs": 12,
+        "arrivals": 0,
+        "spawned": 1003,
+        "reward": 84,
+        "commands": 50,
+        "maxHands": 10,
+        "accepted": 50,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          39,
+          314400
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          65,
+          285500
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          814,
+          4,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          5,
+          16,
+          40022
+        ],
+        [
+          "bowmaster",
+          3,
+          873,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          12,
+          12,
+          16049
+        ],
+        [
+          "archmage",
+          3,
+          867,
+          4,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          12,
+          89,
+          165035
+        ],
+        [
+          "saint",
+          3,
+          861,
+          4,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          2,
+          2,
+          1210
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1549,
+          "deployed": 4,
+          "enemyHp": 7872
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3408,
+          "depth": 9,
+          "loot": 9513,
+          "deployed": 4,
+          "enemyHp": 228853
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 606,
+        "end": 1350,
+        "commands": 32
+      }
+    },
+    {
+      "name": "G1-iolite-both",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 750,
+        "end": 2545,
+        "depth": 12,
+        "nests": 1,
+        "apex": 1,
+        "kills": 578,
+        "downs": 14,
+        "arrivals": 5,
+        "spawned": 750,
+        "reward": 75,
+        "commands": 50,
+        "maxHands": 10,
+        "accepted": 50,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          35,
+          264800
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          58,
+          187600
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          749,
+          5,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          5,
+          14,
+          26156
+        ],
+        [
+          "bowmaster",
+          3,
+          771,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          11,
+          11,
+          23777
+        ],
+        [
+          "archmage",
+          3,
+          765,
+          4,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          11,
+          105,
+          161267
+        ],
+        [
+          "saint",
+          3,
+          760,
+          4,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          5,
+          5,
+          3994
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 4,
+          "loot": 1618,
+          "deployed": 4,
+          "enemyHp": 10254
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3608,
+          "depth": 10,
+          "loot": 10623,
+          "deployed": 4,
+          "enemyHp": 248804
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 509,
+        "end": 998,
+        "commands": 32
+      }
+    },
+    {
+      "name": "G1-selenite",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 849,
+        "end": 2930,
+        "depth": 10,
+        "nests": 1,
+        "apex": 0,
+        "kills": 799,
+        "downs": 16,
+        "arrivals": 0,
+        "spawned": 992,
+        "reward": 84,
+        "commands": 50,
+        "maxHands": 10,
+        "accepted": 50,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          38,
+          299800
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          66,
+          301200
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          857,
+          5,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          5,
+          21,
+          43353
+        ],
+        [
+          "bowmaster",
+          3,
+          873,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          9,
+          9,
+          20673
+        ],
+        [
+          "archmage",
+          3,
+          839,
+          4,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          11,
+          88,
+          134413
+        ],
+        [
+          "saint",
+          3,
+          861,
+          4,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          4,
+          5,
+          5768
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1549,
+          "deployed": 4,
+          "enemyHp": 7872
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3408,
+          "depth": 9,
+          "loot": 9368,
+          "deployed": 4,
+          "enemyHp": 234237
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 611,
+        "end": 1350,
+        "commands": 32
+      }
+    },
+    {
+      "name": "G1-selenite",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 871,
+        "end": 2765,
+        "depth": 12,
+        "nests": 1,
+        "apex": 1,
+        "kills": 699,
+        "downs": 17,
+        "arrivals": 8,
+        "spawned": 928,
+        "reward": 87,
+        "commands": 50,
+        "maxHands": 10,
+        "accepted": 50,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          38,
+          299800
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          64,
+          271000
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          785,
+          4,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          4,
+          17,
+          33039
+        ],
+        [
+          "bowmaster",
+          3,
+          805,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          9,
+          9,
+          29010
+        ],
+        [
+          "archmage",
+          3,
+          798,
+          4,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          11,
+          105,
+          199450
+        ],
+        [
+          "saint",
+          3,
+          793,
+          4,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          5,
+          5,
+          7924
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 4,
+          "loot": 1618,
+          "deployed": 4,
+          "enemyHp": 10254
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3608,
+          "depth": 10,
+          "loot": 10525,
+          "deployed": 4,
+          "enemyHp": 247860
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 611,
+        "end": 1173,
+        "commands": 32
+      }
+    },
+    {
+      "name": "G1-aquamarine",
+      "group": [
+        1,
+        2,
+        3
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 867,
+        "end": 2930,
+        "depth": 10,
+        "nests": 1,
+        "apex": 0,
+        "kills": 817,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 992,
+        "reward": 86,
+        "commands": 50,
+        "maxHands": 10,
+        "accepted": 50,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          43,
+          383600
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          73,
+          431300
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          878,
+          5,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          1,
+          6,
+          15813
+        ],
+        [
+          "bowmaster",
+          3,
+          873,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          9,
+          9,
+          21412
+        ],
+        [
+          "archmage",
+          3,
+          867,
+          5,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          12,
+          96,
+          170902
+        ],
+        [
+          "saint",
+          3,
+          861,
+          4,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          1,
+          1,
+          163
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 3,
+          "loot": 1549,
+          "deployed": 4,
+          "enemyHp": 7872
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3408,
+          "depth": 9,
+          "loot": 9503,
+          "deployed": 4,
+          "enemyHp": 223030
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 616,
+        "end": 1350,
+        "commands": 32
+      }
+    },
+    {
+      "name": "G1-aquamarine",
+      "group": [
+        101,
+        102,
+        103
+      ],
+      "n": 3,
+      "wins": 0,
+      "median": {
+        "score": 899,
+        "end": 2920,
+        "depth": 10,
+        "nests": 1,
+        "apex": 0,
+        "kills": 849,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 1017,
+        "reward": 89,
+        "commands": 50,
+        "maxHands": 10,
+        "accepted": 50,
+        "rejected": 0,
+        "replaced": 0,
+        "abilityBuys": 0
+      },
+      "spending": {
+        "deploy": [
+          9,
+          27900
+        ],
+        "recruit": [
+          43,
+          383600
+        ],
+        "revive": [
+          0,
+          0
+        ],
+        "upgrade": [
+          74,
+          448200
+        ]
+      },
+      "byJob": [
+        [
+          "paladin",
+          3,
+          876,
+          5,
+          {
+            "brace": 0,
+            "charge": 0,
+            "taunt": 0
+          },
+          1,
+          1,
+          1013
+        ],
+        [
+          "bowmaster",
+          3,
+          870,
+          5,
+          {
+            "high_ground": 0,
+            "pin": 0,
+            "snipe": 0
+          },
+          9,
+          9,
+          19461
+        ],
+        [
+          "archmage",
+          3,
+          864,
+          5,
+          {
+            "burst": 0,
+            "fireball": 0,
+            "quick_cast": 0
+          },
+          12,
+          113,
+          215812
+        ],
+        [
+          "saint",
+          3,
+          858,
+          4,
+          {
+            "blessing": 0,
+            "heal": 0,
+            "retreat": 0
+          },
+          0,
+          0,
+          0
+        ]
+      ],
+      "windows": [
+        {
+          "tick": 600,
+          "n": 3,
+          "guildHp": 4000,
+          "depth": 4,
+          "loot": 1618,
+          "deployed": 4,
+          "enemyHp": 10254
+        },
+        {
+          "tick": 1800,
+          "n": 3,
+          "guildHp": 3372,
+          "depth": 9,
+          "loot": 10038,
+          "deployed": 4,
+          "enemyHp": 224208
+        }
+      ],
+      "comparedTo": "G1-iolite",
+      "pairedN": 3,
+      "deltaMedian": {
+        "score": 648,
+        "end": 1328,
+        "commands": 32
+      }
+    }
+  ],
+  "aggregateColumns": {
+    "spending": [
+      "count",
+      "TP_centi"
+    ],
+    "byJob": [
+      "job",
+      "fielded_runs",
+      "living_seconds",
+      "max_members",
+      "max_TP_level_by_ability",
+      "cast_count",
+      "targets",
+      "effective_total"
+    ]
+  },
+  "compactRowsColumns": [
+    "name",
+    "seed",
+    "score",
+    "end",
+    "won",
+    "depth",
+    "nests",
+    "commands",
+    "accepted",
+    "rejected",
+    "replaced",
+    "abilityBuys",
+    "maxHands",
+    "scopeRejected",
+    "reward",
+    "hash"
+  ],
+  "compactRows": [
+    [
+      "G0-skilled",
+      1,
+      47159,
+      4330,
+      false,
+      27,
+      14,
+      190,
+      190,
+      0,
+      0,
+      0,
+      30,
+      0,
+      4715,
+      "3e0bbeba88e2373d"
+    ],
+    [
+      "G0-skilled",
+      2,
+      93276,
+      5971,
+      false,
+      34,
+      10,
+      215,
+      215,
+      0,
+      0,
+      0,
+      30,
+      0,
+      9327,
+      "fd0d473784e969e6"
+    ],
+    [
+      "G0-skilled",
+      3,
+      23376,
+      4320,
+      false,
+      25,
+      13,
+      195,
+      195,
+      0,
+      0,
+      0,
+      30,
+      0,
+      2337,
+      "e330c0a29735ba74"
+    ],
+    [
+      "G0-skilled",
+      101,
+      88797,
+      5470,
+      false,
+      31,
+      12,
+      219,
+      219,
+      0,
+      0,
+      0,
+      30,
+      0,
+      8879,
+      "9f2732a8891a4fb2"
+    ],
+    [
+      "G0-skilled",
+      102,
+      155330,
+      5544,
+      false,
+      34,
+      15,
+      211,
+      211,
+      0,
+      0,
+      0,
+      30,
+      0,
+      15533,
+      "a5b8a5eb9c67b0e8"
+    ],
+    [
+      "G0-skilled",
+      103,
+      155603,
+      5557,
+      false,
+      34,
+      15,
+      211,
+      211,
+      0,
+      0,
+      0,
+      30,
+      0,
+      15560,
+      "7a49a5034177a03f"
+    ],
+    [
+      "G1-skilled",
+      1,
+      157611,
+      5750,
+      false,
+      34,
+      13,
+      209,
+      209,
+      0,
+      0,
+      0,
+      30,
+      0,
+      15761,
+      "2d78565fc3623ca4"
+    ],
+    [
+      "G1-skilled",
+      2,
+      93380,
+      5749,
+      false,
+      34,
+      15,
+      213,
+      213,
+      0,
+      0,
+      0,
+      30,
+      0,
+      9338,
+      "1403176efe50e125"
+    ],
+    [
+      "G1-skilled",
+      3,
+      84114,
+      4520,
+      false,
+      28,
+      15,
+      196,
+      196,
+      0,
+      0,
+      0,
+      30,
+      0,
+      8411,
+      "33533a69736fc65f"
+    ],
+    [
+      "G1-skilled",
+      101,
+      154825,
+      5549,
+      false,
+      34,
+      14,
+      231,
+      231,
+      0,
+      0,
+      0,
+      30,
+      0,
+      15482,
+      "2c02b89b19a02d05"
+    ],
+    [
+      "G1-skilled",
+      102,
+      2469,
+      3050,
+      false,
+      16,
+      10,
+      148,
+      148,
+      0,
+      0,
+      0,
+      30,
+      0,
+      246,
+      "6ca34b55c3026031"
+    ],
+    [
+      "G1-skilled",
+      103,
+      156721,
+      5841,
+      false,
+      35,
+      14,
+      217,
+      217,
+      0,
+      0,
+      0,
+      30,
+      0,
+      15672,
+      "18b5fb4f6d9bd97a"
+    ],
+    [
+      "G1tp-skilled",
+      1,
+      157267,
+      5980,
+      false,
+      35,
+      12,
+      233,
+      233,
+      0,
+      22,
+      22,
+      30,
+      0,
+      15726,
+      "50181473416fec79"
+    ],
+    [
+      "G1tp-skilled",
+      2,
+      95689,
+      6400,
+      false,
+      34,
+      10,
+      239,
+      239,
+      0,
+      22,
+      22,
+      30,
+      0,
+      9568,
+      "e5a5d68c443aeb44"
+    ],
+    [
+      "G1tp-skilled",
+      3,
+      157227,
+      5993,
+      false,
+      34,
+      11,
+      237,
+      237,
+      0,
+      22,
+      22,
+      30,
+      0,
+      15722,
+      "2705e79fa17bb656"
+    ],
+    [
+      "G1tp-skilled",
+      101,
+      85848,
+      5140,
+      false,
+      29,
+      11,
+      244,
+      244,
+      0,
+      22,
+      22,
+      30,
+      0,
+      8584,
+      "e07b6b23114ecbe2"
+    ],
+    [
+      "G1tp-skilled",
+      102,
+      53481,
+      5290,
+      false,
+      28,
+      11,
+      257,
+      257,
+      0,
+      22,
+      22,
+      30,
+      0,
+      5348,
+      "b170127080286d44"
+    ],
+    [
+      "G1tp-skilled",
+      103,
+      156427,
+      6125,
+      false,
+      35,
+      14,
+      240,
+      240,
+      0,
+      22,
+      22,
+      30,
+      0,
+      15642,
+      "9a8b0d3c99e31cb2"
+    ],
+    [
+      "G0-iolite",
+      1,
+      264,
+      1576,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      26,
+      "29b1abd455748c5c"
+    ],
+    [
+      "G0-iolite",
+      2,
+      250,
+      1570,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      25,
+      "63f2966ac62efba2"
+    ],
+    [
+      "G0-iolite",
+      3,
+      232,
+      1485,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      23,
+      "9a282c7a103d7bde"
+    ],
+    [
+      "G0-iolite",
+      101,
+      234,
+      1491,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      23,
+      "dd604a9ed776b606"
+    ],
+    [
+      "G0-iolite",
+      102,
+      240,
+      1540,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      24,
+      "566bef287a80fe5c"
+    ],
+    [
+      "G0-iolite",
+      103,
+      245,
+      1585,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      24,
+      "720a4aed92cb11f8"
+    ],
+    [
+      "G1-iolite",
+      1,
+      253,
+      1580,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      25,
+      "4ecb9c100f3945b4"
+    ],
+    [
+      "G1-iolite",
+      2,
+      252,
+      1580,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      25,
+      "fc213fd8461a03a4"
+    ],
+    [
+      "G1-iolite",
+      3,
+      238,
+      1508,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      23,
+      "a6b5934a5e49a1e4"
+    ],
+    [
+      "G1-iolite",
+      101,
+      296,
+      1739,
+      false,
+      9,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      29,
+      "b1bdab5fecfd3825"
+    ],
+    [
+      "G1-iolite",
+      102,
+      241,
+      1547,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      24,
+      "c5a962d36e426bb9"
+    ],
+    [
+      "G1-iolite",
+      103,
+      246,
+      1592,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      24,
+      "4377804df307d199"
+    ],
+    [
+      "G1-iolite-cap",
+      1,
+      856,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      85,
+      "441408d01b09b2fa"
+    ],
+    [
+      "G1-iolite-cap",
+      2,
+      857,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      85,
+      "f0d6fbb6711b69ba"
+    ],
+    [
+      "G1-iolite-cap",
+      3,
+      858,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      85,
+      "69a14e927ba38fc3"
+    ],
+    [
+      "G1-iolite-cap",
+      101,
+      886,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      88,
+      "4eaaf913bee05ba3"
+    ],
+    [
+      "G1-iolite-cap",
+      102,
+      863,
+      2920,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      86,
+      "be5b859e1f205f11"
+    ],
+    [
+      "G1-iolite-cap",
+      103,
+      878,
+      2783,
+      false,
+      13,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      87,
+      "9172c62262247a94"
+    ],
+    [
+      "G1-iolite-react",
+      1,
+      259,
+      1552,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      25,
+      "9e90001cee8f25e9"
+    ],
+    [
+      "G1-iolite-react",
+      2,
+      248,
+      1581,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      24,
+      "a866ae77e4be8af4"
+    ],
+    [
+      "G1-iolite-react",
+      3,
+      220,
+      1488,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      22,
+      "9f2e0f032a8e5e5e"
+    ],
+    [
+      "G1-iolite-react",
+      101,
+      256,
+      1577,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      25,
+      "f7388dc92bbda2a9"
+    ],
+    [
+      "G1-iolite-react",
+      102,
+      227,
+      1447,
+      false,
+      7,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      22,
+      "2ac78be8b048a688"
+    ],
+    [
+      "G1-iolite-react",
+      103,
+      243,
+      1575,
+      false,
+      8,
+      1,
+      18,
+      18,
+      0,
+      0,
+      0,
+      6,
+      0,
+      24,
+      "c4d3902bb41cacfe"
+    ],
+    [
+      "G1-iolite-both",
+      1,
+      873,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      87,
+      "d845e7123eb71198"
+    ],
+    [
+      "G1-iolite-both",
+      2,
+      848,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      84,
+      "ad7e1851985d2269"
+    ],
+    [
+      "G1-iolite-both",
+      3,
+      844,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      84,
+      "81c8bb9d31ed605d"
+    ],
+    [
+      "G1-iolite-both",
+      101,
+      896,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      89,
+      "1262f3b34ec1ae5f"
+    ],
+    [
+      "G1-iolite-both",
+      102,
+      750,
+      2545,
+      false,
+      12,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      75,
+      "b9d88e80ad9195fd"
+    ],
+    [
+      "G1-iolite-both",
+      103,
+      650,
+      2331,
+      false,
+      12,
+      1,
+      40,
+      40,
+      0,
+      0,
+      0,
+      10,
+      0,
+      65,
+      "d6533e5e1c66967f"
+    ],
+    [
+      "G1-selenite",
+      1,
+      873,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      87,
+      "e9a9f98826ba35a4"
+    ],
+    [
+      "G1-selenite",
+      2,
+      845,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      84,
+      "4feafdc92d03fdf6"
+    ],
+    [
+      "G1-selenite",
+      3,
+      849,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      84,
+      "c91cb5ddc34d8d95"
+    ],
+    [
+      "G1-selenite",
+      101,
+      907,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      90,
+      "e33f6e181287bef4"
+    ],
+    [
+      "G1-selenite",
+      102,
+      694,
+      2439,
+      false,
+      12,
+      1,
+      46,
+      46,
+      0,
+      0,
+      0,
+      10,
+      0,
+      69,
+      "92b54028f14841f2"
+    ],
+    [
+      "G1-selenite",
+      103,
+      871,
+      2765,
+      false,
+      13,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      87,
+      "10c3a8100d0e667e"
+    ],
+    [
+      "G1-aquamarine",
+      1,
+      899,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      89,
+      "708a502851dd7430"
+    ],
+    [
+      "G1-aquamarine",
+      2,
+      867,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      86,
+      "e25a93bf97aad09a"
+    ],
+    [
+      "G1-aquamarine",
+      3,
+      854,
+      2930,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      85,
+      "03e87c29019d4c32"
+    ],
+    [
+      "G1-aquamarine",
+      101,
+      904,
+      2920,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      90,
+      "11e085503d6f04d3"
+    ],
+    [
+      "G1-aquamarine",
+      102,
+      899,
+      2920,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      89,
+      "1e1357fd1e57c7bc"
+    ],
+    [
+      "G1-aquamarine",
+      103,
+      894,
+      2920,
+      false,
+      10,
+      1,
+      50,
+      50,
+      0,
+      0,
+      0,
+      10,
+      0,
+      89,
+      "d7e02d386aa80e74"
+    ]
+  ]
+}
