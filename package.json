@@ -11,7 +11,7 @@
   "scripts": {
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint .",
+    "lint": "vitest run test/workspace-imports.test.ts && eslint .",
     "typecheck": "tsc -b && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p packages/core/tsconfig.test.json && tsc --noEmit -p packages/bots/tsconfig.test.json && tsc --noEmit -p packages/batch/tsconfig.test.json && tsc --noEmit -p packages/session/tsconfig.test.json && tsc --noEmit -p packages/web/tsconfig.test.json && tsc --noEmit -p packages/server/tsconfig.test.json",
     "test": "tsc -b && vitest run",
     "build:web": "tsc -b && npm run build -w @g-iolite/web",
