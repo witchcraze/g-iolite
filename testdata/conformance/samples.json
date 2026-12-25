@@ -1,6 +1,6 @@
 {
   "format_version": 5,
-  "rules_version": 29,
+  "rules_version": 30,
   "default_setup": {
     "unlocked": {
       "jobs": [
