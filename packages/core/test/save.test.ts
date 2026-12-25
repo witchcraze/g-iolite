@@ -37,6 +37,52 @@ const SAVE: SavedProfile = {
 };
 const RUN = { score: 400, score_nests: 50, score_apex: 0 };
 
+// Split only the *test deadline*, not the simulated purchasing path. RUN is
+// worth 40 MP (§4.5, 10 score/MP); calculate fixtures independently of the
+// reward, purchase, serialization and migration functions being tested.
+const RUN_MP = 40;
+const PATH = defaultChart().filter(isAvailable);
+const prefixCosts = [0];
+for (const item of PATH) prefixCosts.push(prefixCosts.at(-1)! + item.price);
+
+function checkpoint(end: number): { readonly profile: SavedProfile; readonly runs: number } {
+  const cost = prefixCosts[end]!;
+  const runs = Math.ceil(cost / RUN_MP);
+  return {
+    profile: {
+      ...EMPTY,
+      stars: runs * RUN_MP - cost,
+      opened: PATH.slice(0, end).map((item) => item.id),
+    },
+    runs,
+  };
+}
+
+interface Segment {
+  readonly start: number;
+  readonly end: number;
+  readonly label: string;
+}
+const SEGMENTS: Segment[] = [];
+for (let start = 0; start < PATH.length;) {
+  let end = start + 1;
+  // Bound the long test by work, not the chart's stage names or item prices.
+  // A future individually expensive item is still tested in full.
+  while (
+    end < PATH.length &&
+    end - start < 20 &&
+    checkpoint(end + 1).runs - checkpoint(start).runs <= 2000
+  ) {
+    end++;
+  }
+  SEGMENTS.push({
+    start,
+    end,
+    label: `${start + 1}–${end} (${PATH[start]!.id} → ${PATH[end - 1]!.id})`,
+  });
+  start = end;
+}
+
 function value<T>(r: MetaResult<T>): T {
   if (!r.ok) {
     throw new Error(JSON.stringify(r.errors));
@@ -62,16 +108,69 @@ describe("saved profile (#207)", () => {
     ]);
   });
 
-  it("reaches the end of the chart through runs, with a save and a read at every step", () => {
-    let profile = EMPTY;
-    for (const item of defaultChart().filter(isAvailable)) {
-      while (profile.stars < item.price) {
-        profile = value(readProfile(writeProfile(applyRunResult(profile, RUN))));
-      }
-      profile = value(readProfile(writeProfile(value(openItem(profile, item.id)))));
+  it("chart run segments cover the entire original path in order with continuous balances", () => {
+    expect(SEGMENTS[0]?.start).toBe(0);
+    expect(SEGMENTS.at(-1)?.end).toBe(PATH.length);
+    expect(
+      SEGMENTS.flatMap(({ start, end }) => PATH.slice(start, end).map((item) => item.id)),
+    ).toEqual(PATH.map((item) => item.id));
+    expect(checkpoint(0).profile).toEqual(EMPTY);
+    let runs = 0;
+    let purchases = 0;
+    for (const [i, segment] of SEGMENTS.entries()) {
+      if (i > 0) expect(segment.start).toBe(SEGMENTS[i - 1]!.end);
+      const from = checkpoint(segment.start);
+      const to = checkpoint(segment.end);
+      runs += to.runs - from.runs;
+      purchases += segment.end - segment.start;
+      const spent = PATH.slice(segment.start, segment.end).reduce(
+        (sum, item) => sum + item.price,
+        0,
+      );
+      expect(from.profile.stars + (to.runs - from.runs) * RUN_MP - spent).toBe(to.profile.stars);
+      expect(to.profile.opened.slice(0, segment.start)).toEqual(from.profile.opened);
     }
-    expect(profile.opened).toHaveLength(defaultChart().filter(isAvailable).length);
+    const cost = PATH.reduce((sum, item) => sum + item.price, 0);
+    expect({ runs, purchases }).toEqual({ runs: Math.ceil(cost / RUN_MP), purchases: PATH.length });
+    expect(checkpoint(PATH.length).profile).toEqual({
+      ...EMPTY,
+      opened: PATH.map((item) => item.id),
+      stars: runs * RUN_MP - cost,
+    });
   });
+
+  it.each(SEGMENTS)(
+    "reaches chart items $label through runs, saving and reading every step",
+    ({ start, end }) => {
+      // Each case can run alone, in any order. No previous test's earned balance,
+      // mutated profile or deserialized output is needed to set up this one.
+      let profile = structuredClone(checkpoint(start).profile);
+      let runs = 0;
+      let purchases = 0;
+      let roundTrips = 0;
+      for (let i = start; i < end; i++) {
+        const item = PATH[i]!;
+        const expected = checkpoint(i + 1);
+        const needed = expected.runs - checkpoint(i).runs;
+        for (let earned = 0; earned < needed; earned++) {
+          profile = value(readProfile(writeProfile(applyRunResult(profile, RUN))));
+          runs++;
+          roundTrips++;
+        }
+        profile = value(readProfile(writeProfile(value(openItem(profile, item.id)))));
+        purchases++;
+        roundTrips++;
+        expect(profile, item.id).toEqual(expected.profile);
+      }
+      const expectedRuns = checkpoint(end).runs - checkpoint(start).runs;
+      expect({ runs, purchases, roundTrips }).toEqual({
+        runs: expectedRuns,
+        purchases: end - start,
+        roundTrips: expectedRuns + end - start,
+      });
+      expect(profile).toEqual(checkpoint(end).profile);
+    },
+  );
 
   it.each([
     ["no JSON", "{"],
