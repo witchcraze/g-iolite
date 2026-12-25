@@ -149,6 +149,8 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     shared_ability_tp: "同一ID・戦況別TP投資（部隊別能力試遊）",
     shared_escort_control: "回復同行の対照（同一ID）",
     shared_escort: "回復同行の試遊（同一ID）",
+    shared_multifront_control: "多方面配備の対照（同一ID）",
+    shared_multifront: "多方面配備の試遊（同一ID）",
   };
   for (const name of GODDESS_TRIAL_NAMES) goddess.add(new Option(goddessLabels[name], name));
   const tpOption = Array.from(goddess.options).find((opt) => opt.value === "shared_ability_tp")!;

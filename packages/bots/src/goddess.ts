@@ -96,6 +96,8 @@ export interface GoddessParams {
   readonly abilityTpPurchase?: boolean;
   /** #512 debug-only fixed-target support decision. No new command or stats. */
   readonly healEscort?: boolean;
+  /** #522 debug-only expansion of new raid target choice; no active redistribution. */
+  readonly disperseCoveredNests?: boolean;
 }
 
 /** DEFAULT_GODDESS is the gentle M2 goddess (#107). Values are provisional. */
@@ -201,6 +203,15 @@ export function createGoddess(
   let pending: PendingMove | undefined;
   let escort: HealEscortTarget | undefined;
   let desiredEscort: HealEscortTarget | undefined;
+  let desiredSpread = false;
+  let spreadReceipt:
+    | {
+        point: Vec;
+        previous: Target;
+        previousPos: Vec;
+        previousOrder: View["squads"][number]["order"];
+      }
+    | undefined;
   let escortReceipt:
     | { point: Vec; order: "move" | "run"; previous?: HealEscortTarget; previousPos: Vec }
     | undefined;
@@ -217,6 +228,7 @@ export function createGoddess(
 
   function decide(v: View, budget?: GoddessBudget): Target {
     desiredEscort = undefined;
+    desiredSpread = false;
     const members = v.squads[squad - 1]!.members;
     let alive = 0;
     let attack = 0;
@@ -373,11 +385,18 @@ export function createGoddess(
       params.compositionJudgment === true ? compositionPenalty(v, squad) : undefined,
       coordinationPenalty,
       params.hikuiWorth,
+      params.disperseCoveredNests === true && coordinationPenalty !== undefined
+        ? () => {
+            desiredSpread = true;
+          }
+        : undefined,
     );
     if (trace !== undefined) {
       movePurpose =
         target.nest !== 0
-          ? "raid_nest"
+          ? desiredSpread
+            ? "raid_disperse"
+            : "raid_nest"
           : target.enemy !== 0
             ? "raid_hikui"
             : isHome(out)
@@ -405,6 +424,21 @@ export function createGoddess(
   function noticeDropped(v: View): void {
     const q = v.squads[squad - 1]!;
     const p = q.point;
+    if (spreadReceipt !== undefined) {
+      // A provisional spread order is not a successful raid until the next
+      // actual View acknowledges the run destination. Restore the previous
+      // order only if it really remains, otherwise reassess from home logic.
+      if (q.order !== "run" || !samePoint(p, spreadReceipt.point)) {
+        if (q.order === spreadReceipt.previousOrder && samePoint(p, spreadReceipt.previousPos)) {
+          out = spreadReceipt.previous;
+          outPos = spreadReceipt.previousPos;
+        } else {
+          out = HOME;
+          outPos = { ...v.guild };
+        }
+      }
+      spreadReceipt = undefined;
+    }
     // Existing command admission is provisional. Confirm the resulting own
     // order at the next observed tick. Failed return restores prior escort
     // only if the squad really still has that order; failed departure is home.
@@ -494,6 +528,15 @@ export function createGoddess(
     }
     const previous = escort;
     const previousPos = outPos;
+    if (desiredSpread) {
+      const own = v.squads[squad - 1]!;
+      spreadReceipt = {
+        point: { ...p },
+        previous: out,
+        previousPos: { ...own.point },
+        previousOrder: own.order,
+      };
+    }
     escort = pending.escort;
     out = pending.to;
     outPos = { x: p.x, y: p.y };
@@ -509,7 +552,11 @@ export function createGoddess(
     const command = { tick: v.tick, type, squad, point: outPos };
     trace?.({
       phase: "move",
-      purpose: pendingPurpose,
+      purpose: desiredSpread
+        ? "raid_disperse"
+        : pendingPurpose === "raid_disperse"
+          ? "raid_nest"
+          : pendingPurpose,
       tick: v.tick,
       decidedTick: pendingDecisionTick,
       command,
