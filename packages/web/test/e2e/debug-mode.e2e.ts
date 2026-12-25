@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
+  MS_PER_TICK,
+  Session,
   replaySession,
   resolveSetupPreset,
   runFromProfile,
@@ -38,7 +40,8 @@ declare global {
       rangedSeen?: Ticked;
       maxPhase?: number;
       latestTick?: number;
-      pauseOnUltimate?: boolean;
+      latestState?: Ticked;
+      advanceClockMs?: (ms: number) => void;
       ultimateEvents?: SessionEvent[];
       ultimateCommands?: CommandInput[];
       adjutants?: readonly boolean[];
@@ -108,10 +111,7 @@ function hookMode({
         }
         if (event.data.type === "tick") {
           trace.latestTick = event.data.tick;
-          if (trace.pauseOnUltimate && event.data.view.squads[0]?.ultimate?.ready) {
-            trace.pauseOnUltimate = false;
-            post.call(this, { type: "set_speed", speed: 0.001 });
-          }
+          trace.latestState = event.data;
           const v = event.data.view;
           trace.maxPhase = Math.max(
             trace.maxPhase ?? 0,
@@ -124,6 +124,9 @@ function hookMode({
         }
       });
       trace.advance = (speed = 60) => post.call(this, { type: "set_speed", speed });
+      // Only the explicitly routed test Worker below understands this fixture message.
+      trace.advanceClockMs = (ms) =>
+        post.call(this, { type: "e2e_clock_advance", ms } as unknown as WorkerRequest);
       post.call(this, { ...message, config: { ...message.config, speed: 0.001 } });
     } else {
       if (message.type === "command" && message.command.type === "ultimate")
@@ -276,10 +279,44 @@ for (const preset of ["jobs_silver_ultimate", "jobs_gold_ultimate"] as const) {
   });
 }
 
+/**
+ * Replace only the real Worker's wall clock for this test. Native timer callbacks
+ * still drive the actual built SessionWorkerHost; the fixture message advances
+ * its clock by an exact amount and is never forwarded to the production host.
+ * No command, setup, simulation step, View or result is synthesized.
+ */
+async function installFixedWorkerClock(page: Page): Promise<void> {
+  await page.context().route("**/assets/worker-*.js", async (route) => {
+    const response = await route.fetch();
+    const prefix = `
+      let e2eWorkerClockMs = 0;
+      Object.defineProperty(performance, "now", { value: () => e2eWorkerClockMs });
+      self.addEventListener("message", (event) => {
+        if (event.data?.type === "e2e_clock_advance") {
+          event.stopImmediatePropagation();
+          e2eWorkerClockMs += event.data.ms;
+        }
+      });
+    `;
+    await route.fulfill({ response, body: prefix + "\n" + (await response.text()) });
+  });
+}
+
 test("one tap casts from the real Worker, shares ownership, saves and resets (#157)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
+  await installFixedWorkerClock(page);
+  // Real seed-1 session reaches a valid target at a fixed tick. Advance the
+  // Worker's clock exactly there, rather than racing a brief ready interval.
+  const trial = new Session({
+    seed: 1,
+    setup: resolveSetupPreset("jobs_silver_ultimate"),
+    playMode: "debug",
+  });
+  while (trial.tick() < 1000 && !trial.view().squads[0]!.ultimate?.ready) trial.stepOnce();
+  const readyTick = trial.tick();
+  expect(trial.view().squads[0]!.ultimate?.ready).toBe(true);
   await page.goto("/?mode=debug&seed=1&setup=jobs_silver_ultimate");
   const skill = page.locator(".ultimate-btn");
   const goddess = page.locator(".goddess-btn");
@@ -299,11 +336,15 @@ test("one tap casts from the real Worker, shares ownership, saves and resets (#1
     expect(rect.x + rect.width).toBeLessThanOrEqual(360);
   }
   await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
-  await page.evaluate(() => {
-    window.e2eMode.pauseOnUltimate = true;
-    window.e2eMode.advance!(5);
-  });
-  await expect(skill).toBeEnabled({ timeout: 25_000 });
+  await page.evaluate((ms) => {
+    window.e2eMode.advance!(1);
+    window.e2eMode.advanceClockMs!(ms);
+  }, readyTick * MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestState?.tick)).toBe(readyTick);
+  expect(await page.evaluate(() => window.e2eMode.latestState?.view.squads[0]!.ultimate)).toEqual(
+    trial.view().squads[0]!.ultimate,
+  );
+  await expect(skill).toBeEnabled();
   await expect(skill).toHaveAccessibleName(/発動可/);
   await goddess.click();
   await expect(skill).toBeDisabled();
@@ -317,7 +358,7 @@ test("one tap casts from the real Worker, shares ownership, saves and resets (#1
   expect(await page.evaluate(() => window.e2eMode.ultimateCommands)).toEqual([
     { type: "ultimate", squad: 1 },
   ]);
-  await page.evaluate(() => window.e2eMode.advance!(1));
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), MS_PER_TICK);
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -327,7 +368,7 @@ test("one tap casts from the real Worker, shares ownership, saves and resets (#1
     .toBe(true);
   await expect(skill).toBeDisabled();
   await expect(skill).toHaveAccessibleName(/準備中/);
-  await page.evaluate(() => window.e2eMode.advance!());
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   const [ended] = await page.evaluate(() => window.e2eMode.ended);
   expect(ended!.result.record.ultimates).toMatchObject([
