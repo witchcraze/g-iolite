@@ -93,6 +93,7 @@ export {
   moreMembersSetup,
   moreSquadsSetup,
   squadCount,
+  canonicalJobLevels,
   validateSetup,
   type JobAbility,
   type Member,
