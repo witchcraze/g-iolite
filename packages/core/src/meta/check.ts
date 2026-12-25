@@ -3,6 +3,7 @@ import { NORMAL_MAX_SQUADS, tables } from "../params.js";
 import { firstStateSetup, validateSetup } from "../setup.js";
 import {
   FIRST_ITEM_STAGE,
+  JOB_BRANCHES,
   LAST_STAGE,
   abilityOwner,
   isAvailable,
@@ -17,6 +18,8 @@ import { firstFormation, openRange, planRun } from "./plan.js";
 /** The thing an effect sets. Items with the same target form one line of steps. */
 function target(e: ChartEffect): string {
   switch (e.kind) {
+    case "lineage_ability_slots":
+      return `${e.kind} ${e.lineage}`;
     case "tuning":
       return `tuning ${e.key}`;
     case "job":
@@ -38,6 +41,7 @@ function step(e: ChartEffect): number | undefined {
     case "squad_limit":
       return e.limit;
     case "ability_slots":
+    case "lineage_ability_slots":
       return e.slots;
     case "job_level":
     case "ability_level":
@@ -173,6 +177,32 @@ export function checkChart(chart: Chart): string[] {
         (it.requires.length !== 1 || it.requires[0] !== predecessor)
       ) {
         add(`promotion requires "${predecessor}" only`);
+      }
+    }
+
+    if (e.kind === "lineage_ability_slots") {
+      const branch = JOB_BRANCHES.find((b) => b.job === e.lineage);
+      if (branch === undefined || (e.slots !== 2 && e.slots !== 3)) {
+        add("unknown lineage or invalid ability slot count");
+      } else {
+        const required = [`job_${branch.upper[e.slots - 2]}`];
+        if (e.slots === 3) required.push(`ability_slots_${branch.job}_2`);
+        if (
+          it.requires.length !== required.length ||
+          required.some((id) => !it.requires.includes(id))
+        ) {
+          add(`requires only ${required.join(", ")}`);
+        }
+        for (const req of all) {
+          if (
+            (req.effect.kind === "job" &&
+              req.effect.job !== branch.job &&
+              !branch.upper.includes(req.effect.job)) ||
+            (req.effect.kind === "lineage_ability_slots" && req.effect.lineage !== branch.job)
+          ) {
+            add(`requires "${req.id}" from another lineage`);
+          }
+        }
       }
     }
 
