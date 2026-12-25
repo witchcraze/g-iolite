@@ -1,3 +1,4 @@
+import { EV_NEST_DESTROY, EV_NEST_RETIRE } from "@g-iolite/core";
 import { Session, resolveSetupPreset } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
 import { SnapshotInterpolator } from "../src/interpolator.js";
@@ -35,6 +36,53 @@ describe("goddess lighting (§3.7)", () => {
     expect(pressure.sample(0, 700)).toBeCloseTo(0.85 ** 2);
     expect(pressure.sample(0, 1200)).toBe(1);
   });
+  it("lights only conquered origins when retirement and conquest share a catch-up snapshot", () => {
+    const a = view.nests[0]!,
+      b = view.nests[1]!;
+    const remaining = view.nests.slice(2);
+    for (const hidden of [false, true]) {
+      const interp = new SnapshotInterpolator();
+      interp.setFrontRenewalTrial(true);
+      interp.pushSnapshot(view, [], 0, 0);
+      if (hidden) interp.setVisible(false);
+      const next = { ...view, tick: 30, nests: remaining, nests_destroyed: 1 };
+      interp.pushSnapshot(
+        next,
+        [
+          { tick: 10, kind: EV_NEST_RETIRE, v1: a.id, v2: 0, v3: 0 },
+          { tick: 20, kind: EV_NEST_DESTROY, v1: b.id, v2: 0, v3: 0 },
+        ],
+        500,
+        30,
+      );
+      expect(interp.streetlights).toEqual([b.pos]);
+      interp.pushSnapshot(next, [], 600, 1);
+      expect(interp.streetlights).toEqual([b.pos]);
+    }
+    // Catch-up may omit all transient events; do not invent an identity
+    // from the aggregate counter in the renewal trial. Ordinary behavior
+    // with no event is still covered by the regression below.
+    const trimmed = new SnapshotInterpolator();
+    trimmed.setFrontRenewalTrial(true);
+    trimmed.pushSnapshot(view, [], 0, 0);
+    trimmed.pushSnapshot(
+      { ...view, nests: remaining, nests_destroyed: 1 },
+      [{ tick: 20, kind: EV_NEST_DESTROY, v1: b.id, v2: 0, v3: 0 }],
+      500,
+      30,
+    );
+    expect(trimmed.streetlights).toEqual([b.pos]);
+    trimmed.reset();
+    trimmed.setFrontRenewalTrial(true);
+    trimmed.pushSnapshot(view, [], 0, 0);
+    trimmed.pushSnapshot({ ...view, nests: remaining, nests_destroyed: 1 }, [], 500, 30);
+    expect(trimmed.streetlights).toEqual([]);
+    trimmed.reset();
+    trimmed.pushSnapshot(view, [], 0, 0);
+    trimmed.pushSnapshot({ ...view, nests: view.nests.slice(1), nests_destroyed: 1 }, [], 500, 5);
+    expect(trimmed.streetlights).toEqual([a.pos]);
+  });
+
   it("retains destroyed positions across skipped draws and clears them between runs", () => {
     const interp = new SnapshotInterpolator();
     const first = view.nests[0]!;

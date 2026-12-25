@@ -16,6 +16,8 @@ export interface NestView {
   readonly max_hp: number;
   /** Opt-in only; rates for the next decision, not a promise for an already planned spawn. */
   readonly composition?: NestCompositionView;
+  /** #500 trial: stop scheduling new waves at this tick, not a guaranteed disappearance time. */
+  readonly stop_reservations_at?: number;
 }
 
 export interface MarkerView {
@@ -160,6 +162,7 @@ export interface MutableNestView {
   hp: number;
   max_hp: number;
   composition?: NestComposition;
+  stop_reservations_at?: number;
 }
 
 export interface MutableMarkerView {

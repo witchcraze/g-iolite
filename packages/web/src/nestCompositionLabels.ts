@@ -4,6 +4,7 @@ import { element } from "./dom.js";
 import {
   NEST_PROFILE_LABELS,
   kindBreakdown,
+  nestRenewalLabel,
   nextNestWaves,
   waveWeight,
   type NextNestWave,
@@ -105,14 +106,16 @@ function writeEntry(entry: Entry, wave: NextNestWave | undefined, tick: number):
       ? "次の予定なし"
       : `予定 ${formatRemainingSeconds(wave.tick, tick)}後 ${kindBreakdown(wave.kinds, "体")}`;
   const weight = wave === undefined ? "" : `1体重み${waveWeight(wave)}`;
+  const renewal = nestRenewalLabel(nest, tick);
   let changed = false;
-  [title, tendency, pressure, planned, weight].forEach((text, i) => {
+  [title, tendency, pressure, planned, weight, renewal].forEach((text, i) => {
     if (rows[i]!.textContent !== text) {
       rows[i]!.textContent = text;
       changed = true;
     }
   });
   rows[4]!.hidden = wave === undefined;
+  rows[5]!.hidden = renewal === "";
   const fullCounts = (
     kinds: Readonly<{ normal: number; strong: number; fast: number; ranged?: number }>,
     unit: string,
@@ -121,7 +124,7 @@ function writeEntry(entry: Entry, wave: NextNestWave | undefined, tick: number):
   if (changed) {
     card.setAttribute(
       "aria-label",
-      `闇だまり${title}。現在の傾向 ${fullCounts(c.kind_percent, "%")}。群れ率${c.swarm_percent}%、相対配分${c.allocation_weight}。${wave === undefined ? "公開された次の予定なし" : `次の予定 ${formatRemainingSeconds(wave.tick, tick)}後、${fullCounts(wave.kinds, "体")}、敵1体あたり重み${waveWeight(wave)}`}`,
+      `闇だまり${title}。現在の傾向 ${fullCounts(c.kind_percent, "%")}。群れ率${c.swarm_percent}%、相対配分${c.allocation_weight}。${wave === undefined ? "公開された次の予定なし" : `次の予定 ${formatRemainingSeconds(wave.tick, tick)}後、${fullCounts(wave.kinds, "体")}、敵1体あたり重み${waveWeight(wave)}`}${renewal === "" ? "" : "。" + renewal}`,
     );
   }
   const nextTick = wave?.tick ?? Number.MAX_SAFE_INTEGER;
@@ -180,8 +183,8 @@ export class NestCompositionLabels {
       active.add(nest.id);
       let entry = this.entries.get(nest.id);
       if (entry === undefined) {
-        const rows = ["profile", "tendency", "pressure", "planned", "weight"].map((kind) =>
-          element("span", `nest-composition-${kind}`),
+        const rows = ["profile", "tendency", "pressure", "planned", "weight", "renewal"].map(
+          (kind) => element("span", `nest-composition-${kind}`),
         );
         const card = element("div", "nest-composition-card", rows);
         card.setAttribute("role", "group");
@@ -245,7 +248,13 @@ export class NestCompositionLabels {
     const cards = [...this.entries.values()]
       // If labels cannot all fit, the closest real planned wave takes priority
       // over a label with only the current tendency.
-      .sort((a, b) => a.nextTick - b.nextTick || a.nest.id - b.nest.id)
+      .sort(
+        (a, b) =>
+          Number(b.nest.stop_reservations_at !== undefined) -
+            Number(a.nest.stop_reservations_at !== undefined) ||
+          a.nextTick - b.nextTick ||
+          a.nest.id - b.nest.id,
+      )
       .map((entry) => {
         const box = entry.card.getBoundingClientRect();
         return {

@@ -74,6 +74,16 @@ function abilityGrowthTrialSetup(): Setup {
   };
 }
 
+function guildAttackTrialSetup(): Setup {
+  const base = jobTierTrial(["warrior", "archer", "mage", "priest"]);
+  return {
+    ...base,
+    nest_composition: true,
+    guild_attack_trial: true,
+    tuning: { ...base.tuning, strong_max_percent: 0 },
+  };
+}
+
 const SETUP_PRESETS = {
   default: { setup: defaultSetup, goddess: DEFAULT_ADJUTANT_KIND },
   first_play: { setup: firstPlaySetup, goddess: DEFAULT_ADJUTANT_KIND },
@@ -91,16 +101,9 @@ const SETUP_PRESETS = {
   },
   // #463: same preparation/conditions as the composition trial, only the
   // guild attack contract changes. No accelerated spawn or extra cap.
-  guild_attack_trial: {
-    setup: () => {
-      const base = jobTierTrial(["warrior", "archer", "mage", "priest"]);
-      return {
-        ...base,
-        nest_composition: true,
-        guild_attack_trial: true,
-        tuning: { ...base.tuning, strong_max_percent: 0 },
-      };
-    },
+  guild_attack_trial: { setup: guildAttackTrialSetup, goddess: BotKind.CompositionGoddess },
+  front_renewal_trial: {
+    setup: () => ({ ...guildAttackTrialSetup(), front_renewal_trial: true }),
     goddess: BotKind.CompositionGoddess,
   },
   // Accelerated progression, not a proposed balance. Show the actual gate

@@ -10,7 +10,14 @@ import { NumberLayer, ShapeLayer, Shapes } from "./figures.js";
 import { HomeView, MapCamera, clampToWorld } from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
 import { mapScale, type MapScale } from "./mapScale.js";
-import { drawGuild, drawNest, drawNestProfile, drawSpawnLight, houseSize } from "./mapArt.js";
+import {
+  drawGuild,
+  drawNest,
+  drawNestProfile,
+  drawNestRenewal,
+  drawSpawnLight,
+  houseSize,
+} from "./mapArt.js";
 import { NestCompositionLabels, type CompositionRect } from "./nestCompositionLabels.js";
 import { darknessAt, groundPicture, type GroundColors } from "./terrain.js";
 
@@ -392,6 +399,9 @@ export class TopDownRenderer {
       drawNest(g, nest.pos, nest.small ? 300 : 440, nest.open, pulse);
       if (nest.composition !== undefined) {
         drawNestProfile(g, nest.pos, nest.composition.profile, this.world.scale.x);
+      }
+      if (nest.stop_reservations_at !== undefined) {
+        drawNestRenewal(g, nest.pos, this.world.scale.x);
       }
     }
     const house = this.houseSize();

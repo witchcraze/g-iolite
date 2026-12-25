@@ -85,6 +85,12 @@ export function drawNestProfile(g: Graphics, at: Vec, profile: NestProfile, scal
   g.fill({ color: PROFILE_MARK });
 }
 
+/** Warning ring around an origin preparing to retire; remains when the label cannot fit. */
+export function drawNestRenewal(g: Graphics, at: Vec, scale: number): void {
+  const u = 12 / scale;
+  g.circle(at.x, at.y, u).stroke({ color: LAMP, width: 2 / scale });
+}
+
 /** Where enemies come out next (prototype-spec §5.1.7): a glow, larger for a swarm. */
 export function drawSpawnLight(g: Graphics, at: Vec, swarm: boolean, pulse: number): void {
   g.circle(at.x, at.y, (swarm ? 600 : 340) + pulse * 120).fill({
