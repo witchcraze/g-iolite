@@ -1,5 +1,13 @@
 import { BotKind } from "@g-iolite/bots";
-import { CommandType, EV_START, NodeName, RUN_TICKS, defaultSetup, runSim } from "@g-iolite/core";
+import {
+  CommandType,
+  EV_START,
+  NodeName,
+  RUN_TICKS,
+  defaultSetup,
+  runSim,
+  abilityUpgradeNode,
+} from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAX_CATCH_UP_TICKS,
@@ -9,6 +17,7 @@ import {
   attachSessionWorker,
   deriveAdjutantSeed,
   firstProfile,
+  defaultChart,
   normalOriginFromProfile,
   openForNextRun,
   withAssignedGoddess,
@@ -151,6 +160,60 @@ describe("SessionWorkerHost", () => {
     expect(port.sent.at(-1)).toMatchObject({
       type: "started",
       setup: resolveSetupPreset("first_state"),
+    });
+    host.dispose();
+  });
+
+  it("derives ordinary growth before Worker launch and rejects hand-edited raw fields", () => {
+    const port = new FakeWorkerPort();
+    const clock = new FakeClock();
+    const host = attachSessionWorker(port, clock);
+    const chart = defaultChart();
+    const ids = new Set(["ability_level_brace_1", "start_loot_up_2"]);
+    for (const id of ids)
+      chart.find((row) => row.id === id)!.requires.forEach((need) => ids.add(need));
+    const profile = {
+      ...firstProfile(),
+      opened: chart.filter((row) => ids.has(row.id)).map((row) => row.id),
+      formation: {
+        squad_jobs: ["warrior"],
+        abilities: [{ job: "warrior", ability: "brace" }],
+        goddess_ids: ["iolite"] as const,
+        goddess_squads: [],
+      },
+    };
+    const normalOrigin = normalOriginFromProfile(profile);
+    port.receive({ type: "start", config: { seed: 1, playMode: "normal", normalOrigin } });
+    const started = port.sent.at(-1);
+    expect(started).toMatchObject({
+      type: "started",
+      setup: { ability_levels: { brace: 1 }, ability_tp_trial: true },
+    });
+    if (started?.type !== "started") throw new Error("Worker start failed");
+    port.receive({
+      type: "command",
+      command: { type: CommandType.Buy, squad: 1, node: abilityUpgradeNode("brace") },
+      requestId: 1,
+    });
+    expect(ack(port, 1)).toMatchObject({ queued: true });
+    clock.nowMs = MS_PER_TICK;
+    clock.fireIntervals();
+    drainCatchUp(clock);
+    expect(latestTick(port)).toMatchObject({
+      view: { squads: [{ ability_upgrades: [{ ability: "brace", level: 1, cap: 2 }] }] },
+    });
+    port.receive({
+      type: "start",
+      config: {
+        seed: 1,
+        playMode: "normal",
+        normalOrigin,
+        setup: { ...started.setup, ability_levels: {} },
+      },
+    });
+    expect(port.sent.at(-1)).toMatchObject({
+      type: "error",
+      message: expect.stringMatching(/normal plan/),
     });
     host.dispose();
   });

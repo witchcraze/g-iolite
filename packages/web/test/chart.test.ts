@@ -1,5 +1,7 @@
 import {
   defaultChart,
+  growthChoices,
+  growthPreview,
   firstProfile,
   isAvailable,
   openForNextRun,
@@ -15,6 +17,7 @@ import {
   chartStateText,
   chartStatusLabel,
   goddessVisibleRows,
+  growthVisibleRow,
 } from "../src/chartRows.js";
 
 const texts = (profile: Partial<SavedProfile>) =>
@@ -271,5 +274,55 @@ describe("ordinary goddess chart disclosure (#319)", () => {
     expect(rows.map((r) => r.id)).toContain("goddess_level_pyrite_capacity_2");
     expect(rows.map((r) => r.id)).not.toContain("goddess_level_pyrite_capacity_1");
     expect(rows.map((r) => r.id)).toContain("goddess_level_pyrite_reaction_1");
+  });
+});
+
+describe("ordinary stage-6 selected growth (#486)", () => {
+  const p = (ids: readonly string[]): SavedProfile => {
+    const chart = defaultChart();
+    const needed = new Set(ids);
+    for (const id of needed)
+      chart.find((row) => row.id === id)!.requires.forEach((need) => needed.add(need));
+    return {
+      ...firstProfile(),
+      stars: 100_000,
+      opened: chart.filter((row) => needed.has(row.id)).map((row) => row.id),
+    };
+  };
+  it("lists only acquired subjects and derives a single next-level row with actual effect and cost", () => {
+    const first = firstProfile();
+    expect(growthChoices(first)).toEqual([{ kind: "job_level", id: "warrior", level: 0, cap: 3 }]);
+    const groupOf = (profile: SavedProfile) =>
+      chartGroups(profile).find((g) => g.kind === "growth")!;
+    const locked = growthVisibleRow(first, groupOf(first), growthChoices(first)[0]!);
+    expect(locked).toMatchObject({
+      status: "locked",
+      missing: ["部隊の人数：4人まで", "毎秒のTP収入：1段目"],
+    });
+    const acquired = p(["job_level_knight_1", "ability_brace", "ultimate_level_knight_1"]);
+    const choices = growthChoices(acquired);
+    expect(choices.map(({ kind, id }) => [kind, id])).toEqual([
+      ["job_level", "warrior"],
+      ["job_level", "knight"],
+      ["ability_level", "brace"],
+      ["ultimate_level", "knight"],
+    ]);
+    const brace = choices.find((c) => c.id === "brace")!;
+    const row = growthVisibleRow(acquired, groupOf(acquired), brace);
+    expect(row).toMatchObject({ id: "ability_level_brace_1", price: 3500, status: "available" });
+    expect(row?.changes.join(" ")).toContain("ラン中TP強化上限 Lv0→2");
+    const technique = choices.find((c) => c.kind === "ultimate_level")!;
+    expect(growthVisibleRow(acquired, groupOf(acquired), technique)?.changes.join(" ")).toContain(
+      "必殺技係数 330→360%",
+    );
+    expect(growthPreview(acquired, "ability_level", "snipe")).toBeUndefined();
+    const finished = p(["ability_level_brace_3"]);
+    expect(
+      growthVisibleRow(
+        finished,
+        groupOf(finished),
+        growthChoices(finished).find((c) => c.id === "brace")!,
+      ),
+    ).toBeUndefined();
   });
 });

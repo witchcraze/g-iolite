@@ -91,6 +91,8 @@ export interface RunClientState {
   readonly adjutantSquads: AdjutantSquadFlags;
   /** Immutable normal launch seat identity; absent for debug/legacy modes. */
   readonly assignedGoddessIds?: readonly (GoddessId | null)[];
+  /** Set only after the normal Worker has accepted the canonical growth origin. */
+  readonly normalGrowthEntitled?: true;
   readonly result: Result | null;
   readonly replay: SessionReplay | null;
   readonly error: string | null;
@@ -388,6 +390,11 @@ export class RunClient {
           status: "running",
           seed: this.lastConfig?.seed ?? this.state.seed,
           setup: raw.setup,
+          ...(this.lastConfig?.playMode === "normal" &&
+          this.lastConfig.normalOrigin?.growth_schema_version === 1 &&
+          raw.setup.ability_tp_trial === true
+            ? { normalGrowthEntitled: true as const }
+            : {}),
           tick: raw.tick,
           view: raw.view,
           guildMax: raw.view.guild_durability,
@@ -447,6 +454,9 @@ export class RunClient {
           status: "ended",
           seed: this.lastConfig?.seed ?? this.state.seed,
           setup: this.state.setup,
+          ...(this.state.normalGrowthEntitled === true
+            ? { normalGrowthEntitled: true as const }
+            : {}),
           tick: raw.tick,
           view: raw.view,
           guildMax: this.state.guildMax,

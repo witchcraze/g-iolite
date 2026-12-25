@@ -814,6 +814,10 @@ describe("selected squad ability TP controls (#479)", () => {
       const normal = openControls();
       normal.show(state);
       expect(normal.abilityRow().hidden).toBe(true);
+      normal.show({ ...state, normalGrowthEntitled: true });
+      expect(normal.abilityRow().hidden).toBe(false);
+      normal.show({ ...state, normalGrowthEntitled: true, setup: null });
+      expect(normal.abilityRow().hidden).toBe(true);
       const debug = openControls({ ...NO_CONTROLS, onDebugSettings: () => {} });
       debug.show({ ...state, setup: null });
       expect(debug.abilityRow().hidden).toBe(true);

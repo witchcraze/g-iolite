@@ -8,7 +8,7 @@ import {
   abilityOwner,
   abilityRankRequirement,
   isAvailable,
-  jobBranchAbilities,
+  growthChartItems,
   jobPromotionRequirement,
   type Chart,
   type ChartEffect,
@@ -30,6 +30,7 @@ function target(e: ChartEffect): string {
       return `tuning ${e.key}`;
     case "job":
     case "job_level":
+    case "ultimate_level":
       return `${e.kind} ${e.job}`;
     case "ability":
     case "ability_level":
@@ -51,6 +52,7 @@ function step(e: ChartEffect): number | undefined {
       return e.slots;
     case "job_level":
     case "ability_level":
+    case "ultimate_level":
     case "goddess_level":
       return e.level;
     case "goddess_rank":
@@ -105,6 +107,7 @@ export function checkChart(chart: Chart): string[] {
   const errs: string[] = [];
   const starterJobs = firstStateSetup().unlocked.jobs;
   const goddessRows = goddessChartItems();
+  const growthRows = growthChartItems();
 
   for (let i = 0; i < chart.length; i++) {
     const it = chart[i]!;
@@ -127,7 +130,10 @@ export function checkChart(chart: Chart): string[] {
     }
 
     const e = it.effect;
-    if ((e.kind === "job" || e.kind === "job_level") && jobIndex(tables, e.job) < 0) {
+    if (
+      (e.kind === "job" || e.kind === "job_level" || e.kind === "ultimate_level") &&
+      jobIndex(tables, e.job) < 0
+    ) {
       add(`unknown job "${e.job}"`);
     }
     if (
@@ -188,10 +194,26 @@ export function checkChart(chart: Chart): string[] {
         add("invalid goddess gate, identity or growth dependency");
       }
     }
+    const isGrowthRow =
+      e.kind === "job_level" || e.kind === "ability_level" || e.kind === "ultimate_level";
+    if (isGrowthRow) {
+      const expected = growthRows.find((row) => row.id === it.id);
+      if (
+        expected === undefined ||
+        it.stage !== expected.stage ||
+        target(e) !== target(expected.effect) ||
+        step(e) !== step(expected.effect) ||
+        it.requires.length !== expected.requires.length ||
+        expected.requires.some((id) => !it.requires.includes(id))
+      ) {
+        add("invalid growth gate, identity or progression dependency");
+      }
+    }
     if (
       it.stage > FIRST_ITEM_STAGE &&
       !isStarterAbility &&
       !isGoddessRow &&
+      !isGrowthRow &&
       !all.some((c) => c.stage === it.stage - 1)
     ) {
       add(`requires no item of stage ${it.stage - 1}`);
@@ -258,25 +280,15 @@ export function checkChart(chart: Chart): string[] {
       if (owner !== undefined) {
         checkBranchIsolation(owner, all, add);
       }
-    } else if (e.kind === "job_level") {
+    } else if (e.kind === "job_level" || e.kind === "ultimate_level") {
       if (
         !starterJobs.includes(e.job) &&
         !all.some((c) => c.effect.kind === "job" && c.effect.job === e.job)
       ) {
         add(`does not require job "${e.job}"`);
       }
-      for (const ability of jobBranchAbilities(e.job)) {
-        const exists = chart.some(
-          (c) => c.effect.kind === "ability" && c.effect.ability === ability,
-        );
-        if (
-          exists &&
-          !all.some((c) => c.effect.kind === "ability" && c.effect.ability === ability)
-        ) {
-          add(`does not require ability "${ability}" of job "${e.job}"`);
-        }
-      }
-      checkBranchIsolation(e.job, all, add);
+      const branch = JOB_BRANCHES.find((b) => b.job === e.job || b.upper.includes(e.job));
+      if (branch !== undefined) checkBranchIsolation(branch.job, all, add);
     }
 
     // One line per target: the later step requires the earlier one and goes

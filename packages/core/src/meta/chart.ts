@@ -1,3 +1,6 @@
+import { JOB_GROWTH_MAX_LEVEL } from "../job-growth.js";
+import { ABILITY_GROWTH_MAX_MP_LEVEL } from "../ability-growth.js";
+import { ULTIMATE_GROWTH_MAX_LEVEL } from "../ultimateGrowth.js";
 import type { TuningKey } from "../tuning.js";
 import { goddessChartItems, type GoddessChartEffect } from "./goddessChart.js";
 import { V2_REQUIREMENTS } from "./legacy.js";
@@ -16,6 +19,7 @@ export type ChartEffect =
   | { readonly kind: "lineage_ability_slots"; readonly lineage: string; readonly slots: 2 | 3 }
   | { readonly kind: "job_level"; readonly job: string; readonly level: number }
   | { readonly kind: "ability_level"; readonly ability: string; readonly level: number }
+  | { readonly kind: "ultimate_level"; readonly job: string; readonly level: number }
   | GoddessChartEffect;
 
 export type ChartEffectKind = ChartEffect["kind"];
@@ -26,13 +30,8 @@ export type ChartEffectKind = ChartEffect["kind"];
  * opened. Remove a kind here, and apply it in plan.ts, when its Issue lands:
  *  - ability_slots: legacy global slot purchase; never available. #174 uses
  *    the lineage_ability_slots effect instead (same saved IDs remain invalid).
- *  - job_level, ability_level: what a level raises is undecided (#148, #175)
  */
-export const WAITING_EFFECTS: readonly ChartEffectKind[] = [
-  "ability_slots",
-  "job_level",
-  "ability_level",
-];
+export const WAITING_EFFECTS: readonly ChartEffectKind[] = ["ability_slots"];
 
 export interface ChartItem {
   /**
@@ -108,12 +107,6 @@ export function abilityOwner(ability: string): string | undefined {
     }
   }
   return undefined;
-}
-
-/** Every ability on `job`'s branch, in chart order (first ability, then the rest). */
-export function jobBranchAbilities(job: string): readonly string[] {
-  const branch = JOB_BRANCHES.find((b) => b.job === job);
-  return branch === undefined ? [] : [branch.first, ...branch.rest];
 }
 
 /** The job rank required to purchase an ability, not an equipment restriction.
@@ -233,31 +226,66 @@ const abilityItems: Chart = JOB_BRANCHES.flatMap((b) => {
   ];
 });
 
-const jobLevelItems: Chart = JOB_BRANCHES.map((b) =>
-  item(
-    6,
-    `job_level_${b.job}_1`,
-    5500,
-    [b.first, ...b.rest].map((ability) => `ability_${ability}`),
-    { kind: "job_level", job: b.job, level: 1 },
-  ),
-);
+/** Trial common progression gate (#486), independent of job/ability branches. */
+export const GROWTH_GATE_REQUIRES = ["squad_limit_up_3", "income_up_1"] as const;
 
-const abilityLevelItems: Chart = JOB_BRANCHES.flatMap((b) =>
-  [b.first, ...b.rest].map((ability) =>
-    item(
+function growthLine(
+  idPrefix: string,
+  basePrice: number,
+  cap: number,
+  ownership: readonly string[],
+  effect: (level: number) => ChartEffect,
+): Chart {
+  return Array.from({ length: cap }, (_, i) => {
+    const level = i + 1;
+    return item(
       6,
-      `ability_level_${ability}_1`,
-      abilityRankJob(ability) === b.upper[1] ? 5500 : 3500,
-      [`ability_${ability}`],
-      {
-        kind: "ability_level",
-        ability,
-        level: 1,
-      },
+      `${idPrefix}_${level}`,
+      basePrice + i * 2000,
+      i === 0 ? [...GROWTH_GATE_REQUIRES, ...ownership] : [`${idPrefix}_${i}`],
+      effect(level),
+    );
+  });
+}
+
+/** Each acquired item has its own MP line; prices and gate are trial values. */
+export function growthChartItems(): Chart {
+  return [
+    ...JOB_BRANCHES.flatMap((b) =>
+      [b.job, ...b.upper].flatMap((job) =>
+        growthLine(
+          `job_level_${job}`,
+          5500,
+          JOB_GROWTH_MAX_LEVEL,
+          b.starter && job === b.job ? [] : [`job_${job}`],
+          (level) => ({ kind: "job_level", job, level }),
+        ),
+      ),
     ),
-  ),
-);
+    ...JOB_BRANCHES.flatMap((b) =>
+      [b.first, ...b.rest].flatMap((ability) =>
+        growthLine(
+          `ability_level_${ability}`,
+          abilityRankJob(ability) === b.upper[1] ? 5500 : 3500,
+          ABILITY_GROWTH_MAX_MP_LEVEL,
+          [`ability_${ability}`],
+          (level) => ({ kind: "ability_level", ability, level }),
+        ),
+      ),
+    ),
+    ...JOB_BRANCHES.flatMap((b) =>
+      b.upper.flatMap((job) =>
+        growthLine(
+          `ultimate_level_${job}`,
+          5500,
+          ULTIMATE_GROWTH_MAX_LEVEL,
+          [`job_${job}`],
+          (level) => ({ kind: "ultimate_level", job, level }),
+        ),
+      ),
+    ),
+  ];
+}
 
 function ids(items: Chart): string[] {
   return items.map((i) => i.id);
@@ -302,14 +330,13 @@ const DEFAULT_CHART: Chart = [
   ...upperJobItems,
   ...abilityItems,
   // Stages describe branch depth rather than mandatory global purchase order.
-  // The costs (including the unavailable stage-6 items) are trial values.
+  // The costs (including stage-6 growth) are trial values.
   ...lineageSlotItems,
   // Retired global waiting item: preserve its ID and rejection, not a migration.
   item(5, "ability_slots_2", 6000, ids(jobItems), { kind: "ability_slots", slots: 2 }),
 
-  // Stage 6: levels of jobs and abilities (#148).
-  ...jobLevelItems,
-  ...abilityLevelItems,
+  // Stage 6: individual job, ability and technique growth (#486).
+  ...growthChartItems(),
 
   // Stage 7: independent goddess branch, reached from the common trunk (#319).
   ...goddessChartItems(),

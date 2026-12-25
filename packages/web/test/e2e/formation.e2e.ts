@@ -11,9 +11,17 @@ import { expect, test, type Page } from "@playwright/test";
 import { availableChartItems } from "../../src/chartRows.js";
 
 const SQUADS_2_PRICE = 3;
-// Goddess purchases live behind a separate collapsed disclosure (#319).
+// Goddess and stage-6 growth purchases live behind separate collapsed disclosures.
 const ITEMS = availableChartItems().filter(
-  (item) => !["goddess", "goddess_level", "goddess_rank"].includes(item.effect.kind),
+  (item) =>
+    ![
+      "goddess",
+      "goddess_level",
+      "goddess_rank",
+      "job_level",
+      "ability_level",
+      "ultimate_level",
+    ].includes(item.effect.kind),
 ).length;
 
 declare global {
@@ -420,7 +428,7 @@ test("Iolite's named assignment is saved and replays with the ordinary roster id
   await assignment.click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
   expect(saved).toEqual({
-    schema_version: 4,
+    schema_version: 5,
     stars: 0,
     opened: [],
     formation: {

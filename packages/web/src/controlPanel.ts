@@ -409,9 +409,10 @@ export class ControlPanel {
     const assigned = hasGoddessAssignment(state, ui.selectedSquad);
     const states = view === null ? null : purchaseStates(view, ui.selectedSquad);
     const sq = view?.squads[ui.selectedSquad - 1];
-    // A trial must opt in both at debug launch and in the actual Worker View.
+    // Ordinary entitlement is set only by an accepted Worker launch; debug
+    // still needs the explicit trial and actual Worker View.
     const trial =
-      this.callbacks.onDebugSettings !== undefined &&
+      (this.callbacks.onDebugSettings !== undefined || state.normalGrowthEntitled === true) &&
       state.setup?.ability_tp_trial === true &&
       sq?.ability_upgrades !== undefined;
     this.root.classList.toggle("ability-tp-trial", trial);

@@ -14,7 +14,7 @@ import {
   type SavedProfile,
 } from "../src/meta/index.js";
 
-import { V2_REQUIREMENTS } from "../src/meta/legacy.js";
+import { V2_REQUIREMENTS, V4_REQUIREMENTS } from "../src/meta/legacy.js";
 
 // The saved form of a profile and its versions (0002 §4.4, #207).
 
@@ -237,6 +237,10 @@ describe("saves of every version stay readable", () => {
 
   it("keeps the V2 migration ownership graph fixed to the V2 fixture", () => {
     expect(V2_REQUIREMENTS).toEqual(fixtures[1]!.requires);
+  });
+
+  it("keeps the V4 migration ownership graph fixed to the V4 fixture", () => {
+    expect(V4_REQUIREMENTS).toEqual(fixtures[3]!.requires);
   });
 
   it("lists every item that can be opened now in the newest fixture", () => {
