@@ -76,7 +76,10 @@ async function bootstrap(): Promise<void> {
         })
       : () => runFromProfile(store.profile());
   // The current profile has only one goddess kind; picked runs can use the old unnamed bot.
-  const goddessKind = nextRun().goddess;
+  const initialRun = nextRun();
+  const goddessKind = initialRun.goddess;
+  // Debug capability, not a separate list of the named trial presets.
+  const ultimateTrial = isDebug && (initialRun.setup.ultimate_jobs?.length ?? 0) > 0;
   const goddessName = goddessLabel(goddessKind);
 
   const renderer = new TopDownRenderer(stageRoot, parsedUrl.debug);
@@ -279,21 +282,19 @@ async function bootstrap(): Promise<void> {
           syncHud();
         }
       },
-      ...(isDebug &&
-        (parsedUrl.setupPreset === "jobs_silver_ultimate" ||
-          parsedUrl.setupPreset === "jobs_gold_ultimate") && {
-          onUltimate: (squad: number) => {
-            const state = client.getState();
-            if (
-              state.status === "running" &&
-              squad === uiState.selectedSquad &&
-              !state.adjutantSquads[squad - 1] &&
-              state.view?.squads[squad - 1]?.ultimate?.ready
-            ) {
-              client.sendCommand({ type: "ultimate", squad });
-            }
-          },
-        }),
+      ...(ultimateTrial && {
+        onUltimate: (squad: number) => {
+          const state = client.getState();
+          if (
+            state.status === "running" &&
+            squad === uiState.selectedSquad &&
+            !state.adjutantSquads[squad - 1] &&
+            state.view?.squads[squad - 1]?.ultimate?.ready
+          ) {
+            client.sendCommand({ type: "ultimate", squad });
+          }
+        },
+      }),
       onOpenResultModal: () => {
         const state = client.getState();
         if (state.result !== null) {

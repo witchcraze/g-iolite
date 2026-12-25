@@ -113,6 +113,15 @@ const SETUP_PRESETS = {
     setup: () => ({ ...jobTierTrial(GOLD_JOBS), ultimate_jobs: [...GOLD_JOBS] }),
     goddess: DEFAULT_ADJUTANT_KIND,
   },
+  // #158: opt-in judgement; the existing manual trial names and bot kind stay unchanged.
+  jobs_silver_ultimate_goddess: {
+    setup: () => ({ ...jobTierTrial(SILVER_JOBS), ultimate_jobs: [...SILVER_JOBS] }),
+    goddess: BotKind.UltimateGoddess,
+  },
+  jobs_gold_ultimate_goddess: {
+    setup: () => ({ ...jobTierTrial(GOLD_JOBS), ultimate_jobs: [...GOLD_JOBS] }),
+    goddess: BotKind.UltimateGoddess,
+  },
   ability_slots_trial: {
     setup: () => ({
       ...jobTierTrial(["warrior", "ranger", "archmage", "saint"]),

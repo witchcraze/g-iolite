@@ -24,6 +24,7 @@ import {
 import {
   BotKind,
   createRunBot,
+  ultimateTrial,
   createFixed,
   defaultFixedScript,
   type Bot,
@@ -271,8 +272,9 @@ export function validateBatchConfig(cfg: BatchConfig): void {
 
 /**
  * botSeed derives a bot's 64-bit seed from the config's bot seed base and the
- * bot's kind: FNV-1a over the two, finished with SplitMix64. Matches Go's
- * batch.BotSeed bit-for-bit.
+ * bot's kind: FNV-1a over the two, finished with SplitMix64. Legacy kinds match
+ * Go's batch.BotSeed bit-for-bit. Ultimate trial aliases intentionally use
+ * their baseline kind's namespace.
  */
 export function botSeed(base: U64 | number | bigint | string, kind: string): U64 {
   const b = seedToU64(base);
@@ -285,8 +287,10 @@ export function botSeed(base: U64 | number | bigint | string, kind: string): U64
   fnvByte(h, (b.hi >>> 8) & 0xff);
   fnvByte(h, (b.hi >>> 16) & 0xff);
   fnvByte(h, (b.hi >>> 24) & 0xff);
-  for (let i = 0; i < kind.length; i++) {
-    fnvByte(h, kind.charCodeAt(i) & 0xff);
+  // Explicit ultimate trial aliases compare the exact same effective bot seed.
+  const seedKind = ultimateTrial(kind)?.base ?? kind;
+  for (let i = 0; i < seedKind.length; i++) {
+    fnvByte(h, seedKind.charCodeAt(i) & 0xff);
   }
   addGamma(h);
   const out: U64 = { hi: 0, lo: 0 };

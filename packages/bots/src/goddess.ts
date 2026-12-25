@@ -27,6 +27,7 @@ import {
   type Target,
 } from "./reactive.js";
 import { commandsLeft, recruit, upgrade, type Bot, type Purchase } from "./types.js";
+import { appendBotUltimate, withUltimatePolicy, type UltimatePolicy } from "./ultimate.js";
 
 /**
  * How a goddess judges a raid while no other squad has anyone. Nobody holds
@@ -375,6 +376,20 @@ export function createGoddess(
   };
 }
 
+/** A trial-only wrapper, keeping the original goddess and her RNG intact. */
+export function createUltimateGoddess(
+  seed: U64 | number | bigint | string,
+  params: GoddessParams,
+  policy: UltimatePolicy,
+): Bot {
+  return withUltimatePolicy(
+    createGoddess(seed, params),
+    [params.squad],
+    policy,
+    params.reactMinSeconds * TICKS_PER_SECOND,
+  );
+}
+
 /** GoddessSeat is one goddess and the squad she is switched on for. */
 export interface GoddessSeat {
   readonly bot: Bot;
@@ -388,7 +403,11 @@ export interface GoddessSeat {
  * come after the person's (0002 §8), in squad order. Used to judge the
  * goddess with some or all squads switched on (#107).
  */
-export function withGoddesses(person: Bot | null, seats: readonly GoddessSeat[]): Bot {
+export function withGoddesses(
+  person: Bot | null,
+  seats: readonly GoddessSeat[],
+  ultimateTrial = false,
+): Bot {
   const order = [...seats].sort((a, b) => a.squad - b.squad);
   for (let i = 1; i < order.length; i++) {
     if (order[i]!.squad === order[i - 1]!.squad) {
@@ -404,6 +423,7 @@ export function withGoddesses(person: Bot | null, seats: readonly GoddessSeat[])
     },
     act(v: View): Command[] {
       const cmds: Command[] = [];
+      const candidates: Command[] | undefined = ultimateTrial ? [] : undefined;
       if (person !== null) {
         const pc = person.act(v);
         for (let i = 0; i < pc.length; i++) {
@@ -416,7 +436,8 @@ export function withGoddesses(person: Bot | null, seats: readonly GoddessSeat[])
             }
           }
           if (!owned) {
-            cmds.push(c);
+            if (candidates !== undefined && c.type === CommandType.Ultimate) candidates.push(c);
+            else cmds.push(c);
           }
         }
       }
@@ -430,9 +451,12 @@ export function withGoddesses(person: Bot | null, seats: readonly GoddessSeat[])
             c.squad !== order[k]!.squad
           )
             continue;
-          cmds.push(c);
+          if (candidates !== undefined && c.type === CommandType.Ultimate) {
+            if (c.squad === order[k]!.squad) candidates.push(c);
+          } else cmds.push(c);
         }
       }
+      if (candidates !== undefined) appendBotUltimate(v, cmds, candidates);
       return cmds;
     },
   };

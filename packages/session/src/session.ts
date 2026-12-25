@@ -4,6 +4,10 @@ import {
   DEFAULT_GODDESS,
   createBot,
   createGoddess,
+  createUltimateGoddess,
+  appendBotUltimate,
+  requireUltimateTrial,
+  ultimateTrial,
   type Bot,
   type BotKindValue,
 } from "@g-iolite/bots";
@@ -212,6 +216,14 @@ function assertValidSquad(squad: number, count: number): void {
  * Never receives the run seed (rule 02 §1).
  */
 function buildSquadAdjutant(kind: BotKindValue, setup: Setup, squad: number, botSeed: number): Bot {
+  const trial = ultimateTrial(kind);
+  if (trial !== undefined) {
+    if (trial.base !== BotKind.Goddess) {
+      throw new RangeError("session: ultimate trial adjutant must be a single-squad goddess");
+    }
+    requireUltimateTrial(setup);
+    return createUltimateGoddess(botSeed, { ...DEFAULT_GODDESS, squad }, trial.policy);
+  }
   if (kind === BotKind.Goddess) {
     return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad });
   }
@@ -425,6 +437,18 @@ export class Session {
     return { queued: true, scheduledTick };
   }
 
+  private checkUltimateAdjutant(kind: BotKindValue): void {
+    const trial = ultimateTrial(kind);
+    if (trial === undefined) return;
+    if (this.playMode !== "debug") {
+      throw new RangeError("session: ultimate trial adjutant requires debug play mode");
+    }
+    if (trial.base !== BotKind.Goddess) {
+      throw new RangeError("session: ultimate trial adjutant must be a single-squad goddess");
+    }
+    requireUltimateTrial(this.setup);
+  }
+
   /**
    * Enables, switches, or disables the adjutant (goddess) for a single squad (1..the setup's squad count).
    * The adjutant receives only its kind, setup, squad, its own bot_seed, and per-tick Views—never
@@ -445,6 +469,7 @@ export class Session {
       this.adjutantLog.push({ tick: this.sim.tick(), squad, enabled: false });
       return;
     }
+    this.checkUltimateAdjutant(config.kind);
     const botSeed =
       config.bot_seed !== undefined ? config.bot_seed : deriveAdjutantSeed(this.setup, squad);
     assertValidBotSeed(botSeed);
@@ -506,6 +531,7 @@ export class Session {
       this.adjutantLog.push({ tick: this.sim.tick(), squad, enabled: false });
       return;
     }
+    if (meta?.kind !== undefined) this.checkUltimateAdjutant(meta.kind);
     if (meta?.bot_seed !== undefined) {
       assertValidBotSeed(meta.bot_seed);
     }
@@ -730,6 +756,7 @@ export class Session {
     }
     if (hasAdjutant) {
       const startView = this.sim.viewInto(this.viewBuf);
+      let candidates: Command[] | undefined;
       for (let i = 0; i < this.adjutants.length; i++) {
         const adj = this.adjutants[i];
         if (adj === null || adj === undefined) {
@@ -757,9 +784,21 @@ export class Session {
             });
             continue;
           }
-          tickCmds.push({ tick, ...cloneCommandInput(raw) });
-          this.commandSources.push("adjutant");
+          // Only the new opt-in policies participate in the optional ultimate
+          // arbitration. Preserve older/custom adjutant commands and rejections.
+          if (
+            raw.type === CommandType.Ultimate &&
+            ultimateTrial(this.adjutantKinds[i] ?? "") !== undefined
+          ) {
+            (candidates ??= []).push({ tick, ...cloneCommandInput(raw) });
+          } else {
+            tickCmds.push({ tick, ...cloneCommandInput(raw) });
+            this.commandSources.push("adjutant");
+          }
         }
+      }
+      if (candidates !== undefined && appendBotUltimate(startView, tickCmds, candidates)) {
+        this.commandSources.push("adjutant");
       }
     }
 
