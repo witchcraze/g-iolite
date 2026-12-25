@@ -194,3 +194,35 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     expect(snipe.changes).toContain("闇だまり・灯喰い全型へのダメージ2倍");
   });
 });
+
+describe("ordinary lineage slot rows (#174)", () => {
+  it("shows the two tier requirements and only same-lineage sharing", () => {
+    const profile = {
+      ...firstProfile(),
+      stars: 40000,
+      opened: [
+        "squads_2",
+        "squads_3",
+        "squads_4",
+        "squad_limit_up_1",
+        "squad_limit_up_2",
+        "job_knight",
+      ],
+    };
+    const rows = chartRows(profile);
+    expect(rows.find((r) => r.id === "ability_slots_2")).toBeUndefined();
+    expect(rows.find((r) => r.id === "ability_slots_warrior_2")).toMatchObject({
+      price: 6000,
+      status: "available",
+      changes: ["同系統のシルバー・ゴールドで共有"],
+    });
+    expect(rows.find((r) => r.id === "ability_slots_warrior_3")).toMatchObject({
+      price: 9000,
+      status: "locked",
+      changes: ["同系統のゴールドのみ"],
+    });
+    expect(rows.find((r) => r.id === "ability_slots_archer_2")).toMatchObject({
+      status: "locked",
+    });
+  });
+});

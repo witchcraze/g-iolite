@@ -5,7 +5,7 @@ import {
   moreSquadsSetup,
   type Setup,
 } from "@g-iolite/core";
-import { stage4JobSetup } from "@g-iolite/core/meta";
+import { stage4JobSetup, stage5AbilitySetup } from "@g-iolite/core/meta";
 import { describe, expect, it } from "vitest";
 import {
   Session,
@@ -18,7 +18,9 @@ import {
   runFromProfile,
   withGoddess,
   withJobAbility,
+  withJobAbilityAt,
   withSquadJob,
+  writeProfile,
   type SavedProfile,
   type SetupPresetName,
 } from "../src/index.js";
@@ -266,5 +268,98 @@ describe("ordinary upper job unlock and stage-4 trial parity (#173)", () => {
         normalOrigin: normalOriginFromProfile(restored.value),
       }).view().squads[0]!.ultimate,
     ).toMatchObject({ job: "paladin", ready: false, remaining_ticks: 600 });
+  });
+});
+
+describe("ordinary lineage slots (#174)", () => {
+  it.each([1, 2, 3] as const)(
+    "names the same stage-5 slots-%i comparison in debug presets",
+    (cap) => {
+      expect(resolveSetupPreset(`stage5_slots_${cap}`)).toEqual(stage5AbilitySetup(cap));
+    },
+  );
+
+  const base = () =>
+    saved({
+      stars: 50000,
+      opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
+    });
+
+  it("purchases shared slots, edits and reloads flat distinct cross-job equipment", () => {
+    let profile = base();
+    for (const id of [
+      "job_knight",
+      "job_paladin",
+      "job_archer",
+      "ability_brace",
+      "ability_charge",
+      "ability_snipe",
+    ]) {
+      profile = openForNextRun(profile, id);
+    }
+    profile = withSquadJob(profile, 1, "paladin");
+    profile = withJobAbility(profile, "paladin", "snipe");
+    expect(withJobAbilityAt(profile, "paladin", 2, "brace")).toBe(profile);
+    profile = openForNextRun(profile, "ability_slots_warrior_2");
+    expect(runFromProfile(profile).setup.ability_slots).toEqual({ knight: 2, paladin: 2 });
+    profile = withJobAbilityAt(profile, "paladin", 2, "brace");
+    expect(withJobAbilityAt(profile, "paladin", 2, "snipe")).toBe(profile);
+    expect(withJobAbilityAt(profile, "paladin", 3, "charge")).toBe(profile);
+    profile = openForNextRun(profile, "ability_slots_warrior_3");
+    profile = withJobAbilityAt(profile, "paladin", 3, "charge");
+    expect(profile.formation?.abilities).toEqual([
+      { job: "paladin", ability: "snipe" },
+      { job: "paladin", ability: "brace" },
+      { job: "paladin", ability: "charge" },
+    ]);
+    expect(readProfile(writeProfile(profile))).toEqual({ ok: true, value: profile });
+    expect(withJobAbilityAt(profile, "paladin", 2, null).formation?.abilities).toEqual([
+      { job: "paladin", ability: "snipe" },
+      { job: "paladin", ability: "charge" },
+    ]);
+    expect(runFromProfile(profile).setup.abilities).toEqual([
+      { job: "paladin", ability: "brace" },
+      { job: "paladin", ability: "charge" },
+      { job: "paladin", ability: "snipe" },
+    ]);
+    const cfg = {
+      seed: 2,
+      playMode: "normal" as const,
+      setup: runFromProfile(profile).setup,
+      normalOrigin: normalOriginFromProfile(profile),
+    };
+    const session = new Session(cfg);
+    while (!session.over()) session.stepOnce();
+    const replay = session.replay();
+    expect(replay.normal_origin).toEqual(cfg.normalOrigin);
+    expect(replaySession(replay)).toEqual({ replay, result: session.result() });
+    expect(
+      () =>
+        new Session({ ...cfg, setup: { ...cfg.setup, ability_slots: { paladin: 2, knight: 3 } } }),
+    ).toThrow(/differs from normal plan/);
+    expect(() => replaySession({ ...replay, normal_origin: undefined })).toThrow(/normal origin/);
+  });
+
+  it("requires normal origin even with all Bronze selected and preserves old headless and debug trials", () => {
+    let profile = base();
+    for (const id of ["job_knight", "ability_slots_warrior_2"])
+      profile = openForNextRun(profile, id);
+    const { setup } = runFromProfile(profile);
+    expect(setup.ability_slots).toEqual({ knight: 2 });
+    expect(setup.ultimate_jobs).toBeUndefined();
+    expect(() => new Session({ seed: 1, setup, playMode: "normal" })).toThrow(/normal origin/);
+    expect(() => new Session({ seed: 1, setup })).not.toThrow();
+    expect(() => new Session({ seed: 1, setup, playMode: "debug" })).not.toThrow();
+    const session = new Session({
+      seed: 1,
+      setup,
+      playMode: "normal",
+      normalOrigin: normalOriginFromProfile(profile),
+    });
+    while (!session.over()) session.stepOnce();
+    const replay = session.replay();
+    expect(replay.normal_origin).toEqual(normalOriginFromProfile(profile));
+    expect(replaySession(replay)).toEqual({ replay, result: session.result() });
+    expect(() => replaySession({ ...replay, normal_origin: undefined })).toThrow(/normal origin/);
   });
 });

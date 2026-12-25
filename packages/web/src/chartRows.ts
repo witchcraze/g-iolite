@@ -42,6 +42,8 @@ export function chartItemName(item: ChartItem): string {
       return `アビリティ：${abilityLabel(e.ability)}`;
     case "tuning":
       return item.id;
+    case "lineage_ability_slots":
+      return `${jobLabel(e.lineage)}系統：アビリティ${e.slots}枠`;
     case "ability_slots":
       return `アビリティ枠：${e.slots}つ`;
     case "job_level":
@@ -154,7 +156,11 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
         ? abilityDescription(item.effect.ability)
         : item.effect.kind === "job" && normalJobHasUltimate(item.effect.job)
           ? "必殺技も開放（追加購入なし）"
-          : undefined;
+          : item.effect.kind === "lineage_ability_slots"
+            ? item.effect.slots === 2
+              ? "同系統のシルバー・ゴールドで共有"
+              : "同系統のゴールドのみ"
+            : undefined;
     return {
       id: item.id,
       name: chartItemName(item),

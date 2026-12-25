@@ -360,6 +360,13 @@ export class Session {
     ) {
       throw new RangeError("session: ultimate_jobs requires debug play mode or a normal origin");
     }
+    if (
+      this.playMode === "normal" &&
+      this.normalOrigin === undefined &&
+      this.setup.ability_slots !== undefined
+    ) {
+      throw new RangeError("session: ability_slots requires a normal origin in normal play");
+    }
     const n = squadCount(this.setup);
     if (this.playMode !== "debug" && n > NORMAL_MAX_SQUADS) {
       throw new RangeError(
@@ -463,9 +470,10 @@ export class Session {
     return {
       ...base,
       ...(this.playMode !== undefined ? { play_mode: this.playMode } : {}),
-      // Only the new technique path needs additional provenance. Retain the
-      // exact outer shape of earlier technique-free and debug replays.
-      ...(this.normalOrigin !== undefined && this.setup.ultimate_jobs !== undefined
+      // Normal technique and multi-slot entitlements need the profile-derived
+      // origin. Retain the shape of older one-slot/technique-free replays.
+      ...(this.normalOrigin !== undefined &&
+      (this.setup.ultimate_jobs !== undefined || this.setup.ability_slots !== undefined)
         ? { normal_origin: copyNormalOrigin(this.normalOrigin) }
         : {}),
       command_sources: [...this.commandSources],

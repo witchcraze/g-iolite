@@ -8,7 +8,7 @@ import {
   moreSquadsSetup,
   type Setup,
 } from "@g-iolite/core";
-import { setupUpTo, stage4JobSetup } from "@g-iolite/core/meta";
+import { setupUpTo, stage4JobSetup, stage5AbilitySetup } from "@g-iolite/core/meta";
 import { DEFAULT_ADJUTANT_KIND } from "./session.js";
 
 interface SetupPreset {
@@ -185,6 +185,10 @@ const SETUP_PRESETS = {
     goddess: BotKind.ApprenticeGoddess,
   },
   stage4_gold: { setup: () => stage4JobSetup(JobTier.Gold), goddess: BotKind.ApprenticeGoddess },
+  // Same Gold lineup / normal techniques, progressively opened equipment (#174).
+  stage5_slots_1: { setup: () => stage5AbilitySetup(1), goddess: BotKind.UltimateGoddess },
+  stage5_slots_2: { setup: () => stage5AbilitySetup(2), goddess: BotKind.UltimateGoddess },
+  stage5_slots_3: { setup: () => stage5AbilitySetup(3), goddess: BotKind.UltimateGoddess },
 } as const satisfies Readonly<Record<string, SetupPreset>>;
 
 /** Name of a built-in setup, which clients can select without importing core runtime code. */
