@@ -49,7 +49,7 @@ export interface UltimateRecord {
 }
 
 export interface RunRecord {
-  /** Actual successful trial casts; absent from older/no-cast runs. */
+  /** Actual successful technique casts; absent from older/no-cast runs. */
   ultimates?: UltimateRecord[];
   /** ともしび the run started with (Tuning.start_loot, #98). */
   loot_start_centi: number;
@@ -126,7 +126,7 @@ export const EV_ENEMY_HIT = 20; // (tick, kind, enemyId, advId, dmg)
 // Folded into the state hash like 1–17.
 export const EV_DEPTH = 21; // (tick, kind, newDepth)
 
-// Trial presentation notifications; the simulation folds the actual committed
+// Technique presentation notifications; the simulation folds the actual committed
 // effects into its hash independently of whether a sink is installed.
 export const EV_ULTIMATE = 22; // (tick, kind, squad, jobIndex, targetCount)
 export const EV_ULTIMATE_HIT = 23; // (tick, kind, squad, enemyId, effectiveDamage)

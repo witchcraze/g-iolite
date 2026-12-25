@@ -8,6 +8,9 @@ import {
   Session,
   attachSessionWorker,
   deriveAdjutantSeed,
+  firstProfile,
+  normalOriginFromProfile,
+  resolveSetupPreset,
   replaySession,
   type WorkerClock,
   type WorkerMessagePort,
@@ -103,6 +106,40 @@ function latestTick(port: FakeWorkerPort) {
 }
 
 describe("SessionWorkerHost", () => {
+  it("requires a legal profile-derived origin for ordinary Worker launches (#450)", () => {
+    const port = new FakeWorkerPort();
+    const host = attachSessionWorker(port, new FakeClock());
+    const normalOrigin = normalOriginFromProfile(firstProfile());
+    const trial = resolveSetupPreset("jobs_gold_ultimate");
+    port.receive({ type: "start", config: { seed: 1, playMode: "normal", setup: trial } });
+    expect(port.sent.at(-1)).toMatchObject({
+      type: "error",
+      message: expect.stringMatching(/normal origin/),
+    });
+    port.receive({
+      type: "start",
+      config: { seed: 1, playMode: "normal", setup: trial, normalOrigin },
+    });
+    expect(port.sent.at(-1)).toMatchObject({
+      type: "error",
+      message: expect.stringMatching(/normal plan/),
+    });
+    port.receive({
+      type: "start",
+      config: { seed: 1, playMode: "debug", setup: trial, normalOrigin },
+    });
+    expect(port.sent.at(-1)).toMatchObject({
+      type: "error",
+      message: expect.stringMatching(/normal play mode/),
+    });
+    port.receive({ type: "start", config: { seed: 1, playMode: "normal", normalOrigin } });
+    expect(port.sent.at(-1)).toMatchObject({
+      type: "started",
+      setup: resolveSetupPreset("first_state"),
+    });
+    host.dispose();
+  });
+
   it("runs a full session over Web Worker messages including per-squad adjutant toggle, chunked catch-up, and matches runSim", () => {
     const port = new FakeWorkerPort();
     const clock = new FakeClock();

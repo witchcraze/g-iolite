@@ -8,9 +8,11 @@ import {
   resolveTuning,
   adjutantKindForPreset,
   applyRunResult,
+  normalOriginFromProfile,
   resolveSetupPreset,
   runFromProfile,
   starsForRun,
+  type NormalRunOrigin,
   type ProfileRun,
   type SessionReplay,
 } from "@g-iolite/session";
@@ -67,19 +69,23 @@ async function bootstrap(): Promise<void> {
   // A debug page has no normal-profile capability at all, including import,
   // export, formation, account, or the reward path.
   const store = isDebug ? null : new ProfileStore(browserStorage());
-  const nextRun: () => ProfileRun =
+  const nextRun: () => ProfileRun & { readonly normalOrigin?: NormalRunOrigin } =
     store === null
       ? () => ({
           setup: resolveSetupPreset(parsedUrl.setupPreset),
           goddess: adjutantKindForPreset(parsedUrl.setupPreset),
           adjutants: {},
         })
-      : () => runFromProfile(store.profile());
+      : () => {
+          const profile = store.profile();
+          return { ...runFromProfile(profile), normalOrigin: normalOriginFromProfile(profile) };
+        };
   // The current profile has only one goddess kind; picked runs can use the old unnamed bot.
   const initialRun = nextRun();
   const goddessKind = initialRun.goddess;
-  // Debug capability, not a separate list of the named trial presets.
-  const ultimateTrial = isDebug && (initialRun.setup.ultimate_jobs?.length ?? 0) > 0;
+  // A normal formation can acquire a technique *after* this page opens.
+  // The selected squad's live View decides whether its button is shown.
+  const ultimateControl = !isDebug || (initialRun.setup.ultimate_jobs?.length ?? 0) > 0;
   const goddessName = goddessLabel(goddessKind);
 
   const renderer = new TopDownRenderer(stageRoot, parsedUrl.debug);
@@ -132,6 +138,7 @@ async function bootstrap(): Promise<void> {
       playMode: parsedUrl.mode,
       setup: run.setup,
       adjutants: run.adjutants,
+      ...(run.normalOrigin !== undefined ? { normalOrigin: run.normalOrigin } : {}),
       maxCatchUpTicks: Math.max(1, Math.min(DEFAULT_MAX_CATCH_UP_TICKS, lead)),
     });
     syncHud();
@@ -282,7 +289,7 @@ async function bootstrap(): Promise<void> {
           syncHud();
         }
       },
-      ...(ultimateTrial && {
+      ...(ultimateControl && {
         onUltimate: (squad: number) => {
           const state = client.getState();
           if (

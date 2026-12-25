@@ -9,6 +9,7 @@ import {
 } from "../setup.js";
 import type { TuningOverrides } from "../tuning.js";
 import { JobTier } from "../content/index.js";
+import { ultimateForJob } from "../ultimate.js";
 import { JOB_BRANCHES, defaultChart, type Chart } from "./chart.js";
 import {
   MetaReason,
@@ -128,6 +129,15 @@ export function firstFormation(range: OpenRange): Formation {
   };
 }
 
+/** True for an upper job whose base technique is acquired with the job (#450). */
+export function normalJobHasUltimate(name: string): boolean {
+  const job = tables.jobs.find((j) => j.name === name);
+  return (
+    (job?.tier === JobTier.Silver || job?.tier === JobTier.Gold) &&
+    ultimateForJob(name) !== undefined
+  );
+}
+
 /**
  * Builds the run plan of a profile and a formation. Every pick outside what is
  * open is refused with its reason, and then there is no plan.
@@ -192,6 +202,11 @@ export function planRun(
   // (one adventurer in squad 1), and the weaker upgrade step and larger spawns
   // (#122). Which stage changes them is undecided.
   const base = firstStateSetup();
+  // Only jobs in the picked formation need technique permission (#450).
+  // Every one of these has already passed the profile/open-job check above.
+  const ultimateJobs = open.jobs.filter(
+    (job) => formation.squad_jobs.includes(job) && normalJobHasUltimate(job),
+  );
   const setup: Setup = {
     ...base,
     unlocked: { jobs: open.jobs, abilities: open.abilities },
@@ -205,6 +220,7 @@ export function planRun(
         .filter((a) => a.job === job)
         .map((a) => ({ job: a.job, ability: a.ability })),
     ),
+    ...(ultimateJobs.length > 0 ? { ultimate_jobs: ultimateJobs } : {}),
     tuning: open.tuning,
   };
   return {
@@ -246,7 +262,11 @@ export function stage4JobSetup(tier: number): Setup {
     chart,
   );
   if (!plan.ok) throw new Error(`core: invalid stage-4 trial: ${JSON.stringify(plan.errors)}`);
-  return plan.value.setup;
+  // Historical stage-4 comparison (#136): keep its no-technique control
+  // unchanged even though a new ordinary profile run gets techniques (#450).
+  const { ultimate_jobs: _techniques, ...control } = plan.value.setup;
+  void _techniques;
+  return control;
 }
 
 /**

@@ -31,6 +31,7 @@ import {
   type View,
   type ViewBuffer,
 } from "@g-iolite/core";
+import { planRun } from "@g-iolite/core/meta";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
@@ -41,6 +42,7 @@ import {
   type CommandSource,
   type EnqueueReceipt,
   type ExternalCommandSource,
+  type NormalRunOrigin,
   type PlayMode,
   type SessionConfig,
   type SessionEvent,
@@ -165,6 +167,40 @@ function cloneSetup(s: Setup): Setup {
   };
 }
 
+function copyNormalOrigin(origin: NormalRunOrigin): NormalRunOrigin {
+  return {
+    opened: [...origin.opened],
+    formation: {
+      squad_jobs: [...origin.formation.squad_jobs],
+      abilities: origin.formation.abilities.map(({ job, ability }) => ({ job, ability })),
+    },
+  };
+}
+
+/** Compare plain wire data independent of the order of JSON object keys.
+ * List order still matters; extra trial fields cannot match a normal plan. */
+function sameData(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      right.every((v, i) => Object.hasOwn(left, i) && sameData(left[i], v))
+    );
+  }
+  if (left === null || right === null || typeof left !== "object" || typeof right !== "object") {
+    return false;
+  }
+  const a = left as Readonly<Record<string, unknown>>;
+  const b = right as Readonly<Record<string, unknown>>;
+  const keys = Object.keys(a).filter((k) => a[k] !== undefined);
+  return (
+    keys.length === Object.keys(b).filter((k) => b[k] !== undefined).length &&
+    keys.every((k) => Object.hasOwn(b, k) && sameData(a[k], b[k]))
+  );
+}
+
 function cloneCommandInput(cmd: CommandInput): CommandInput {
   return {
     type: cmd.type,
@@ -215,7 +251,13 @@ function assertValidSquad(squad: number, count: number): void {
  * Builds a single-squad adjutant bot from kind, setup, squad, and its own bot_seed.
  * Never receives the run seed (rule 02 §1).
  */
-function buildSquadAdjutant(kind: BotKindValue, setup: Setup, squad: number, botSeed: number): Bot {
+function buildSquadAdjutant(
+  kind: BotKindValue,
+  setup: Setup,
+  squad: number,
+  botSeed: number,
+  normalUltimate: boolean,
+): Bot {
   const trial = ultimateTrial(kind);
   if (trial !== undefined) {
     if (trial.base !== BotKind.Goddess) {
@@ -234,7 +276,10 @@ function buildSquadAdjutant(kind: BotKindValue, setup: Setup, squad: number, bot
     return createGoddess(botSeed, { ...DEFAULT_GODDESS, squad, compositionJudgment: true });
   }
   if (kind === BotKind.ApprenticeGoddess) {
-    return createGoddess(botSeed, { ...APPRENTICE_GODDESS, squad });
+    const params = { ...APPRENTICE_GODDESS, squad };
+    return normalUltimate
+      ? createUltimateGoddess(botSeed, params, "situational")
+      : createGoddess(botSeed, params);
   }
   return createBot(kind, cloneSetup(setup), botSeed);
 }
@@ -249,6 +294,7 @@ export class Session {
   private readonly sim: Sim;
   private readonly setup: Setup;
   private readonly playMode: PlayMode | undefined;
+  private readonly normalOrigin: NormalRunOrigin | undefined;
   private readonly viewBuf: ViewBuffer = createViewBuffer();
   private readonly maxCatchUpTicks: number;
   private speed: number;
@@ -278,7 +324,28 @@ export class Session {
 
     this.speed = speed;
     this.maxCatchUpTicks = maxCatchUpTicks;
-    this.setup = cloneSetup(configSetup({ seed: cfg.seed, setup: cfg.setup }));
+    if (cfg.normalOrigin !== undefined) {
+      if (this.playMode !== "normal") {
+        throw new RangeError("session: normalOrigin requires normal play mode");
+      }
+      const origin = cfg.normalOrigin;
+      const plan = planRun(
+        { stars: 0, opened: origin.opened },
+        { ...origin.formation, goddess_squads: [] },
+      );
+      if (!plan.ok) {
+        throw new RangeError(`session: invalid normal origin: ${plan.errors[0]!.detail}`);
+      }
+      if (cfg.setup !== undefined && !sameData(cfg.setup, plan.value.setup)) {
+        throw new RangeError("session: setup differs from normal plan");
+      }
+      this.normalOrigin = copyNormalOrigin(origin);
+      this.setup = cloneSetup(plan.value.setup);
+    } else {
+      // Old/headless inputs are still reproducible. In particular a normal
+      // mode string alone never authorizes a technique-enabled raw Setup.
+      this.setup = cloneSetup(configSetup({ seed: cfg.seed, setup: cfg.setup }));
+    }
     if (
       this.playMode !== "debug" &&
       Array.isArray(this.setup.enemy_kinds) &&
@@ -286,8 +353,12 @@ export class Session {
     ) {
       throw new RangeError("session: ranged enemy requires debug play mode");
     }
-    if (this.playMode !== "debug" && this.setup.ultimate_jobs !== undefined) {
-      throw new RangeError("session: ultimate_jobs requires debug play mode");
+    if (
+      this.playMode !== "debug" &&
+      this.normalOrigin === undefined &&
+      this.setup.ultimate_jobs !== undefined
+    ) {
+      throw new RangeError("session: ultimate_jobs requires debug play mode or a normal origin");
     }
     const n = squadCount(this.setup);
     if (this.playMode !== "debug" && n > NORMAL_MAX_SQUADS) {
@@ -392,6 +463,11 @@ export class Session {
     return {
       ...base,
       ...(this.playMode !== undefined ? { play_mode: this.playMode } : {}),
+      // Only the new technique path needs additional provenance. Retain the
+      // exact outer shape of earlier technique-free and debug replays.
+      ...(this.normalOrigin !== undefined && this.setup.ultimate_jobs !== undefined
+        ? { normal_origin: copyNormalOrigin(this.normalOrigin) }
+        : {}),
       command_sources: [...this.commandSources],
       adjutant_log: this.adjutantLog.map((entry) => ({ ...entry })),
     };
@@ -437,7 +513,14 @@ export class Session {
     return { queued: true, scheduledTick };
   }
 
+  private normalUltimate(): boolean {
+    return this.normalOrigin !== undefined && this.setup.ultimate_jobs !== undefined;
+  }
+
   private checkUltimateAdjutant(kind: BotKindValue): void {
+    if (this.normalOrigin !== undefined && kind !== BotKind.ApprenticeGoddess) {
+      throw new RangeError("session: normal profile requires apprentice goddess");
+    }
     const trial = ultimateTrial(kind);
     if (trial === undefined) return;
     if (this.playMode !== "debug") {
@@ -473,7 +556,16 @@ export class Session {
     const botSeed =
       config.bot_seed !== undefined ? config.bot_seed : deriveAdjutantSeed(this.setup, squad);
     assertValidBotSeed(botSeed);
-    this.adjutants[idx] = buildSquadAdjutant(config.kind, this.setup, squad, botSeed);
+    if (this.normalOrigin !== undefined && botSeed !== deriveAdjutantSeed(this.setup, squad)) {
+      throw new RangeError("session: normal profile requires its derived goddess seed");
+    }
+    this.adjutants[idx] = buildSquadAdjutant(
+      config.kind,
+      this.setup,
+      squad,
+      botSeed,
+      this.normalUltimate(),
+    );
     this.adjutants[idx]!.useTerrain?.(this.sim.terrainView());
     this.adjutantKinds[idx] = config.kind;
     this.adjutantLog.push({
@@ -530,6 +622,9 @@ export class Session {
       this.adjutantKinds[idx] = null;
       this.adjutantLog.push({ tick: this.sim.tick(), squad, enabled: false });
       return;
+    }
+    if (this.normalOrigin !== undefined) {
+      throw new RangeError("session: normal profile does not take custom adjutants");
     }
     if (meta?.kind !== undefined) this.checkUltimateAdjutant(meta.kind);
     if (meta?.bot_seed !== undefined) {
@@ -784,11 +879,12 @@ export class Session {
             });
             continue;
           }
-          // Only the new opt-in policies participate in the optional ultimate
-          // arbitration. Preserve older/custom adjutant commands and rejections.
+          // Only technique-aware trial policies and the normal apprentice
+          // participate in arbitration. Preserve older/custom commands.
           if (
             raw.type === CommandType.Ultimate &&
-            ultimateTrial(this.adjutantKinds[i] ?? "") !== undefined
+            (ultimateTrial(this.adjutantKinds[i] ?? "") !== undefined ||
+              (this.normalUltimate() && this.adjutantKinds[i] === BotKind.ApprenticeGoddess))
           ) {
             (candidates ??= []).push({ tick, ...cloneCommandInput(raw) });
           } else {
@@ -827,6 +923,7 @@ export function replaySession(replay: SessionReplay): {
     seed: replay.seed,
     setup: replay.setup,
     ...(replay.play_mode !== undefined ? { playMode: replay.play_mode } : {}),
+    ...(replay.normal_origin !== undefined ? { normalOrigin: replay.normal_origin } : {}),
   });
   let cmdIdx = 0;
   let logIdx = 0;

@@ -17,6 +17,10 @@ import {
   replaySession,
   resolveSetupPreset,
   firstProfile,
+  normalOriginFromProfile,
+  openForNextRun,
+  withSquadJob,
+  withGoddess,
   runFromProfile,
 } from "../src/index.js";
 
@@ -190,4 +194,136 @@ describe("ultimate trial Session boundary (#156)", () => {
     expect(replay.command_sources).toContain("adjutant");
     expect(replaySession(replay)).toEqual({ result: session.result(), replay });
   }, 20_000);
+});
+
+describe("normal profile techniques (#450)", () => {
+  const paid = () => {
+    let p = { ...firstProfile(), stars: 100_000 };
+    for (const id of [
+      "squads_2",
+      "squads_3",
+      "squads_4",
+      "squad_limit_up_1",
+      "squad_limit_up_2",
+      "start_loot_up_1",
+      "income_up_1",
+      "job_knight",
+      "job_paladin",
+      "job_archer",
+      "job_ranger",
+    ])
+      p = openForNextRun(p, id);
+    return withSquadJob(withSquadJob(p, 1, "paladin"), 2, "ranger");
+  };
+  const config = () => {
+    const p = paid();
+    return {
+      seed: 1,
+      playMode: "normal" as const,
+      setup: runFromProfile(p).setup,
+      normalOrigin: normalOriginFromProfile(p),
+    };
+  };
+
+  it("derives a normal Setup, rejects raw or mismatching technique and debug settings", () => {
+    const cfg = config();
+    expect(cfg.setup.ultimate_jobs).toEqual(["ranger", "paladin"]);
+    expect(new Session(cfg).getSetup()).toEqual(cfg.setup);
+    expect(new Session({ ...cfg, setup: undefined }).getSetup()).toEqual(cfg.setup);
+    expect(() => new Session({ ...cfg, normalOrigin: undefined })).toThrow(/normal origin/);
+    expect(() => new Session({ ...cfg, playMode: "debug" })).toThrow(/normal play mode/);
+    for (const patch of [
+      { ultimate_jobs: ["knight", "ranger", "paladin"] }, // purchased but unselected
+      { ultimate_jobs: ["ranger"] },
+      { ultimate_jobs: ["warrior", "ranger", "paladin"] },
+      { tuning: { ...cfg.setup.tuning, start_loot: 999999 } },
+      { ability_slots: { paladin: 3 } },
+      { nest_composition: true },
+      { enemy_kinds: ["normal", "ranged"] },
+    ])
+      expect(() => new Session({ ...cfg, setup: { ...cfg.setup, ...patch } })).toThrow(
+        /normal plan/,
+      );
+    expect(
+      () =>
+        new Session({
+          ...cfg,
+          normalOrigin: { ...cfg.normalOrigin, opened: [] },
+        }),
+    ).toThrow(/invalid normal origin/);
+    expect(
+      () =>
+        new Session({
+          ...cfg,
+          normalOrigin: {
+            ...cfg.normalOrigin,
+            formation: {
+              ...cfg.normalOrigin.formation,
+              squad_jobs: ["saint"],
+            },
+          },
+        }),
+    ).toThrow(/invalid normal origin/);
+    const session = new Session(cfg);
+    expect(() => session.setSquadAdjutant(1, { kind: BotKind.UltimateGoddess })).toThrow(
+      /normal profile/,
+    );
+    expect(() => session.setSquadAdjutant(1, { kind: BotKind.Goddess })).toThrow(/normal profile/);
+    expect(() =>
+      session.setSquadAdjutant(1, { kind: BotKind.ApprenticeGoddess, bot_seed: 0 }),
+    ).toThrow(/derived goddess seed/);
+    expect(() => session.setCustomSquadAdjutant(1, { act: () => [] })).toThrow(/custom adjutants/);
+    session.enqueue(cast(1));
+    session.enqueue(cast(2));
+    session.enqueue({ type: CommandType.Buy, squad: 2, node: NodeName.Deploy });
+    session.enqueue({ type: CommandType.Buy, squad: 3, node: NodeName.Deploy });
+    session.enqueue(cast(3));
+    const step = session.stepOnce();
+    expect(step.rejections.map((r) => r.reason)).toEqual([
+      RejectReason.UltimateCooldown,
+      RejectReason.Undeployed,
+      RejectReason.UltimateLocked,
+    ]);
+    expect(step.view.commands_used).toBe(2);
+  });
+
+  it("preserves normal origin and reconstructs ordinary goddess technique decisions", () => {
+    let p = paid();
+    for (let q = 1; q <= 4; q++) p = withGoddess(p, q, true);
+    const run = runFromProfile(p);
+    const session = new Session({
+      ...config(),
+      setup: run.setup,
+      adjutants: run.adjutants,
+    });
+    expect(session.enqueue(cast(1))).toMatchObject({
+      queued: false,
+      rejectedReason: SESSION_REJECT_ADJUTANT_ACTIVE,
+    });
+    while (!session.over()) session.advanceBy(60_000);
+    const replay = JSON.parse(JSON.stringify(session.replay()));
+    expect(replay.normal_origin).toEqual(normalOriginFromProfile(p));
+    expect(replay.normal_origin).not.toHaveProperty("stars");
+    const casts = session.result().record.ultimates ?? [];
+    expect(casts.length).toBeGreaterThan(0);
+    expect(casts.every((c) => c.squad === 1 || c.squad === 2)).toBe(true);
+    expect(replay.commands.filter((c: { type: string }) => c.type === "ultimate")).toHaveLength(
+      casts.length,
+    );
+    expect(replay.adjutant_log.map((e: { kind: string }) => e.kind)).toEqual(
+      Array(4).fill("apprentice_goddess"),
+    );
+    expect(replaySession(replay)).toEqual({ replay, result: session.result() });
+    expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(
+      session.result(),
+    );
+    expect(() => replaySession({ ...replay, normal_origin: undefined })).toThrow(/normal origin/);
+    expect(() => replaySession({ ...replay, play_mode: "debug" })).toThrow(/normal play mode/);
+    expect(() =>
+      replaySession({
+        ...replay,
+        setup: { ...replay.setup, tuning: { ...replay.setup.tuning, start_loot: 99999 } },
+      }),
+    ).toThrow(/normal plan/);
+  });
 });

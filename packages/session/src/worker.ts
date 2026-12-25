@@ -209,6 +209,9 @@ export class SessionWorkerHost {
   private handleRequest(req: WorkerRequest): void {
     switch (req.type) {
       case "start": {
+        if (req.config.playMode === "normal" && req.config.normalOrigin === undefined) {
+          throw new RangeError("session worker: normal play requires a normal origin");
+        }
         const session = new Session(req.config);
         session.syncClock(req.nowMs ?? this.clock.now());
         this.stopSession();

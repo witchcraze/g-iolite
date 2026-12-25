@@ -376,7 +376,7 @@ export function createGoddess(
   };
 }
 
-/** A trial-only wrapper, keeping the original goddess and her RNG intact. */
+/** Optional technique wrapper, keeping the original goddess and her RNG intact. */
 export function createUltimateGoddess(
   seed: U64 | number | bigint | string,
   params: GoddessParams,

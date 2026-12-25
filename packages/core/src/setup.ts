@@ -45,7 +45,7 @@ export interface Setup {
   readonly abilities: readonly JobAbility[];
   /** Opt-in per-job ability capacity (1–3 for the prototype). Omitted jobs have one slot. */
   readonly ability_slots?: Readonly<Record<string, number>>;
-  /** Explicit debug trial permission, by unlocked job ID; absent/empty means no technique. */
+  /** Technique permission by unlocked job ID (ordinary plan or explicit trial); absent/empty means none. */
   readonly ultimate_jobs?: readonly string[];
   /**
    * The enemy kinds that may come out of nests (#160): "normal"; "strong", from

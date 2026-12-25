@@ -410,10 +410,7 @@ export class ResultModalController {
     this.addKeyValue(cmdGrid, "冒険者のダウン回数", String(res.record.downs));
     this.addKeyValue(cmdGrid, "出張所に到達した敵", String(res.record.arrivals));
     this.addKeyValue(cmdGrid, "出現した敵の総数", String(res.record.spawned));
-    const trial =
-      this.currentReplay?.play_mode === "debug" &&
-      this.currentReplay.setup.ultimate_jobs !== undefined;
-    if (trial) {
+    if ((this.currentReplay?.setup.ultimate_jobs?.length ?? 0) > 0) {
       const casts = res.record.ultimates ?? [];
       this.addKeyValue(cmdGrid, "必殺技の発動回数", String(casts.length));
       if (casts.length > 0) {

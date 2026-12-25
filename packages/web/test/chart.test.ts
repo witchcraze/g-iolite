@@ -180,6 +180,9 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     const ranger = chartRows(profile).find((r) => r.id === "job_ranger")!;
     const bowmaster = chartRows(profile).find((r) => r.id === "job_bowmaster")!;
     expect(ranger).toMatchObject({ name: "職：狩人", price: 2400, status: "short" });
+    expect(ranger.changes).toContain("必殺技も開放（追加購入なし）");
+    expect(archer.changes).not.toContain("必殺技も開放（追加購入なし）");
+    expect(bowmaster.changes).toContain("必殺技も開放（追加購入なし）");
     expect(bowmaster).toMatchObject({
       name: "職：弓聖",
       price: 4800,

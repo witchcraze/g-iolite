@@ -2,6 +2,7 @@ import {
   MetaReason,
   defaultChart,
   isAvailable,
+  normalJobHasUltimate,
   openItem,
   tuningChanges,
   type Chart,
@@ -149,7 +150,11 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
     const opened = openItem(profile, item.id, chart);
     const refusal = opened.ok ? null : opened.errors[0]!.reason;
     const description =
-      item.effect.kind === "ability" ? abilityDescription(item.effect.ability) : undefined;
+      item.effect.kind === "ability"
+        ? abilityDescription(item.effect.ability)
+        : item.effect.kind === "job" && normalJobHasUltimate(item.effect.job)
+          ? "必殺技も開放（追加購入なし）"
+          : undefined;
     return {
       id: item.id,
       name: chartItemName(item),
