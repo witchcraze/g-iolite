@@ -23,7 +23,7 @@ const once = (s, a, b) => {
   return s.replace(a, b);
 };
 const add = (s, a, b) => once(s, a, a + "\n" + b);
-function decorate(s) {
+function decorate(s, project = false) {
   assert.equal(sha(s), prior.compiled.overlay);
   assert(
     s.indexOf("this.command(i, c);") < s.indexOf("this.updateDepth();") &&
@@ -69,6 +69,34 @@ function decorate(s) {
       this.eventSink?.(this.tickNum,121,e.stage,ss,e.weight,e.hp,hp,e.attack,atk,Number(this.overflowing()),e.kind);
    }`,
   );
+  if (project) {
+    // Only the spawnDue call supplies a stat stage. addEnemy retains its
+    // reward stage and all other callers use their original stage.
+    s = once(
+      s,
+      "addEnemy(kind, stage, pos, weight = 1000) {",
+      "addEnemy(kind, stage, pos, weight = 1000, statStage = stage) {",
+    );
+    s = once(s, "const mult = this.statMult[st];", "const mult = this.statMult[statStage];");
+    s = once(
+      s,
+      "const idx = this.addEnemy(sp.kinds[j], stage, sp.position, sp.weight);",
+      `
+      const dSpawn=tables.enemies[sp.kinds[j]], shadow=Math.min((this.shadowDepth??1)-1,MAX_DEPTH);
+      const stat=dSpawn.role===Role.Normal&&dSpawn.scales?Math.max(stage,shadow):stage;
+      const idx=this.addEnemy(sp.kinds[j],stage,sp.position,sp.weight,stat);`,
+    );
+    s = once(
+      s,
+      "this.eventSink?.(this.tickNum,121,e.stage,ss,e.weight,e.hp,hp,e.attack,atk,Number(this.overflowing()),e.kind);",
+      `
+      const baseMult=this.statMult[e.stage];
+      let baseHP=Math.trunc(d.hp*baseMult/1000),baseAtk=Math.trunc(d.attack*baseMult/1000);
+      if(e.weight!==1000){baseHP=Math.max(1,Math.trunc(baseHP*e.weight/1000));baseAtk=Math.trunc(baseAtk*e.weight/1000);}
+      if(e.hp!==hp||e.attack!==atk)throw Error("projected birth disagrees with canonical rounded stats");
+      this.eventSink?.(this.tickNum,121,e.stage,ss,e.weight,baseHP,hp,baseAtk,atk,Number(this.overflowing()),e.kind);`,
+    );
+  }
   return s;
 }
 const sum = (a, k) => a.reduce((n, x) => n + x[k], 0);
@@ -354,10 +382,137 @@ function fixed(core) {
     pendingAfter: sim.pending.length,
   };
 }
+function projectionFixture(base, candidate) {
+  const rows = [];
+  for (const [label, core] of [
+    ["baseline", base],
+    ["projected", candidate],
+  ]) {
+    const events = [];
+    const sim = core.newSim({ seed: 42, setup: prior.setups[0].setup }, (...a) => events.push(a));
+    sim.depth = 4;
+    sim.shadowDepth = 5;
+    sim.shadowGauge = 0;
+    for (const n of sim.nests) if (!n.open) sim.openNest(n);
+    sim.tickNum = sim.nextWindow - sim.tuning.window_decide_ahead;
+    sim.decideWindow();
+    assert(sim.pending.length > 0);
+    // Diagnostic fixture uses a valid fractional weight, identical across arms.
+    sim.pending[0].weight = 1250;
+    const pending = structuredClone(sim.pending);
+    const rng = () =>
+      Object.fromEntries(
+        Object.keys(sim)
+          .filter((k) => k.startsWith("rng") && sim[k]?.state)
+          .map((k) => [k, structuredClone(sim[k].state)]),
+      );
+    const states = rng();
+    const before = sim.enemies.map((e) => [e.kind, e.stage, e.weight, e.hp, e.attack]);
+    sim.tickNum = sim.pending[0].tick;
+    const beforeCount = sim.enemies.length;
+    sim.spawnDue();
+    assert.deepEqual(
+      sim.pending,
+      pending.filter((p) => p.tick !== sim.tickNum),
+    );
+    assert.deepEqual(
+      sim.enemies.slice(0, beforeCount).map((e) => [e.kind, e.stage, e.weight, e.hp, e.attack]),
+      before,
+    );
+    assert.deepEqual(rng(), states);
+    const e = sim.enemies[beforeCount],
+      obs = events.find((x) => x[1] === 121);
+    assert(obs);
+    assert.equal(e.stage, 3);
+    assert.equal(e.weight, 1250);
+    const [, , stage, shadow, weight, baseHP, hypHP, baseAtk, hypAtk] = obs;
+    assert.equal(shadow, 4);
+    assert.equal(stage, e.stage);
+    assert.equal(weight, e.weight);
+    assert.equal(e.hp, label === "baseline" ? baseHP : hypHP);
+    assert.equal(e.attack, label === "baseline" ? baseAtk : hypAtk);
+    const tp = sim.loot,
+      score = sim.scoreKillsCenti,
+      gauge = sim.gauge,
+      sg = sim.shadowGauge;
+    const stats = [e.hp, e.maxHP, e.attack];
+    sim.kill(e);
+    const reward = {
+      tp: sim.loot - tp,
+      score: sim.scoreKillsCenti - score,
+      gauge: sim.gauge - gauge,
+      shadowGauge: sim.shadowGauge - sg,
+    };
+    const beforeApex = events.filter((x) => x[1] === 121).length;
+    sim.shadowDepth = MAX_DEPTH + 2;
+    sim.announceApex(7, 0);
+    sim.appearApexes();
+    const apex = sim.enemies.find((e) => e.tier > 0);
+    assert(apex);
+    const apexBefore = [apex.kind, apex.stage, apex.hp, apex.attack];
+    sim.spawnEscorts();
+    const escorts = sim.enemies
+      .filter((e) => e.owner === apex.id)
+      .map((e) => [e.kind, e.stage, e.hp, e.attack, e.weight]);
+    const afterApex = events.filter((x) => x[1] === 121).length;
+    assert.equal(afterApex, beforeApex);
+    assert(escorts.length > 0);
+    rows.push({
+      label,
+      stats,
+      stage,
+      shadow,
+      weight,
+      reward,
+      pendingAfter: sim.pending,
+      apexBefore,
+      escorts,
+      statesBeforeBirth: states,
+      spawn: obs.slice(2),
+    });
+  }
+  const [a, b] = rows;
+  assert(b.stats[0] > a.stats[0] && b.stats[2] > a.stats[2]);
+  for (const k of [
+    "stage",
+    "shadow",
+    "weight",
+    "reward",
+    "pendingAfter",
+    "apexBefore",
+    "escorts",
+    "statesBeforeBirth",
+    "spawn",
+  ])
+    assert.deepEqual(a[k], b[k], k);
+  return rows;
+}
+const BASE_SHA = "27f0eae8ca8858203d5025c97b93050a37e670bf7a895eaaaef54f86e7ae7b47";
+const BASE_ROWS_SHA = "ba3e2b6346ea51b1516c8690423789224ad143421c17387d532554b9d3341427";
+const BASE_SOURCE = "479cc57b679b752913026b029b453a8a9dde756d";
+function comparePairs(a, b) {
+  return a.map((old, i) => {
+    const next = b[i];
+    assert.deepEqual([next.prep, next.role, next.seed], [old.prep, old.role, old.seed]);
+    const common = Math.floor(Math.min(old.result.end_tick, next.result.end_tick) / minute);
+    const select = (r) =>
+      r.windows.slice(0, common).map((w) => ({ tick: w.end.tick, stock: w.end, flow: w.flow }));
+    return {
+      prep: old.prep,
+      role: old.role,
+      seed: old.seed,
+      commonCompleteMinutes: common,
+      base: old.result,
+      candidate: next.result,
+      baseCommon: select(old),
+      candidateCommon: select(next),
+    };
+  });
+}
 mkdirSync(dir, { recursive: true });
 const mode = process.argv[2];
 const identity =
-  mode === "fixed"
+  mode === "fixed" || mode === "projection-fixed"
     ? null
     : measurementSource({
         inputPaths: [
@@ -427,7 +582,67 @@ try {
     };
     writeFileSync(join(dir, "observe.json"), JSON.stringify(out) + "\n");
     console.log(JSON.stringify(decision));
-  } else throw Error("expected fixed/observe");
+  } else if (mode === "projection-fixed" || mode === "compare") {
+    const candidate = await makeFlowProbe(join(tmp, "candidate"), (s) => decorate(s, true));
+    assert.equal(candidate.raw, probe.raw);
+    const projectedFixture = fixed(candidate.core);
+    const extraFixture = projectionFixture(probe.core, candidate.core);
+    if (mode === "projection-fixed") {
+      console.log(JSON.stringify({ fixture, projectedFixture, extraFixture }));
+    } else {
+      const raw = readFileSync(join(dir, "observe.json"), "utf8"),
+        baseline = JSON.parse(raw);
+      assert.equal(sha(raw), BASE_SHA);
+      assert.equal(baseline.source.commit, BASE_SOURCE);
+      assert.equal(baseline.checks.sha, BASE_ROWS_SHA);
+      assert.equal(sha(JSON.stringify(baseline.rows)), BASE_ROWS_SHA);
+      assert.deepEqual(baseline.compiled, { raw: probe.raw, overlay: probe.overlay });
+      assert.deepEqual(baseline.fixed, fixture);
+      assert.deepEqual(baseline.decision, gate(baseline.rows));
+      assert(!baseline.decision.stop);
+      const rows = [];
+      for (const prep of prior.setups)
+        for (const role of roles)
+          for (const seed of seeds) {
+            const o = observer();
+            const r = observeRunFlow(candidate.core, prep.setup, role, seed, true, false, {
+              ...o,
+              replay: candidate.core.runSim,
+            });
+            for (const w of r.windows)
+              assert.deepEqual(
+                [w.enemyHpResidual, w.enemyCountResidual, w.allyHpResidual, w.guildResidual],
+                [0, 0, 0, 0],
+              );
+            const combatTotals = Object.fromEntries(
+              FLOW_COLUMNS.map((k) => [k, r.windows.reduce((n, w) => n + w.flow[k], 0)]),
+            );
+            rows.push({ prep: prep.id, ...r, shadow: o.data(), combatTotals });
+          }
+      const comparisons = comparePairs(baseline.rows, rows);
+      const output = {
+        source: identity,
+        base: {
+          source: baseline.source,
+          compiled: baseline.compiled,
+          sha256: BASE_SHA,
+          checks: baseline.checks,
+          decision: baseline.decision,
+        },
+        compiled: { raw: candidate.raw, overlay: candidate.overlay },
+        fixed: { fixture, projectedFixture, extraFixture },
+        rows,
+        comparisons,
+        checks: { sha: sha(JSON.stringify(rows)), replay: rows.length },
+      };
+      writeFileSync(join(dir, "compare.json"), JSON.stringify(output) + "\n");
+      console.log(
+        JSON.stringify(
+          rows.map((r) => [r.prep, r.role, r.seed, r.result, r.shadow.totals, r.shadow.p90]),
+        ),
+      );
+    }
+  } else throw Error("expected fixed/observe/projection-fixed/compare");
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
