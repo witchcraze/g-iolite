@@ -398,7 +398,8 @@ export class Session {
       if (origin.ability_schema_version !== 3) {
         throw new RangeError("session: normal origin requires ability acquisition schema 3");
       }
-      const rosterOrigin = origin.goddess_schema_version === 1 &&
+      const rosterOrigin =
+        origin.goddess_schema_version === 1 &&
         origin.goddess_profile_version === GODDESS_ROSTER_VERSION &&
         Array.isArray(origin.formation.goddess_ids);
       if (!rosterOrigin && (legacyReplay !== LEGACY_NORMAL_REPLAY || hasGoddessOrigin(origin))) {
@@ -575,7 +576,9 @@ export class Session {
       ...(this.normalOrigin !== undefined
         ? {
             normal_ability_schema_version: 3 as const,
-            ...(this.normalAssignments !== undefined ? { normal_goddess_schema_version: 1 as const } : {}),
+            ...(this.normalAssignments !== undefined
+              ? { normal_goddess_schema_version: 1 as const }
+              : {}),
             normal_origin: copyNormalOrigin(this.normalOrigin),
           }
         : {}),
@@ -629,7 +632,11 @@ export class Session {
   }
 
   private checkUltimateAdjutant(kind: BotKindValue): void {
-    if (this.normalOrigin !== undefined && this.normalAssignments === undefined && kind !== BotKind.ApprenticeGoddess) {
+    if (
+      this.normalOrigin !== undefined &&
+      this.normalAssignments === undefined &&
+      kind !== BotKind.ApprenticeGoddess
+    ) {
       throw new RangeError("session: normal profile requires apprentice goddess");
     }
     const trial = ultimateTrial(kind);
@@ -647,9 +654,10 @@ export class Session {
    * even profiled toggles that would never be reached in malformed input. */
   validateAdjutantConfig(squad: number, config: AdjutantConfig) {
     assertValidSquad(squad, this.adjutants.length);
-    const profile = this.normalAssignments !== undefined
-      ? resolveNormalProfiledAdjutant(config, this.normalAssignments[squad - 1] ?? null)
-      : resolveProfiledAdjutant(config, this.playMode);
+    const profile =
+      this.normalAssignments !== undefined
+        ? resolveNormalProfiledAdjutant(config, this.normalAssignments[squad - 1] ?? null)
+        : resolveProfiledAdjutant(config, this.playMode);
     this.checkUltimateAdjutant(config.kind);
     const derived = deriveAdjutantSeed(this.setup, squad);
     const botSeed = config.bot_seed !== undefined ? config.bot_seed : derived;
@@ -1237,13 +1245,17 @@ export function replaySession(replay: SessionReplay): {
   }
   const rosterReplay = replay.normal_goddess_schema_version !== undefined;
   if (rosterReplay) {
-    if (replay.play_mode !== "normal" ||
-        replay.normal_goddess_schema_version !== 1 ||
-        replay.normal_ability_schema_version !== 3 ||
-        origin?.goddess_schema_version !== 1 ||
-        origin.goddess_profile_version !== GODDESS_ROSTER_VERSION ||
-        !Array.isArray(origin.formation.goddess_ids)) {
-      throw new RangeError("session: goddess schema 1 replay requires normal play mode and its normal origin");
+    if (
+      replay.play_mode !== "normal" ||
+      replay.normal_goddess_schema_version !== 1 ||
+      replay.normal_ability_schema_version !== 3 ||
+      origin?.goddess_schema_version !== 1 ||
+      origin.goddess_profile_version !== GODDESS_ROSTER_VERSION ||
+      !Array.isArray(origin.formation.goddess_ids)
+    ) {
+      throw new RangeError(
+        "session: goddess schema 1 replay requires normal play mode and its normal origin",
+      );
     }
   } else if (hasGoddessOrigin(origin)) {
     throw new RangeError("session: goddess origin requires replay schema marker");
@@ -1253,13 +1265,17 @@ export function replaySession(replay: SessionReplay): {
   if (!rosterReplay && origin !== undefined && oldOrigin === undefined) {
     // Previous schema-3 normal records had a single implicit Iolite kind.
     // New chart purchase IDs must not be accepted via that historical path.
-    const restored = readProfile(JSON.stringify({
-      schema_version: 3,
-      stars: 0,
-      opened: origin.opened,
-      ...(origin.legacy_abilities !== undefined ? { legacy_abilities: origin.legacy_abilities } : {}),
-      formation: { ...origin.formation, goddess_squads: [] },
-    }));
+    const restored = readProfile(
+      JSON.stringify({
+        schema_version: 3,
+        stars: 0,
+        opened: origin.opened,
+        ...(origin.legacy_abilities !== undefined
+          ? { legacy_abilities: origin.legacy_abilities }
+          : {}),
+        formation: { ...origin.formation, goddess_squads: [] },
+      }),
+    );
     if (!restored.ok || restored.value.formation === null) {
       throw new RangeError("session: invalid historical normal origin");
     }
@@ -1301,7 +1317,8 @@ export function replaySession(replay: SessionReplay): {
   // Validate identity metadata even if an invalid record would never reach
   // the toggle. New normal records require exact seat entitlements throughout.
   for (const entry of replay.adjutant_log) {
-    if (!rosterReplay && entry.kind !== PROFILED_GODDESS_KIND && !hasGoddessIdentity(entry)) continue;
+    if (!rosterReplay && entry.kind !== PROFILED_GODDESS_KIND && !hasGoddessIdentity(entry))
+      continue;
     if (!entry.enabled) {
       if (hasGoddessIdentity(entry) || entry.kind !== undefined || entry.bot_seed !== undefined)
         throw new RangeError("session: invalid profiled replay toggle");
@@ -1353,8 +1370,10 @@ export function replaySession(replay: SessionReplay): {
     session.stepOnce();
   }
 
-  if ((rosterReplay && logIdx !== replay.adjutant_log.length) ||
-      replay.adjutant_log.slice(logIdx).some((e) => e.kind === PROFILED_GODDESS_KIND))
+  if (
+    (rosterReplay && logIdx !== replay.adjutant_log.length) ||
+    replay.adjutant_log.slice(logIdx).some((e) => e.kind === PROFILED_GODDESS_KIND)
+  )
     throw new RangeError("session: unreached profiled replay toggle");
   const rebuilt = session.replay();
   if (oldOrigin !== undefined) {

@@ -82,7 +82,9 @@ export function goddessRoleLabel(id: string): string {
 export function rosterEntryLabel(entry: GoddessRosterEntry): string {
   return `${entry.name}${entry.proposedName ? "【仮名】" : ""}（${TRIAL_TIER_LABELS[entry.tier]}・${TRIAL_ROLE_LABELS[entry.role]}）`;
 }
-const ROSTER_LABELS = new Map(goddessRoster().map((entry) => [entry.id, rosterEntryLabel(entry)]));
+const ROSTER_LABELS = new Map<string, string>(
+  goddessRoster().map((entry) => [entry.id, rosterEntryLabel(entry)]),
+);
 export function goddessTraceKindLabel(id: string): string {
   const label = ROSTER_LABELS.get(id);
   return label === undefined ? id : `${label} [${id}]`;

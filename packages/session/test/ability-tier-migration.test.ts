@@ -39,7 +39,10 @@ const profile = migrate();
 const origin = normalOriginFromProfile(profile);
 const run = runFromProfile(profile);
 const config = { seed: 2, playMode: "normal" as const, setup: run.setup, normalOrigin: origin };
-const legacyOrigin = { opened: origin.opened, formation: origin.formation };
+const legacyOrigin = {
+  opened: origin.opened,
+  formation: { squad_jobs: origin.formation.squad_jobs, abilities: origin.formation.abilities },
+};
 
 describe("normal ability acquisition origin (#453)", () => {
   it("requires explicit schema and valid narrow legacy ownership for a new run", () => {
@@ -129,8 +132,13 @@ describe("normal ability acquisition origin (#453)", () => {
       expect(replaySession(replay)).toEqual({ replay, result: completed.result() });
     });
     it("reconstructs the same historical origin only through explicit legacy replay", () => {
-      const { normal_ability_schema_version: _schema, ...current } = completed.replay();
+      const {
+        normal_ability_schema_version: _schema,
+        normal_goddess_schema_version: _goddessSchema,
+        ...current
+      } = completed.replay();
       void _schema;
+      void _goddessSchema;
       const replay = { ...current, normal_origin: legacyOrigin };
       expect(replaySession(replay)).toEqual({ replay, result: completed.result() });
       expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(
@@ -139,7 +147,11 @@ describe("normal ability acquisition origin (#453)", () => {
     });
     it("rejects invalid unversioned replay claims", () => {
       const replay = completed.replay();
-      const old = { ...replay, normal_ability_schema_version: undefined };
+      const old = {
+        ...replay,
+        normal_ability_schema_version: undefined,
+        normal_goddess_schema_version: undefined,
+      };
       expect(() => replaySession({ ...replay, normal_origin: undefined })).toThrow(
         /schema 3.*normal origin/,
       );
