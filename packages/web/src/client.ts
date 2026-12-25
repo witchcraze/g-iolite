@@ -1,6 +1,7 @@
 import type { Result, Setup, TerrainView, View } from "@g-iolite/core";
 import {
   DEFAULT_ADJUTANT_KIND,
+  PROFILED_GODDESS_KIND,
   MAX_SQUADS,
   NORMAL_MAX_SQUADS,
   type AdjutantConfig,
@@ -238,10 +239,16 @@ export class RunClient {
       ...this.state,
       adjutantSquads: next,
     });
+    const trial =
+      this.lastConfig?.playMode === "debug" ? this.lastConfig.adjutants?.[squad] : undefined;
     this.port.postMessage({
       type: "set_squad_adjutant",
       squad,
-      adjutant: enabled ? { kind: this.adjutantKind } : null,
+      adjutant: enabled
+        ? trial?.kind === PROFILED_GODDESS_KIND
+          ? trial
+          : { kind: this.adjutantKind }
+        : null,
     });
     return true;
   }
@@ -261,10 +268,24 @@ export class RunClient {
         squadCountOf(this.state),
       ),
     });
-    this.port.postMessage({
-      type: "set_all_adjutants",
-      adjutant: enabled ? { kind: this.adjutantKind } : null,
-    });
+    const assignments =
+      this.lastConfig?.playMode === "debug" ? this.lastConfig.adjutants : undefined;
+    if (
+      enabled &&
+      assignments !== undefined &&
+      Object.keys(assignments).length === squadCountOf(this.state) &&
+      Object.values(assignments).every((c) => c?.kind === PROFILED_GODDESS_KIND)
+    ) {
+      this.port.postMessage({
+        type: "set_profiled_adjutants",
+        adjutants: assignments as Readonly<Record<number, AdjutantConfig>>,
+      });
+    } else {
+      this.port.postMessage({
+        type: "set_all_adjutants",
+        adjutant: enabled ? { kind: this.adjutantKind } : null,
+      });
+    }
     return true;
   }
 

@@ -168,6 +168,8 @@ export function bestTarget(
   maxTravel = Number.MAX_SAFE_INTEGER,
   /** Optional small mismatch penalty for comparable, already viable nests (#415). */
   nestPenalty?: (nest: NestView) => number,
+  /** Optional same-ID coordination tie-break; no additional target is made viable. */
+  coordinationPenalty?: (nest: NestView) => number,
 ): Target {
   const perTick = speed > 0 ? speed : FALLBACK_SPEED_PER_TICK;
   if (attack <= 0) {
@@ -177,7 +179,7 @@ export function bestTarget(
   let bestTicks = 0;
   // No extra array or computations for the legacy route.
   const candidates: { nest: NestView; ticks: number; way: number }[] | undefined =
-    nestPenalty === undefined ? undefined : [];
+    nestPenalty === undefined && coordinationPenalty === undefined ? undefined : [];
 
   const consider = (t: Target, pos: Vec, hp: number, worth: number, nest?: NestView): void => {
     if (hp > attack * maxRaidSeconds) {
@@ -190,7 +192,11 @@ export function bestTarget(
     const ticks = Math.trunc(
       (Math.trunc(way / perTick) + Math.trunc((hp * TICKS_PER_SECOND) / attack)) / worth,
     );
-    if (candidates !== undefined && nest !== undefined && nest.composition !== undefined) {
+    if (
+      candidates !== undefined &&
+      nest !== undefined &&
+      (nest.composition !== undefined || coordinationPenalty !== undefined)
+    ) {
       candidates.push({ nest, ticks, way });
     }
     if (isHome(best) || ticks < bestTicks) {
@@ -227,12 +233,15 @@ export function bestTarget(
   // Preserve the old winner if it was a Hikui, and never admit a distant or
   // unsafe target. Only compare near-equal eligible nests (at most 10% more
   // original raid time AND travel). This also leaves active raids alone.
-  if (best.nest !== 0 && candidates !== undefined && nestPenalty !== undefined) {
+  if (best.nest !== 0 && candidates !== undefined) {
     const baseline = candidates.find((c) => c.nest.id === best.nest);
     if (baseline !== undefined) {
       let chosen = baseline;
       const rank = (c: typeof baseline) =>
-        c.ticks + Math.trunc((c.ticks * nestPenalty(c.nest)) / 1000);
+        c.ticks +
+        Math.trunc(
+          (c.ticks * ((nestPenalty?.(c.nest) ?? 0) + (coordinationPenalty?.(c.nest) ?? 0))) / 1000,
+        );
       let chosenRank = rank(chosen);
       for (const c of candidates) {
         if (
