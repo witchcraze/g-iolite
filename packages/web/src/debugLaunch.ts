@@ -1,4 +1,3 @@
-import { defaultContent, resolveAbilityGrowth } from "@g-iolite/core";
 import {
   SETUP_PRESET_NAMES,
   GODDESS_TRIAL_NAMES,
@@ -11,6 +10,7 @@ import {
   type GoddessTrialName,
   isSetupPresetName,
   resolveSetupPreset,
+  abilityGrowthPreview,
   type SetupPresetName,
 } from "@g-iolite/session";
 import { button } from "./dom.js";
@@ -95,16 +95,15 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
     const trial = resolveSetupPreset(
       setup.value === "ability_growth_trial" ? "ability_growth_trial" : "ability_slots_trial",
     );
-    const catalog = defaultContent().abilities;
-    const growth = resolveAbilityGrowth(catalog, trial.unlocked.abilities, trial.ability_levels);
+    const growth = abilityGrowthPreview(trial);
     for (const job of trial.squad_jobs) {
       const line = document.createElement("li");
       const names = trial.abilities
         .filter((a) => a.job === job)
         .map((a) => {
-          const i = catalog.findIndex((entry) => entry.name === a.ability);
-          if (!growth.ok || i < 0 || growth.levels[i] === 0) return abilityLabel(a.ability);
-          return `${abilityLabel(a.ability)} MP Lv${growth.levels[i]}（TP上限候補 ${growth.abilities[i]!.tpCap}）`;
+          const row = growth.find((entry) => entry.ability === a.ability);
+          if (row === undefined) return abilityLabel(a.ability);
+          return `${abilityLabel(a.ability)} MP Lv${row.level}（TP上限候補 ${row.tpCap}）`;
         });
       line.textContent = `${jobLabel(job)}（${trial.ability_slots?.[job] ?? 1}枠）：${names.join("、")}`;
       equipment.append(line);
