@@ -1,0 +1,412 @@
+{
+  "measurement_format": 1,
+  "purpose": "snipe-all-hikui (#205)",
+  "measured_at": "2026-12-25T02:16:24Z",
+  "sources": {
+    "base": {
+      "kind": "main",
+      "commit": "0ed80431dca870db6e68be71c5d73dc4e44d42c8",
+      "tree": "23c8c4f61b32da8a6603f2da7d276c8ead1a3770",
+      "rules": 22,
+      "input_objects": {
+        "packages/core/src": "6fa47fc772329d0a3d24f065f0f40d2797a7733c",
+        "packages/bots": "5d56da830ed2151ddd8732a986925239c2652535",
+        "packages/batch/src": "8a84cb3c6bcd34b37bde441d5fb8b9501a788276",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38"
+      },
+      "runtime": {
+        "node": "26.15.1",
+        "platform": "linux x64",
+        "environment": "Dot cloud, Docker unavailable"
+      }
+    },
+    "expanded": {
+      "kind": "experiment",
+      "commit": "7e09c3e8cdeb01b4c5dd1b151105e606ca3e8505",
+      "tree": "c86dbc6a182c245665659758503e1ead38fde4fd",
+      "rules": 23,
+      "input_objects": {
+        "packages/core/src": "f865d1b1e2e64c22f6dbfa68325b3ca5d1e89be3",
+        "packages/bots": "5d56da830ed2151ddd8732a986925239c2652535",
+        "packages/batch/src": "8a84cb3c6bcd34b37bde441d5fb8b9501a788276",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38"
+      },
+      "runtime": {
+        "node": "26.15.1",
+        "platform": "linux x64",
+        "environment": "Dot cloud, Docker unavailable"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "before",
+      "role": "baseline",
+      "source": "base",
+      "config": {
+        "bots": [
+          "reactive",
+          "skilled_human"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [
+            {
+              "job": "warrior",
+              "ability": "brace"
+            },
+            {
+              "job": "archer",
+              "ability": "snipe"
+            },
+            {
+              "job": "mage",
+              "ability": "fireball"
+            },
+            {
+              "job": "priest",
+              "ability": "blessing"
+            }
+          ]
+        },
+        "bot_seed_effective": {
+          "reactive": "16371180224515968467",
+          "skilled_human": "11008297452310979733"
+        }
+      },
+      "sample_count": 200,
+      "reproduction": "npm run typecheck && mkdir -p .cache/205 && npm run sim -- batch -bots reactive,skilled_human -seed-start 1 -seeds 100 -bot-seed 1 -workers 4 -runs .cache/205/before.jsonl -summary .cache/205/before-summary.json -code-version 0ed80431dca870db6e68be71c5d73dc4e44d42c8",
+      "runs_sha256": "aeb2cf22186d1f7a3cb700bb2c4ada85dce31e3c299617d63130ccac0793d298",
+      "summary_sha256": "5ed89d469f7376ce08d9b66b8e6882c3c1125ecc623d7e834f275612bc6a9a06",
+      "repeat_workers": 2,
+      "repeat_byte_identical": true,
+      "metrics": {
+        "reactive": {
+          "runs": 100,
+          "won": 10,
+          "score": {
+            "n": 100,
+            "min": 398,
+            "p10": 1417,
+            "p25": 2083,
+            "p50": 2719,
+            "p75": 2788,
+            "p90": 2914,
+            "max": 3036
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 0,
+            "p75": 1,
+            "p90": 1,
+            "max": 3
+          },
+          "apex_kills_total": 59,
+          "apex_appearances_by_kind": {
+            "fortress": 122,
+            "heavy": 110,
+            "boss": 126
+          },
+          "apex_kills_by_kind": {
+            "fortress": 18,
+            "heavy": 39,
+            "boss": 2
+          }
+        },
+        "skilled_human": {
+          "runs": 100,
+          "won": 38,
+          "score": {
+            "n": 100,
+            "min": 1972,
+            "p10": 2542,
+            "p25": 2845,
+            "p50": 2931,
+            "p75": 3078,
+            "p90": 3135,
+            "max": 3576
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 1,
+            "p75": 1,
+            "p90": 2,
+            "max": 3
+          },
+          "apex_kills_total": 83,
+          "apex_appearances_by_kind": {
+            "fortress": 131,
+            "heavy": 117,
+            "boss": 135
+          },
+          "apex_kills_by_kind": {
+            "fortress": 19,
+            "heavy": 63,
+            "boss": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "after",
+      "role": "candidate",
+      "source": "expanded",
+      "config": {
+        "bots": [
+          "reactive",
+          "skilled_human"
+        ],
+        "seed_start": 1,
+        "seed_count": 100,
+        "bot_seed": 1,
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "warrior"
+            },
+            {
+              "squad": 1,
+              "job": "archer"
+            }
+          ],
+          "abilities": [
+            {
+              "job": "warrior",
+              "ability": "brace"
+            },
+            {
+              "job": "archer",
+              "ability": "snipe"
+            },
+            {
+              "job": "mage",
+              "ability": "fireball"
+            },
+            {
+              "job": "priest",
+              "ability": "blessing"
+            }
+          ]
+        },
+        "bot_seed_effective": {
+          "reactive": "16371180224515968467",
+          "skilled_human": "11008297452310979733"
+        }
+      },
+      "sample_count": 200,
+      "reproduction": "npm run typecheck && mkdir -p .cache/205 && npm run sim -- batch -bots reactive,skilled_human -seed-start 1 -seeds 100 -bot-seed 1 -workers 4 -runs .cache/205/after-4.jsonl -summary .cache/205/after-4-summary.json -code-version 7e09c3e8cdeb01b4c5dd1b151105e606ca3e8505",
+      "runs_sha256": "ba385f9ec5b44fd0c17ac13e49a56ae6d021066dca2e3ea97adfabd4af549bde",
+      "summary_sha256": "341ffa431b8c4dbf48baa6c4dde06cd221ab83a5dff22e738cc4bb63d5712c82",
+      "repeat_workers": 2,
+      "repeat_byte_identical": true,
+      "metrics": {
+        "reactive": {
+          "runs": 100,
+          "won": 11,
+          "score": {
+            "n": 100,
+            "min": 398,
+            "p10": 1479,
+            "p25": 2118,
+            "p50": 2722,
+            "p75": 2786,
+            "p90": 2914,
+            "max": 3036
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 0,
+            "p75": 1,
+            "p90": 1,
+            "max": 3
+          },
+          "apex_kills_total": 61,
+          "apex_appearances_by_kind": {
+            "fortress": 123,
+            "heavy": 111,
+            "boss": 126
+          },
+          "apex_kills_by_kind": {
+            "fortress": 18,
+            "heavy": 37,
+            "boss": 6
+          }
+        },
+        "skilled_human": {
+          "runs": 100,
+          "won": 38,
+          "score": {
+            "n": 100,
+            "min": 1972,
+            "p10": 2542,
+            "p25": 2845,
+            "p50": 2931,
+            "p75": 3078,
+            "p90": 3135,
+            "max": 3576
+          },
+          "apex_kills": {
+            "n": 100,
+            "min": 0,
+            "p10": 0,
+            "p25": 0,
+            "p50": 1,
+            "p75": 1,
+            "p90": 2,
+            "max": 3
+          },
+          "apex_kills_total": 83,
+          "apex_appearances_by_kind": {
+            "fortress": 130,
+            "heavy": 118,
+            "boss": 135
+          },
+          "apex_kills_by_kind": {
+            "fortress": 19,
+            "heavy": 61,
+            "boss": 3
+          }
+        }
+      }
+    }
+  ],
+  "comparisons": {
+    "paired_by_bot_and_run_seed": {
+      "reactive": {
+        "sample_count": 100,
+        "score": {
+          "increased": 5,
+          "equal": 92,
+          "decreased": 3,
+          "min_delta": -457,
+          "max_delta": 1454
+        },
+        "apex_kills": {
+          "increased": 4,
+          "equal": 94,
+          "decreased": 2,
+          "min_delta": -1,
+          "max_delta": 1
+        },
+        "changed_result_hashes": 46
+      },
+      "skilled_human": {
+        "sample_count": 100,
+        "score": {
+          "increased": 3,
+          "equal": 95,
+          "decreased": 2,
+          "min_delta": -216,
+          "max_delta": 189
+        },
+        "apex_kills": {
+          "increased": 2,
+          "equal": 96,
+          "decreased": 2,
+          "min_delta": -1,
+          "max_delta": 1
+        },
+        "changed_result_hashes": 37
+      }
+    }
+  },
+  "metric_notes": {
+    "setup": "CLIの既定defaultSetup。両checkoutのSetup JSONは完全一致、調整値は既定、snipe装備はarcher。通常の恒久開放段ごとの準備ではない。",
+    "score_and_apex_kills": "既存batch summaryの分位点。灯喰い撃破総数は各result.apex_killsの合計。型別はresult.record.apexesでappear_tick >= 0、kill_tick >= 0をそれぞれ数え、全100ランを対象とする（延べ件数）。",
+    "won": "15:00ラン終了まで生存した件数。ラン完了チェックはwonならend_tick=9000・fell_tick=-1、失敗ならend_tick=fell_tick。",
+    "paired": "同一bot・seed間で候補-基準の符号別件数、最小/最大差、Result.hashの不一致件数。",
+    "reproducibility": "各sourceを別checkoutで取得して依存導入(npm ci)、記載コマンドを実行。さらにworkersだけ2に変更して別ファイルへ書き、JSONLとsummaryを全バイト照合。400条件×2=800ラン。候補sourceはローカルで検証したtreeとremote commitのtreeが一致する。"
+  },
+  "conclusion": "対象追加で反応型のボス型撃破2→6、上手い人役1→3。点中央値2719→2722及び2931→2931、全灯喰い撃破総数59→61及び83→83。完走11/100・38/100にとどまり、単純な全般的易化は確認していない。両bot各100 seedが完了・全条件反復一致。牽制による減速・高所でのみ可能な距離の命中などは実Simの個別試験で確認。全型対象を採用、倍率2は暫定比較値のまま。",
+  "limitations": [
+    "seed101〜200・全恒久開放段・他の職/能力装備・TP強化・今後の敵成長の横断調整ではない。",
+    "型別の出現数や撃破数は深度進行と他の行動の影響も受けるため、撃破差を固有ダメージだけの因果的効果と解釈しない。",
+    "攻撃対象優先度は変更していない（#430）。正式な釣り合い、苦戦の体験、強化曲線の採否は #53/#162/#376 などで再評価。"
+  ],
+  "playtest": {
+    "status": "not_run",
+    "note": "実ブラウザの編成UI説明・選択を自動検証したのみ。人による戦闘の試遊・面白さの判断はなし。"
+  }
+}
