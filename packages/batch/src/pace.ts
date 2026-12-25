@@ -161,10 +161,11 @@ interface ChartState {
   setup: Setup;
 }
 
-/** Only effects that directly change the fixed first formation's Setup.
- * Ownership or slots alone do not choose a different job, ability or goddess.
+/** The fixed-formation pace model automatically buys only the common trunk.
+ * Optional growth may affect that formation, but it needs an explicit
+ * investment path instead of being assumed in every run.
  */
-function changesFirstSetup(item: ChartItem): boolean {
+function isTrunkPurchase(item: ChartItem): boolean {
   return (
     item.effect.kind === "squads" ||
     item.effect.kind === "squad_limit" ||
@@ -179,15 +180,16 @@ export function chartStates(until: string): ChartState[] {
   if (target === undefined) {
     fail(`until: "${until}" is not an item that can be opened`);
   }
-  if (!changesFirstSetup(target)) {
-    // The formation stays the first one, so the runs would not change.
-    fail(`until: a run uses "${target.id}" only when the formation picks it`);
+  if (!isTrunkPurchase(target)) {
+    fail(
+      `until: "${target.id}" is not a fixed-formation trunk purchase; optional formation and growth paths require an explicit investment model`,
+    );
   }
   // Array sort is stable, so items of one price stay in the order of the chart.
-  // Skip choices that need a formation pick to affect a run (#316/#319).
+  // Skip optional formation and growth paths (#316/#319/#486).
   // Do not include later stages even if a new item has a lower trial price.
   const items = all
-    .filter((it) => it.stage <= target.stage && changesFirstSetup(it))
+    .filter((it) => it.stage <= target.stage && isTrunkPurchase(it))
     .sort((a, b) => a.price - b.price);
   const opened: string[] = [];
   const setupNow = (): Setup => {

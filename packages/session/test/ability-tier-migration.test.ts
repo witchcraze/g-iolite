@@ -135,10 +135,12 @@ describe("normal ability acquisition origin (#453)", () => {
       const {
         normal_ability_schema_version: _schema,
         normal_goddess_schema_version: _goddessSchema,
+        normal_growth_schema_version: _growthSchema,
         ...current
       } = completed.replay();
       void _schema;
       void _goddessSchema;
+      void _growthSchema;
       const replay = { ...current, normal_origin: legacyOrigin };
       expect(replaySession(replay)).toEqual({ replay, result: completed.result() });
       expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(
@@ -151,6 +153,7 @@ describe("normal ability acquisition origin (#453)", () => {
         ...replay,
         normal_ability_schema_version: undefined,
         normal_goddess_schema_version: undefined,
+        normal_growth_schema_version: undefined,
       };
       expect(() => replaySession({ ...replay, normal_origin: undefined })).toThrow(
         /schema 3.*normal origin/,

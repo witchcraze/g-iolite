@@ -1,6 +1,9 @@
 import { NORMAL_MAX_SQUADS, tables } from "../params.js";
 import {
   MORE_MEMBERS_APEX_KINDS,
+  canonicalJobLevels,
+  canonicalAbilityLevels,
+  canonicalUltimateLevels,
   firstStateSetup,
   moreMembersTuning,
   moreSquadsTuning,
@@ -78,6 +81,9 @@ export interface OpenRange {
   readonly abilities: readonly string[];
   /** Purchased capacity per open job, in content-table order. */
   readonly abilitySlots: Readonly<Record<string, number>>;
+  readonly jobLevels: Readonly<Record<string, number>>;
+  readonly abilityLevels: Readonly<Record<string, number>>;
+  readonly ultimateLevels: Readonly<Record<string, number>>;
   readonly goddessRank: number;
   readonly goddesses: readonly GoddessEntitlement[];
   readonly tuning: TuningOverrides;
@@ -91,6 +97,9 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
   let apexKinds = base.apex_kinds!;
   const jobs = [...base.unlocked.jobs];
   const abilities = [...base.unlocked.abilities];
+  const jobLevels: Record<string, number> = {};
+  const abilityLevels: Record<string, number> = {};
+  const ultimateLevels: Record<string, number> = {};
   let goddessRank = 1;
   const goddessLevels = new Map<GoddessId, Record<GoddessGrowthAxis, number>>([
     [INITIAL_GODDESS_ID, { capacity: 0, reaction: 0 }],
@@ -138,10 +147,17 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
         if (growth !== undefined) growth[e.axis] = e.level;
         break;
       }
-      case "ability_slots":
       case "job_level":
+        jobLevels[e.job] = e.level;
+        break;
       case "ability_level":
-        // WAITING_EFFECTS: checkProfile refuses profiles that hold these.
+        abilityLevels[e.ability] = e.level;
+        break;
+      case "ultimate_level":
+        ultimateLevels[e.job] = e.level;
+        break;
+      case "ability_slots":
+        // WAITING_EFFECTS: checkProfile refuses profiles that hold this.
         break;
     }
   }
@@ -155,6 +171,9 @@ function foldItems(profile: Profile, chart: Chart): OpenRange {
     abilitySlots: Object.fromEntries(
       openJobs.map((job) => [job, jobAbilitySlotCapacity(job, profile.opened, chart)]),
     ),
+    jobLevels: canonicalJobLevels(jobLevels) ?? {},
+    abilityLevels: canonicalAbilityLevels(abilityLevels) ?? {},
+    ultimateLevels: canonicalUltimateLevels(ultimateLevels) ?? {},
     goddessRank,
     goddesses: goddessIdentities().flatMap(({ id }) => {
       const growth = goddessLevels.get(id);
@@ -289,6 +308,11 @@ export function planRun(
       .filter((job) => open.abilitySlots[job]! > 1)
       .map((job) => [job, open.abilitySlots[job]!]),
   );
+  const ultimateLevels = Object.fromEntries(
+    ultimateJobs
+      .filter((job) => open.ultimateLevels[job] !== undefined)
+      .map((job) => [job, open.ultimateLevels[job]!]),
+  );
   const setup: Setup = {
     ...base,
     unlocked: { jobs: open.jobs, abilities: open.abilities },
@@ -304,6 +328,11 @@ export function planRun(
     ),
     ...(Object.keys(slots).length > 0 ? { ability_slots: slots } : {}),
     ...(ultimateJobs.length > 0 ? { ultimate_jobs: ultimateJobs } : {}),
+    ...(Object.keys(open.jobLevels).length > 0 ? { job_levels: open.jobLevels } : {}),
+    ...(Object.keys(open.abilityLevels).length > 0
+      ? { ability_levels: open.abilityLevels, ability_tp_trial: true }
+      : {}),
+    ...(Object.keys(ultimateLevels).length > 0 ? { ultimate_levels: ultimateLevels } : {}),
     tuning: open.tuning,
   };
   return {

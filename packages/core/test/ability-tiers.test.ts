@@ -90,7 +90,7 @@ describe("v3 ability acquisition migration (#453)", () => {
       const migrated = value(readProfile(JSON.stringify({ ...original, schema_version })));
       expect(migrated).toEqual({
         ...original,
-        schema_version: 4,
+        schema_version: 5,
         legacy_abilities: LEGACY,
         formation: {
           ...original.formation,
@@ -180,7 +180,8 @@ describe("v3 ability acquisition migration (#453)", () => {
     expect(checkProfile(raw, newer)).toEqual([]);
     expect(readProfile(JSON.stringify({ ...raw, schema_version: 2 }), newer).ok).toBe(false);
     expect(readProfile(JSON.stringify({ ...raw, schema_version: 3 }), newer).ok).toBe(false);
-    expect(readProfile(JSON.stringify({ ...raw, schema_version: 4 }), newer).ok).toBe(true);
+    expect(readProfile(JSON.stringify({ ...raw, schema_version: 4 }), newer).ok).toBe(false);
+    expect(readProfile(JSON.stringify({ ...raw, schema_version: 5 }), newer).ok).toBe(true);
     const formerlyWaiting = defaultChart().map((item) =>
       item.id === "ability_slots_2"
         ? { ...item, effect: { kind: "squads", count: 4 } as const }

@@ -15,13 +15,19 @@ import {
   type SavedProfile,
 } from "@g-iolite/core/meta";
 import { normalRosterAdjutant } from "./goddessProfiles.js";
-import type { AdjutantConfig, NormalRunOrigin, SessionConfig } from "./types.js";
+import type { AdjutantConfig, NormalRunOrigin, SessionConfig, SessionReplay } from "./types.js";
 
 // Clients reach the saved profile through this package, since they do not
 // import core runtime code (0002 §2, §4.4).
 export {
   MetaReason,
   abilityRankJob,
+  growthChoices,
+  growthPreview,
+  GROWTH_GATE_REQUIRES,
+  type GrowthKind,
+  type GrowthChoice,
+  type GrowthPreview,
   applyRunResult,
   defaultChart,
   isAvailable,
@@ -183,13 +189,16 @@ export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin 
     profile.schema_version !== PROFILE_SCHEMA_VERSION ||
     (profile.formation !== null && !Array.isArray(profile.formation.goddess_ids))
   ) {
-    throw new RangeError("session: new normal origin requires schema-4 profile assignments");
+    throw new RangeError(
+      "session: new normal origin requires current profile schema and assignments",
+    );
   }
   const formation = formationOf(profile);
   return {
     ability_schema_version: 3,
     goddess_schema_version: 1,
     goddess_profile_version: GODDESS_ROSTER_VERSION,
+    growth_schema_version: 1,
     opened: [...profile.opened],
     ...(profile.legacy_abilities !== undefined
       ? { legacy_abilities: [...profile.legacy_abilities] }
@@ -200,6 +209,22 @@ export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin 
       abilities: formation.abilities.map(({ job, ability }) => ({ job, ability })),
     },
   };
+}
+
+/** Current local Worker result metadata can receive ordinary MP. This is
+ * format evidence only, not server-authenticated proof of purchases or score.
+ * Older replay reconstruction does not turn historical records into new runs. */
+export function isCurrentNormalReplay(replay: SessionReplay): boolean {
+  return (
+    replay.play_mode === "normal" &&
+    replay.normal_ability_schema_version === 3 &&
+    replay.normal_goddess_schema_version === 1 &&
+    replay.normal_growth_schema_version === 1 &&
+    replay.normal_origin?.ability_schema_version === 3 &&
+    replay.normal_origin.goddess_schema_version === 1 &&
+    replay.normal_origin.goddess_profile_version === GODDESS_ROSTER_VERSION &&
+    replay.normal_origin.growth_schema_version === 1
+  );
 }
 
 /** Expects a profile that readProfile accepted. */

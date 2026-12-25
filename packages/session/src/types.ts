@@ -133,6 +133,8 @@ export interface NormalRunOrigin {
   /** Absent only in records before ordinary roster assignments. */
   readonly goddess_schema_version?: 1;
   readonly goddess_profile_version?: 1;
+  /** Absent only in records from before normal stage-6 MP growth. */
+  readonly growth_schema_version?: 1;
   readonly legacy_abilities?: readonly string[];
   readonly opened: readonly string[];
   readonly formation: Pick<Formation, "squad_jobs" | "abilities" | "goddess_ids">;
@@ -150,6 +152,8 @@ export interface SessionReplay extends Replay {
   /** Schema-3 normal records always carry their origin, including one-slot/basic-only runs. */
   readonly normal_ability_schema_version?: 3;
   readonly normal_goddess_schema_version?: 1;
+  /** Current normal growth entitlement schema, including runs at MP level zero. */
+  readonly normal_growth_schema_version?: 1;
   /** Required in new ordinary replays; older recordings may omit this. */
   readonly normal_origin?: NormalRunOrigin;
 }

@@ -1,5 +1,7 @@
 import {
   MetaReason,
+  growthChoices,
+  type GrowthChoice,
   formationOf,
   openForNextRun,
   openGoddesses,
@@ -17,12 +19,14 @@ import {
   chartStateText,
   chartStatusLabel,
   goddessVisibleRows,
+  growthVisibleRow,
   type ChartGroup,
   type ChartRow,
 } from "./chartRows.js";
 import { button, resourceHelp } from "./dom.js";
 import {
   abilityChoiceLabel,
+  abilityLabel,
   goddessIdentityLabel,
   goddessRoleLabel,
   jobLabel,
@@ -45,6 +49,8 @@ export class FormationScreen {
   private readonly abilitiesEl = document.createElement("div");
   private readonly startBtn: HTMLButtonElement;
   private open = false;
+  private growthChartOpen = false;
+  private growthChartId = "job_level:warrior";
   private goddessChartOpen = false;
   private goddessChartId: GoddessId = "iolite";
 
@@ -149,6 +155,8 @@ export class FormationScreen {
       branchesEl.append(...branches.map((group) => this.chartGroup(group)));
       nodes.push(branchesEl);
     }
+    const growthGroup = groups.find((group) => group.kind === "growth");
+    if (growthGroup !== undefined) nodes.push(this.growthChart(growthGroup, profile));
     const goddessGroup = groups.find((group) => group.kind === "goddess");
     const goddesses = openGoddesses(profile);
     if (goddessGroup !== undefined) nodes.push(this.goddessChart(goddessGroup, goddesses));
@@ -246,6 +254,73 @@ export class FormationScreen {
 
     sectionEl.append(headerEl, listEl);
     return sectionEl;
+  }
+
+  private growthChart(group: ChartGroup, profile: SavedProfile): HTMLElement {
+    const details = document.createElement("details");
+    details.className = "chart-group growth-chart";
+    details.open = this.growthChartOpen;
+    const summary = document.createElement("summary");
+    summary.id = "formation-growth-disclosure";
+    summary.textContent = "職・アビリティ・必殺技の育成";
+    details.append(summary);
+    details.addEventListener("toggle", () => {
+      if (!details.isConnected || details.open === this.growthChartOpen) return;
+      this.growthChartOpen = details.open;
+      this.render();
+      document.getElementById(summary.id)?.focus();
+    });
+    if (!this.growthChartOpen) return details;
+    const choices = growthChoices(profile);
+    const key = (choice: GrowthChoice) => `${choice.kind}:${choice.id}`;
+    const current = choices.find((choice) => key(choice) === this.growthChartId) ?? choices[0];
+    if (current === undefined) return details;
+    this.growthChartId = key(current);
+    const label = document.createElement("label");
+    label.className = "formation-picker";
+    label.textContent = "育成する対象";
+    const select = document.createElement("select");
+    select.id = "formation-growth-chart";
+    label.htmlFor = select.id;
+    for (const [kind, name] of [
+      ["job_level", "職業"],
+      ["ability_level", "アビリティ"],
+      ["ultimate_level", "必殺技"],
+    ] as const) {
+      const owned = choices.filter((choice) => choice.kind === kind);
+      if (owned.length === 0) continue;
+      const options = document.createElement("optgroup");
+      options.label = name;
+      for (const choice of owned) {
+        const title = kind === "ability_level" ? abilityLabel(choice.id) : jobLabel(choice.id);
+        options.append(new Option(`${title} Lv${choice.level}/${choice.cap}`, key(choice)));
+      }
+      select.append(options);
+    }
+    select.value = this.growthChartId;
+    select.addEventListener("change", () => {
+      if (!choices.some((choice) => key(choice) === select.value)) return;
+      this.growthChartId = select.value;
+      this.render();
+      document.getElementById(select.id)?.focus();
+    });
+    label.append(select);
+    const help = document.createElement("p");
+    help.className = "formation-change";
+    help.textContent =
+      "共通条件を満たせば取得済みの対象だけを個別に育成できます。職業の効果は同系統で共有します。アビリティはMP育成後にラン中TPで強化できます。効果・価格は仮の値です。";
+    const level = document.createElement("p");
+    level.className = "formation-change";
+    level.textContent = `Lv${current.level}/${current.cap}${current.level === current.cap ? "（上限）" : ""}`;
+    details.append(label, level, help);
+    const row = growthVisibleRow(profile, group, current);
+    if (row !== undefined) {
+      const list = document.createElement("ul");
+      list.className = "formation-list";
+      list.append(this.chartItem(row));
+      details.append(list);
+    }
+    return details;
   }
 
   private goddessChart(
@@ -417,7 +492,14 @@ export class FormationScreen {
           // The button is gone. Not to the start of a run, which the same key would press.
           const updated = this.chartEl.querySelector<HTMLElement>(`[data-item="${row.id}"]`);
           if (updated !== null) updated.focus();
-          else document.getElementById("formation-goddess-chart")?.focus();
+          else
+            document
+              .getElementById(
+                row.id.startsWith("goddess_")
+                  ? "formation-goddess-chart"
+                  : "formation-growth-chart",
+              )
+              ?.focus();
         },
         row.status === "available" ? "hud-button primary" : "hud-button",
       );

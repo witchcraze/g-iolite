@@ -205,6 +205,14 @@ const TP_EFFECT_LABELS: Readonly<Record<EffectKindValue, string>> = {
 export function abilityTpEffectText(offer: AbilityUpgradeView): string {
   if (offer.next_effects === undefined) return "次効果なし";
   const { before, after } = offer.next_effects;
+  if (!offer.effect_changes) return "次効果変化なし";
+  return definedEffectText(before, after);
+}
+
+export function definedEffectText(
+  before: NonNullable<AbilityUpgradeView["next_effects"]>["before"],
+  after: NonNullable<AbilityUpgradeView["next_effects"]>["after"],
+): string {
   const changes = after.flatMap((effect, i) => {
     const old = before[i]!;
     const label = TP_EFFECT_LABELS[effect.kind];
@@ -215,7 +223,7 @@ export function abilityTpEffectText(offer: AbilityUpgradeView): string {
       ...(effect.radius !== old.radius ? [`${label} ${old.radius}→${effect.radius}`] : []),
     ];
   });
-  if (!offer.effect_changes || changes.length === 0) return "次効果変化なし";
+  if (changes.length === 0) return "次効果変化なし";
   // The current candidate has integer-rounding and intrinsic/max-composition
   // limitations; do not describe these as a guaranteed power increase.
   const caveat = after.some((e) => e.kind === 8)

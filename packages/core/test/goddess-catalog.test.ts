@@ -159,7 +159,7 @@ describe("goddess identity and acquisition candidate (#319)", () => {
     });
     expect(planRun(profile, { ...formation, goddess_ids: ["iolite"] }).ok).toBe(false);
     const saved = { schema_version: 4, ...profile, formation };
-    expect(value(readProfile(writeProfile(saved)))).toEqual(saved);
+    expect(value(readProfile(writeProfile(saved)))).toEqual({ ...saved, schema_version: 5 });
     expect(
       readProfile(
         writeProfile({
@@ -204,7 +204,7 @@ describe("goddess identity and acquisition candidate (#319)", () => {
       ok: true,
       value: {
         ...old,
-        schema_version: 4,
+        schema_version: 5,
         formation: { ...old.formation, goddess_ids: ["iolite", "iolite"] },
       },
     });
