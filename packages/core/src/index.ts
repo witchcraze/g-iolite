@@ -168,3 +168,9 @@ export {
   type View,
   type ViewBuffer,
 } from "./view.js";
+
+export {
+  resolveAbilityGrowth,
+  ABILITY_GROWTH_MAX_MP_LEVEL,
+  type AbilityGrowthRow,
+} from "./ability-growth.js";

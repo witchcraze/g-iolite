@@ -1,3 +1,4 @@
+import { defaultContent, resolveAbilityGrowth } from "@g-iolite/core";
 import {
   SETUP_PRESET_NAMES,
   GODDESS_TRIAL_NAMES,
@@ -88,16 +89,31 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
   equipment.hidden = true;
   const showEquipment = (): void => {
     equipment.replaceChildren();
-    equipment.hidden = setup.value !== "ability_slots_trial";
+    equipment.hidden =
+      setup.value !== "ability_slots_trial" && setup.value !== "ability_growth_trial";
     if (equipment.hidden) return;
-    const trial = resolveSetupPreset("ability_slots_trial");
+    const trial = resolveSetupPreset(
+      setup.value === "ability_growth_trial" ? "ability_growth_trial" : "ability_slots_trial",
+    );
+    const catalog = defaultContent().abilities;
+    const growth = resolveAbilityGrowth(catalog, trial.unlocked.abilities, trial.ability_levels);
     for (const job of trial.squad_jobs) {
       const line = document.createElement("li");
       const names = trial.abilities
         .filter((a) => a.job === job)
-        .map((a) => abilityLabel(a.ability));
+        .map((a) => {
+          const i = catalog.findIndex((entry) => entry.name === a.ability);
+          if (!growth.ok || i < 0 || growth.levels[i] === 0) return abilityLabel(a.ability);
+          return `${abilityLabel(a.ability)} MP Lv${growth.levels[i]}（TP上限候補 ${growth.abilities[i]!.tpCap}）`;
+        });
       line.textContent = `${jobLabel(job)}（${trial.ability_slots?.[job] ?? 1}枠）：${names.join("、")}`;
       equipment.append(line);
+    }
+    if (setup.value === "ability_growth_trial") {
+      const notice = document.createElement("li");
+      notice.textContent =
+        "TP強化は未実装（上限は候補）、詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。";
+      equipment.append(notice);
     }
   };
   setup.addEventListener("change", showEquipment);

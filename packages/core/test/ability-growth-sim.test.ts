@@ -31,7 +31,17 @@ const inner = (s: Sim) => s as unknown as FixtureCore;
 const prep = (extra: Partial<Setup> = {}): Setup => ({
   unlocked: {
     jobs: ["archer", "saint", "warrior", "priest"],
-    abilities: ["snipe", "pin", "high_ground", "quick_cast", "heal", "blessing", "charge", "retreat", "fireball"],
+    abilities: [
+      "snipe",
+      "pin",
+      "high_ground",
+      "quick_cast",
+      "heal",
+      "blessing",
+      "charge",
+      "retreat",
+      "fireball",
+    ],
   },
   squad_jobs: ["archer"],
   start: [{ squad: 1, job: "archer" }],
@@ -99,7 +109,9 @@ describe("resolved ability effects in combat and preparation (#467)", () => {
     const sim = newSim({ seed: 1, setup });
     const c = inner(sim);
     const g = sim.view().guild;
-    c.advs.forEach((a, i) => { a.pos = { x: g.x + i * 30, y: g.y }; });
+    c.advs.forEach((a, i) => {
+      a.pos = { x: g.x + i * 30, y: g.y };
+    });
     c.computeStats();
     expect(c.st[0]!.healPct).toBe(160);
     expect(c.st[2]!.healPct).toBe(100);
@@ -126,47 +138,64 @@ describe("resolved ability effects in combat and preparation (#467)", () => {
     expect(sim.view().adventurers[0]!.range).toBe(c.st[0]!.rng);
   });
 
-  it.each([1, 2, 3])("reserves the maximum TP effects for unequipped unlocked abilities, slots %i", (cap) => {
-    const setup = prep({
-      unlocked: { jobs: ["archer"], abilities: ["high_ground", "charge", "retreat", "fireball"] },
-      ability_slots: { archer: cap },
-      abilities: [],
-      ability_levels: { high_ground: 3, charge: 3, retreat: 3, fireball: 3 },
-    });
-    const sim = newSim({ seed: 1, setup });
-    const c = inner(sim);
-    expect(c.nearRange).toBeGreaterThanOrEqual(150 + 195);
-    if (cap > 1) expect(c.nearRange).toBeGreaterThanOrEqual(150 + 195 + 50);
-    // Existing far-enemy bounds use all unlocked candidates independently.
-    expect(c.topAdvSpeed).toBe(cap === 1 ? 47 : 62);
-    c.computeStats();
-    expect(c.st[0]!.speed).toBe(16);
-    expect(c.st[0]!.rng).toBe(150);
-    const resolved = resolveSetup(setup);
-    expect(resolved.errors).toEqual([]);
-    const idx = tables.abilities.findIndex((a) => a.name === "high_ground");
-    expect(resolved.resolved.abilityGrowth[idx]!.tpCap).toBe(4);
-  });
+  it.each([1, 2, 3])(
+    "reserves the maximum TP effects for unequipped unlocked abilities, slots %i",
+    (cap) => {
+      const setup = prep({
+        unlocked: { jobs: ["archer"], abilities: ["high_ground", "charge", "retreat", "fireball"] },
+        ability_slots: { archer: cap },
+        abilities: [],
+        ability_levels: { high_ground: 3, charge: 3, retreat: 3, fireball: 3 },
+      });
+      const sim = newSim({ seed: 1, setup });
+      const c = inner(sim);
+      expect(c.nearRange).toBeGreaterThanOrEqual(150 + 195);
+      if (cap > 1) expect(c.nearRange).toBeGreaterThanOrEqual(150 + 195 + 50);
+      // Existing far-enemy bounds use all unlocked candidates independently.
+      expect(c.topAdvSpeed).toBe(cap === 1 ? 47 : 62);
+      c.computeStats();
+      expect(c.st[0]!.speed).toBe(16);
+      expect(c.st[0]!.rng).toBe(150);
+      const resolved = resolveSetup(setup);
+      expect(resolved.errors).toEqual([]);
+      const idx = tables.abilities.findIndex((a) => a.name === "high_ground");
+      expect(resolved.resolved.abilityGrowth[idx]!.tpCap).toBe(4);
+    },
+  );
 
   it("canonicalizes zero/omitted, detaches raw source, and hashes actual MP identity", () => {
     const base = defaultSetup();
     const a = newSim({ seed: 3, setup: base });
     const b = newSim({ seed: 3, setup: { ...base, ability_levels: { snipe: 0 } } });
-    for (let i = 0; i < 100; i++) { a.step(); b.step(); }
+    for (let i = 0; i < 100; i++) {
+      a.step();
+      b.step();
+    }
     expect(b.view()).toEqual(a.view());
     expect(b.result()).toEqual(a.result());
     expect(b.replay()).toEqual(a.replay());
     const raw = { snipe: 3, fireball: 1 };
     const c = newSim({ seed: 3, setup: { ...base, ability_levels: raw } });
-    const d = newSim({ seed: 3, setup: { ...base, ability_levels: { fireball: 1, snipe: 3, pin: 0 } } });
+    const d = newSim({
+      seed: 3,
+      setup: { ...base, ability_levels: { fireball: 1, snipe: 3, pin: 0 } },
+    });
     raw.snipe = 1;
     expect(c.replay()).toEqual(d.replay());
     expect(c.stateHashHex()).toBe(d.stateHashHex());
-    expect(newSim({ seed: 3, setup: { ...base, ability_levels: raw } }).stateHashHex()).not.toBe(c.stateHashHex());
+    expect(newSim({ seed: 3, setup: { ...base, ability_levels: raw } }).stateHashHex()).not.toBe(
+      c.stateHashHex(),
+    );
   });
 
   it("rejects invalid setup before cloning", () => {
-    for (const ability_levels of [null, [], { snipe: 4 }, { unknown: 1 }, Object.create({ snipe: 1 })]) {
+    for (const ability_levels of [
+      null,
+      [],
+      { snipe: 4 },
+      { unknown: 1 },
+      Object.create({ snipe: 1 }),
+    ]) {
       const setup = { ...prep(), ability_levels } as Setup;
       expect(validateSetup(setup).length).toBeGreaterThan(0);
       expect(() => newSim({ seed: 2, setup })).toThrow(/ability_levels/);

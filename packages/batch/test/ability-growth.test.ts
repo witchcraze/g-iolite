@@ -24,6 +24,8 @@ describe("ability growth trial batch input (#467)", () => {
         { ...base, ability_levels: { fireball: 1, snipe: 2 } },
       ),
     ).toEqual([]);
-    expect(conditionDiff(base, { ...base, ability_levels: { snipe: 2 } })).toEqual(["ability_levels"]);
+    expect(conditionDiff(base, { ...base, ability_levels: { snipe: 2 } })).toEqual([
+      "ability_levels",
+    ]);
   });
 });

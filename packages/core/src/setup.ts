@@ -515,7 +515,11 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     for (const err of jobGrowth.errors) add(err);
   }
 
-  const abilityGrowth = resolveAbilityGrowth(tables.abilities, st.unlocked.abilities, st.ability_levels);
+  const abilityGrowth = resolveAbilityGrowth(
+    tables.abilities,
+    st.unlocked.abilities,
+    st.ability_levels,
+  );
   if (!abilityGrowth.ok) {
     for (const err of abilityGrowth.errors) add(err);
   }
@@ -535,7 +539,9 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       ultimateJobs,
       jobLevels: jobGrowth.ok ? jobGrowth.levels : tables.jobs.map(() => 0),
       abilityLevels: abilityGrowth.ok ? abilityGrowth.levels : tables.abilities.map(() => 0),
-      abilityGrowth: abilityGrowth.ok ? abilityGrowth.abilities : tables.abilities.map((a) => ({ tpCap: 0, effectsByTpLevel: [a.effects] })),
+      abilityGrowth: abilityGrowth.ok
+        ? abilityGrowth.abilities
+        : tables.abilities.map((a) => ({ tpCap: 0, effectsByTpLevel: [a.effects] })),
       jobBaseStats: jobGrowth.ok ? jobGrowth.baseStats : tables.jobs,
       unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
