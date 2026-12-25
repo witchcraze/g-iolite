@@ -5,8 +5,15 @@ import {
   EV_ENEMY_HIT,
   EV_KILL,
   EV_NEST_DESTROY,
+  EV_ULTIMATE_HIT_NEST,
+  EV_ULTIMATE_HEAL,
 } from "@g-iolite/core";
-import { Session, resolveSetupPreset, type SessionStepReport } from "@g-iolite/session";
+import {
+  Session,
+  resolveSetupPreset,
+  type SessionEvent,
+  type SessionStepReport,
+} from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 import {
   drawAt,
@@ -110,6 +117,52 @@ function pageErrors(page: Page): string[] {
     if (message.type() === "error") errors.push(message.text());
   });
   return errors;
+}
+
+for (const [preset, gold] of [
+  ["jobs_silver_ultimate", false],
+  ["jobs_gold_ultimate", true],
+] as const) {
+  test(`${preset}: actual Pixi stage distinguishes the four ultimate families and rank (#157)`, async ({
+    page,
+  }) => {
+    const errors = pageErrors(page);
+    await startRender(page, `/?mode=debug&seed=1&setup=${preset}`);
+    const session = new Session({
+      seed: SEED,
+      setup: resolveSetupPreset(preset),
+      playMode: "debug",
+    });
+    const tick = session.stepOnce();
+    const nest = tick.view.nests[0]!;
+    const adv = tick.view.adventurers[0]!;
+    // Fixed target-event fixture for presentation only; the real command/Worker test
+    // exercises actual core casts. No synthetic result or game rule is shipped.
+    const events = [1, 2, 3, 4].map<SessionEvent>((squad) => ({
+      tick: tick.tick,
+      kind: squad === 4 ? EV_ULTIMATE_HEAL : EV_ULTIMATE_HIT_NEST,
+      v1: squad,
+      v2: squad === 4 ? adv.id : nest.id,
+      v3: 1,
+    }));
+    const frame = await drawAt(page, 3000, tickMessage({ ...tick, events }));
+    expectLayers(frame);
+    const effects = shown(frame.layers[10]!);
+    expect(effects).toHaveLength(gold ? 12 : 8);
+    const family = (number: number) =>
+      effects.slice(number * (gold ? 3 : 2) + (gold ? 1 : 0), (number + 1) * (gold ? 3 : 2));
+    expect(family(0).map((e) => e.rotation)).toEqual([Math.PI / 4, -Math.PI / 4]);
+    expect(family(1).map(paths)).toEqual([["poly"], ["circle"]]);
+    expect(family(2).map(paths)).toEqual([["circle"], ["circle"]]);
+    expect(family(3).map(paths)).toEqual([["rect"], ["rect"]]);
+    expect(family(3)[0]!.scaleX / family(3)[0]!.scaleY).toBeCloseTo(0.25);
+    expect(family(3)[1]!.scaleY / family(3)[1]!.scaleX).toBeCloseTo(0.25);
+    if (gold) {
+      for (const i of [0, 3, 6, 9]) expect(paths(effects[i]!)).toEqual(["circle"]);
+    }
+    expect(shown((await drawAt(page, 3650)).layers[10]!)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
 }
 
 for (const [name, viewport, minRadius] of [

@@ -16,6 +16,7 @@ import {
 } from "@g-iolite/session";
 import { AccountController, withoutLoginFailure } from "./account.js";
 import { RunClient, allAdjutantsOn, squadCountOf, type ClientMessagePort } from "./client.js";
+import { EV_ULTIMATE_KIND } from "./combat.js";
 import { ControlPanel, type ControlUiState, type SquadNumber } from "./controlPanel.js";
 import { DEFAULT_CONTROL_BINDINGS, nextSpeed, resolveKeyAction } from "./controls.js";
 import { DebugPanel } from "./debugPanel.js";
@@ -24,7 +25,7 @@ import { FormationScreen } from "./formation.js";
 import { attachHints } from "./hints.js";
 import { InfoPanel } from "./infoPanel.js";
 import { SnapshotInterpolator } from "./interpolator.js";
-import { goddessLabel, nodeLabel, rejectReasonInfo } from "./labels.js";
+import { goddessLabel, jobLabel, nodeLabel, rejectReasonInfo } from "./labels.js";
 import { NoticeLog } from "./log.js";
 import { MapGestures } from "./mapGestures.js";
 import { mapScale } from "./mapScale.js";
@@ -278,6 +279,21 @@ async function bootstrap(): Promise<void> {
           syncHud();
         }
       },
+      ...(isDebug &&
+        (parsedUrl.setupPreset === "jobs_silver_ultimate" ||
+          parsedUrl.setupPreset === "jobs_gold_ultimate") && {
+          onUltimate: (squad: number) => {
+            const state = client.getState();
+            if (
+              state.status === "running" &&
+              squad === uiState.selectedSquad &&
+              !state.adjutantSquads[squad - 1] &&
+              state.view?.squads[squad - 1]?.ultimate?.ready
+            ) {
+              client.sendCommand({ type: "ultimate", squad });
+            }
+          },
+        }),
       onOpenResultModal: () => {
         const state = client.getState();
         if (state.result !== null) {
@@ -311,6 +327,12 @@ async function bootstrap(): Promise<void> {
         for (const ev of events) {
           if (ev.kind === EV_APEX_FORECAST) {
             noticeLog.push("info", ev.tick, `灯喰いの出現予告（段${ev.v3}）`);
+          } else if (ev.kind === EV_ULTIMATE_KIND) {
+            noticeLog.push(
+              "info",
+              ev.tick,
+              `部隊${ev.v1}・${jobLabel(view.squads[ev.v1 - 1]?.job ?? "")} 必殺技発動`,
+            );
           } else if (ev.kind === EV_DEPTH) {
             noticeLog.push("info", ev.tick, `夜の深さが段 ${ev.v1} に上がりました`);
           }

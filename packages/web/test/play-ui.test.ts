@@ -664,9 +664,9 @@ function stateOf(session: Session, more: Partial<RunClientState> = {}): RunClien
 }
 
 /** The control panel. Call it inside withFakeDom. */
-function openControls() {
+function openControls(callbacks = NO_CONTROLS) {
   const root = new FakeElement("nav");
-  const panel = new ControlPanel(root as unknown as HTMLElement, NO_CONTROLS);
+  const panel = new ControlPanel(root as unknown as HTMLElement, callbacks);
   const byClass = (name: string) => root.findAll((el) => el.classList.contains(name));
   return {
     root,
@@ -674,10 +674,65 @@ function openControls() {
     squads: () => byClass("squad-btn"),
     buys: () => byClass("buy-btn"),
     goddess: () => byClass("goddess-btn")[0]!,
+    ultimate: () => byClass("ultimate-btn")[0],
     show: (state: RunClientState, ui: Partial<ControlUiState> = {}) =>
       panel.update(state, { selectedSquad: 1, speed: 1, wholeMap: true, ...ui }),
   };
 }
+
+describe("selected squad ultimate control (#157)", () => {
+  it("shows only opt-in skills and reads all readiness/ownership states", () => {
+    withFakeDom(() => {
+      const session = new Session({
+        seed: 1,
+        setup: resolveSetupPreset("jobs_gold_ultimate"),
+        playMode: "debug",
+      });
+      const state = stateOf(session);
+      const normal = openControls();
+      normal.show(state);
+      expect(normal.ultimate()).toBeUndefined();
+      const controls = openControls({ ...NO_CONTROLS, onUltimate: () => {} });
+      controls.show(state);
+      const skill = controls.ultimate()!;
+      expect(skill.disabled).toBe(true);
+      expect(nameOf(skill)).toContain("準備中");
+      controls.show(state, { selectedSquad: 2 });
+      expect(nameOf(skill)).toContain("未出撃");
+      const view = state.view!;
+      const q = view.squads[0]!;
+      const show = (reason: NonNullable<typeof q.ultimate>["reason"], ready: boolean, on = false) =>
+        controls.show({
+          ...state,
+          view: {
+            ...view,
+            squads: [
+              { ...q, ultimate: { ...q.ultimate!, reason, ready, remaining_ticks: 0 } },
+              ...view.squads.slice(1),
+            ],
+          },
+          adjutantSquads: [on, false, false, false],
+        });
+      for (const [reason, label] of [
+        ["ultimate_no_caster", "使用者なし"],
+        ["ultimate_no_target", "対象なし"],
+        ["command_cap", "手数上限"],
+      ] as const) {
+        show(reason, false);
+        expect(skill.disabled).toBe(true);
+        expect(nameOf(skill)).toContain(label);
+      }
+      show(undefined, true);
+      expect(skill.disabled).toBe(false);
+      expect(nameOf(skill)).toContain("発動可");
+      show(undefined, true, true);
+      expect(skill.disabled).toBe(true);
+      expect(nameOf(skill)).toContain("女神ON");
+      controls.show({ ...state, status: "ended" });
+      expect(skill.disabled).toBe(true);
+    });
+  });
+});
 
 const nameOf = (el: FakeElement) => el.attributes.get("aria-label")!;
 

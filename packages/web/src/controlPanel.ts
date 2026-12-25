@@ -4,9 +4,25 @@ import { jobPresentation, nodePresentation } from "./contentPresentation.js";
 import type { Speed } from "./controls.js";
 import { squadColor } from "./squadColors.js";
 import { button, element, icon, resourceHelp, type IconName } from "./dom.js";
-import { jobLabel, nodeLabel, squadPower, RESOURCE_LABELS, resourceName } from "./labels.js";
+import {
+  formatRemainingSeconds,
+  jobLabel,
+  nodeLabel,
+  rejectReasonInfo,
+  squadPower,
+  RESOURCE_LABELS,
+  resourceName,
+} from "./labels.js";
 
 export type SquadNumber = number;
+
+const ULTIMATE_REASONS: Readonly<Record<string, string>> = {
+  ultimate_cooldown: "準備中",
+  ultimate_no_caster: "使用者なし",
+  ultimate_no_target: "対象なし",
+  not_deployed: "未出撃",
+  command_cap: "手数上限",
+};
 
 export interface ControlCallbacks {
   readonly onRestart: () => void;
@@ -17,6 +33,7 @@ export interface ControlCallbacks {
   readonly onWholeMap: () => void;
   readonly onToggleSquadAdjutant: (squad: SquadNumber) => void;
   readonly onToggleAllAdjutants: () => void;
+  readonly onUltimate?: (squad: SquadNumber) => void;
   readonly onDebugSettings?: () => void;
   readonly onNormalMode?: () => void;
 }
@@ -152,6 +169,8 @@ export class ControlPanel {
   private readonly squadRow = element("div", "control-group control-squads");
   private readonly buys = new Map<Purchase, PictureButton>();
   private readonly goddess: PictureButton;
+  private readonly ultimate: PictureButton | null;
+  private readonly ultimateReason = element("span", "ultimate-reason");
   private readonly speed: PictureButton;
   private readonly wholeMap: PictureButton;
   private readonly menu: PictureButton;
@@ -190,6 +209,20 @@ export class ControlPanel {
       this.goddess.textEl.before(element("span", "goddess-name", goddessName));
     }
     buyRow.append(this.goddess.slot);
+    this.ultimate =
+      callbacks.onUltimate === undefined
+        ? null
+        : pictureButton(
+            "warrior",
+            "ultimate-btn",
+            () => callbacks.onUltimate?.(this.selectedSquad),
+            "必殺技",
+          );
+    if (this.ultimate !== null) {
+      this.ultimate.btn.append(this.ultimateReason);
+      this.ultimate.slot.hidden = true;
+      buyRow.append(this.ultimate.slot);
+    }
 
     this.speed = pictureButton("speed", "tool-btn", callbacks.onNextSpeed);
     this.wholeMap = pictureButton("whole-map", "tool-btn", callbacks.onWholeMap);
@@ -320,6 +353,33 @@ export class ControlPanel {
         [label, namedCost, text].filter(Boolean).join(" "),
         `${label}：${text}${hintCost}`,
       );
+    }
+
+    if (this.ultimate !== null) {
+      const part = this.ultimate;
+      const skill = view?.squads[ui.selectedSquad - 1]?.ultimate;
+      part.slot.hidden = skill === undefined;
+      part.btn.disabled = !running || goddessOn || !skill?.ready;
+      part.btn.classList.toggle("active", !part.btn.disabled);
+      if (skill !== undefined) {
+        setJob(part.btn, skill.job);
+        const cd = formatRemainingSeconds(skill.remaining_ticks, 0);
+        const reason = !running
+          ? "終了"
+          : goddessOn
+            ? "女神ON"
+            : skill.ready
+              ? "発動可"
+              : (ULTIMATE_REASONS[skill.reason ?? ""] ?? "使用不可");
+        part.textEl.textContent = cd;
+        this.ultimateReason.textContent = reason;
+        const detail = skill.reason ? rejectReasonInfo(skill.reason, this.goddessName).label : "";
+        describe(
+          part,
+          `必殺技 部隊${ui.selectedSquad}・${jobLabel(skill.job)} 残り${cd} ${reason}`,
+          `${jobLabel(skill.job)}の必殺技：残り${cd}・${reason}${detail ? `（${detail}）` : ""}`,
+        );
+      }
     }
 
     const onOff = goddessOn ? "ON" : "OFF";
