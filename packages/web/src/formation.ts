@@ -87,6 +87,9 @@ export class FormationScreen {
     this.chartEl.className = "chart-groups";
     const squadsTitleEl = document.createElement("h3");
     squadsTitleEl.textContent = "編成";
+    const assignmentHelp = document.createElement("p");
+    assignmentHelp.className = "formation-change";
+    assignmentHelp.textContent = "同じ女神を複数部隊に担当させると、手数を共有します。";
     this.squadsEl.className = "formation-list";
     this.startBtn = button(
       "ランを始める",
@@ -109,6 +112,7 @@ export class FormationScreen {
       chartTitleEl,
       this.chartEl,
       squadsTitleEl,
+      assignmentHelp,
       this.squadsEl,
       this.abilitiesEl,
       actionsEl,

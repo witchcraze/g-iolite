@@ -520,6 +520,9 @@ test("ordinary goddess purchase, shared assignment and compact growth persist (#
   await page.goto("/");
   const dialog = screen(page);
   await expect(dialog.locator('[data-item^="goddess_"]')).toHaveCount(0);
+  await expect(
+    dialog.getByText("同じ女神を複数部隊に担当させると、手数を共有します。", { exact: true }),
+  ).toBeVisible();
   const disclosure = dialog.locator("#formation-goddess-disclosure");
   await disclosure.click();
   const selected = dialog.locator("#formation-goddess-chart");
