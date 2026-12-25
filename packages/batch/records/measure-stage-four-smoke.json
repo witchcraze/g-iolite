@@ -95,6 +95,7 @@
     "endpoint_observer_raw_sha256": "ea031176d60533c809e0fc694ad94304b44a44a773a478ec63ab274c439071c7",
     "spot_repeat_run_count": 64,
     "spot_repeat_note": "executeSync with seed count1, seeds1,100,101,200; marshalRun compares each run line (not header); 64/64 identical",
+    "reproduction_recipe_check": "Disposable clone at record-containing commit: extract command then exact measured HEAD checkout; prepare command matched all eight original config files byte-for-byte, source/object checks passed. Rebuilt batch with copied pinned dependencies and ran observer command sequentially; all 64 runStats/labels matched original full JSON bytes and endpoint SHA256.",
     "local_node_tests": {
       "files": 70,
       "tests": 942,
@@ -116,7 +117,7 @@
       "second_grep": "starts only the explicit debug trial|multi-slot trial lists|composition at "
     }
   },
-  "case_reproduction": "Checkout sources.current.commit, npm ci, npx tsc -b. Each case.config is the complete effective input by reference: load config_file from measured source (its Git blob verified) and replace exactly bots, seed_start, seed_count, bot_seed with recorded fields; leave setup unchanged. Materialize as .cache/136/<case.name>.config.json via JSON.stringify. Then run case.reproduction and comparisons.reproduction. The exact effective Setup equals setupUpTo(income_up_1) / stage4JobSetup for each tier; common TP600 and +5/sec, four squads max3, no ability/ultimate/extra slot flags. Configs use pinned source, not future versions.",
+  "case_reproduction": "Use a disposable clone. First check out the commit containing this updated #136 record, run reproduction_extract_command to copy that record to Git-ignored .cache/136/measurement-record.json, then check out sources.current.commit (the measured main, whose tracked record is the older #173). Do not read the old tracked record after switching. Run npm ci and npx tsc -b, then reproduction_prepare_command, each case.reproduction and comparisons.reproduction. The prepare command requires exact measured HEAD and all recorded current input objects, plus each source config blob. Each case.config references its complete setup in that pinned config file; only bots, seed_start, seed_count, bot_seed are overridden. Equivalently a separately saved copy of this updated #136 record may be used at .cache/136/measurement-record.json. The recorded setup exactly equals normal setupUpTo(income_up_1) or stage4JobSetup tier; 4 squads max3, TP600, +5 TP/sec, no ability/ultimate/extra slot flags.",
   "metric_columns": {
     "outcome": [
       "score_p10",
@@ -1170,7 +1171,7 @@
     "loot": "centi TP for incomes/spend, purchases after all accepted buy commands. arrivals = ordinary enemy arrival events; does not include Hikui continuous pressure. No causal guild damage attribution.",
     "enemy_minutes": "Minutes [1,3,5,7,9,12,14], enemy_support and enemy_medians arrays. Exact terminal minute can be a pre-lethal View; support counts recorded Views, NOT survivors at minute boundary. Standing Hikui excluded; missing sample null and support0.",
     "paired": "candidate minus baseline on same seed and effective bot seed; up/equal/down numeric direction, not qualitative pass. All pairs n100. Strategy pairs compare gather with selected bot at same preparation.",
-    "observer_reproduction": "Use runBlocks from packages/batch/dist/diversityRun.js on each case.config.setup and each bot, seeds case.config.seed_start and +99, seed_count=1, bot_seed1. Record label {name: warrior/bronze/silver/gold,seed,bot} plus RunStats. Original loop order name,seed [1,100,101,200],bot and 2 workers.",
+    "observer_reproduction": "After reproduction_prepare_command, read materialized .cache/136/<case.name>.config.json; its full config.setup (not the compact case.config reference) is passed to runBlocks from packages/batch/dist/diversityRun.js. For each name, seed [1,100,101,200], each bot, use seed_count1 and bot_seed1. Output label {name,seed,bot} plus RunStats. Original run used 2 workers; equivalent sequential reproduction below avoids --input-type inheriting into workers.",
     "rejected": "Per cohort [not_enough_loot, command_cap] totals; every other reason 0. All 999 rejections in apprentice_all. Every run completed, no technique attempts or casts.",
     "outcome": "All case metrics by bot, n100. See metric_columns. All counts/ranges are per-run unless sum or ratio explicitly marked."
   },
@@ -1185,7 +1186,7 @@
     "status": "not_run",
     "automated_browser": "13/13 current real Worker: normal MP/actual selected upper jobs/deployment/replay/isolated setup flags (#173), explicit Silver+Gold debug validity (#156), single tap and cooldown/replay (#157), goddess casts ownership/replay (#158), normal setup ignores debug (#173/#404), multi-slot isolation (#184), composition/forecast/replay (#413) and map marks/labels/input at 360×640, 412×780, 1280×800 + legacy absence (#414), actual ranged announcement/appearance/replay/isolation (#416). Not human play impression; no visual screenshot-based criterion. Full Node 942/942 includes #415, content strict-upgrade and conformance."
   },
-  "reproduction_prepare_command": "mkdir -p .cache/136; node -e 'const fs=require(\"node:fs\"); for(const c of JSON.parse(fs.readFileSync(\"packages/batch/records/measure-stage-four-smoke.json\")).cases) {const {config_file,config_blob,...override}=c.config; const cfg={...JSON.parse(fs.readFileSync(config_file,\"utf8\")),...override}; fs.writeFileSync(\".cache/136/\"+c.name+\".config.json\",JSON.stringify(cfg,null,2)+\"\\n\")}'",
+  "reproduction_prepare_command": "node -e 'const fs=require(\"node:fs\"); const git=x=>require(\"node:child_process\").execFileSync(\"git\",[\"rev-parse\",x],{encoding:\"utf8\"}).trim(); const r=JSON.parse(fs.readFileSync(\".cache/136/measurement-record.json\",\"utf8\")); const src=r.sources.current; if(git(\"HEAD\")!==src.commit) throw Error(\"measured HEAD mismatch\"); for(const [path,sha] of Object.entries(src.input_objects)) if(git(\"HEAD:\"+path)!==sha) throw Error(path+\" input mismatch\"); for(const c of r.cases) {const {config_file,config_blob,...override}=c.config;if(git(\"HEAD:\"+config_file)!==config_blob)throw Error(config_file+\" blob mismatch\"); const cfg={...JSON.parse(fs.readFileSync(config_file,\"utf8\")),...override};fs.writeFileSync(\".cache/136/\"+c.name+\".config.json\",JSON.stringify(cfg,null,2)+\"\\n\")}'",
   "bot_metric_fields": [
     "bot",
     "effective_bot_seed",
@@ -1206,5 +1207,7 @@
     "goddess_buys"
   ],
   "paired_metric_fields": ["bot", "score", "length_tick", "depth", "hikui_kills"],
-  "strategy_metric_fields": ["bot", "score", "length_tick"]
+  "strategy_metric_fields": ["bot", "score", "length_tick"],
+  "reproduction_extract_command": "mkdir -p .cache/136; git show HEAD:packages/batch/records/measure-stage-four-smoke.json > .cache/136/measurement-record.json; git checkout --detach 6a5eda5e1be9955a1ba3ab44084e77299913427d",
+  "observer_reproduction_command": "node --input-type=module -e 'import {readFileSync,writeFileSync} from \"node:fs\"; import {runBlocks} from \"./packages/batch/dist/diversityRun.js\"; const labels=[],blocks=[]; for(const name of [\"warrior\",\"bronze\",\"silver\",\"gold\"])for(const seed_start of [1,100,101,200]){const cfg=JSON.parse(readFileSync(\".cache/136/\"+name+\"-\"+(seed_start<101?1:101)+\".config.json\",\"utf8\"));for(const bot of cfg.bots){blocks.push({setup:cfg.setup,bot,bot_seed:cfg.bot_seed,seed_start,seed_count:1});labels.push({name,seed:seed_start,bot})}}const rows=await runBlocks(blocks,1);writeFileSync(\".cache/136/diversity-endpoints.json\",JSON.stringify(labels.map((c,i)=>({...c,...rows[i][0]})))+\"\\n\")'"
 }
