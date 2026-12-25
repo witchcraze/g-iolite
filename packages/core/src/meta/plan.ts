@@ -22,7 +22,7 @@ import {
   goddessIdentities,
   type GoddessId,
   type GoddessGrowthAxis,
-} from "./goddessCatalog.js";
+} from "../content/goddessCatalog.js";
 import {
   MetaReason,
   checkProfile,

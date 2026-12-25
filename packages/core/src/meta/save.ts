@@ -1,6 +1,6 @@
 import { defaultChart, type Chart } from "./chart.js";
 import { planRun, type Formation } from "./plan.js";
-import { INITIAL_GODDESS_ID } from "./goddessCatalog.js";
+import { INITIAL_GODDESS_ID } from "../content/goddessCatalog.js";
 import { validV2Ownership, validV3Ownership, V3_ADDED_ABILITY_RANKS } from "./legacy.js";
 import { MetaReason, checkProfile, refuse, type MetaResult, type Profile } from "./profile.js";
 

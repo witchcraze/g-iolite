@@ -7,7 +7,7 @@ import {
   type GoddessGrowthAxis,
   type GoddessId,
   type GoddessTier,
-} from "./goddessCatalog.js";
+} from "../content/goddessCatalog.js";
 
 export type GoddessChartEffect =
   | { readonly kind: "goddess_rank"; readonly rank: 2 | 3 }

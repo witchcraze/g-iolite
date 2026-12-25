@@ -9,7 +9,7 @@ import {
   INITIAL_GODDESS_ID,
   MAX_GODDESS_GROWTH_LEVEL,
   goddessIdentities,
-} from "../src/meta/goddessCatalog.js";
+} from "../src/content/goddessCatalog.js";
 import { goddessChartItems } from "../src/meta/goddessChart.js";
 
 describe("goddess identity and acquisition candidate (#319)", () => {

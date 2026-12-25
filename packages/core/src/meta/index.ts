@@ -54,5 +54,5 @@ export {
   type GoddessIdentity,
   type GoddessTier,
   type GoddessGrowthAxis,
-} from "./goddessCatalog.js";
+} from "../content/goddessCatalog.js";
 export type { GoddessEntitlement } from "./plan.js";

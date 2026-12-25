@@ -3,7 +3,7 @@ import {
   goddessIdentities,
   type GoddessId,
   type GoddessTier,
-} from "@g-iolite/core/meta";
+} from "@g-iolite/core";
 export { MAX_GODDESS_GROWTH_LEVEL, type GoddessTier };
 import type { GoddessParams } from "./goddess.js";
 import type { GoddessProfile } from "./sharedGoddess.js";
