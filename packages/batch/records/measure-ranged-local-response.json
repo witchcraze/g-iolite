@@ -1,0 +1,846 @@
+{
+  "measurement_format": 1,
+  "purpose": "ranged-local-response (#566)",
+  "measured_at": "2026-12-25T23:03:21Z",
+  "sources": {
+    "trial": {
+      "commit": "fd4bebd3bdb985753c0061dd6ec53e1becc56e01",
+      "tree": "f5c576f57fe3417128bc4d97d5bf65ffc41da6e0",
+      "input_objects": {
+        "packages/core/src": "5a12326d494f598b522969adc9b529fe744ec75d",
+        "packages/bots/src": "b3ccfcc59512de394f47272fa15c8d45f0413c9c",
+        "packages/batch/src": "b8fdad4b1b567fd6195b482f8f916f4b2060d735",
+        "packages/batch/configs": "6476dd4841903191c5e37148dd889584fd9ea0a5",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "3e996aa304c0ace8422f9a518197b47433fa29c7",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/session/src/presets.ts": "fbb747a9ac4c92564d22ff9c3812c37ecc6437fe",
+        "packages/session/src/index.ts": "a43ee74f2261882e42d02085bfd7ab890953c689",
+        "packages/session/src/session.ts": "4ec03ab6fb366334482c5a85251731800ad7d6d5",
+        "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "packages/session/src": "ad58e39ad9a316f43b79de0d3c7e2db289ce65de",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db",
+        "packages/batch/records/measure-ranged-goddess-response.json": "ebc1c7bb44efe1540d5493442118e33b7cb1e0f5",
+        "scripts/ranged-local-response.mjs": "78238dc84082f15dea819419939ae2be0011d082"
+      },
+      "rules": 32,
+      "runtime": {
+        "node": "v24.24.0",
+        "npm": "11.21.3",
+        "platform": "Linux cloud",
+        "runner": "local public Session API, not Docker",
+        "workers": 1
+      },
+      "kind": "experiment"
+    }
+  },
+  "reproduction": "git checkout --detach fd4bebd3bdb985753c0061dd6ec53e1becc56e01 && npm ci && npx tsc -b packages/core packages/bots packages/session && node scripts/ranged-local-response.mjs",
+  "full_observation_sha256": "97b5ba2fb832b529f966963923c2160690a2cb4dc4aad0ecc8b1a488e7414f0e",
+  "rows_sha256": "e9ba130aee940f0a7e0d0dc11cca691b4e4c2d2f69489bbbbed22e68aac299f7",
+  "actual_full_runs": 4,
+  "exact_replays": 4,
+  "shared_setup": {
+    "unlocked": {
+      "jobs": [
+        "warrior",
+        "archer",
+        "mage",
+        "priest"
+      ],
+      "abilities": []
+    },
+    "squad_jobs": [
+      "warrior",
+      "archer",
+      "mage",
+      "priest"
+    ],
+    "squad_limit": 3,
+    "start": [
+      {
+        "squad": 1,
+        "job": "warrior"
+      }
+    ],
+    "abilities": [],
+    "apex_kinds": [
+      "fortress",
+      "heavy",
+      "boss"
+    ],
+    "tuning": {
+      "upgrade_step_percent": 0,
+      "upgrade_growth_percent": 50,
+      "upgrade_cost_growth_percent": 17,
+      "upgrade_member_cost_percent": 25,
+      "recruit_stage_percent": 100,
+      "start_loot": 600,
+      "kill_loot_percent": 1000,
+      "carry_max_targets": 8,
+      "spawn_per_window": 12000,
+      "spawn_growth_percent": 50,
+      "stat_step_percent": 40,
+      "depth_need": 600,
+      "depth_need_step_percent": 5,
+      "depth_per_kill": 1,
+      "apex_depth_interval": 3,
+      "apex_drain_per_second": 4,
+      "guild_durability": 4000,
+      "adventurer_hp_percent": 40,
+      "revive_ticks": 80,
+      "adventurer_speed_percent": 200,
+      "small_nest_hp": 3000,
+      "nest_base_hp": 9000,
+      "nest_score": 50,
+      "nest_loot_bonus": 30,
+      "range_percent": 400,
+      "aggro_range": 600,
+      "nest_attack_range": 250,
+      "guild_reach_range": 80,
+      "loot_per_tick": 50
+    },
+    "nest_composition": true,
+    "enemy_kinds": [
+      "normal",
+      "strong",
+      "fast",
+      "ranged"
+    ],
+    "ranged_standoff_trial": "standoff"
+  },
+  "anchors": {
+    "1": {
+      "tick": 1017,
+      "eventTick": 1016,
+      "enemy": 136,
+      "enemyPos": {
+        "x": -3032,
+        "y": 1738
+      },
+      "enemyHp": 2304,
+      "victim": 1,
+      "seat": 1,
+      "victimHpBefore": 6149,
+      "victimHpAfter": 5842,
+      "rawDamage": 307,
+      "viewSha": "9ae3181c85a552e4931d2f71fb61cd8d2ac480bf69c751374d9e308870a1c6d7",
+      "prefixCommandsSha": "4b395d40e8a54bc6021e908e3d976e4bd1b2e57c1745b447cdbe5d257b68800f",
+      "guard_columns": [
+        "id",
+        "squad",
+        "job",
+        "x",
+        "y",
+        "range",
+        "hp"
+      ],
+      "guard_rows": [
+        [
+          1,
+          1,
+          "warrior",
+          -3456,
+          1209,
+          200,
+          5842
+        ],
+        [
+          2,
+          2,
+          "archer",
+          -3456,
+          1209,
+          600,
+          3758
+        ],
+        [
+          3,
+          3,
+          "mage",
+          -3456,
+          1209,
+          400,
+          3416
+        ],
+        [
+          4,
+          4,
+          "priest",
+          -3456,
+          1209,
+          200,
+          4783
+        ],
+        [
+          5,
+          1,
+          "warrior",
+          -3456,
+          1209,
+          200,
+          6149
+        ],
+        [
+          6,
+          2,
+          "archer",
+          -3456,
+          1209,
+          600,
+          3758
+        ],
+        [
+          7,
+          3,
+          "mage",
+          -3456,
+          1209,
+          400,
+          3416
+        ],
+        [
+          8,
+          4,
+          "priest",
+          -3456,
+          1209,
+          200,
+          4783
+        ],
+        [
+          9,
+          1,
+          "warrior",
+          -3456,
+          1209,
+          200,
+          6149
+        ],
+        [
+          10,
+          2,
+          "archer",
+          -3456,
+          1209,
+          600,
+          3758
+        ],
+        [
+          11,
+          3,
+          "mage",
+          -3456,
+          1209,
+          400,
+          3416
+        ],
+        [
+          12,
+          4,
+          "priest",
+          -3456,
+          1209,
+          200,
+          4783
+        ]
+      ]
+    },
+    "101": {
+      "tick": 761,
+      "eventTick": 760,
+      "enemy": 95,
+      "enemyPos": {
+        "x": -3100,
+        "y": -1100
+      },
+      "enemyHp": 1646,
+      "victim": 1,
+      "seat": 1,
+      "victimHpBefore": 4100,
+      "victimHpAfter": 3881,
+      "rawDamage": 219,
+      "viewSha": "d6fd5bf4dc54e4bbbb8c913d5a9289033a8267a36f4f6887d90f1118a2368661",
+      "prefixCommandsSha": "45894bb7d7a24469ccca5a6185e14a06b9aae6595ba1646011855dd1f1522463",
+      "guard_columns": [
+        "id",
+        "squad",
+        "job",
+        "x",
+        "y",
+        "range",
+        "hp"
+      ],
+      "guard_rows": [
+        [
+          1,
+          1,
+          "warrior",
+          -2673,
+          -577,
+          200,
+          3881
+        ],
+        [
+          2,
+          2,
+          "archer",
+          -2673,
+          -577,
+          600,
+          2505
+        ],
+        [
+          3,
+          3,
+          "mage",
+          -2673,
+          -577,
+          400,
+          2277
+        ],
+        [
+          4,
+          4,
+          "priest",
+          -2673,
+          -577,
+          200,
+          3188
+        ],
+        [
+          5,
+          1,
+          "warrior",
+          -2673,
+          -577,
+          200,
+          4100
+        ],
+        [
+          6,
+          2,
+          "archer",
+          -2673,
+          -577,
+          600,
+          2505
+        ],
+        [
+          7,
+          3,
+          "mage",
+          -2673,
+          -577,
+          400,
+          2277
+        ],
+        [
+          8,
+          4,
+          "priest",
+          -2673,
+          -577,
+          200,
+          3188
+        ],
+        [
+          9,
+          1,
+          "warrior",
+          -2673,
+          -577,
+          200,
+          4100
+        ],
+        [
+          10,
+          2,
+          "archer",
+          -2673,
+          -577,
+          600,
+          2505
+        ],
+        [
+          11,
+          3,
+          "mage",
+          -2673,
+          -577,
+          400,
+          2277
+        ],
+        [
+          12,
+          4,
+          "priest",
+          -2673,
+          -577,
+          200,
+          3188
+        ]
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "home",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": "shared_setup",
+        "seeds": [
+          1,
+          101
+        ],
+        "guard_prefix_bot": "gather_mix",
+        "guard_prefix_bot_seed": "5130554675137377117",
+        "window_ticks": 600,
+        "return_ticks": 100,
+        "post_anchor": "All goddesses OFF; no purchases. Seat 2 Move to HOME at anchor and +100 ticks."
+      },
+      "sample_count": 2,
+      "reproduction": "Use the fixed four-run command above, no additional per-case run.",
+      "metrics": [
+        {
+          "seed": 1,
+          "mode": "home",
+          "anchorRef": "1",
+          "plan": {
+            "seat": 2,
+            "home": {
+              "x": -3456,
+              "y": 1209
+            },
+            "point": {
+              "x": -3407,
+              "y": 1270
+            },
+            "range": 600,
+            "segmentStep": 78
+          },
+          "commands": [
+            {
+              "type": "move",
+              "squad": 2,
+              "point": {
+                "x": -3456,
+                "y": 1209
+              },
+              "tick": 1017
+            },
+            {
+              "type": "move",
+              "squad": 2,
+              "point": {
+                "x": -3456,
+                "y": 1209
+              },
+              "tick": 1117
+            }
+          ],
+          "rejections": [],
+          "window": {
+            "ticks": 600,
+            "initial": {
+              "holdingSeats": 4,
+              "otherHoldingSeats": 3,
+              "nearGuild": 12,
+              "live": 12,
+              "hp": 54011,
+              "guild": 3900,
+              "apex_pressure_per_second": 4,
+              "apex_loss": 100,
+              "intrusion_loss": 0,
+              "last_intrusion_tick": -1
+            },
+            "final": {
+              "holdingSeats": 4,
+              "otherHoldingSeats": 3,
+              "nearGuild": 12,
+              "live": 12,
+              "hp": 53183,
+              "guild": 3596,
+              "apex_pressure_per_second": 8,
+              "apex_loss": 404,
+              "intrusion_loss": 0,
+              "last_intrusion_tick": -1
+            },
+            "minOtherHolding": 3,
+            "minHolding": 4,
+            "minNear": 12,
+            "minLive": 12,
+            "rangedHits": 71,
+            "rangedRaw": 25042,
+            "anchorHits": 60,
+            "anchorRaw": 18420,
+            "otherHits": 0,
+            "otherRaw": 0,
+            "netHpLoss": 25042,
+            "netHpGain": 24214,
+            "downs": 0,
+            "rangedKills": 0,
+            "anchorKilled": null,
+            "firstRange": null,
+            "firstHit": null,
+            "anchorGoneWithoutKill": null,
+            "firstAway": null,
+            "allHomeAfterReturn": 1118,
+            "guildApexLoss": 304,
+            "guildIntrusionLoss": 0
+          },
+          "fullReplay": {
+            "rules": 32,
+            "endTick": 1936,
+            "score": 284,
+            "resultSha": "e80e00bfbd0313939dffe94937fa84c38620c9c9ae0937eda5612e4d3452f1bc",
+            "replaySha": "d16167a19c4c9954d89c88f112559ff716bd479656134337d93911510388fed1",
+            "resultHash": "3c91f090e9a95343",
+            "replayExact": true
+          }
+        },
+        {
+          "seed": 101,
+          "mode": "home",
+          "anchorRef": "101",
+          "plan": {
+            "seat": 2,
+            "home": {
+              "x": -2673,
+              "y": -577
+            },
+            "point": {
+              "x": -2720,
+              "y": -635
+            },
+            "range": 600,
+            "segmentStep": 75
+          },
+          "commands": [
+            {
+              "type": "move",
+              "squad": 2,
+              "point": {
+                "x": -2673,
+                "y": -577
+              },
+              "tick": 761
+            },
+            {
+              "type": "move",
+              "squad": 2,
+              "point": {
+                "x": -2673,
+                "y": -577
+              },
+              "tick": 861
+            }
+          ],
+          "rejections": [],
+          "window": {
+            "ticks": 600,
+            "initial": {
+              "holdingSeats": 4,
+              "otherHoldingSeats": 3,
+              "nearGuild": 12,
+              "live": 12,
+              "hp": 35991,
+              "guild": 4000,
+              "apex_pressure_per_second": 0,
+              "apex_loss": 0,
+              "intrusion_loss": 0,
+              "last_intrusion_tick": -1
+            },
+            "final": {
+              "holdingSeats": 4,
+              "otherHoldingSeats": 3,
+              "nearGuild": 11,
+              "live": 11,
+              "hp": 31302,
+              "guild": 3760,
+              "apex_pressure_per_second": 4,
+              "apex_loss": 240,
+              "intrusion_loss": 0,
+              "last_intrusion_tick": -1
+            },
+            "minOtherHolding": 3,
+            "minHolding": 4,
+            "minNear": 11,
+            "minLive": 11,
+            "rangedHits": 102,
+            "rangedRaw": 27018,
+            "anchorHits": 60,
+            "anchorRaw": 13140,
+            "otherHits": 0,
+            "otherRaw": 0,
+            "netHpLoss": 25178,
+            "netHpGain": 20489,
+            "downs": 1,
+            "rangedKills": 0,
+            "anchorKilled": null,
+            "firstRange": null,
+            "firstHit": null,
+            "anchorGoneWithoutKill": null,
+            "firstAway": null,
+            "allHomeAfterReturn": 862,
+            "guildApexLoss": 240,
+            "guildIntrusionLoss": 0
+          },
+          "fullReplay": {
+            "rules": 32,
+            "endTick": 1632,
+            "score": 220,
+            "resultSha": "b49e3afebb33d7a704b0cf40078a81f642623213bfaad1fce9e2613e70b32a55",
+            "replaySha": "5aa3690b79e8a8b788ad12f7606f1065ddc211cb9839840f2ba3daeb028bbb6a",
+            "resultHash": "75a90dce934a5c7c",
+            "replayExact": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "advance",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": "shared_setup",
+        "seeds": [
+          1,
+          101
+        ],
+        "guard_prefix_bot": "gather_mix",
+        "guard_prefix_bot_seed": "5130554675137377117",
+        "window_ticks": 600,
+        "return_ticks": 100,
+        "post_anchor": "All goddesses OFF; no purchases. Seat 2 Move to the first rounded integer point along HOME-to-observed-enemy segment in displayed archer range at anchor, HOME at +100 ticks."
+      },
+      "sample_count": 2,
+      "reproduction": "Use the fixed four-run command above, no additional per-case run.",
+      "metrics": [
+        {
+          "seed": 1,
+          "mode": "advance",
+          "anchorRef": "1",
+          "plan": {
+            "seat": 2,
+            "home": {
+              "x": -3456,
+              "y": 1209
+            },
+            "point": {
+              "x": -3407,
+              "y": 1270
+            },
+            "range": 600,
+            "segmentStep": 78
+          },
+          "commands": [
+            {
+              "type": "move",
+              "squad": 2,
+              "point": {
+                "x": -3407,
+                "y": 1270
+              },
+              "tick": 1017
+            },
+            {
+              "type": "move",
+              "squad": 2,
+              "point": {
+                "x": -3456,
+                "y": 1209
+              },
+              "tick": 1117
+            }
+          ],
+          "rejections": [],
+          "window": {
+            "ticks": 600,
+            "initial": {
+              "holdingSeats": 4,
+              "otherHoldingSeats": 3,
+              "nearGuild": 12,
+              "live": 12,
+              "hp": 54011,
+              "guild": 3900,
+              "apex_pressure_per_second": 4,
+              "apex_loss": 100,
+              "intrusion_loss": 0,
+              "last_intrusion_tick": -1
+            },
+            "final": {
+              "holdingSeats": 4,
+              "otherHoldingSeats": 3,
+              "nearGuild": 12,
+              "live": 12,
+              "hp": 53716,
+              "guild": 3596,
+              "apex_pressure_per_second": 8,
+              "apex_loss": 404,
+              "intrusion_loss": 0,
+              "last_intrusion_tick": -1
+            },
+            "minOtherHolding": 3,
+            "minHolding": 4,
+            "minNear": 12,
+            "minLive": 12,
+            "rangedHits": 11,
+            "rangedRaw": 6622,
+            "anchorHits": 0,
+            "anchorRaw": 0,
+            "otherHits": 0,
+            "otherRaw": 0,
+            "netHpLoss": 6622,
+            "netHpGain": 6327,
+            "downs": 0,
+            "rangedKills": 1,
+            "anchorKilled": 1019,
+            "firstRange": null,
+            "firstHit": 1019,
+            "anchorGoneWithoutKill": null,
+            "firstAway": 1018,
+            "allHomeAfterReturn": 1121,
+            "guildApexLoss": 304,
+            "guildIntrusionLoss": 0
+          },
+          "fullReplay": {
+            "rules": 32,
+            "endTick": 1958,
+            "score": 289,
+            "resultSha": "5de12654f3df546a3605d64914a6bdd66f710bffc3769e5aa0af6f468bd7afc4",
+            "replaySha": "a7ecd42c3ba81057d49bbbea034b548f630cb3f846bd919ea78a85d0227c8e87",
+            "resultHash": "bf390fce3ef047e6",
+            "replayExact": true
+          }
+        },
+        {
+          "seed": 101,
+          "mode": "advance",
+          "anchorRef": "101",
+          "plan": {
+            "seat": 2,
+            "home": {
+              "x": -2673,
+              "y": -577
+            },
+            "point": {
+              "x": -2720,
+              "y": -635
+            },
+            "range": 600,
+            "segmentStep": 75
+          },
+          "commands": [
+            {
+              "type": "move",
+              "squad": 2,
+              "point": {
+                "x": -2720,
+                "y": -635
+              },
+              "tick": 761
+            },
+            {
+              "type": "move",
+              "squad": 2,
+              "point": {
+                "x": -2673,
+                "y": -577
+              },
+              "tick": 861
+            }
+          ],
+          "rejections": [],
+          "window": {
+            "ticks": 600,
+            "initial": {
+              "holdingSeats": 4,
+              "otherHoldingSeats": 3,
+              "nearGuild": 12,
+              "live": 12,
+              "hp": 35991,
+              "guild": 4000,
+              "apex_pressure_per_second": 0,
+              "apex_loss": 0,
+              "intrusion_loss": 0,
+              "last_intrusion_tick": -1
+            },
+            "final": {
+              "holdingSeats": 4,
+              "otherHoldingSeats": 3,
+              "nearGuild": 12,
+              "live": 12,
+              "hp": 34702,
+              "guild": 3752,
+              "apex_pressure_per_second": 8,
+              "apex_loss": 248,
+              "intrusion_loss": 0,
+              "last_intrusion_tick": -1
+            },
+            "minOtherHolding": 3,
+            "minHolding": 4,
+            "minNear": 12,
+            "minLive": 12,
+            "rangedHits": 34,
+            "rangedRaw": 11422,
+            "anchorHits": 0,
+            "anchorRaw": 0,
+            "otherHits": 0,
+            "otherRaw": 0,
+            "netHpLoss": 10501,
+            "netHpGain": 9212,
+            "downs": 0,
+            "rangedKills": 1,
+            "anchorKilled": 768,
+            "firstRange": 768,
+            "firstHit": 768,
+            "anchorGoneWithoutKill": null,
+            "firstAway": 766,
+            "allHomeAfterReturn": 869,
+            "guildApexLoss": 248,
+            "guildIntrusionLoss": 0
+          },
+          "fullReplay": {
+            "rules": 32,
+            "endTick": 1675,
+            "score": 268,
+            "resultSha": "ee93fa6824d7e409c1cdba127c5268ef6ad1434fe9278d8fbedb03ed6be46741",
+            "replaySha": "aebfca01b0f8c91babcffee6a1a6e92196bdaefa93d715f332aa3efef28dcdfd",
+            "resultHash": "884d95dad2fcc045",
+            "replayExact": true
+          }
+        }
+      ]
+    }
+  ],
+  "metric_notes": {
+    "anchor": "Exact historical #560 anchors, both View and prefix command SHA, actual spawned ranged positive enemy-hit event and HP fall. Same prepare/seed, all starting bodies and orders at HOME, none within its own attack radius. No additional seeds.",
+    "plan": "Choose the unique longest-range squad, archer seat 2, from public adventurer range; first integer rounded point found along the segment toward the actual enemy, using core within semantics; segmentStep is the integer interpolation step, not exact path length or global path minimum. No path search, no safety margin, no adaptive rerouting.",
+    "commands": "Both compared arms submit two player Move commands at the same ticks; core replay tail and actual rejections checked. No other post-anchor input or adjudication; all other squad orders remain HOME during observed window. Orders are not proof of positions or survival. All four windows complete, both moves accepted in all runs.",
+    "raw_vs_hp": "Enemy-hit event v3 is raw damage after existing mitigation but before target HP cap. Net loss and gain are sums of per-tick HP deltas among adventurers present in both adjacent Views, not attributed to the enemy species and include combat, healing, revival or growth.",
+    "target": "firstRange is first post-step public View where a living selected archer lies within its own actual range of the surviving target; firstHit and anchorKilled are actual events from any ally. When the target dies in the same tick, firstRange can remain null (seed 1). firstAway observes a living archer away from HOME; allHomeAfterReturn denotes the first post-command View when all surviving selected archers are HOME, not proof that every original member survived.",
+    "guard": "Holding seats require live bodies within 1500 of guild and squad orders within 300 (same geometric holding convention as #560); otherHolding excludes seat 2 rather than the initially hit seat; nearGuild counts live bodies within 1500. Effective apex pressure and intrusion HP loss use existing public counters, not inferred damage.",
+    "time": "All four 600-tick observed windows start after the same hit at each anchor; event ticks and View ticks differ by one. Full natural-ending run uses no later commands and is continued for exact replay only. Full score/endTick is reference, not matched-window score."
+  },
+  "conclusion": "In both fixed live anchors a small temporary forward Move with the existing archer squad eliminated that actual ranged enemy (event tick anchor+2/+7), whereas two HOME moves did not. Anchor hits 60→0 in both; all ranged hits 71→11 / 102→34; raw ranged damage 25042→6622 / 27018→11422; other enemy hits and intrusion damage remain zero; downs 0→0 / 1→0. Other holding seats min 3 and total min 4 in all four; selected living archers return in 4/8 ticks after return command. Effective apex loss 304→304 / 240→248: not a universal safety gain. The matched small action budget isolates a useful local option in these cases, in contrast to the different purchase/raid policies in #560. Keep as evidence for later trial, no new goddess policy or formal change.",
+  "limitations": [
+    "Only two pre-existing exposed anchors in the explicit Bronze deep-preparation ranged-standoff debug trial, rules 32; not a random representative population. No normal-play, current rules after #561, other jobs, pressure scenario, command timing, recovery or AI-generalization comparison.",
+    "Both arms stop buying at the anchor and use exactly two positional inputs; unlike #560 guard or shared-capacity profiles, these are fixed local actions and not full player or goddess policies. No additional Move or seed selected after seeing results.",
+    "The chosen ranged enemy and minimal forward point use a single snapshot. The coordinate is not a terrain-aware path solution; no subsequent target tracking.",
+    "Human play and official numeric/spec adoption not performed. The observed small apex-loss increase for seed 101 and absence of ordinary intrusion in all four cases prevent claiming general guild safety improvement."
+  ],
+  "playtest": {
+    "status": "not_run",
+    "observations": [],
+    "decision": "undecided"
+  }
+}
