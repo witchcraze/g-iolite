@@ -3,6 +3,9 @@ import { CommandType, newSim, defaultSetup, type Command, type View } from "@g-i
 import {
   BotKind,
   BOT_KINDS,
+  DEFAULT_GODDESS,
+  APPRENTICE_GODDESS,
+  createUltimateGoddess,
   GODDESS_KINDS,
   appendBotUltimate,
   createBot,
@@ -80,6 +83,55 @@ describe("situational ultimate trial (#158)", () => {
     expect(bot.act(v(1210, 10))).toEqual([]);
     expect(bot.act(v(1319, 10))).toEqual([]);
     expect(bot.act(v(1320, 10))).toEqual([cast(1320, 1)]);
+  });
+
+  it("can react to a later valid offer after the first one disappears, never to a stale one", () => {
+    const bot = withUltimatePolicy(idle, [1], "situational", 100);
+    expect(bot.act(offer("ranger", 1, 600, 600))).toEqual([]);
+    expect(bot.act(offer("ranger", 0, 0, 650, { ready: false }))).toEqual([]);
+    expect(bot.act(offer("ranger", 0, 0, 700, { ready: false }))).toEqual([]);
+    expect(bot.act(offer("ranger", 1, 600, 701))).toEqual([cast(701, 1)]);
+  });
+
+  it("resets the reaction observation on full defeat or undeployed state", () => {
+    for (const state of [
+      { deployed: true, downed: 2 },
+      { deployed: false, downed: 0 },
+    ]) {
+      const bot = withUltimatePolicy(idle, [1], "situational", 100);
+      const first = offer("ranger", 1, 600, 600);
+      expect(bot.act(first)).toEqual([]);
+      const down = offer("ranger", 0, 0, 650, { ready: false });
+      expect(bot.act({ ...down, squads: [{ ...down.squads[0]!, ...state }] })).toEqual([]);
+      expect(bot.act(offer("ranger", 1, 600, 701))).toEqual([]);
+      expect(bot.act(offer("ranger", 1, 600, 800))).toEqual([]);
+      expect(bot.act(offer("ranger", 1, 600, 801))).toEqual([cast(801, 1)]);
+    }
+  });
+
+  it("keeps the original standard/apprentice reaction lower bounds without altering RNG", () => {
+    const standard = createUltimateGoddess(1, { ...DEFAULT_GODDESS, squad: 1 }, "situational");
+    const apprentice = createUltimateGoddess(1, { ...APPRENTICE_GODDESS, squad: 1 }, "situational");
+    const view = (tick: number): View => ({
+      ...offer("ranger", 1, 600, tick),
+      loot: 0,
+      enemies: [],
+      markers: [],
+      nests: [],
+      apexes: [],
+    });
+    expect(standard.act(view(600))).toEqual([]);
+    expect(apprentice.act(view(600))).toEqual([]);
+    expect(standard.act(view(630))).toEqual([]);
+    expect(apprentice.act(view(630))).toEqual([cast(630, 1)]);
+    expect(standard.act(view(700))).toEqual([cast(700, 1)]);
+  });
+
+  it("prioritizes a meaningful single recovery in a wounded squad", () => {
+    const v = offer("bishop", 1, 200);
+    expect(withUltimatePolicy(idle, [1], "situational", 0).act(v)).toEqual([]);
+    const injured = { ...v, adventurers: [{ ...v.adventurers[0]!, hp: 1 }] };
+    expect(withUltimatePolicy(idle, [1], "situational", 0).act(injured)).toEqual([cast(600, 1)]);
   });
 
   it("does not cast when absent, unready, empty, no target, or out of shared budget", () => {

@@ -147,16 +147,16 @@ export function withUltimatePolicy(
         const squad = squads[i]!;
         const q = v.squads[squad - 1];
         const u = q?.ultimate;
-        if (u === undefined || !q!.deployed || u.remaining_ticks > 0) {
+        if (u === undefined || !q!.deployed || q!.downed >= q!.members || u.remaining_ticks > 0) {
           chargedAt[i] = -1;
           eligibleAt[i] = -1;
           continue;
         }
         if (chargedAt[i] === -1) chargedAt[i] = v.tick;
-        if (u.target_count <= 0 || u.effective_total <= 0) {
-          eligibleAt[i] = -1;
-          continue;
-        }
+        // The current offer may vanish before a slower goddess reacts. Keep
+        // the first observed opportunity for this charge; any later cast still
+        // evaluates the *current* offer and never remembers a target identity.
+        if (u.target_count <= 0 || u.effective_total <= 0) continue;
         if (eligibleAt[i] === -1) eligibleAt[i] = v.tick;
         if (!u.ready) continue;
         if (policy === "situational") {

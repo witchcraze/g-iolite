@@ -62,6 +62,40 @@ describe("explicit ultimate goddess (#158)", () => {
     expect(replaySession(old.replay()).result).toEqual(old.result());
   }, 20_000);
 
+  it("restarts only the goddess reaction wait when her seat is switched OFF and ON", () => {
+    const setup: Setup = {
+      ...trial,
+      start: trial.squad_jobs.map((job, i) => ({ job, squad: i + 1 })),
+      tuning: {
+        ...trial.tuning,
+        range_percent: 2000,
+        guild_durability: 100000,
+        adventurer_hp_percent: 1000,
+        nest_base_hp: 100000,
+        small_nest_hp: 100000,
+        terrain_land_count: 0,
+        terrain_ridge_count: 0,
+      },
+    };
+    const session = new Session({ seed: 1, setup, playMode: "debug" });
+    while (session.tick() < 1000 && !session.view().squads[1]!.ultimate?.ready) session.stepOnce();
+    expect(session.view().squads[1]!.ultimate?.ready).toBe(true);
+    const kind = BotKind.UltimateGoddess;
+    session.setSquadAdjutant(2, { kind });
+    for (let i = 0; i < 50; i++) session.stepOnce();
+    expect(session.result().record.ultimates ?? []).toEqual([]);
+    session.setSquadAdjutant(2, null);
+    expect(session.view().squads[1]!.ultimate?.remaining_ticks).toBe(0);
+    session.setSquadAdjutant(2, { kind });
+    const reset = session.tick();
+    for (let i = 0; i < 100; i++) session.stepOnce();
+    expect(session.result().record.ultimates ?? []).toEqual([]);
+    for (let i = 0; i < 400 && !session.result().record.ultimates?.length; i++) session.stepOnce();
+    const first = session.result().record.ultimates?.[0];
+    expect(first?.squad).toBe(2);
+    expect(first!.tick).toBeGreaterThanOrEqual(reset + 100);
+  }, 20_000);
+
   it("keeps the additional candidate inside the shared budget with twenty ready squads", () => {
     const jobs = Array.from({ length: 20 }, (_, i) => trial.squad_jobs[i % 4]!);
     const setup: Setup = {
