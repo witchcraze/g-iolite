@@ -24,6 +24,7 @@ declare global {
       ended: boolean;
       finished: Ended | null;
     };
+    e2eScaleAdjutants?: readonly boolean[];
     e2eFinishDeployment: (() => void) | null;
     e2eAdvanceUntilDown: ((squad: number) => void) | null;
   }
@@ -493,3 +494,133 @@ for (const { name, labels, jobs } of trialRows) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`8 squad trial ${viewport.width}px (#433)`, () => {
+    test.use({ viewport, hasTouch: viewport.width === 360, isMobile: viewport.width === 360 });
+    test("all eight named/numbered controls are reachable, deploy sequentially, and use the real Worker", async ({
+      page,
+    }) => {
+      const saved = JSON.stringify({ schema_version: 2, stars: 777, opened: [], formation: null });
+      await page.addInitScript((text) => localStorage.setItem("g-iolite.profile", text), saved);
+      await page.addInitScript(traceDeployment);
+      await page.goto("/?mode=debug&seed=2&setup=squads_8_trial");
+      const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
+      const purchase = () => page.locator(".buy-btn").first();
+      const view = () => page.evaluate(() => window.e2eDeploy.state!.view);
+      await expect(squad(1)).toHaveAccessibleName(/戦士 2人/);
+      await expect(page.locator(".squad-btn:visible")).toHaveCount(8);
+      const first = await view();
+      expect(first.squads.map((q) => q.members)).toEqual([2, 0, 0, 0, 0, 0, 0, 0]);
+      expect(first.loot).toBe(600);
+      // A distant slot can scroll into view and still cannot skip earlier slots.
+      await squad(8).click();
+      await expect(squad(8)).toHaveAttribute("aria-pressed", "true");
+      await expect(purchase()).toBeDisabled();
+      const box = await squad(8).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+      expect(box!.width).toBeGreaterThanOrEqual(40);
+      expect(box!.height).toBeGreaterThanOrEqual(40);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        viewport.width,
+      );
+      for (let q = 2; q <= 7; q++) {
+        await squad(q).click();
+        await expect(purchase()).toBeEnabled();
+        await expect(purchase()).toHaveAccessibleName(/^出撃/);
+        const before = await view();
+        await purchase().click();
+        await expect.poll(async () => (await view()).squads[q - 1]!.members).toBe(1);
+        await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(q - 1);
+        const after = await view();
+        expect(after.next_deploy_squad).toBe(q + 1);
+        expect(after.loot).toBe(before.loot - before.deploy_cost);
+      }
+      await squad(8).click();
+      // The actual goddess assigned to squad 8 can deploy its slot and locks manual purchases.
+      await page.getByRole("button", { name: /^女神: OFF/ }).click();
+      await expect(purchase()).toBeDisabled();
+      await expect.poll(async () => (await view()).squads[7]!.members, { timeout: 15000 }).toBe(1);
+      expect((await view()).next_deploy_squad).toBe(0);
+      await page.getByRole("button", { name: /^女神: ON/ }).click();
+      await expect(purchase()).toBeEnabled();
+      // High squad individual purchase and result replay via production Worker.
+      await purchase().click();
+      await expect.poll(async () => (await view()).squads[7]!.members).toBe(2);
+      expect(
+        await page.evaluate(() => window.e2eDeploy.commands.map((c) => [c.squad, c.node])),
+      ).toEqual([...Array.from({ length: 6 }, (_, i) => [2 + i, "deploy"]), [8, "recruit"]]);
+      await page.evaluate(() => window.e2eFinishDeployment!());
+      await expect
+        .poll(() => page.evaluate(() => window.e2eDeploy.ended), { timeout: 30000 })
+        .toBe(true);
+      const trace = await page.evaluate(() => window.e2eDeploy.finished!);
+      expect(trace.replay.play_mode).toBe("debug");
+      expect(trace.replay.setup).toEqual(resolveSetupPreset("squads_8_trial"));
+      expect(replaySession(trace.replay).result).toEqual(trace.result);
+      expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(saved);
+    });
+  });
+}
+
+test("12 and 20 slots render and toggle their actual high-numbered Worker assignment in technical-only fixtures (#433)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  for (const count of [12, 20]) {
+    // Unlike the eight-slot public debug preset, these are internal technical
+    // fixtures. Only the launch setup and wall-clock speed are changed.
+    const trial = await page.context().newPage();
+    await trial.setViewportSize({ width: 360, height: 640 });
+    await trial.addInitScript((n) => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+        if (message.type === "start") {
+          this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+            if (event.data.type === "started" || event.data.type === "adjutant_state")
+              window.e2eScaleAdjutants = event.data.adjutantSquads;
+          });
+          const setup = message.config.setup!;
+          post.call(this, {
+            ...message,
+            config: {
+              ...message.config,
+              speed: 0.001,
+              setup: {
+                ...setup,
+                squad_jobs: Array.from({ length: n }, (_, i) => setup.squad_jobs[i % 8]!),
+              },
+            },
+          });
+        } else {
+          post.call(this, message);
+        }
+      };
+    }, count);
+    await trial.goto("/?mode=debug&setup=squads_8_trial&seed=1");
+    await expect(trial.getByRole("button", { name: /^部隊1・戦士 2人/ })).toBeVisible();
+    await expect(trial.locator(".squad-btn:visible")).toHaveCount(count);
+    const high = trial.getByRole("button", { name: new RegExp(`^部隊${count}・`) });
+    await high.click();
+    await expect(high).toHaveAttribute("aria-pressed", "true");
+    await trial.getByRole("button", { name: /^女神: OFF/ }).click();
+    await expect(high).toHaveAccessibleName(/女神が操作中/);
+    await expect
+      .poll(() => trial.evaluate(() => window.e2eScaleAdjutants))
+      .toEqual(Array.from({ length: count }, (_, i) => i === count - 1));
+    await trial.getByRole("button", { name: /^女神: ON/ }).click();
+    await expect(high).not.toHaveAccessibleName(/女神が操作中/);
+    await expect
+      .poll(() => trial.evaluate(() => window.e2eScaleAdjutants))
+      .toEqual(Array(count).fill(false));
+    expect(await trial.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+    await trial.close();
+  }
+});

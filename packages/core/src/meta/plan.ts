@@ -1,4 +1,4 @@
-import { MAX_SQUADS, tables } from "../params.js";
+import { NORMAL_MAX_SQUADS, tables } from "../params.js";
 import {
   MORE_MEMBERS_APEX_KINDS,
   firstStateSetup,
@@ -149,10 +149,10 @@ export function planRun(
   const count = formation.squad_jobs.length;
   if (count < 1) {
     add(MetaReason.SquadCount, "the formation has no squad");
-  } else if (count > open.squads) {
+  } else if (count > Math.min(open.squads, NORMAL_MAX_SQUADS)) {
     add(
       MetaReason.LockedSquad,
-      `the formation has ${count} squads, ${open.squads} of ${MAX_SQUADS} are open`,
+      `the formation has ${count} squads, ${Math.min(open.squads, NORMAL_MAX_SQUADS)} of ${NORMAL_MAX_SQUADS} are open`,
     );
   }
   for (let q = 0; q < count; q++) {

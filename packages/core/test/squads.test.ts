@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CommandType,
   MAX_SQUADS,
+  NORMAL_MAX_SQUADS,
   NodeName,
   RejectReason,
   TICKS_PER_SECOND,
@@ -36,7 +37,8 @@ function twoSquads(): Setup {
 
 describe("squad count and per-squad limit in the setup (#121)", () => {
   it("accepts 1 to MAX_SQUADS squads and the first state", () => {
-    expect(MAX_SQUADS).toBe(4);
+    expect(MAX_SQUADS).toBe(20);
+    expect(NORMAL_MAX_SQUADS).toBe(4);
     expect(validateSetup(firstStateSetup())).toEqual([]);
     expect(squadCount(firstStateSetup())).toBe(1);
     // Jobs open at unlock step 4, so the first state has the warrior only (§4.4, #120).
@@ -124,12 +126,12 @@ describe("squad count and per-squad limit in the setup (#121)", () => {
 
   it("rejects a squad count outside 1..MAX_SQUADS", () => {
     const none: Setup = { ...firstStateSetup(), squad_jobs: [] };
-    expect(validateSetup(none).join("\n")).toMatch(/squad_jobs has 0 entries, want 1 to 4/);
-    const five: Setup = {
+    expect(validateSetup(none).join("\n")).toMatch(/squad_jobs has 0 entries, want 1 to 20/);
+    const tooMany: Setup = {
       ...defaultSetup(),
-      squad_jobs: ["warrior", "archer", "mage", "priest", "warrior"],
+      squad_jobs: Array.from({ length: MAX_SQUADS + 1 }, () => "warrior"),
     };
-    expect(validateSetup(five).join("\n")).toMatch(/squad_jobs has 5 entries, want 1 to 4/);
+    expect(validateSetup(tooMany).join("\n")).toMatch(/squad_jobs has 21 entries, want 1 to 20/);
   });
 
   it("rejects a squad_limit that is not an integer from 1 to the party limit", () => {

@@ -5,6 +5,7 @@ import { ATTACK_MS, FALL_MS, NUMBER_MS, type Attack, type Side } from "./combat.
 import { enemyPresentation } from "./contentPresentation.js";
 import { LightLayer } from "./lightLayer.js";
 import { Crowd, type Spot } from "./crowd.js";
+import { squadColor } from "./squadColors.js";
 import { NumberLayer, ShapeLayer, Shapes } from "./figures.js";
 import { HomeView, MapCamera, clampToWorld } from "./camera.js";
 import type { MutablePoint, SnapshotInterpolator } from "./interpolator.js";
@@ -25,19 +26,11 @@ const GROUND_COLORS: GroundColors = {
   dark: 0x05070d,
 };
 const COLOR_ROUTE = 0x7f3b45;
-const COLOR_GUILD = 0x38bdf8;
 const COLOR_NEST_OPEN = 0xc084fc;
 const COLOR_BOSS = 0xfacc15;
 const COLOR_BOSS_FORECAST = 0xfef08a;
 const COLOR_HP_BG = 0x0f172a;
 const COLOR_HP_FRIENDLY = 0x4ade80;
-
-const SQUAD_COLORS: readonly [number, number, number, number] = [
-  0x38bdf8, // Squad 1
-  0x4ade80, // Squad 2
-  0xc084fc, // Squad 3
-  0xfbbf24, // Squad 4
-];
 
 const COLOR_ATTACK_MELEE = 0xffffff;
 const COLOR_ATTACK_RANGED = 0xbbf7d0;
@@ -440,7 +433,7 @@ export class TopDownRenderer {
       if (!squad.deployed) {
         continue;
       }
-      const color = SQUAD_COLORS[i] ?? COLOR_GUILD;
+      const color = squadColor(squadNum);
       const px = squad.point.x;
       const py = squad.point.y;
       const alpha = isSelected ? 0.9 : 0.45;
@@ -702,7 +695,7 @@ export class TopDownRenderer {
         this.stepWithBlow("adventurer", adv.id, interpolator, alpha, nowMs, point);
         if (adv.squad === this.selectedSquad) {
           const ring = layer.show(this.shapes.ring, point.x, point.y, r * 1.35);
-          ring.tint = SQUAD_COLORS[adv.squad - 1] ?? COLOR_GUILD;
+          ring.tint = squadColor(adv.squad);
         }
         const hit = interpolator.combat.isHit("adventurer", adv.id);
         const figure = layer.show(this.shapes.adventurer(adv.job), point.x, point.y, r);

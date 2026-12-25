@@ -1,11 +1,12 @@
 import type { SquadView, View } from "@g-iolite/core";
-import { allAdjutantsOn, squadCountOf, type RunClientState } from "./client.js";
+import { allAdjutantsOn, SQUAD_SLOTS, squadCountOf, type RunClientState } from "./client.js";
 import { jobPresentation, nodePresentation } from "./contentPresentation.js";
 import type { Speed } from "./controls.js";
+import { squadColor } from "./squadColors.js";
 import { button, element, icon, resourceHelp, type IconName } from "./dom.js";
 import { jobLabel, nodeLabel, squadPower, RESOURCE_LABELS, resourceName } from "./labels.js";
 
-export type SquadNumber = 1 | 2 | 3 | 4;
+export type SquadNumber = number;
 
 export interface ControlCallbacks {
   readonly onRestart: () => void;
@@ -148,6 +149,7 @@ export function purchaseStates(
  */
 export class ControlPanel {
   private readonly squads: { readonly part: PictureButton; readonly countEl: HTMLElement }[] = [];
+  private readonly squadRow = element("div", "control-group control-squads");
   private readonly buys = new Map<Purchase, PictureButton>();
   private readonly goddess: PictureButton;
   private readonly speed: PictureButton;
@@ -161,22 +163,11 @@ export class ControlPanel {
   private readonly recruitLabel = element("span", "buy-action", "増員");
 
   constructor(
-    root: HTMLElement,
-    callbacks: ControlCallbacks,
+    private readonly root: HTMLElement,
+    private readonly callbacks: ControlCallbacks,
     private readonly goddessName = "女神",
   ) {
-    const squadRow = element("div", "control-group control-squads");
-    for (const squad of [1, 2, 3, 4] as const) {
-      const part = pictureButton("warrior", `squad-btn squad-color-${squad}`, () =>
-        callbacks.onSelectSquad(squad),
-      );
-      const countEl = element("span", "squad-count");
-      const badge = icon("goddess");
-      badge.classList.add("squad-goddess");
-      part.btn.append(element("span", "squad-key", String(squad)), countEl, badge);
-      this.squads.push({ part, countEl });
-      squadRow.append(part.slot);
-    }
+    this.ensureSquads(SQUAD_SLOTS);
 
     const buyRow = element("div", "control-group control-buys");
     for (const node of PURCHASES) {
@@ -232,7 +223,29 @@ export class ControlPanel {
     // Only after a run, when the result was closed to look at the map.
     this.resultBtn = button("結果内訳", callbacks.onOpenResultModal, "hud-button primary");
     this.resultBtn.hidden = true;
-    root.append(this.menuEl, this.resultBtn, squadRow, buyRow, toolRow);
+    root.append(this.menuEl, this.resultBtn, this.squadRow, buyRow, toolRow);
+  }
+
+  /** Keep the four legacy placeholders and create more numbered controls only when used. */
+  private ensureSquads(count: number): void {
+    for (let squad = this.squads.length + 1; squad <= count; squad++) {
+      const part = pictureButton("warrior", `squad-btn squad-color-${squad}`, () =>
+        this.callbacks.onSelectSquad(squad),
+      );
+      // The same palette is used for map order lines and unit rings.
+      if (squad > SQUAD_SLOTS) {
+        part.btn.style.setProperty(
+          "--squad-color",
+          `#${squadColor(squad).toString(16).padStart(6, "0")}`,
+        );
+      }
+      const countEl = element("span", "squad-count");
+      const badge = icon("goddess");
+      badge.classList.add("squad-goddess");
+      part.btn.append(element("span", "squad-key", String(squad)), countEl, badge);
+      this.squads.push({ part, countEl });
+      this.squadRow.append(part.slot);
+    }
   }
 
   /** Where the login puts its line (account.ts). */
@@ -243,10 +256,13 @@ export class ControlPanel {
   update(state: RunClientState, ui: ControlUiState): void {
     const { view, adjutantSquads } = state;
     const running = state.status === "running";
+    const selectionChanged = this.selectedSquad !== ui.selectedSquad;
     this.selectedSquad = ui.selectedSquad;
 
     // Only the squads the run's setup has are shown (#121).
     const count = squadCountOf(state);
+    this.ensureSquads(count);
+    this.root.classList.toggle("many-squads", count > SQUAD_SLOTS);
     this.squads.forEach(({ part, countEl }, i) => {
       const squad = i + 1;
       const goddessOn = Boolean(adjutantSquads[i]);
@@ -273,6 +289,12 @@ export class ControlPanel {
       describe(part, squadText(squad, sq, power, goddessOn ? this.goddessName : null, next));
     });
 
+    if (selectionChanged && count > SQUAD_SLOTS) {
+      this.squads[ui.selectedSquad - 1]?.part.btn.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+    }
     const goddessOn = Boolean(adjutantSquads[ui.selectedSquad - 1]);
     const states = view === null ? null : purchaseStates(view, ui.selectedSquad);
     // Retain the intention displayed by this button until the next UI update:

@@ -1,6 +1,8 @@
 import type { Result, Setup, TerrainView, View } from "@g-iolite/core";
 import {
   DEFAULT_ADJUTANT_KIND,
+  MAX_SQUADS,
+  NORMAL_MAX_SQUADS,
   type AdjutantConfig,
   type CommandInput,
   type ExternalCommandSource,
@@ -23,17 +25,20 @@ export interface ClientMessagePort {
 
 export type RunStatus = "idle" | "running" | "ended" | "error";
 
-export type AdjutantSquadFlags = readonly [boolean, boolean, boolean, boolean];
+export type AdjutantSquadFlags = readonly boolean[];
 
-/** The squad slots the screen has, one per AdjutantSquadFlags entry (the core's MAX_SQUADS). */
-export const SQUAD_SLOTS = 4;
+/** The four default UI placeholders, not the technical squad limit. */
+export const SQUAD_SLOTS = NORMAL_MAX_SQUADS;
 
 /**
  * squadCountOf is the number of squads in the current run (#121): the View's
- * squads once the run has one, else the setup's, else the most there can be.
+ * squads once the run has one, else the setup's, else the legacy placeholder count.
  */
 export function squadCountOf(state: RunClientState): number {
-  return state.view?.squads.length ?? state.setup?.squad_jobs.length ?? SQUAD_SLOTS;
+  return Math.min(
+    MAX_SQUADS,
+    state.view?.squads.length ?? state.setup?.squad_jobs.length ?? SQUAD_SLOTS,
+  );
 }
 
 /** Whether every squad in the run has its goddess on (#66, #121). */
@@ -47,11 +52,14 @@ export function allAdjutantsOn(state: RunClientState): boolean {
   return true;
 }
 
-const EMPTY_ADJUTANT_SQUADS: AdjutantSquadFlags = [false, false, false, false];
-
-function toAdjutantFlags(flags: readonly boolean[]): AdjutantSquadFlags {
-  return [Boolean(flags[0]), Boolean(flags[1]), Boolean(flags[2]), Boolean(flags[3])];
+function toAdjutantFlags(flags: readonly boolean[], count: number): AdjutantSquadFlags {
+  return Array.from(
+    { length: Math.min(MAX_SQUADS, Math.max(SQUAD_SLOTS, count)) },
+    (_, i) => i < count && Boolean(flags[i]),
+  );
 }
+
+const EMPTY_ADJUTANT_SQUADS = toAdjutantFlags([], SQUAD_SLOTS);
 
 export interface RunClientState {
   readonly status: RunStatus;
@@ -176,7 +184,7 @@ export class RunClient {
       tick: 0,
       view: null,
       guildMax: 0,
-      adjutantSquads: EMPTY_ADJUTANT_SQUADS,
+      adjutantSquads: toAdjutantFlags([], resolved.setup?.squad_jobs.length ?? SQUAD_SLOTS),
       result: null,
       replay: null,
       error: null,
@@ -211,12 +219,18 @@ export class RunClient {
    * Toggles a single squad's goddess (adjutant) on or off during a run (#66).
    * Never sends the run seed; Session deterministically derives bot_seed from setup and squad.
    */
-  setSquadAdjutant(squad: 1 | 2 | 3 | 4, enabled: boolean): boolean {
-    if (this.disposed || this.state.status !== "running") {
+  setSquadAdjutant(squad: number, enabled: boolean): boolean {
+    if (
+      this.disposed ||
+      this.state.status !== "running" ||
+      !Number.isSafeInteger(squad) ||
+      squad < 1 ||
+      squad > squadCountOf(this.state)
+    ) {
       return false;
     }
     this.pendingAdjutantUpdates++;
-    const next: [boolean, boolean, boolean, boolean] = [...this.state.adjutantSquads];
+    const next = [...this.state.adjutantSquads];
     next[squad - 1] = enabled;
     this.setState({
       ...this.state,
@@ -240,7 +254,10 @@ export class RunClient {
     this.pendingAdjutantUpdates++;
     this.setState({
       ...this.state,
-      adjutantSquads: [enabled, enabled, enabled, enabled],
+      adjutantSquads: toAdjutantFlags(
+        new Array<boolean>(squadCountOf(this.state)).fill(enabled),
+        squadCountOf(this.state),
+      ),
     });
     this.port.postMessage({
       type: "set_all_adjutants",
@@ -317,7 +334,7 @@ export class RunClient {
           tick: raw.tick,
           view: raw.view,
           guildMax: raw.view.guild_durability,
-          adjutantSquads: toAdjutantFlags(raw.adjutantSquads),
+          adjutantSquads: toAdjutantFlags(raw.adjutantSquads, raw.view.squads.length),
           result: null,
           replay: null,
           error: null,
@@ -338,7 +355,7 @@ export class RunClient {
         }
         this.setState({
           ...this.state,
-          adjutantSquads: toAdjutantFlags(raw.adjutantSquads),
+          adjutantSquads: toAdjutantFlags(raw.adjutantSquads, squadCountOf(this.state)),
         });
         break;
       }

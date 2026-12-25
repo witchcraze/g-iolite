@@ -89,7 +89,10 @@ export class Crowd {
       const share = Math.min(1, Math.hypot(spot.x - house.x, spot.y - house.y) / (2 * touch));
       shift = Math.max(shift, touch * (1 - share) ** 2);
     }
-    const angle = Math.PI * (0.75 + adv.squad / 2);
+    const count = this.view?.squads.length ?? 4;
+    if (count > 4 && this.filledSquads > 4)
+      shift = Math.max(shift, (SQUAD_SHIFT * radius * this.filledSquads) / 4);
+    const angle = Math.PI * (0.75 + adv.squad * (count > 4 ? 2 / count : 0.5));
     spot.x += Math.cos(angle) * shift;
     spot.y += Math.sin(angle) * shift;
   }

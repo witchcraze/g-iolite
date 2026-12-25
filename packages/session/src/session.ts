@@ -11,6 +11,7 @@ import {
   CommandType,
   EV_REJECT,
   NodeName,
+  NORMAL_MAX_SQUADS,
   RULES_VERSION,
   TICKS_PER_SECOND,
   configSetup,
@@ -269,6 +270,11 @@ export class Session {
       throw new RangeError("session: ranged enemy requires debug play mode");
     }
     const n = squadCount(this.setup);
+    if (this.playMode !== "debug" && n > NORMAL_MAX_SQUADS) {
+      throw new RangeError(
+        `session: more than ${NORMAL_MAX_SQUADS} squads require debug play mode`,
+      );
+    }
     this.adjutants = Array.from({ length: n }, () => null);
     this.adjutantKinds = Array.from({ length: n }, () => null);
 

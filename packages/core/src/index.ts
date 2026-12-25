@@ -38,6 +38,7 @@ export {
   MAX_DEPTH,
   RUN_TICKS,
   MAX_SQUADS,
+  NORMAL_MAX_SQUADS,
   TICKS_PER_MINUTE,
   TICKS_PER_SECOND,
   escalationName,

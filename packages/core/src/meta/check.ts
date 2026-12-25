@@ -1,5 +1,5 @@
 import { abilityIndex, jobIndex } from "../content/index.js";
-import { tables } from "../params.js";
+import { NORMAL_MAX_SQUADS, tables } from "../params.js";
 import { firstStateSetup, validateSetup } from "../setup.js";
 import {
   FIRST_ITEM_STAGE,
@@ -121,6 +121,9 @@ export function checkChart(chart: Chart): string[] {
     const s = step(e);
     if (s !== undefined && (!Number.isSafeInteger(s) || s < 1)) {
       add(`${target(e)} ${s}, want an integer of 1 or more`);
+    }
+    if (e.kind === "squads" && e.count > NORMAL_MAX_SQUADS) {
+      add(`squad_jobs has ${e.count} entries, want 1 to ${NORMAL_MAX_SQUADS} in normal play`);
     }
 
     for (const id of it.requires) {

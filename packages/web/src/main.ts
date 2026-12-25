@@ -110,6 +110,10 @@ async function bootstrap(): Promise<void> {
   const startNewRun = (): void => {
     const seed = parsedUrl.explicitSeed ?? generateRunSeed();
     const run = nextRun();
+    if (uiState.selectedSquad > run.setup.squad_jobs.length) {
+      uiState = { ...uiState, selectedSquad: 1 };
+      renderer.setSelectedSquad(1);
+    }
     interpolator.reset();
     currentFps = 0;
     fpsFrameCount = 0;
@@ -134,8 +138,8 @@ async function bootstrap(): Promise<void> {
   };
 
   const selectSquad = (squad: SquadNumber): void => {
-    // The setup may have fewer squads than the keys 1-4 (#121).
-    if (squad > squadCountOf(client.getState())) {
+    // The setup may have fewer squads than the numbered keys (#121, #433).
+    if (!Number.isSafeInteger(squad) || squad < 1 || squad > squadCountOf(client.getState())) {
       return;
     }
     uiState = { ...uiState, selectedSquad: squad };
@@ -415,7 +419,10 @@ async function bootstrap(): Promise<void> {
     const action = resolveKeyAction(event.key, DEFAULT_CONTROL_BINDINGS, {
       shiftKey: event.shiftKey,
     });
-    if (action === null) {
+    if (
+      action === null ||
+      (action.kind === "select_squad" && action.squad > squadCountOf(client.getState()))
+    ) {
       return;
     }
     event.preventDefault();
