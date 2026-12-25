@@ -98,6 +98,14 @@ export interface RunClientState {
   readonly error: string | null;
 }
 
+/** The current start has supplied its first authoritative View. start() clears
+ * that View, and handleMessage discards responses from superseded starts. */
+export function isRunCommandReady(
+  state: RunClientState,
+): state is RunClientState & { readonly view: View } {
+  return state.status === "running" && state.view !== null;
+}
+
 export interface RunClientCallbacks {
   /** The run's terrain, once per run before its first snapshot; it never changes during the run. */
   readonly onTerrain?: (terrain: TerrainView) => void;
@@ -226,10 +234,10 @@ export class RunClient {
 
   /**
    * Sends a player (or agent) command to the active session Worker.
-   * Returns false if the client is disposed or no run is active.
+   * Returns false if disposed or the current run has no authoritative View.
    */
   sendCommand(command: CommandInput, source: ExternalCommandSource = "player"): boolean {
-    if (this.disposed || this.state.status !== "running") {
+    if (this.disposed || !isRunCommandReady(this.state)) {
       return false;
     }
     const requestId = this.nextRequestId++;
@@ -249,7 +257,7 @@ export class RunClient {
   setSquadAdjutant(squad: number, enabled: boolean): boolean {
     if (
       this.disposed ||
-      this.state.status !== "running" ||
+      !isRunCommandReady(this.state) ||
       !Number.isSafeInteger(squad) ||
       squad < 1 ||
       squad > squadCountOf(this.state) ||
@@ -286,7 +294,7 @@ export class RunClient {
    * Switches all squads' goddesses (adjutants) on or off together (#66).
    */
   setAllAdjutants(enabled: boolean): boolean {
-    if (this.disposed || this.state.status !== "running" || !hasAnyGoddessAssignment(this.state)) {
+    if (this.disposed || !isRunCommandReady(this.state) || !hasAnyGoddessAssignment(this.state)) {
       return false;
     }
     this.pendingAdjutantUpdates++;

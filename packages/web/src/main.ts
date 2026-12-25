@@ -30,6 +30,7 @@ import {
   RunClient,
   allAdjutantsOn,
   hasGoddessAssignment,
+  isRunCommandReady,
   squadCountOf,
   type ClientMessagePort,
 } from "./client.js";
@@ -220,7 +221,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const toggleGroupMove = (): void => {
-    if (!groupMoveTrial || client.getState().status !== "running") return;
+    if (!groupMoveTrial || !isRunCommandReady(client.getState())) return;
     if (uiState.groupSelection === undefined) {
       const groupSelection = [uiState.selectedSquad];
       uiState = { ...uiState, groupSelection, groupLastSubmission: undefined };
@@ -244,7 +245,7 @@ async function bootstrap(): Promise<void> {
     const state = client.getState();
     if (
       uiState.groupSelection !== undefined ||
-      state.status !== "running" ||
+      !isRunCommandReady(state) ||
       squad > squadCountOf(state)
     ) {
       return;
@@ -267,7 +268,7 @@ async function bootstrap(): Promise<void> {
 
   const toggleAllAdjutants = (): void => {
     const state = client.getState();
-    if (uiState.groupSelection !== undefined || state.status !== "running") {
+    if (uiState.groupSelection !== undefined || !isRunCommandReady(state)) {
       return;
     }
     const nextEnabled = !allAdjutantsOn(state);
@@ -283,7 +284,7 @@ async function bootstrap(): Promise<void> {
 
   const issueMoveCommand = (point: { readonly x: number; readonly y: number }): void => {
     const state = client.getState();
-    if (state.status !== "running") {
+    if (!isRunCommandReady(state)) {
       return;
     }
     if (uiState.groupSelection !== undefined) {
@@ -314,7 +315,7 @@ async function bootstrap(): Promise<void> {
       syncHud();
       return;
     }
-    if (state.view?.squads[squad - 1]?.deployed === false) {
+    if (state.view.squads[squad - 1]?.deployed === false) {
       noticeLog.push("warn", state.tick, `部隊${squad}は未出撃です（先に出撃してください）`);
       syncHud();
       return;
@@ -375,7 +376,7 @@ async function bootstrap(): Promise<void> {
       onWholeMap: () => renderer.goHome(),
       onBuyNode: (node) => {
         const state = client.getState();
-        if (uiState.groupSelection !== undefined || state.status !== "running") {
+        if (uiState.groupSelection !== undefined || !isRunCommandReady(state)) {
           return;
         }
         const squad = uiState.selectedSquad;
@@ -403,10 +404,10 @@ async function bootstrap(): Promise<void> {
           const state = client.getState();
           if (
             uiState.groupSelection === undefined &&
-            state.status === "running" &&
+            isRunCommandReady(state) &&
             squad === uiState.selectedSquad &&
             !state.adjutantSquads[squad - 1] &&
-            state.view?.squads[squad - 1]?.ultimate?.ready
+            state.view.squads[squad - 1]?.ultimate?.ready
           ) {
             client.sendCommand({ type: "ultimate", squad });
           }

@@ -1519,21 +1519,26 @@ describe("Per-squad goddess (adjutant) toggles, UI lock, and result breakdown (#
 
   it("switches on the goddess the page passes, such as the apprentice for first_state (#153)", () => {
     const sent: WorkerRequest[] = [];
-    const mockPort: ClientMessagePort = {
+    const { clientPort, workerPort } = createStructuredClonePortPair();
+    const host = new SessionWorkerHost(workerPort, new FakeWorkerClock());
+    const tracedPort: ClientMessagePort = {
+      ...clientPort,
       postMessage(msg) {
         sent.push(msg);
+        clientPort.postMessage(msg);
       },
-      addEventListener() {},
-      removeEventListener() {},
     };
-    const client = new RunClient(mockPort, {}, adjutantKindForPreset("first_state"));
+    const client = new RunClient(tracedPort, {}, adjutantKindForPreset("first_state"));
     client.start({ seed: 1, setup: resolveSetupPreset("first_state") });
-    client.setSquadAdjutant(1, true);
-    client.setAllAdjutants(true);
+    expect(client.getState().view).not.toBeNull();
+    expect(client.setSquadAdjutant(1, true)).toBe(true);
+    expect(client.setAllAdjutants(true)).toBe(true);
     const kinds = sent
       .filter((m) => m.type === "set_squad_adjutant" || m.type === "set_all_adjutants")
       .map((m) => ("adjutant" in m ? m.adjutant?.kind : undefined));
     expect(kinds).toEqual(["apprentice_goddess", "apprentice_goddess"]);
+    client.dispose();
+    host.dispose();
   });
 });
 

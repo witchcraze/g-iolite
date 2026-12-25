@@ -1,4 +1,4 @@
-import type { RunClientState } from "./client.js";
+import { isRunCommandReady, type RunClientState } from "./client.js";
 
 /** Selection is UI-only. A null set means the ordinary single-squad controls. */
 export function toggleGroupSquad(selection: readonly number[], squad: number): number[] {
@@ -10,7 +10,7 @@ export function toggleGroupSquad(selection: readonly number[], squad: number): n
 export function planGroupMove(state: RunClientState, selection: readonly number[]) {
   const targets: number[] = [];
   const skipped: string[] = [];
-  if (state.status !== "running" || state.view === null) return { targets, skipped };
+  if (!isRunCommandReady(state)) return { targets, skipped };
   for (const squad of [...new Set(selection)].sort((a, b) => a - b)) {
     const sq = state.view.squads[squad - 1];
     const reason =
