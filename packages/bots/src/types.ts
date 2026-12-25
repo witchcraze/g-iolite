@@ -1,4 +1,11 @@
-import { CommandType, NodeName, type Command, type TerrainView, type View } from "@g-iolite/core";
+import {
+  CommandType,
+  NodeName,
+  type Command,
+  type TerrainView,
+  type Vec,
+  type View,
+} from "@g-iolite/core";
 
 /**
  * Bot decides commands from what a player sees.
@@ -14,6 +21,20 @@ export interface Bot {
    * A bot that never gets it measures straight distances, as before terrain.
    */
   useTerrain?(t: TerrainView): void;
+}
+
+/** Resolved, public-information limits for one profiled goddess decision. */
+export interface GoddessBudget {
+  readonly commands: number;
+  readonly loot: number;
+  readonly capacityReason: "command_capacity" | "shared_capacity";
+  /** Only the same goddess's already planned orders; no core state is mutated. */
+  readonly plannedPoints?: ReadonlyMap<number, Vec>;
+  readonly ownedSeats?: readonly number[];
+}
+
+export interface BudgetedBot extends Bot {
+  actWithBudget(v: View, budget: GoddessBudget): Command[];
 }
 
 export const BotKind = {
