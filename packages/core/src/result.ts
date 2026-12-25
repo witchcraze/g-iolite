@@ -9,7 +9,7 @@ export const FORMAT_VERSION = 5;
  * Integer version of the simulation rules and default content.
  * Bump whenever the same inputs produce a different result (docs/architecture/0002 §3.5).
  */
-export const RULES_VERSION = 24;
+export const RULES_VERSION = 25;
 
 export interface Rejection {
   readonly tick: number;
@@ -69,6 +69,7 @@ export interface RunRecord {
   spawn_windows_without_nest: number;
   /** Enemies that max_enemies kept from spawning as their own, each counted once (#116); absent when the cap never applied. Some of them add to the weight of those that spawned; the rest never spawn. */
   spawn_capped?: number;
+  /** Ordinary enemies reaching the guild (first contact only in #463 trial). */
   arrivals: number;
   downs: number;
 }
@@ -133,6 +134,9 @@ export const EV_ULTIMATE_HIT = 23; // (tick, kind, squad, enemyId, effectiveDama
 export const EV_ULTIMATE_HIT_NEST = 24; // (tick, kind, squad, nestId, effectiveDamage)
 export const EV_ULTIMATE_HEAL = 25; // (tick, kind, squad, adventurerId, effectiveHeal)
 
+// Trial-only actual guild strike; unlike EV_ARRIVE, can repeat for a surviving enemy.
+export const EV_GUILD_HIT = 26; // (tick, kind, enemyId, rawDamage, effectiveDamage)
+
 export type EventKindValue =
   | typeof EV_START
   | typeof EV_NEST_FORECAST
@@ -157,7 +161,8 @@ export type EventKindValue =
   | typeof EV_ULTIMATE
   | typeof EV_ULTIMATE_HIT
   | typeof EV_ULTIMATE_HIT_NEST
-  | typeof EV_ULTIMATE_HEAL;
+  | typeof EV_ULTIMATE_HEAL
+  | typeof EV_GUILD_HIT;
 
 /**
  * Primitive-argument callback for presentation events.
