@@ -1,0 +1,935 @@
+{
+  "measurement_format": 1,
+  "purpose": "#466: Gold technique MP growth 0 vs 3, fixed setup, bounded diagnostic; 40 runs and full command replays",
+  "measured_at": "2026-12-25T12:57:56+00:00",
+  "sources": {
+    "trial": {
+      "kind": "experiment",
+      "commit": "ea64a81d54245e6498151cbaae3fbc1c8efc0430",
+      "tree": "c896b09f3bda426fae244b541637dd26c9712ace",
+      "rules": 28,
+      "runtime": "Node v24.24.0, cloud, one process",
+      "input_objects": {
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "packages/batch/src": "aa0a1afaed9a2836673d14e7b25143df185d7d4d",
+        "packages/bots/src": "2cf3b2ff805de11bde511d0af82caf312bcc1b8e",
+        "packages/core/src/sim.ts": "2486a000f82c18caa0fc45db56d9c82a5c3966e9",
+        "packages/core/src/setup.ts": "a60321be2fc464ffabf155db04f91d875ce73685",
+        "packages/core/src/ultimate.ts": "99a1480c5a02076fd52d67b03e7b00c4f18e6a09",
+        "packages/core/src/ultimateGrowth.ts": "c3de7af0f63eb36aba2da555ec6e3401acc68bb6",
+        "packages/session/src": "89a6691f6990c7f1a883a413f3abfc7dd3dbf131",
+        "packages/batch/experiments/ultimate-growth-smoke.mjs": "2abf83c54340a8b2f337f412adc33f72815277b1"
+      }
+    }
+  },
+  "reproduction": "At the source commit, npm ci && npm run typecheck; mkdir -p .cache/466; node packages/batch/experiments/ultimate-growth-smoke.mjs > .cache/466/raw.json; sha256sum .cache/466/raw.json",
+  "raw_sha256": "7e5504875a0fc6abb92871f641ec08b43db50af868cac25b50eeba6cb5e16464",
+  "cases": [
+    {
+      "name": "ultimate_skilled_human-seed1-lv0",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "seed_start": 1,
+        "seed_count": 5,
+        "bot": "ultimate_skilled_human",
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733",
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ]
+        },
+        "level": 0
+      },
+      "sample_count": 5,
+      "reproduction": "Run the shared reproduction command; select this case by bot, seed_start, level.",
+      "metrics": {
+        "score_p50": 12022,
+        "wins": 2,
+        "accepted_commands": 755,
+        "all_rejected": 0,
+        "techniques": {
+          "paladin": {
+            "role": "sweep",
+            "casts": 51,
+            "targets": 166,
+            "effective_total": 108399,
+            "rejected": {}
+          },
+          "bowmaster": {
+            "role": "snipe",
+            "casts": 55,
+            "targets": 55,
+            "effective_total": 48930,
+            "rejected": {}
+          },
+          "archmage": {
+            "role": "sweep",
+            "casts": 63,
+            "targets": 314,
+            "effective_total": 261498,
+            "rejected": {}
+          },
+          "saint": {
+            "role": "heal",
+            "casts": 30,
+            "targets": 30,
+            "effective_total": 24420,
+            "rejected": {}
+          }
+        },
+        "replay_matches": 5
+      }
+    },
+    {
+      "name": "ultimate_skilled_human-seed1-lv3",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "seed_start": 1,
+        "seed_count": 5,
+        "bot": "ultimate_skilled_human",
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733",
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "ultimate_levels": {
+            "paladin": 3,
+            "bowmaster": 3,
+            "archmage": 3,
+            "saint": 3
+          }
+        },
+        "level": 3
+      },
+      "sample_count": 5,
+      "reproduction": "Run the shared reproduction command; select this case by bot, seed_start, level.",
+      "metrics": {
+        "score_p50": 16717,
+        "wins": 3,
+        "accepted_commands": 787,
+        "all_rejected": 0,
+        "techniques": {
+          "paladin": {
+            "role": "sweep",
+            "casts": 52,
+            "targets": 169,
+            "effective_total": 117853,
+            "rejected": {}
+          },
+          "bowmaster": {
+            "role": "snipe",
+            "casts": 57,
+            "targets": 57,
+            "effective_total": 50972,
+            "rejected": {}
+          },
+          "archmage": {
+            "role": "sweep",
+            "casts": 63,
+            "targets": 319,
+            "effective_total": 268200,
+            "rejected": {}
+          },
+          "saint": {
+            "role": "heal",
+            "casts": 36,
+            "targets": 36,
+            "effective_total": 33450,
+            "rejected": {}
+          }
+        },
+        "replay_matches": 5
+      }
+    },
+    {
+      "name": "apprentice_all-seed1-lv0",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "seed_start": 1,
+        "seed_count": 5,
+        "bot": "apprentice_all",
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634",
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ]
+        },
+        "level": 0
+      },
+      "sample_count": 5,
+      "reproduction": "Run the shared reproduction command; select this case by bot, seed_start, level.",
+      "metrics": {
+        "score_p50": 15662,
+        "wins": 1,
+        "accepted_commands": 787,
+        "all_rejected": 12,
+        "techniques": {
+          "paladin": {
+            "role": "sweep",
+            "casts": 46,
+            "targets": 113,
+            "effective_total": 76676,
+            "rejected": {}
+          },
+          "bowmaster": {
+            "role": "snipe",
+            "casts": 52,
+            "targets": 52,
+            "effective_total": 69159,
+            "rejected": {}
+          },
+          "archmage": {
+            "role": "sweep",
+            "casts": 53,
+            "targets": 279,
+            "effective_total": 227141,
+            "rejected": {}
+          },
+          "saint": {
+            "role": "heal",
+            "casts": 33,
+            "targets": 40,
+            "effective_total": 27117,
+            "rejected": {}
+          }
+        },
+        "replay_matches": 5
+      }
+    },
+    {
+      "name": "apprentice_all-seed1-lv3",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "seed_start": 1,
+        "seed_count": 5,
+        "bot": "apprentice_all",
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634",
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "ultimate_levels": {
+            "paladin": 3,
+            "bowmaster": 3,
+            "archmage": 3,
+            "saint": 3
+          }
+        },
+        "level": 3
+      },
+      "sample_count": 5,
+      "reproduction": "Run the shared reproduction command; select this case by bot, seed_start, level.",
+      "metrics": {
+        "score_p50": 11941,
+        "wins": 1,
+        "accepted_commands": 786,
+        "all_rejected": 14,
+        "techniques": {
+          "paladin": {
+            "role": "sweep",
+            "casts": 49,
+            "targets": 141,
+            "effective_total": 88549,
+            "rejected": {}
+          },
+          "bowmaster": {
+            "role": "snipe",
+            "casts": 52,
+            "targets": 52,
+            "effective_total": 73422,
+            "rejected": {}
+          },
+          "archmage": {
+            "role": "sweep",
+            "casts": 55,
+            "targets": 267,
+            "effective_total": 194471,
+            "rejected": {}
+          },
+          "saint": {
+            "role": "heal",
+            "casts": 34,
+            "targets": 36,
+            "effective_total": 23694,
+            "rejected": {}
+          }
+        },
+        "replay_matches": 5
+      }
+    },
+    {
+      "name": "ultimate_skilled_human-seed101-lv0",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "seed_start": 101,
+        "seed_count": 5,
+        "bot": "ultimate_skilled_human",
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733",
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ]
+        },
+        "level": 0
+      },
+      "sample_count": 5,
+      "reproduction": "Run the shared reproduction command; select this case by bot, seed_start, level.",
+      "metrics": {
+        "score_p50": 15297,
+        "wins": 1,
+        "accepted_commands": 783,
+        "all_rejected": 0,
+        "techniques": {
+          "paladin": {
+            "role": "sweep",
+            "casts": 51,
+            "targets": 154,
+            "effective_total": 100450,
+            "rejected": {}
+          },
+          "bowmaster": {
+            "role": "snipe",
+            "casts": 57,
+            "targets": 57,
+            "effective_total": 53558,
+            "rejected": {}
+          },
+          "archmage": {
+            "role": "sweep",
+            "casts": 63,
+            "targets": 287,
+            "effective_total": 233588,
+            "rejected": {}
+          },
+          "saint": {
+            "role": "heal",
+            "casts": 34,
+            "targets": 38,
+            "effective_total": 36172,
+            "rejected": {}
+          }
+        },
+        "replay_matches": 5
+      }
+    },
+    {
+      "name": "ultimate_skilled_human-seed101-lv3",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "seed_start": 101,
+        "seed_count": 5,
+        "bot": "ultimate_skilled_human",
+        "bot_seed_base": 1,
+        "effective_bot_seed": "11008297452310979733",
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "ultimate_levels": {
+            "paladin": 3,
+            "bowmaster": 3,
+            "archmage": 3,
+            "saint": 3
+          }
+        },
+        "level": 3
+      },
+      "sample_count": 5,
+      "reproduction": "Run the shared reproduction command; select this case by bot, seed_start, level.",
+      "metrics": {
+        "score_p50": 14876,
+        "wins": 2,
+        "accepted_commands": 787,
+        "all_rejected": 0,
+        "techniques": {
+          "paladin": {
+            "role": "sweep",
+            "casts": 52,
+            "targets": 170,
+            "effective_total": 113600,
+            "rejected": {}
+          },
+          "bowmaster": {
+            "role": "snipe",
+            "casts": 58,
+            "targets": 58,
+            "effective_total": 61166,
+            "rejected": {}
+          },
+          "archmage": {
+            "role": "sweep",
+            "casts": 64,
+            "targets": 321,
+            "effective_total": 259050,
+            "rejected": {}
+          },
+          "saint": {
+            "role": "heal",
+            "casts": 36,
+            "targets": 40,
+            "effective_total": 38389,
+            "rejected": {}
+          }
+        },
+        "replay_matches": 5
+      }
+    },
+    {
+      "name": "apprentice_all-seed101-lv0",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "seed_start": 101,
+        "seed_count": 5,
+        "bot": "apprentice_all",
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634",
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ]
+        },
+        "level": 0
+      },
+      "sample_count": 5,
+      "reproduction": "Run the shared reproduction command; select this case by bot, seed_start, level.",
+      "metrics": {
+        "score_p50": 13255,
+        "wins": 1,
+        "accepted_commands": 871,
+        "all_rejected": 14,
+        "techniques": {
+          "paladin": {
+            "role": "sweep",
+            "casts": 50,
+            "targets": 173,
+            "effective_total": 122365,
+            "rejected": {}
+          },
+          "bowmaster": {
+            "role": "snipe",
+            "casts": 53,
+            "targets": 53,
+            "effective_total": 94225,
+            "rejected": {}
+          },
+          "archmage": {
+            "role": "sweep",
+            "casts": 56,
+            "targets": 285,
+            "effective_total": 251532,
+            "rejected": {}
+          },
+          "saint": {
+            "role": "heal",
+            "casts": 41,
+            "targets": 46,
+            "effective_total": 44825,
+            "rejected": {}
+          }
+        },
+        "replay_matches": 5
+      }
+    },
+    {
+      "name": "apprentice_all-seed101-lv3",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "seed_start": 101,
+        "seed_count": 5,
+        "bot": "apprentice_all",
+        "bot_seed_base": 1,
+        "effective_bot_seed": "12455949182121006634",
+        "setup": {
+          "unlocked": {
+            "jobs": [
+              "warrior",
+              "archer",
+              "mage",
+              "priest",
+              "paladin",
+              "bowmaster",
+              "archmage",
+              "saint"
+            ],
+            "abilities": [
+              "taunt",
+              "brace",
+              "charge",
+              "snipe",
+              "pin",
+              "high_ground",
+              "fireball",
+              "burst",
+              "quick_cast",
+              "heal",
+              "blessing",
+              "retreat"
+            ]
+          },
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "start": [
+            {
+              "squad": 1,
+              "job": "paladin"
+            },
+            {
+              "squad": 1,
+              "job": "bowmaster"
+            }
+          ],
+          "abilities": [],
+          "tuning": {
+            "start_loot": 600,
+            "kill_score_depth_step_percent": 50,
+            "spawn_depth_step_percent": 5
+          },
+          "ultimate_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "ultimate_levels": {
+            "paladin": 3,
+            "bowmaster": 3,
+            "archmage": 3,
+            "saint": 3
+          }
+        },
+        "level": 3
+      },
+      "sample_count": 5,
+      "reproduction": "Run the shared reproduction command; select this case by bot, seed_start, level.",
+      "metrics": {
+        "score_p50": 13143,
+        "wins": 0,
+        "accepted_commands": 845,
+        "all_rejected": 22,
+        "techniques": {
+          "paladin": {
+            "role": "sweep",
+            "casts": 46,
+            "targets": 130,
+            "effective_total": 103069,
+            "rejected": {}
+          },
+          "bowmaster": {
+            "role": "snipe",
+            "casts": 52,
+            "targets": 52,
+            "effective_total": 97768,
+            "rejected": {}
+          },
+          "archmage": {
+            "role": "sweep",
+            "casts": 55,
+            "targets": 253,
+            "effective_total": 230847,
+            "rejected": {}
+          },
+          "saint": {
+            "role": "heal",
+            "casts": 33,
+            "targets": 40,
+            "effective_total": 28518,
+            "rejected": {}
+          }
+        },
+        "replay_matches": 5
+      }
+    }
+  ],
+  "metric_notes": {
+    "score_p50": "Median of five seeds in this independent cohort.",
+    "wins": "Guild survived until end of run.",
+    "accepted_commands": "Total accepted commands of every type across 5 runs; not equalised between bot policies.",
+    "all_rejected": "All core command rejections, not only techniques.",
+    "techniques": "Per job sums across 5 runs: actual accepted technique casts, actual number of targets, and effective_total (clamped attack damage or healing, as role indicates, not nominal strength). Rejected maps core technique rejection reason to count; empty means zero. Do not sum healing and damage as one power score.",
+    "replay_matches": "Replay from exact submitted inputs through verifyReplay; matches checkpoints, content/state hash, and the complete Result including record. Raw includes per-run result hash and replay SHA-256."
+  },
+  "conclusion": "Actual casts for all four Gold jobs in every case; all 40 result replays exact; zero core technique rejects. Max-level skilled-human score median rises in seeds 1–5 (12022→16717) but falls in 101–105 (15297→14876); apprentice 15662→11941 and 13255→13143. Higher nominal MP technique power does not guarantee better run outcomes or greater realised damage/healing for every role; no formal adoption.",
+  "limitations": [
+    "Only 5 seeds per independent cohort; no superiority or economy balance conclusion.",
+    "Apprentice uses existing APPRENTICE_GODDESS parameters and one situational ultimate wrapper per squad with existing arbitration, not the DEFAULT_GODDESS alias nor the provisional nine-profile roster. Skilled human uses ordinary ultimate_skilled_human.",
+    "All Gold techniques at level 3; each isolated Silver and Gold technique/partial-level scaling is covered by fixed unit tests separately, not this run matrix.",
+    "No normal MP purchase; no human feel assessment, no new enemy balance evaluation."
+  ],
+  "playtest": {
+    "status": "not_run"
+  }
+}
