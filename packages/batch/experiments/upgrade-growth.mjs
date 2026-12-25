@@ -419,7 +419,7 @@ function compare(probe, fixture) {
       "Normal historical preparations, no other gameplay trial. No human play or final values.",
     ],
   };
-  writeFileSync(dir + "/record.json", JSON.stringify(record) + "\\n");
+  writeFileSync(dir + "/record.json", JSON.stringify(record) + "\n");
   console.log(
     JSON.stringify({
       runs: rows.length,
