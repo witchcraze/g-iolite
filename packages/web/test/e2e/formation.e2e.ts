@@ -317,7 +317,15 @@ test("chooses unlocked jobs and shared abilities, then starts two runs with the 
   const dialog = screen(page);
   const job = dialog.getByRole("combobox", { name: "部隊1の職", exact: true });
   const ability = dialog.getByRole("combobox", { name: "弓使いのアビリティ", exact: true });
-  await expect(dialog.getByRole("combobox")).toHaveCount(0);
+  // Wait for the current formation to render before asserting absent unlock pickers.
+  for (let squad = 1; squad <= 4; squad++) {
+    await expect(
+      dialog.getByRole("combobox", { name: `部隊${squad}の担当女神`, exact: true }),
+    ).toHaveCount(1);
+  }
+  await expect(dialog.getByRole("combobox", { name: /^部隊\d+の担当女神$/ })).toHaveCount(4);
+  await expect(dialog.getByRole("combobox", { name: /^部隊\d+の職$/ })).toHaveCount(0);
+  await expect(dialog.getByRole("combobox", { name: /アビリティ/ })).toHaveCount(0);
   await dialog.getByRole("button", { name: "職：弓使い を開ける", exact: true }).click();
   await expect(dialog.locator('[data-item="job_archer"]')).toHaveAttribute("data-status", "open");
   // The long chart may scroll two different purchase buttons to the same
