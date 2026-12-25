@@ -45,7 +45,34 @@ const escortControl: GoddessProfile = {
   ultimate: "situational",
   coordinate: true,
 };
+// #522 twin debug IDs: independent frozen Mica v1, zero-growth values.
+const multifrontControl: GoddessProfile = {
+  id: "trial_multifront_control",
+  version: 1,
+  capacity: 14,
+  params: {
+    buyIntervalSeconds: 6,
+    buyReservePct: 120,
+    reactMinSeconds: 1,
+    reactMaxSeconds: 4,
+    dangerSeconds: 10,
+    safeSeconds: 5,
+    maxRaidSeconds: 45,
+    leavesHolder: true,
+    alone: { dangerSeconds: 8, safeSeconds: 6, maxRaidSeconds: 40, maxTravel: 1500 },
+    compositionJudgment: false,
+    hikuiWorth: 2,
+  },
+  ultimate: "situational",
+  coordinate: true,
+};
 const identities: Readonly<Record<string, GoddessProfile>> = {
+  trial_multifront_control: multifrontControl,
+  trial_multifront: {
+    ...multifrontControl,
+    id: "trial_multifront",
+    params: { ...multifrontControl.params, disperseCoveredNests: true },
+  },
   trial_escort_control: escortControl,
   trial_escort: {
     ...escortControl,
@@ -118,6 +145,8 @@ export const GODDESS_TRIAL_NAMES = [
   "shared_ability_tp",
   "shared_escort_control",
   "shared_escort",
+  "shared_multifront_control",
+  "shared_multifront",
 ] as const;
 export type GoddessTrialName = (typeof GODDESS_TRIAL_NAMES)[number];
 export function isGoddessTrialName(name: string): name is GoddessTrialName {
@@ -139,17 +168,21 @@ export function debugGoddessTrialAdjutants(
   const configs: Record<number, AdjutantConfig> = {};
   for (let q = 1; q <= squads; q++) {
     const id =
-      name === "shared_escort_control"
-        ? "trial_escort_control"
-        : name === "shared_escort"
-          ? "trial_escort"
-          : name === "shared_ability_tp"
-            ? "trial_ability_tp"
-            : name === "shared_tactical"
-              ? "trial_tactical"
-              : name === "split_basic" && q % 2 === 0
-                ? "trial_basic_b"
-                : "trial_basic_a";
+      name === "shared_multifront_control"
+        ? "trial_multifront_control"
+        : name === "shared_multifront"
+          ? "trial_multifront"
+          : name === "shared_escort_control"
+            ? "trial_escort_control"
+            : name === "shared_escort"
+              ? "trial_escort"
+              : name === "shared_ability_tp"
+                ? "trial_ability_tp"
+                : name === "shared_tactical"
+                  ? "trial_tactical"
+                  : name === "split_basic" && q % 2 === 0
+                    ? "trial_basic_b"
+                    : "trial_basic_a";
     configs[q] = {
       kind: PROFILED_GODDESS_KIND,
       goddess_id: id,

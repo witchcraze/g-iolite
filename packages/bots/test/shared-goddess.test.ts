@@ -372,3 +372,170 @@ describe("admission before real judgment", () => {
     );
   });
 });
+
+describe("#522 limited new-front selection", () => {
+  const home = { x: 0, y: 0 },
+    first = { x: 1000, y: 0 },
+    second = { x: 1500, y: 0 };
+  const nest = (id: number, pos: { x: number; y: number }, hp = 100) => ({
+    id,
+    pos,
+    small: false,
+    open: true,
+    opens_at: 0,
+    hp,
+    max_hp: hp,
+  });
+  const v0: View = {
+    ...scene(4),
+    loot: 0,
+    squad_limit: 1,
+    nests: [nest(1, first), nest(2, second)],
+    adventurers: scene(4).adventurers.map((a) => ({ ...a, attack: 100 })),
+    squads: scene(4).squads.map((q, i) => (i === 1 ? { ...q, point: first, order: "run" } : q)),
+  };
+  const withTick = (v: View, tick: number) => ({ ...v, tick });
+  const params = { ...profile.params, leavesHolder: true, maxRaidSeconds: 45 };
+  const make = (spread = true, rows?: GoddessDecision[]) =>
+    createProfiledGoddess(
+      9,
+      {
+        ...profile,
+        coordinate: true,
+        params: { ...params, ...(spread ? { disperseCoveredNests: true } : {}) },
+      },
+      1,
+      rows === undefined ? undefined : (r) => rows.push(r),
+    );
+  const admission = (
+    ownedSeats: readonly number[] = [1, 2, 3, 4],
+    plannedPoints = new Map<number, { x: number; y: number }>(),
+    commands = 1,
+  ) => ({
+    commands,
+    loot: 0,
+    capacityReason: "shared_capacity" as const,
+    ownedSeats,
+    plannedPoints,
+  });
+  function go(v: View, spread = true, b = admission()) {
+    const bot = make(spread);
+    expect(bot.actWithBudget(v, b)).toEqual([]);
+    return bot.actWithBudget(withTick(v, 10), b);
+  }
+  const order = (point: { x: number; y: number }, tick = 10) => [
+    { tick, type: CommandType.Run, squad: 1, point },
+  ];
+
+  it("opens a second viable front beyond the old 10% window, with the same reaction and one own command", () => {
+    const trace: GoddessDecision[] = [];
+    const candidate = make(true, trace);
+    expect(go(v0, false)).toEqual(order(first));
+    expect(candidate.actWithBudget(v0, admission())).toEqual([]);
+    expect(candidate.actWithBudget(withTick(v0, 9), admission())).toEqual([]);
+    expect(candidate.actWithBudget(withTick(v0, 10), admission())).toEqual(order(second));
+    expect(
+      trace.some(
+        (r) =>
+          r.purpose === "raid_disperse" && "command" in r && r.command.type === CommandType.Run,
+      ),
+    ).toBe(true);
+  });
+  it("retains needed reinforcements, sole objectives, other-ID and downed-peer exclusions", () => {
+    const weak = {
+      ...v0,
+      adventurers: v0.adventurers.map((a) => (a.squad === 2 ? { ...a, attack: 1 } : a)),
+    };
+    const down = {
+      ...v0,
+      adventurers: v0.adventurers.map((a) => (a.squad === 2 ? { ...a, downed: true } : a)),
+      squads: v0.squads.map((q, i) => (i === 1 ? { ...q, downed: 1 } : q)),
+    };
+    for (const v of [weak, down, { ...v0, nests: [v0.nests[0]!] }])
+      expect(go(v)).toEqual(order(first));
+    expect(go(v0, true, admission([1, 3, 4]))).toEqual(order(first));
+  });
+  it("does not extend viability or total raid travel/time, or leave a guard hole", () => {
+    const far = { ...v0, nests: [v0.nests[0]!, nest(2, { x: 5000, y: 0 }, 4000)] };
+    const strong = { ...v0, nests: [v0.nests[0]!, nest(2, second, 5000)] };
+    const swarm = { ...v0, markers: [{ tick: 20, nest: 2, pos: second, swarm: true, count: 4 }] };
+    expect(go(far)).toEqual(order(first));
+    expect(go(strong)).toEqual(order(first));
+    expect(go(swarm)).toEqual(order(first));
+    const danger = {
+      ...v0,
+      enemies: [{ id: 801, kind: "normal", stage: 1, pos: home, hp: 100000, max_hp: 100000 }],
+    };
+    expect(go(danger)).toEqual([]);
+    const unheld = {
+      ...v0,
+      squads: v0.squads.map((q, i) =>
+        i === 0 ? q : { ...q, point: first, order: "run" as const },
+      ),
+    };
+    expect(go(unheld)).toEqual([]);
+  });
+  it("does not change a Hikui winner or raid ordinary nests during stopped depth", () => {
+    const hikuiPoint = { x: 0, y: 700 };
+    const apex = {
+      id: 901,
+      kind: "fortress",
+      tier: 1,
+      pos: hikuiPoint,
+      hp: 100,
+      max_hp: 100,
+      present: true,
+      appears_at: 0,
+    };
+    const enemy = { id: 901, kind: "fortress", stage: 1, pos: hikuiPoint, hp: 100, max_hp: 100 };
+    const withHikui = { ...v0, apexes: [apex], enemies: [enemy] };
+    expect(go(withHikui, false)).toEqual(order(hikuiPoint));
+    expect(go(withHikui)).toEqual(order(hikuiPoint));
+    expect(go({ ...v0, depth_stopped: true, apexes: [] })).toEqual([]);
+    expect(go({ ...withHikui, depth_stopped: true })).toEqual(order(hikuiPoint));
+  });
+  it("uses tentative same-ID planned orders only while they persist; no confirmed raid after rejection", () => {
+    const peerHome = {
+      ...v0,
+      squads: v0.squads.map((q, i) =>
+        i === 1 ? { ...q, point: home, order: "move" as const } : q,
+      ),
+    };
+    const tentative = admission([1, 2, 3, 4], new Map([[2, first]]));
+    const c = make();
+    expect(c.actWithBudget(peerHome, tentative)).toEqual([]);
+    // Peer submission never became actual. Choosing the original nest now
+    // changes the pending target, so no early command slips through.
+    expect(c.actWithBudget(withTick(peerHome, 10), admission())).toEqual([]);
+    expect(c.actWithBudget(withTick(peerHome, 20), admission())).toEqual(order(first, 20));
+    expect(go(peerHome, true, tentative)).toEqual(order(second));
+    const rejected = make();
+    rejected.actWithBudget(v0, admission());
+    expect(rejected.actWithBudget(withTick(v0, 10), admission())).toEqual(order(second));
+    expect(rejected.actWithBudget(withTick(v0, 11), admission())).toEqual([]);
+    expect(rejected.actWithBudget(withTick(v0, 21), admission())).toEqual(order(second, 21));
+  });
+  it("continues an actual accepted raid, not a constant assignment optimizer, and rechecks capacity", () => {
+    const c = make();
+    expect(c.actWithBudget(v0, admission([1, 2, 3, 4], new Map(), 0))).toEqual([]);
+    expect(c.actWithBudget(withTick(v0, 1), admission())).toEqual([]);
+    expect(c.actWithBudget(withTick(v0, 10), admission())).toEqual([]);
+    expect(c.actWithBudget(withTick(v0, 11), admission([1, 2, 3, 4], new Map(), 0))).toEqual([]);
+    expect(c.actWithBudget(withTick(v0, 12), admission())).toEqual(order(second, 12));
+    const actual = {
+      ...v0,
+      squads: v0.squads.map((q, i) =>
+        i === 0
+          ? { ...q, point: second, order: "run" as const }
+          : i === 1
+            ? { ...q, point: home }
+            : q,
+      ),
+    };
+    expect(c.actWithBudget(withTick(actual, 13), admission())).toEqual([]);
+    expect(c.actWithBudget(withTick(actual, 30), admission())).toEqual([]);
+    const gone = { ...actual, nests: [v0.nests[0]!] };
+    expect(c.actWithBudget(withTick(gone, 31), admission())).toEqual([]);
+    expect(c.actWithBudget(withTick(gone, 41), admission())).toEqual(order(first, 41));
+  });
+});

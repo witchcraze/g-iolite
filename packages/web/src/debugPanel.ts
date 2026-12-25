@@ -26,6 +26,7 @@ const PURPOSE_LABELS: Readonly<Record<GoddessTraceEntry["purpose"], string>> = {
   return_risky: "攻略先の危険のため帰還",
   return_no_target: "次の攻略目標なし・帰還",
   raid_nest: "闇だまり攻略",
+  raid_disperse: "既に戦力のある巣を避け、別方面へ",
   raid_hikui: "灯喰い攻略",
   raid_continue: "攻略継続",
   escort_heal: "攻略隊の回復支援へ同行",

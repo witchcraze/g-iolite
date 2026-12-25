@@ -172,6 +172,9 @@ export function bestTarget(
   coordinationPenalty?: (nest: NestView) => number,
   /** #154 only: old targets retain default ranking and viability. */
   hikuiWorth = HIKUI_WORTH,
+  /** #522 explicit debug only. Invoked when an already covered nest is
+   * replaced by another old-viable, uncovered nest inside the raid-time budget. */
+  onDisperse?: () => void,
 ): Target {
   const perTick = speed > 0 ? speed : FALLBACK_SPEED_PER_TICK;
   if (attack <= 0) {
@@ -255,6 +258,37 @@ export function bestTarget(
         if (r < chosenRank || (r === chosenRank && c.ticks < chosen.ticks)) {
           chosen = c;
           chosenRank = r;
+        }
+      }
+      // The old tie-break remains the first choice. For the explicit trial,
+      // only widen the search if that choice already has nominal coverage.
+      // A second front must independently pass all old viability tests above,
+      // and its approximate travel + attack time must fit the existing raid
+      // budget. No new target gets admitted and a Hikui winner is unchanged.
+      if (onDisperse !== undefined && (coordinationPenalty?.(chosen.nest) ?? 0) > 0) {
+        let alternate: typeof chosen | undefined;
+        let alternateRank = Number.MAX_SAFE_INTEGER;
+        const limit = maxRaidSeconds * TICKS_PER_SECOND;
+        for (const c of candidates) {
+          if (
+            (coordinationPenalty?.(c.nest) ?? 0) > 0 ||
+            c.ticks > limit ||
+            c.way > limit * perTick
+          )
+            continue;
+          const r = rank(c);
+          if (
+            alternate === undefined ||
+            r < alternateRank ||
+            (r === alternateRank && c.ticks < alternate.ticks)
+          ) {
+            alternate = c;
+            alternateRank = r;
+          }
+        }
+        if (alternate !== undefined) {
+          chosen = alternate;
+          onDisperse();
         }
       }
       return { nest: chosen.nest.id, enemy: 0 };

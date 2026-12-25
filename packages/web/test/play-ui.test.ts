@@ -249,8 +249,13 @@ describe("URL parsing and run seed generation", () => {
     ).toBeUndefined();
   });
 
-  it("only opts into the escort twins in explicit debug", () => {
-    for (const name of ["shared_escort_control", "shared_escort"] as const) {
+  it("only opts into the escort and multifront twins in explicit debug", () => {
+    for (const name of [
+      "shared_escort_control",
+      "shared_escort",
+      "shared_multifront_control",
+      "shared_multifront",
+    ] as const) {
       expect(
         parseRunUrl(debugRunSearch("jobs_silver_ultimate_goddess", "1", true, name)),
       ).toMatchObject({ mode: "debug", goddessTrial: name });
