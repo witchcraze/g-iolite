@@ -547,15 +547,28 @@ test("ordinary goddess purchase, shared assignment and compact growth persist (#
     dialog.getByText("同じ女神を複数部隊に担当させると、手数を共有します。", { exact: true }),
   ).toBeVisible();
   const disclosure = dialog.locator("#formation-goddess-disclosure");
+  await expect(disclosure).toContainText("購入可 5件・共通1含む");
   await disclosure.click();
   const selected = dialog.locator("#formation-goddess-chart");
   await expect(selected.locator("option")).toHaveCount(9);
+  await expect(selected.locator('option[value="selenite"]')).toContainText("未開放・前提あり");
+  await expect(selected.locator('option[value="iolite"]')).toContainText(
+    "手数:購入可／反応:購入可",
+  );
   await selected.selectOption("selenite");
   const buy = (id: string) => dialog.locator(`[data-item="${id}"]`).getByRole("button");
   await expect(buy("goddess_selenite")).toBeDisabled();
   await expect(dialog.locator(".goddess-chart [data-item]")).toHaveCount(3);
   await buy("goddess_rank_2").click();
+  await expect(disclosure).toContainText("購入可 8件・共通1含む");
+  await expect(selected.locator('option[value="selenite"]')).toContainText(
+    "未開放・次 MP 10000・購入可",
+  );
   await buy("goddess_selenite").click();
+  await expect(disclosure).toContainText("購入可 9件・共通1含む");
+  await expect(selected.locator('option[value="selenite"]')).toContainText(
+    "手数:購入可／反応:購入可",
+  );
   await expect(dialog.locator(".goddess-chart [data-item]")).toHaveCount(5);
   await buy("goddess_level_selenite_capacity_1").click();
   await expect(dialog.locator('[data-item="goddess_level_selenite_capacity_1"]')).toHaveCount(0);
@@ -587,7 +600,7 @@ test("ordinary goddess purchase, shared assignment and compact growth persist (#
   await disclosure.click();
   await selected.selectOption("selenite");
   await expect(dialog.locator(".goddess-chart").getByText("手数 Lv1/3・反応 Lv0/3")).toBeVisible();
-  for (const width of [360, 412]) {
+  for (const width of [360, 412, 1280]) {
     await page.setViewportSize({ width, height: 640 });
     expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     for (const control of [

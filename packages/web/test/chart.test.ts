@@ -2,6 +2,7 @@ import {
   defaultChart,
   growthChoices,
   growthPreview,
+  goddessRoster,
   firstProfile,
   isAvailable,
   openForNextRun,
@@ -17,6 +18,11 @@ import {
   chartStateText,
   chartStatusLabel,
   goddessVisibleRows,
+  goddessChoiceStatus,
+  goddessReadyCount,
+  growthChoiceStatus,
+  growthNextRow,
+  readyCount,
   growthVisibleRow,
 } from "../src/chartRows.js";
 
@@ -275,6 +281,59 @@ describe("ordinary goddess chart disclosure (#319)", () => {
     expect(rows.map((r) => r.id)).not.toContain("goddess_level_pyrite_capacity_1");
     expect(rows.map((r) => r.id)).toContain("goddess_level_pyrite_reaction_1");
   });
+  it("counts shared rank gates once and labels the two actual individual next axes (#570)", () => {
+    let p = { ...firstProfile(), stars: 100_000 };
+    for (const id of [
+      "squads_2",
+      "squads_3",
+      "squads_4",
+      "squad_limit_up_1",
+      "squad_limit_up_2",
+      "squad_limit_up_3",
+      "income_up_1",
+    ]) {
+      const next = openForNextRun(p, id);
+      expect(next, id).not.toBe(p);
+      p = next;
+    }
+    const ids = goddessRoster().map((entry) => entry.id);
+    const before = { ...p, stars: 8000 };
+    const g = groupOf(before);
+    // Iolite's two axes, two other apprentice unlocks and the one rank-2
+    // gate; rank-3, higher individual unlocks, and later axes are locked.
+    expect(goddessReadyCount(g, ids)).toEqual({ total: 5, shared: 1 });
+    expect(goddessChoiceStatus(g, "selenite", before.stars)).toBe("未開放・前提あり");
+    expect(goddessChoiceStatus(g, "pyrite", before.stars)).toBe("未開放・次 MP 1200・購入可");
+    expect(goddessChoiceStatus(g, "iolite", before.stars)).toBe("手数:購入可／反応:購入可");
+    const bought = openForNextRun(before, "goddess_rank_2");
+    expect(bought.stars).toBe(0);
+    expect(goddessReadyCount(groupOf(bought), ids)).toEqual({ total: 0, shared: 0 });
+    expect(goddessChoiceStatus(groupOf(bought), "selenite", bought.stars)).toBe(
+      "未開放・あとMP 10000",
+    );
+
+    for (const id of [
+      "goddess_level_iolite_capacity_1",
+      "goddess_level_iolite_capacity_2",
+      "goddess_level_iolite_capacity_3",
+      "goddess_pyrite",
+      "goddess_level_pyrite_capacity_1",
+    ]) {
+      const next = openForNextRun(p, id);
+      expect(next, id).not.toBe(p);
+      p = next;
+    }
+    const balanced = { ...p, stars: 2200 };
+    expect(goddessChoiceStatus(groupOf(balanced), "iolite", 2200)).toBe("手数:上限／反応:購入可");
+    expect(goddessChoiceStatus(groupOf(balanced), "pyrite", 2200)).toBe(
+      "手数:あとMP 1000／反応:購入可",
+    );
+    const spent = openForNextRun(balanced, "goddess_level_pyrite_reaction_1");
+    expect(spent.stars).toBe(0);
+    expect(goddessChoiceStatus(groupOf(spent), "pyrite", 0)).toBe(
+      "手数:あとMP 3200／反応:あとMP 3200",
+    );
+  });
 });
 
 describe("ordinary stage-6 selected growth (#486)", () => {
@@ -324,5 +383,33 @@ describe("ordinary stage-6 selected growth (#486)", () => {
         growthChoices(finished).find((c) => c.id === "brace")!,
       ),
     ).toBeUndefined();
+  });
+  it("exposes affordability for acquired next levels, not future levels or unowned subjects (#570)", () => {
+    const g = (profile: SavedProfile) => chartGroups(profile).find((r) => r.kind === "growth")!;
+    const first = firstProfile();
+    const starter = growthChoices(first)[0]!;
+    expect(growthChoiceStatus(g(first), starter, first.stars)).toBe("前提あり");
+    expect(readyCount([growthNextRow(g(first), starter)])).toBe(0);
+    const profile = { ...p(["job_level_warrior_3", "job_knight", "ability_brace"]), stars: 3500 };
+    const choices = growthChoices(profile);
+    expect(
+      choices.map((c) => [c.kind, c.id, growthChoiceStatus(g(profile), c, profile.stars)]),
+    ).toEqual([
+      ["job_level", "warrior", "上限"],
+      ["job_level", "knight", "あとMP 2000"],
+      ["ability_level", "brace", "次 MP 3500・購入可"],
+      ["ultimate_level", "knight", "あとMP 2000"],
+    ]);
+    expect(readyCount(choices.map((c) => growthNextRow(g(profile), c)))).toBe(1);
+    const bought = openForNextRun(profile, "ability_level_brace_1");
+    expect(bought.stars).toBe(0);
+    const updated = growthChoices(bought);
+    expect(readyCount(updated.map((c) => growthNextRow(g(bought), c)))).toBe(0);
+    const brace = updated.find((c) => c.kind === "ability_level" && c.id === "brace")!;
+    expect(growthNextRow(g(bought), brace)?.id).toBe("ability_level_brace_2");
+    expect(growthChoiceStatus(g(bought), brace, bought.stars)).toBe("あとMP 5500");
+    expect(growthVisibleRow(bought, g(bought), brace)?.changes.join(" ")).toContain(
+      "ラン中TP強化上限 Lv2→3",
+    );
   });
 });
