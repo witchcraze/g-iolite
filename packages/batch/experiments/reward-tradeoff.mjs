@@ -383,9 +383,32 @@ try {
   // enter this calibration, no score fit. Exact realized budgets can diverge.
   const direct = Math.round((oldIncrement * (oldBonus - newBonus)) / (oldBonus * nestCount * 100));
   assert(direct > 0);
-  console.log("calibration", json({ nestCount, oldIncrement, direct }));
+  // Added after the large front-load diagnosis, but derived solely from the
+  // previously frozen baseline exploration, not candidate scores or group 2.
+  // Conservative whole-TP amount for the smallest available 1 percentage-point
+  // reduction (65 -> 64). Check that the amount can cover a representative
+  // first post-nest purchase; do not search for an outcome-maximizing value.
+  const modestDirect = Math.floor(oldIncrement / (oldBonus * nestCount * 100));
+  const firstPurchaseCenti = median(
+    calibration.filter((r) => r.firstSpend).map((r) => r.firstSpend.cost_centi),
+  );
+  assert(modestDirect * 100 >= firstPurchaseCenti);
+  const calibrationHash = sha(json(calibration));
+  console.log(
+    "calibration",
+    json({ nestCount, oldIncrement, direct, modestDirect, firstPurchaseCenti, calibrationHash }),
+  );
   if (pilot) {
-    write(cache + "/pilot.json", { source, calibration, nestCount, oldIncrement, direct });
+    write(cache + "/pilot.json", {
+      source,
+      calibration,
+      nestCount,
+      oldIncrement,
+      direct,
+      modestDirect,
+      firstPurchaseCenti,
+      calibrationHash,
+    });
   } else {
     const control = run(o, base, groups[1]);
     for (const group of groups)
@@ -395,25 +418,32 @@ try {
         assert.deepEqual(r.result, play(role, setup, seed, botSeed(1, role)).run.result);
       }
     const p = await overlay(join(dir, "direct"), direct);
+    const modest = await overlay(join(dir, "modest"), modestDirect);
     const specs = [
       base,
       { name: "direct_only", direct, bonus: oldBonus },
       { name: "redistribute", direct, bonus: newBonus },
+      { name: "modest_redistribute", direct: modestDirect, bonus: oldBonus - 1 },
     ];
-    const fixedRows = specs.map((s) => fixed(s === base ? o : p, s));
+    const getOverlay = (s) => (s === base ? o : s.name === "modest_redistribute" ? modest : p);
+    const fixedRows = specs.map((s) => fixed(getOverlay(s), s));
     for (const x of fixedRows)
       for (const k of ["depth", "depth_gauge", "count_esc", "window", "strong", "escalation"])
         assert.equal(x[k], fixedRows[0][k]);
     const rows = [...calibration, ...control];
-    for (const s of specs.slice(1)) for (const g of groups) rows.push(...run(p, s, g));
-    assert.equal(rows.length, 120);
+    for (const s of specs.slice(1)) for (const g of groups) rows.push(...run(getOverlay(s), s, g));
+    assert.equal(rows.length, 160);
     const result = {
       source: {
         ...source,
         rules: RULES_VERSION,
         node: process.version,
         original_sha256: sha(original),
-        overlays: { base: o.overlay_sha256, direct: p.overlay_sha256 },
+        overlays: {
+          base: o.overlay_sha256,
+          direct: p.overlay_sha256,
+          modest: modest.overlay_sha256,
+        },
       },
       setup,
       config: {
@@ -422,7 +452,14 @@ try {
         roles,
         bot_seed_base: 1,
         delay_until_tick: 3 * minute,
-        calibration: { nestCount, oldIncrement, direct },
+        calibration: {
+          nestCount,
+          oldIncrement,
+          direct,
+          modestDirect,
+          firstPurchaseCenti,
+          calibrationHash,
+        },
       },
       units: "TP columns are centi-TP, timing in ticks, deltas candidate minus reference",
       stat_columns: ["n", "p50", "min", "max"],
@@ -430,6 +467,7 @@ try {
       fixed: fixedRows,
       controls: 6,
       rows_sha256: sha(json(rows)),
+      prior_120_rows_sha256: sha(json(rows.slice(0, 120))),
       groups: [],
       reproduction: {
         host: provenance.hostCommand,
@@ -465,6 +503,9 @@ try {
             first_plus_minute: samplePairs(a, b, (r) => r.firstAfter),
           };
         }
+        report.total_gross_centi = Object.fromEntries(
+          specs.map((s) => [s.name, sum(choose(role, s.name).map((r) => r.receipts.gross_centi))]),
+        );
         group.roles[role] = report;
       }
       for (const s of specs) {
@@ -487,6 +528,77 @@ try {
     }
     write(cache + "/rows.json", rows);
     write(cache + "/measurement.json", result);
+    // Compact latest record: absolute endpoint medians, matched-pair endpoint
+    // medians/counts, score/end ranges, and common-window median differences.
+    // All full statistics (including non-selected ranges) are regenerated in
+    // .cache. No raw logs or per-run histories are tracked.
+    const endpointKeys = Object.keys(endFields),
+      sampleKeys = Object.keys(sampleFields);
+    const endpoint = (x) => endpointKeys.map((k) => [x[k][0], x[k][1]]);
+    const delta = (x) => endpointKeys.map((k) => [x[k][0], x[k][1], x[k][4], x[k][5]]);
+    const ranges = (x) => ({ score: x.score.slice(2, 4), end: x.end.slice(2, 4) });
+    const sample = (x) => [x.n, ...sampleKeys.map((k) => x.delta[k][1])];
+    const windows = (x) => Object.fromEntries(Object.entries(x).map(([m, v]) => [m, sample(v)]));
+    const compact = {
+      ...result,
+      groups: result.groups.map((g) => ({
+        seeds: g.seeds,
+        roles: Object.fromEntries(
+          Object.entries(g.roles).map(([role, x]) => [
+            role,
+            {
+              baseline: { end: endpoint(x.base), ranges: ranges(x.base) },
+              gross_total_centi: x.total_gross_centi,
+              comparisons: Object.fromEntries(
+                Object.entries(x.comparisons).map(([name, c]) => [
+                  name,
+                  {
+                    end: endpoint(c.end),
+                    delta: delta(c.delta),
+                    ranges: ranges(c.delta),
+                    common_times: windows(c.common_times),
+                    first_plus_minute: sample(c.first_plus_minute),
+                  },
+                ]),
+              ),
+            },
+          ]),
+        ),
+        attack_vs_delay: Object.fromEntries(
+          Object.entries(g.attack_vs_delay).map(([name, x]) => [
+            name,
+            {
+              delta: delta(x.delta),
+              ranges: ranges(x.delta),
+              sooner: x.sooner,
+              common_times: windows(x.common_times),
+            },
+          ]),
+        ),
+      })),
+      columns: {
+        endpoints: endpointKeys,
+        endpoint_stat: ["n", "p50"],
+        endpoint_delta: ["n", "p50", "up", "down"],
+        sample: ["n", ...sampleKeys],
+        sample_stat: "p50 paired difference",
+        ranges: "[min,max]; baseline absolute, comparison matched difference",
+      },
+      full_aggregate_sha256: sha(json(result)),
+      full_aggregate: cache + "/measurement.json",
+      limitations: [
+        "Gold trial jobs, no equipment or ultimates, old explicit apprentice_all not normal roster Iolite. No present MP/TP ability growth or normal Session claim.",
+        "No time income in this preset; no claim on changing income in preparations with time income.",
+        "Matched run seed, bot seed and shared command cap, not identical commands/spends; delay redirects orders for 180 seconds. Not a human strategy experiment.",
+        "Common-time windows compare only pairs alive at that pre-step boundary; winner at 15 minutes included, death exactly at a boundary excluded.",
+        "First-plus-minute selects runs with a first nest and alive one minute after the nest credit tick; fewer survivors can mask differences.",
+        "Fixed synthetic credit+kill calls isolate accounting and unchanged escalation; not a simulated raid or gameplay balance test.",
+        "No human playtest, no official reward values adopted; re-evaluate after enemy composition, contact/resurrection, nest lifetime and MP/TP growth changes.",
+      ],
+    };
+    delete compact.stat_columns;
+    delete compact.delta_columns;
+    write(cache + "/compact.json", compact);
     console.log("rows", rows.length, "sha", result.rows_sha256);
   }
 } finally {
