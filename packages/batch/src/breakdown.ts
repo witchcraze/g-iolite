@@ -21,6 +21,7 @@ export interface LootBreakdown {
   start_centi: number;
   earned_time_centi: number;
   earned_kills_centi: number;
+  earned_nests_centi?: number;
   earned_total_centi: number;
   spent: NodeSpend[];
   spent_total_centi: number;
@@ -65,7 +66,7 @@ export function buildBreakdown(r: Run): Breakdown {
     time: clock(n.tick),
     escalation: n.escalation,
   }));
-  const earnedTotal = rec.loot_time_centi + rec.loot_kills_centi;
+  const earnedTotal = rec.loot_time_centi + rec.loot_kills_centi + (rec.loot_nests_centi ?? 0);
   const spent = rec.loot_spent.map((s) => ({ ...s }));
   let spentTotal = 0;
   for (const s of spent) {
@@ -91,6 +92,7 @@ export function buildBreakdown(r: Run): Breakdown {
       start_centi: rec.loot_start_centi,
       earned_time_centi: rec.loot_time_centi,
       earned_kills_centi: rec.loot_kills_centi,
+      ...(rec.loot_nests_centi !== undefined ? { earned_nests_centi: rec.loot_nests_centi } : {}),
       earned_total_centi: earnedTotal,
       spent,
       spent_total_centi: spentTotal,
@@ -201,6 +203,9 @@ export function formatBreakdown(b: Breakdown): string {
     ["  start", formatCenti(b.loot.start_centi)],
     ["  earned (time)", formatCenti(b.loot.earned_time_centi)],
     ["  earned (kills)", formatCenti(b.loot.earned_kills_centi)],
+    ...(b.loot.earned_nests_centi !== undefined
+      ? [["  earned (nest destruction)", formatCenti(b.loot.earned_nests_centi)]]
+      : []),
     ["  earned total", formatCenti(b.loot.earned_total_centi)],
   ];
   for (const sp of b.loot.spent) {

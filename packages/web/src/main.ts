@@ -30,7 +30,7 @@ import {
   squadCountOf,
   type ClientMessagePort,
 } from "./client.js";
-import { EV_ULTIMATE_KIND } from "./combat.js";
+import { EV_NEST_DESTROY_KIND, EV_ULTIMATE_KIND } from "./combat.js";
 import {
   ControlPanel,
   runAllGoddessName,
@@ -47,6 +47,7 @@ import { InfoPanel } from "./infoPanel.js";
 import { SnapshotInterpolator } from "./interpolator.js";
 import {
   goddessLabel,
+  formatCentiLoot,
   jobLabel,
   nodeLabel,
   rejectReasonInfo,
@@ -401,6 +402,8 @@ async function bootstrap(): Promise<void> {
               ev.tick,
               `部隊${ev.v1}・${jobLabel(view.squads[ev.v1 - 1]?.job ?? "")} 必殺技発動`,
             );
+          } else if (ev.kind === EV_NEST_DESTROY_KIND && ev.v3 > 0) {
+            noticeLog.push("info", ev.tick, `闇だまり攻略 +${formatCentiLoot(ev.v3)} TP`);
           } else if (ev.kind === EV_DEPTH) {
             noticeLog.push("info", ev.tick, `夜の深さが段 ${ev.v1} に上がりました`);
           }

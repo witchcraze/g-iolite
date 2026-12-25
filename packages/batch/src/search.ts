@@ -190,6 +190,7 @@ export function conditionDiff(a: Setup, b: Setup): string[] {
     no_boss: st.no_boss === true,
     nest_composition: st.nest_composition === true,
     guild_attack_trial: st.guild_attack_trial === true,
+    nest_reward_trial: st.nest_reward_trial === true,
     tuning: resolveTuning(st.tuning).contentHash,
   });
   const ca = conditions(a);

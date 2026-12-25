@@ -126,6 +126,8 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
   if (setup.guild_attack_trial === true) {
     h = fnv1aUpdate(h, "guild_attack_trial:1|");
   }
+  // #495 reward-timing trial deliberately keeps the underlying formation bot
+  // seed: only the economy changes in the matched debug preparation.
   if (setup.apex_kinds !== undefined) {
     h = fnv1aUpdate(h, `apex_kinds:${listKey(setup.apex_kinds)}|`);
   }
@@ -192,6 +194,7 @@ function cloneSetup(s: Setup): Setup {
     ...(ultimateLevels !== undefined ? { ultimate_levels: ultimateLevels } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
+    ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
@@ -475,6 +478,9 @@ export class Session {
     }
     if (this.playMode !== "debug" && this.setup.guild_attack_trial !== undefined) {
       throw new RangeError("session: guild_attack_trial requires debug play mode");
+    }
+    if (this.playMode !== "debug" && this.setup.nest_reward_trial !== undefined) {
+      throw new RangeError("session: nest_reward_trial requires debug play mode");
     }
     if (
       this.playMode !== "debug" &&

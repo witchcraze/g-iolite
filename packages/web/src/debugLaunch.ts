@@ -27,6 +27,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   ranged_enemy_trial: "進行早送り・新種確認（試遊）",
   jobs_silver: "シルバー4職の試遊",
   jobs_gold: "ゴールド4職の試遊",
+  nest_reward_trial: "闇だまり攻略TP前倒し（ゴールド4職・試遊）",
   jobs_silver_ultimate: "シルバー4職・必殺技（試遊準備）",
   jobs_gold_ultimate: "ゴールド4職・必殺技（試遊準備）",
   jobs_silver_ultimate_goddess: "シルバー4職・女神の必殺技判断（試遊）",

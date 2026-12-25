@@ -140,6 +140,12 @@ const SETUP_PRESETS = {
     setup: () => jobTierTrial(GOLD_JOBS),
     goddess: DEFAULT_ADJUTANT_KIND,
   },
+  // #495: identical #488 preparation and bot seed, with the reward-timing
+  // candidate enabled. No normal acquisition, price or other combat changes.
+  nest_reward_trial: {
+    setup: () => ({ ...jobTierTrial(GOLD_JOBS), nest_reward_trial: true }),
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
   // #156: keep the same comparison setup, and only enable the four assigned jobs' ultimates.
   jobs_silver_ultimate: {
     setup: () => ({ ...jobTierTrial(SILVER_JOBS), ultimate_jobs: [...SILVER_JOBS] }),
