@@ -40,7 +40,8 @@ describe("debug-only individual technique growth (#466)", () => {
     const setup = normal.getSetup();
     expect(setup.ultimate_levels).toBeUndefined();
     expect(normal.replay().normal_origin?.goddess_schema_version).toBe(1);
-    for (const ultimate_levels of [{}, { paladin: 0 }]) {
+    const rawLevels: readonly Readonly<Record<string, number>>[] = [{}, { paladin: 0 }];
+    for (const ultimate_levels of rawLevels) {
       expect(() =>
         createSession({
           seed: 1,

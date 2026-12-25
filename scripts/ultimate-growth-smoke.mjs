@@ -10,10 +10,10 @@ import {
   goddessSeeds,
   withGoddesses,
 } from "@g-iolite/bots";
-import { ultimateForJob } from "../../core/dist/ultimate.js";
+import { ultimateForJob } from "../packages/core/dist/ultimate.js";
 import { resolveSetupPreset } from "@g-iolite/session";
-import { botSeed, botSeedStr } from "../dist/index.js";
-import { verifyReplay } from "../dist/replay.js";
+import { botSeed, botSeedStr } from "@g-iolite/batch";
+import { verifyReplay } from "../packages/batch/dist/replay.js";
 import process from "node:process";
 
 const base = resolveSetupPreset("jobs_gold_ultimate");

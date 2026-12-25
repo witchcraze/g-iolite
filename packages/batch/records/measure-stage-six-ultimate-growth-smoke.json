@@ -927,7 +927,8 @@
     "Only 5 seeds per independent cohort; no superiority or economy balance conclusion.",
     "Apprentice uses existing APPRENTICE_GODDESS parameters and one situational ultimate wrapper per squad with existing arbitration, not the DEFAULT_GODDESS alias nor the provisional nine-profile roster. Skilled human uses ordinary ultimate_skilled_human.",
     "All Gold techniques at level 3; each isolated Silver and Gold technique/partial-level scaling is covered by fixed unit tests separately, not this run matrix.",
-    "No normal MP purchase; no human feel assessment, no new enemy balance evaluation."
+    "No normal MP purchase; no human feel assessment, no new enemy balance evaluation.",
+    "The reproduction uses the original measured commit above. The same script was relocated to scripts/ultimate-growth-smoke.mjs after measurement to respect workspace import boundaries; it uses the same APIs through adjusted import paths."
   ],
   "playtest": {
     "status": "not_run"
