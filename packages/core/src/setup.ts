@@ -69,6 +69,8 @@ export interface Setup {
   readonly nest_composition?: boolean;
   /** Explicit composition playtest (#463): nest-born enemies keep attacking the guild after contact. */
   readonly guild_attack_trial?: boolean;
+  /** Explicit reward-timing playtest (#495), not a normal tuning or unlock. */
+  readonly nest_reward_trial?: boolean;
   /**
    * The kinds a Hikui (灯喰い) may take (#160): "fortress", "heavy", "boss".
    * Omitted means all three, drawn as before.
@@ -298,6 +300,7 @@ export interface ResolvedSetup {
   readonly strongAllowed: boolean;
   readonly nestComposition: boolean;
   readonly guildAttackTrial: boolean;
+  readonly nestRewardTrial: boolean;
   /** Explicit new candidate, only in an opt-in composition trial (#416). */
   readonly rangedAllowed: boolean;
   /** Whether fast enemies mix in as the ring widens (enemy_kinds, #312). */
@@ -310,6 +313,11 @@ export interface ResolvedSetup {
   readonly tuning: Tuning;
   readonly contentHash: string;
 }
+
+// One indivisible, unadopted reward-timing candidate (#488/#495).
+export const NEST_REWARD_TRIAL_CENTI = 8_000;
+const NEST_REWARD_CONTROL_BONUS = 65;
+const NEST_REWARD_TRIAL_BONUS = 64;
 
 export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: string[] } {
   const errs: string[] = [];
@@ -553,10 +561,29 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     add("ability_tp_trial requires a positive ability_levels purchase");
   }
 
-  const resolvedTuning = resolveTuning(st.tuning);
-  for (const err of resolvedTuning.errors) {
+  if (st.nest_reward_trial !== undefined && typeof st.nest_reward_trial !== "boolean") {
+    add("nest_reward_trial must be true or false");
+  }
+  // Validate the original tuning before deriving trial values; do not mask
+  // invalid input or silently override another reward experiment.
+  const baseTuning = resolveTuning(st.tuning);
+  for (const err of baseTuning.errors) {
     errs.push(err);
   }
+  const nestRewardTrial = st.nest_reward_trial === true;
+  if (
+    nestRewardTrial &&
+    baseTuning.errors.length === 0 &&
+    baseTuning.tuning.nest_loot_bonus !== NEST_REWARD_CONTROL_BONUS
+  ) {
+    add("nest_reward_trial requires the control nest_loot_bonus of 65");
+  }
+  const resolvedTuning =
+    nestRewardTrial &&
+    baseTuning.errors.length === 0 &&
+    baseTuning.tuning.nest_loot_bonus === NEST_REWARD_CONTROL_BONUS
+      ? resolveTuning({ ...st.tuning, nest_loot_bonus: NEST_REWARD_TRIAL_BONUS })
+      : baseTuning;
 
   return {
     resolved: {
@@ -579,6 +606,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
       nestComposition: st.nest_composition === true,
       guildAttackTrial: st.guild_attack_trial === true,
+      nestRewardTrial,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,
       rangedAllowed,
       apexKinds: apexKinds.length > 0 ? apexKinds : [...APEX_KINDS],

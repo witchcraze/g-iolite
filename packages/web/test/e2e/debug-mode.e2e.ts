@@ -1,9 +1,17 @@
-import { defaultContent, EV_SPAWN, EV_ARRIVE, EV_KILL, EV_GUILD_HIT } from "@g-iolite/core";
+import {
+  defaultContent,
+  EV_SPAWN,
+  EV_ARRIVE,
+  EV_KILL,
+  EV_GUILD_HIT,
+  EV_NEST_DESTROY,
+} from "@g-iolite/core";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   MS_PER_TICK,
+  adjutantKindForPreset,
   Session,
   replaySession,
   resolveSetupPreset,
@@ -46,6 +54,7 @@ declare global {
       advanceClockMs?: (ms: number) => void;
       ultimateEvents?: SessionEvent[];
       guildTrialEvents?: SessionEvent[];
+      nestRewardEvents?: SessionEvent[];
       ultimateCommands?: CommandInput[];
       adjutants?: readonly boolean[];
       saved: () => string | null;
@@ -107,6 +116,8 @@ function hookMode({
               [5, 11, 13, 26].includes(ev.kind)
             )
               (trace.guildTrialEvents ??= []).push(ev);
+            if (message.config.setup?.nest_reward_trial === true && ev.kind === 12)
+              (trace.nestRewardEvents ??= []).push(ev);
           }
         }
         if (event.data.type === "ended") trace.ended.push(event.data);
@@ -961,6 +972,90 @@ test("guild attack trial isolates the real Worker and distinguishes surviving co
   expect(postContactKill).toBe(true);
   expect(contact.size).toBe(run!.result.record.arrivals);
   expect(replaySession(run!.replay).result).toEqual(run!.result);
+  await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
+  await assertIsolated(page);
+  expect(errors).toEqual([]);
+});
+
+test("nest reward trial grants real Worker TP and keeps debug replay/save isolated (#495)", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await installFixedWorkerClock(page);
+  await page.goto("/?mode=normal&setup=nest_reward_trial&seed=101");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  expect((await starts(page))[0]!.setup?.nest_reward_trial).toBeUndefined();
+  await page.goto("/?mode=debug");
+  const chooserSetup = chooser(page).getByLabel("試遊する準備");
+  await expect(chooserSetup.locator('option[value="nest_reward_trial"]')).toContainText(
+    "闇だまり攻略TP前倒し",
+  );
+  await chooserSetup.selectOption("nest_reward_trial");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("1");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  const trial = resolveSetupPreset("nest_reward_trial");
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ seed: 1, setup: trial, playMode: "debug" }]);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await assertIsolated(page);
+  // Same public debug formation/derived bot seeds. Stop at the actual first
+  // credited destruction and compare both real Worker Views at its boundary.
+  const reference = new Session({ seed: 1, setup: trial, playMode: "debug" });
+  const kind = adjutantKindForPreset("nest_reward_trial");
+  reference.setAllSquadAdjutants({ kind });
+  let reward: SessionEvent | undefined;
+  let pre = structuredClone(reference.view());
+  while (!reference.over() && reward === undefined) {
+    pre = structuredClone(reference.view());
+    const report = reference.stepOnce();
+    reward = report.events.find((e) => e.kind === EV_NEST_DESTROY);
+  }
+  expect(reward?.v3).toBe(8000);
+  await menu(page).click();
+  await page.getByRole("button", { name: "全女神 ON", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.adjutants))
+    .toEqual([true, true, true, true]);
+  await menu(page).click();
+  await page.evaluate((ms) => {
+    window.e2eMode.advance!(1);
+    window.e2eMode.advanceClockMs!(ms);
+  }, reward!.tick * MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(reward!.tick);
+  expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(pre);
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(reward!.tick + 1);
+  const after = await page.evaluate(() => window.e2eMode.latestState);
+  expect(after!.events).toContainEqual(reward);
+  expect(after!.view).toEqual(reference.view());
+  await expect(page.getByText("闇だまり攻略 +80 TP", { exact: true }).first()).toBeVisible();
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const { ended, rewards } = await page.evaluate(() => ({
+    ended: window.e2eMode.ended,
+    rewards: window.e2eMode.nestRewardEvents ?? [],
+  }));
+  const [run] = ended;
+  expect(run!.replay.setup).toEqual(trial);
+  expect(run!.replay.play_mode).toBe("debug");
+  expect(rewards.length).toBe(run!.result.nests_destroyed);
+  expect(rewards.every((e) => e.v3 === 8000)).toBe(true);
+  expect(run!.result.record.loot_nests_centi).toBe(rewards.length * 8000);
+  expect(replaySession(run!.replay).result).toEqual(run!.result);
+  await expect(result(page)).toContainText("闇だまり攻略獲得");
   await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
   await assertIsolated(page);
   expect(errors).toEqual([]);

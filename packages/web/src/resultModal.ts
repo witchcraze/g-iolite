@@ -322,6 +322,9 @@ export class ResultModalController {
       formatCentiLoot(res.record.loot_start_centi),
     );
     this.addKeyValue(lootGrid, "撃破獲得", formatCentiLoot(res.record.loot_kills_centi));
+    if (res.record.loot_nests_centi !== undefined) {
+      this.addKeyValue(lootGrid, "闇だまり攻略獲得", formatCentiLoot(res.record.loot_nests_centi));
+    }
     for (const sp of res.record.loot_spent) {
       this.addKeyValue(
         lootGrid,

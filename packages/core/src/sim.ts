@@ -153,6 +153,7 @@ import {
   defaultSetup,
   resolveSetup,
   canonicalJobLevels,
+  NEST_REWARD_TRIAL_CENTI,
   canonicalAbilityLevels,
   canonicalUltimateLevels,
   validateSetup,
@@ -536,6 +537,7 @@ export class Sim {
       loot_start_centi: this.loot,
       loot_time_centi: 0,
       loot_kills_centi: 0,
+      ...(this.setup.nestRewardTrial ? { loot_nests_centi: 0 } : {}),
       loot_spent: lootSpent,
       nests_destroyed: [],
       guild_fell_tick: -1,
@@ -820,6 +822,7 @@ export class Sim {
       fnvInt(h, a.arrived ? 1 : 0);
     }
     if (this.setup.guildAttackTrial) fnvString(h, "guild_attack_trial");
+    if (this.setup.nestRewardTrial) fnvString(h, "nest_reward_trial");
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i]!;
       fnvInt(h, e.id);
@@ -898,6 +901,9 @@ export class Sim {
         loot_start_centi: this.rec.loot_start_centi,
         loot_time_centi: this.rec.loot_time_centi,
         loot_kills_centi: this.rec.loot_kills_centi,
+        ...(this.rec.loot_nests_centi !== undefined
+          ? { loot_nests_centi: this.rec.loot_nests_centi }
+          : {}),
         loot_spent: this.rec.loot_spent.map((s) => ({
           node: s.node,
           count: s.count,
@@ -3884,6 +3890,7 @@ export class Sim {
   }
 
   private destroyNest(n: Nest): void {
+    if (n.destroyed) return;
     n.destroyed = true;
     n.open = false;
     this.credit(n.id);
@@ -3900,6 +3907,11 @@ export class Sim {
 
   private credit(nestID: number): void {
     this.destroyed++;
+    const direct = this.setup.nestRewardTrial ? NEST_REWARD_TRIAL_CENTI : 0;
+    if (direct > 0) {
+      this.loot += direct;
+      this.rec.loot_nests_centi = (this.rec.loot_nests_centi ?? 0) + direct;
+    }
     this.gain(shareOfNeed(this.depthTab, this.depth, this.tuning.depth_nest_permille));
     const choices: EscalationValue[] = [Escalation.Count];
     if (this.windowLen > this.tuning.min_window_ticks) {
@@ -3927,7 +3939,7 @@ export class Sim {
       escalation: escalationName(esc),
     };
     this.rec.nests_destroyed.push(rec);
-    this.event3(EV_NEST_DESTROY, nestID, esc, 0);
+    this.event3(EV_NEST_DESTROY, nestID, esc, direct);
   }
 
   private arrive(): boolean {
@@ -4034,6 +4046,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
+    ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: [...s.apex_kinds] } : {}),
     ...(s.no_boss !== undefined ? { no_boss: s.no_boss } : {}),
     ...(s.tuning !== undefined ? { tuning: { ...s.tuning } } : {}),
