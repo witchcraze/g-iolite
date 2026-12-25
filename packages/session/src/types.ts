@@ -92,10 +92,10 @@ export interface SessionEvent {
 export interface AdjutantConfig {
   readonly kind: BotKindValue;
   readonly bot_seed?: number;
-  /** Explicit debug-only profile identity and registry version; both required. */
+  /** Profile identity and registry version: debug trial or exact normal-origin entitlement. */
   readonly goddess_id?: string;
   readonly profile_version?: number;
-  /** #154 explicit roster trial levels, not ordinary MP entitlements. */
+  /** Roster trial levels in debug; in normal mode derived from acquired MP chart IDs. */
   readonly capacity_level?: number;
   readonly reaction_level?: number;
 }
@@ -111,7 +111,7 @@ export interface AdjutantToggle {
   readonly bot_seed?: number;
   readonly goddess_id?: string;
   readonly profile_version?: number;
-  /** #154 explicit roster trial levels, not ordinary MP entitlements. */
+  /** Roster trial levels in debug; in normal mode derived from acquired MP chart IDs. */
   readonly capacity_level?: number;
   readonly reaction_level?: number;
 }
