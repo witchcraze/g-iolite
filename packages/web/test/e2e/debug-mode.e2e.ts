@@ -1038,3 +1038,69 @@ test("ability growth trial exposes candidate caps and isolates actual Worker pre
   expect(replaySession(ended!.replay).result).toEqual(ended!.result);
   await assertIsolated(page);
 });
+
+test("individual ultimate growth stays in debug and casts through the real Worker (#466)", async ({
+  page,
+}) => {
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await installFixedWorkerClock(page);
+  await page.goto("/?mode=normal&setup=ultimate_growth_trial&seed=1");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  expect((await starts(page))[0]!.setup?.ultimate_levels).toBeUndefined();
+
+  const setup = resolveSetupPreset("ultimate_growth_trial");
+  const reference = new Session({ seed: 1, setup, playMode: "debug" });
+  while (reference.tick() < 1000 && !reference.view().squads[0]!.ultimate?.ready) {
+    reference.stepOnce();
+  }
+  const ready = reference.view().squads[0]!.ultimate!;
+  expect(ready.ready).toBe(true);
+  expect(ready.effective_total).toBeGreaterThan(0);
+
+  await page.goto("/?mode=debug");
+  await chooser(page).getByLabel("試遊する準備").selectOption("ultimate_growth_trial");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("1");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  const [started] = await page.evaluate(() => window.e2eMode.started);
+  expect(started!.setup).toEqual(setup);
+  await assertIsolated(page);
+  const skill = page.locator(".ultimate-btn");
+  await expect(skill).toBeDisabled();
+  await page.evaluate((ms) => {
+    window.e2eMode.advance!(1);
+    window.e2eMode.advanceClockMs!(ms);
+  }, reference.tick() * MS_PER_TICK);
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.latestState?.tick))
+    .toBe(reference.tick());
+  expect(await page.evaluate(() => window.e2eMode.latestState?.view.squads[0]!.ultimate)).toEqual(
+    ready,
+  );
+  await expect(skill).toBeEnabled();
+  await skill.click();
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), MS_PER_TICK);
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.ultimateEvents?.some((ev) => ev.kind === 22)))
+    .toBe(true);
+  await expect(skill).toBeDisabled();
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const [ended] = await page.evaluate(() => window.e2eMode.ended);
+  expect(ended!.replay.play_mode).toBe("debug");
+  expect(ended!.replay.setup.ultimate_levels).toEqual(setup.ultimate_levels);
+  expect(ended!.result.record.ultimates?.[0]).toMatchObject({
+    job: "paladin",
+    effective_total: ready.effective_total,
+  });
+  expect(replaySession(ended!.replay).result).toEqual(ended!.result);
+  await assertIsolated(page);
+});

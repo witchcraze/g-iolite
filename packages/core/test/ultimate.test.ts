@@ -664,7 +664,11 @@ describe("individual technique MP trial identity (#466)", () => {
     const { s, c, enemy, command } = fixed(
       setup(
         ["knight", "paladin"],
-        [{ squad: 1, job: "knight" }, { squad: 1, job: "knight" }, { squad: 2, job: "paladin" }],
+        [
+          { squad: 1, job: "knight" },
+          { squad: 1, job: "knight" },
+          { squad: 2, job: "paladin" },
+        ],
         { job_levels: { knight: 2 }, ultimate_levels: { knight: 3 } },
       ),
     );
