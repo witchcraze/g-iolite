@@ -23,6 +23,27 @@
         "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113"
       },
       "provenance": "Actual local measured commit 0d5180c5e0ac8f5609177d4761615db3b7011702; public checkpoint has identical complete Git tree (including the tested strict-normal #474 head), not a relabeled later rules version."
+    },
+    "roster_rule25_endpoint": {
+      "kind": "experiment",
+      "commit": "3a40a1cb2bdf4aa7f3adb76c718028383964d809",
+      "tree": "2b596846086012291e3ab5a34a5eef5e586b0d94",
+      "rules": 25,
+      "runtime": "v26.15.1",
+      "input_objects": {
+        "packages/core/src": "6e14273f7a2b60c2ceb40ff642e33cffa74d2b5a",
+        "packages/bots/src": "2cf3b2ff805de11bde511d0af82caf312bcc1b8e",
+        "packages/session/src": "962c13a08ed3a47384bf1e483543c5c81a34b375",
+        "packages/session/test/goddess-roster.test.ts": "76feb41b9e7e48d4ab34eb3b3f3418f139e7cc4d",
+        "packages/bots/test/goddess-roster-judgment.test.ts": "29d203028837b7a20d9e1ce0315496cae040b690",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113"
+      },
+      "provenance": "Actual local measured commit debaaecfd3d2dc31ef9db4a9ad712020464c0d94; public checkpoint has exactly identical complete tree, including #472 tested rules25 code and the corrected active Iolite check."
     }
   },
   "preparations": {
@@ -1064,7 +1085,19 @@
     "fixed_bot_tests": 20,
     "fixed_session_tests": 2,
     "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts --maxWorkers=1 --silent=false",
-    "note": "Full 64/64 focused tests include 14 legacy #318 Session cases and all 50 new tests. Standard always runs seed1 for each case; opt-in additionally runs seed101."
+    "note": "Full 64/64 focused tests include 14 legacy #318 Session cases and all 50 new tests. Standard always runs seed1 for each case; opt-in additionally runs seed101.",
+    "rule25_endpoint": {
+      "source": "roster_rule25_endpoint",
+      "measured_at": "2026-12-25T11:55:36Z",
+      "run_seeds": [
+        1
+      ],
+      "sample_count": 14,
+      "replay_exact": 14,
+      "all_saved_seed1_metrics_equal": 14,
+      "reproduction": "npm run typecheck && G_IOLITE_GODDESS_ROSTER_FULL=1 npx vitest run packages/session/test/goddess-roster.test.ts -t 'seed 1:' --maxWorkers=1 --silent=false",
+      "browser_normal_iolite": "Real Chromium158 Worker: select Iolite ON in ordinary formation, normal origin acquisition schema3, exact adjutants[1] kind apprentice_goddess, no roster levels, trial URL ignored; PASS."
+    }
   },
   "metric_notes": {
     "by_seed": "Actual Session results, seeds listed individually (one sample in each seed group, not medians). end in ticks; spent TP in centi-TP; tech effective total from successful core technique record.",
@@ -1081,7 +1114,7 @@
     "20 slots Mica had 10 actual deployed in both runs; does not establish 20 simultaneous active squads or real-device performance."
   ],
   "limitations": [
-    "Rule24 results are historical input evidence; after rule25 changes, recheck affected conditions before using numeric conclusions.",
+    "Rule24 full results are historical. Rule25 recheck confirms every selected seed1 metric and replay for all 14 cases; seed101 was not remeasured under rule25. No full rule25 balance claim.",
     "Stage7 trial uses stage5 Gold3-slot preparation plus nest composition; stage6 improvements not implemented here. Same-tier diversity and formal rank/values/MP prices not adopted. Two seeds only.",
     "No same-budget skilled-human end-to-end comparison or human playtest; fixed equal-budget scenes are a contract check, not proof of enjoyable or superhuman judgment.",
     "Mixed identities have a different aggregate ID capacity; not a pure IQ comparison. Further #139/#376 evaluation needed."
