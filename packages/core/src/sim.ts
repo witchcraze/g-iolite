@@ -362,6 +362,10 @@ export class Sim {
 
   private readonly guild: Vec;
   private guildHP: number;
+  // Presentation-only accounting; not an input to simulation or state hash.
+  private guildApexLoss = 0;
+  private guildIntrusionLoss = 0;
+  private lastGuildIntrusionTick = -1;
   private readonly terrain: Terrain;
   /** Route to the guild; null on a map without terrain, where every walk is straight (§3.5). */
   private readonly routeGuild: Field | null;
@@ -1118,6 +1122,12 @@ export class Sim {
       loot: Math.trunc(this.loot / 100),
       guild: { x: this.guild.x, y: this.guild.y },
       guild_durability: this.guildHP,
+      guild_damage: {
+        apex_pressure_per_second: apexDrain(this.apexStanding, this.overflowing(), this.tuning),
+        apex_loss: this.guildApexLoss,
+        intrusion_loss: this.guildIntrusionLoss,
+        last_intrusion_tick: this.lastGuildIntrusionTick,
+      },
       nests,
       markers,
       enemies,
@@ -1400,6 +1410,16 @@ export class Sim {
     out.guild.x = this.guild.x;
     out.guild.y = this.guild.y;
     out.guild_durability = this.guildHP;
+    const damage = (out.guild_damage ??= {
+      apex_pressure_per_second: 0,
+      apex_loss: 0,
+      intrusion_loss: 0,
+      last_intrusion_tick: -1,
+    });
+    damage.apex_pressure_per_second = apexDrain(this.apexStanding, this.overflowing(), this.tuning);
+    damage.apex_loss = this.guildApexLoss;
+    damage.intrusion_loss = this.guildIntrusionLoss;
+    damage.last_intrusion_tick = this.lastGuildIntrusionTick;
     out.recruit_cost =
       na < recruitNode().limit ? recruitCost(na, this.tuning.recruit_base_count) : 0;
     out.next_deploy_squad = nextDeploySquad;
@@ -2282,7 +2302,9 @@ export class Sim {
   /** Standing Hikui drain the guild once a second, more while the map overflows. */
   private apexPressure(): void {
     if (this.apexStanding === 0 || this.tickNum % TICKS_PER_SECOND !== 0) return;
-    this.guildHP -= apexDrain(this.apexStanding, this.overflowing(), this.tuning);
+    const damage = apexDrain(this.apexStanding, this.overflowing(), this.tuning);
+    this.guildApexLoss += Math.min(Math.max(0, this.guildHP), damage);
+    this.guildHP -= damage;
   }
 
   private addEnemy(kind: number, stage: number, pos: Vec, weight = 1000): number {
@@ -4060,6 +4082,12 @@ export class Sim {
     return false;
   }
 
+  private recordGuildIntrusion(effective: number): void {
+    if (effective <= 0) return;
+    this.guildIntrusionLoss += effective;
+    this.lastGuildIntrusionTick = this.tickNum;
+  }
+
   private takeArrivals(): void {
     const gx = this.guild.x;
     const gy = this.guild.y;
@@ -4076,7 +4104,9 @@ export class Sim {
           const dy = e.pos.y - gy;
           if (dy <= r && dy >= -r && dx * dx + dy * dy < lim) {
             if (!this.setup.guildAttackTrial) {
-              this.guildHP -= e.attack * this.tuning.guild_damage_ratio;
+              const damage = e.attack * this.tuning.guild_damage_ratio;
+              this.recordGuildIntrusion(Math.min(Math.max(0, this.guildHP), damage));
+              this.guildHP -= damage;
               this.rec.arrivals++;
               this.event2(EV_ARRIVE, e.id, this.guildHP);
               continue;
@@ -4092,6 +4122,7 @@ export class Sim {
             if (e.cooldown === 0) {
               const damage = e.attack * this.tuning.guild_damage_ratio;
               const effective = Math.min(Math.max(0, this.guildHP), damage);
+              this.recordGuildIntrusion(effective);
               this.guildHP -= damage;
               e.cooldown = tables.enemies[e.kind]!.interval;
               this.event3(EV_GUILD_HIT, e.id, damage, effective);

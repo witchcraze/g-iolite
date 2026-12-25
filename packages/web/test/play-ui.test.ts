@@ -987,6 +987,29 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
     });
   });
 
+  it("shows the final View damage breakdown without inventing data for old results (#528)", () => {
+    withFakeDom(() => {
+      const root = new FakeElement("div");
+      const modal = new ResultModalController(root as unknown as HTMLElement, {
+        onRestart: () => {},
+      });
+      const res = runSim({ seed: 42 });
+      modal.show(res, null, null, {
+        apex_pressure_per_second: 12,
+        apex_loss: 123,
+        intrusion_loss: 456,
+        last_intrusion_tick: 98,
+      });
+      const pairs = resultPairs(root, "命令・戦闘記録");
+      expect(pairs).toContainEqual(["灯喰い圧による耐久損失", "123"]);
+      expect(pairs).toContainEqual(["侵入による耐久損失", "456"]);
+      modal.show(res);
+      expect(
+        resultPairs(root, "命令・戦闘記録").some(([label]) => label.includes("耐久損失")),
+      ).toBe(false);
+    });
+  });
+
   it("shows where the MP of a run came from, and no MP for a run that gives none", () => {
     withFakeDom(() => {
       const root = new FakeElement("div");
@@ -1166,6 +1189,36 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
 });
 
 describe("InfoPanel and DebugPanel (#128, #129)", () => {
+  it("distinguishes current pressure, forecast-only overflow, actual intrusion and unknown older data (#528)", () => {
+    const session = new Session({ seed: 1, setup: resolveSetupPreset("first_state") });
+    const view = session.view();
+    const damage = view.guild_damage!;
+    expect(damage.apex_pressure_per_second).toBe(0);
+    const mixed = {
+      ...view,
+      tick: 100,
+      guild_durability: 100,
+      depth_stopped: true,
+      guild_damage: {
+        apex_pressure_per_second: 24,
+        apex_loss: 600,
+        intrusion_loss: 300,
+        last_intrusion_tick: 80,
+      },
+    };
+    expect(alertsOf(mixed, 1000)).toEqual([
+      "出張所の耐久 残り10% / 灯喰い圧 24/秒（予告含む過密・深度停止） / 侵入被害あり",
+    ]);
+    expect(alertsOf({ ...mixed, tick: 120 }, 1000)).toEqual([
+      "出張所の耐久 残り10% / 灯喰い圧 24/秒（予告含む過密・深度停止）",
+    ]);
+    expect(alertsOf({ ...view, depth_stopped: true }, view.guild_durability)).toEqual([
+      "灯喰い圧 0/秒（予告含む過密・深度停止）",
+    ]);
+    const old = { ...view, tick: 100, depth_stopped: true, guild_durability: 100 };
+    delete old.guild_damage;
+    expect(alertsOf(old, 1000)).toEqual(["出張所の耐久 残り10% / 灯喰い過密・深度停止（圧不明）"]);
+  });
   it("tells in words only of a guild in danger and of a 灯喰い that comes", () => {
     const session = new Session({ seed: 1, setup: resolveSetupPreset("first_state") });
     const view = session.view();

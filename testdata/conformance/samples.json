@@ -136,6 +136,12 @@
         "y": 1209
       },
       "guild_durability": 10000,
+      "guild_damage": {
+        "apex_pressure_per_second": 0,
+        "apex_loss": 0,
+        "intrusion_loss": 0,
+        "last_intrusion_tick": -1
+      },
       "nests": [
         {
           "id": 1,
@@ -284,6 +290,12 @@
         "y": 1209
       },
       "guild_durability": 10000,
+      "guild_damage": {
+        "apex_pressure_per_second": 0,
+        "apex_loss": 0,
+        "intrusion_loss": 0,
+        "last_intrusion_tick": -1
+      },
       "nests": [
         {
           "id": 1,
@@ -653,6 +665,12 @@
         "y": 1209
       },
       "guild_durability": 9998,
+      "guild_damage": {
+        "apex_pressure_per_second": 2,
+        "apex_loss": 2,
+        "intrusion_loss": 0,
+        "last_intrusion_tick": -1
+      },
       "nests": [
         {
           "id": 1,
@@ -1099,6 +1117,12 @@
         "y": 1209
       },
       "guild_durability": 9690,
+      "guild_damage": {
+        "apex_pressure_per_second": 2,
+        "apex_loss": 310,
+        "intrusion_loss": 0,
+        "last_intrusion_tick": -1
+      },
       "nests": [
         {
           "id": 1,

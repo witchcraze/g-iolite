@@ -10,14 +10,33 @@ import type { NoticeLog } from "./log.js";
 export const GUILD_DANGER_PERCENT = 30;
 /** How long the answer to what the player just did stays. */
 const NOTICE_MS = 4000;
+/** Four simulated seconds, so the source remains legible even at 4x speed. */
+const RECENT_INTRUSION_TICKS = 40;
 
 /** What a player must hear of even when it is not on the screen; empty most of the time. */
 export function alertsOf(view: View, guildMax: number): string[] {
   const out: string[] = [];
   const percent = Math.max(0, Math.ceil((view.guild_durability * 100) / Math.max(1, guildMax)));
-  if (percent <= GUILD_DANGER_PERCENT) {
-    out.push(`出張所の耐久 残り${percent}%`);
+  const causes: string[] = [];
+  if (percent <= GUILD_DANGER_PERCENT) causes.push(`出張所の耐久 残り${percent}%`);
+  const damage = view.guild_damage;
+  if (damage !== undefined) {
+    if (damage.apex_pressure_per_second > 0 || view.depth_stopped) {
+      const overflow = view.depth_stopped ? "（予告含む過密・深度停止）" : "";
+      causes.push(`灯喰い圧 ${damage.apex_pressure_per_second}/秒${overflow}`);
+    }
+    if (
+      damage.last_intrusion_tick >= 0 &&
+      view.tick - damage.last_intrusion_tick < RECENT_INTRUSION_TICKS
+    ) {
+      causes.push("侵入被害あり");
+    }
+  } else if (view.depth_stopped) {
+    causes.push("灯喰い過密・深度停止（圧不明）");
+  } else if (view.apexes.some((apex) => apex.present)) {
+    causes.push("灯喰い圧 不明");
   }
+  if (causes.length > 0) out.push(causes.join(" / "));
   const apex = extractForecasts(view).find((item) => item.kind === "apex");
   if (apex !== undefined) {
     out.push(`灯喰いの出現予告 ${apex.direction} あと${Math.ceil(apex.remainingTicks / 10)}秒`);
