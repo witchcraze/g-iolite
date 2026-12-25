@@ -2,6 +2,8 @@
 // this folder (eslint.config.mjs); the public entry is "@g-iolite/core/meta".
 export {
   WAITING_EFFECTS,
+  abilityRankJob,
+  abilityRankRequirement,
   defaultChart,
   isAvailable,
   type Chart,

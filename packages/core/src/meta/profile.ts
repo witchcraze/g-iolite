@@ -1,5 +1,5 @@
 import type { Result } from "../result.js";
-import { defaultChart, isAvailable, type Chart } from "./chart.js";
+import { abilityRankRequirement, defaultChart, isAvailable, type Chart } from "./chart.js";
 
 /**
  * What a player keeps between runs, as far as the chart needs it. save.ts adds
@@ -10,6 +10,10 @@ export interface Profile {
   readonly stars: number;
   /** IDs of the opened chart items. Their order has no meaning. */
   readonly opened: readonly string[];
+  /** Already purchased in schema 1/2, before rank became a requirement.
+   * Never grants a new item and is not proof of purchases for a server.
+   */
+  readonly legacy_abilities?: readonly string[];
 }
 
 /** Why a meta function refused. Seen from outside: never rename. */
@@ -59,7 +63,15 @@ export function checkProfile(profile: unknown, chart: Chart = defaultChart()): M
     add("the profile is not an object");
     return errs;
   }
-  const { stars, opened } = profile as { stars?: unknown; opened?: unknown };
+  const {
+    stars,
+    opened,
+    legacy_abilities: legacy,
+  } = profile as {
+    stars?: unknown;
+    opened?: unknown;
+    legacy_abilities?: unknown;
+  };
   if (!Number.isSafeInteger(stars) || (stars as number) < 0) {
     add(`stars is ${String(stars)}, want an integer of 0 or more`);
   }
@@ -68,6 +80,30 @@ export function checkProfile(profile: unknown, chart: Chart = defaultChart()): M
     return errs;
   }
   const list = opened as readonly unknown[];
+  const exemptions: string[] = [];
+  if (legacy !== undefined) {
+    if (!Array.isArray(legacy)) {
+      add("legacy_abilities is not a list");
+    } else {
+      for (const id of legacy as readonly unknown[]) {
+        const it = chart.find((c) => c.id === id);
+        const rank = typeof id === "string" ? abilityRankRequirement(id) : undefined;
+        if (
+          typeof id !== "string" ||
+          it?.effect.kind !== "ability" ||
+          !list.includes(id) ||
+          rank === undefined ||
+          !it.requires.includes(rank) ||
+          list.includes(rank) ||
+          exemptions.includes(id)
+        ) {
+          add("invalid legacy ability exception");
+        } else {
+          exemptions.push(id);
+        }
+      }
+    }
+  }
   for (let i = 0; i < list.length; i++) {
     const id = list[i];
     const it = chart.find((c) => c.id === id);
@@ -83,7 +119,10 @@ export function checkProfile(profile: unknown, chart: Chart = defaultChart()): M
       add(`item "${it.id}" is not available yet`);
     }
     for (const need of it.requires) {
-      if (!list.includes(need)) {
+      if (
+        !list.includes(need) &&
+        !(exemptions.includes(it.id) && need === abilityRankRequirement(it.id))
+      ) {
         add(`item "${it.id}" is open without "${need}"`);
       }
     }
@@ -123,7 +162,20 @@ export function openItem<P extends Profile>(
   }
   // Chart order, so the same set of items is the same profile.
   const opened = chart.filter((c) => c.id === id || profile.opened.includes(c.id)).map((c) => c.id);
-  return { ok: true, value: { ...profile, stars: profile.stars - it.price, opened } };
+  const legacy = profile.legacy_abilities?.filter(
+    (ability) => !opened.includes(abilityRankRequirement(ability)!),
+  );
+  return {
+    ok: true,
+    value: {
+      ...profile,
+      stars: profile.stars - it.price,
+      opened,
+      ...(profile.legacy_abilities !== undefined
+        ? { legacy_abilities: legacy !== undefined && legacy.length > 0 ? legacy : undefined }
+        : {}),
+    },
+  };
 }
 
 /** 【仮】 Points of a run's score for one 星章 (prototype-spec §4.5). */
