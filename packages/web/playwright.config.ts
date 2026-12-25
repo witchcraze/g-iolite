@@ -5,19 +5,19 @@ import { defineConfig, devices } from "@playwright/test";
  * builds the client first; the image in compose.yaml and the version of
  * @playwright/test must be the same Playwright release.
  */
-// CI #460: deploy and run contain the longest browser waits. Keep files intact
+// CI #460/#498: split by measured file times. Keep files intact
 // and make the other group their complement, so new E2E files run automatically.
 // The default (including local runs) discovers the entire suite.
 const ciGroup = process.env.WEB_E2E_CI_GROUP;
-if (ciGroup !== undefined && ciGroup !== "deploy-run" && ciGroup !== "other") {
+if (ciGroup !== undefined && ciGroup !== "deploy-run-phone-save" && ciGroup !== "other") {
   throw new Error(`Unknown WEB_E2E_CI_GROUP: ${ciGroup}`);
 }
-const longFiles = "**/{deploy,run}.e2e.ts";
+const longFiles = "**/{deploy,run,phone,save}.e2e.ts";
 
 export default defineConfig({
   testDir: "test/e2e",
   // Not *.test.ts or *.spec.ts, which `npm test` (Vitest) would pick up.
-  testMatch: ciGroup === "deploy-run" ? longFiles : "**/*.e2e.ts",
+  testMatch: ciGroup === "deploy-run-phone-save" ? longFiles : "**/*.e2e.ts",
   ...(ciGroup === "other" ? { testIgnore: longFiles } : {}),
   // Under .cache/, which git, ESLint, and Prettier already ignore.
   outputDir: "../../.cache/playwright",
