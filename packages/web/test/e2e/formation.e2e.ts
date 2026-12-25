@@ -343,6 +343,7 @@ test("chooses unlocked jobs and shared abilities, then starts two runs with the 
   const afterArcher = await page.evaluate(() => performance.now() + 500);
   await job.selectOption("archer");
   await expect(job.locator("option")).toHaveText(["戦士", "弓使い"]);
+  await expect(dialog.getByRole("button", { name: "下位職も表示" })).toHaveCount(0);
   await page.waitForFunction((at) => performance.now() >= at, afterArcher);
   await dialog.getByRole("button", { name: "アビリティ：踏ん張り を開ける", exact: true }).click();
   await expect(dialog.locator('[data-item="ability_brace"]')).toHaveAttribute(

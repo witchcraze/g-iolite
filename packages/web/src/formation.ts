@@ -24,6 +24,7 @@ import {
   type ChartRow,
 } from "./chartRows.js";
 import { button, resourceHelp } from "./dom.js";
+import { preferredJobChoices, visibleJobChoices } from "./formationJobs.js";
 import {
   abilityChoiceLabel,
   abilityLabel,
@@ -46,6 +47,8 @@ export class FormationScreen {
   private readonly noteEl = document.createElement("p");
   private readonly chartEl = document.createElement("div");
   private readonly squadsEl = document.createElement("ul");
+  private readonly lowerJobsBtn: HTMLButtonElement;
+  private showLowerJobs = false;
   private readonly abilitiesEl = document.createElement("div");
   private readonly startBtn: HTMLButtonElement;
   private open = false;
@@ -97,6 +100,15 @@ export class FormationScreen {
     assignmentHelp.className = "formation-change";
     assignmentHelp.textContent = "同じ女神を複数部隊に担当させると、手数を共有します。";
     this.squadsEl.className = "formation-list";
+    this.squadsEl.id = "formation-squads";
+    this.lowerJobsBtn = button("下位職も表示", () => {
+      this.showLowerJobs = !this.showLowerJobs;
+      this.render();
+      this.lowerJobsBtn.focus({ preventScroll: true });
+    });
+    this.lowerJobsBtn.id = "formation-lower-jobs";
+    this.lowerJobsBtn.setAttribute("aria-controls", this.squadsEl.id);
+    this.lowerJobsBtn.setAttribute("aria-pressed", "false");
     this.startBtn = button(
       "ランを始める",
       () => {
@@ -119,6 +131,7 @@ export class FormationScreen {
       this.chartEl,
       squadsTitleEl,
       assignmentHelp,
+      this.lowerJobsBtn,
       this.squadsEl,
       this.abilitiesEl,
       actionsEl,
@@ -166,6 +179,11 @@ export class FormationScreen {
     const {
       setup: { unlocked, ability_slots },
     } = runFromProfile(profile);
+    const preferred = preferredJobChoices(unlocked.jobs);
+    this.lowerJobsBtn.hidden = preferred.length === unlocked.jobs.length;
+    if (this.lowerJobsBtn.hidden) this.showLowerJobs = false;
+    this.lowerJobsBtn.classList.toggle("active", this.showLowerJobs);
+    this.lowerJobsBtn.setAttribute("aria-pressed", String(this.showLowerJobs));
     this.squadsEl.replaceChildren(
       ...squad_jobs.map((job, i) =>
         this.squadItem(
@@ -173,6 +191,7 @@ export class FormationScreen {
           job,
           goddess_squads.includes(i + 1),
           unlocked.jobs,
+          visibleJobChoices(unlocked.jobs, preferred, job, this.showLowerJobs),
           goddess_ids[i] ?? null,
           goddesses.map(({ id }) => id),
         ),
@@ -393,6 +412,7 @@ export class FormationScreen {
     job: string,
     goddessOn: boolean,
     jobs: readonly string[],
+    visibleJobs: readonly string[],
     goddessId: GoddessId | null,
     goddessIds: readonly GoddessId[],
   ): HTMLLIElement {
@@ -404,7 +424,7 @@ export class FormationScreen {
           `formation-job-${squad}`,
           `部隊${squad}の職`,
           job,
-          jobs,
+          visibleJobs,
           jobLabel,
           (next, value) => withSquadJob(next, squad, value),
         ),

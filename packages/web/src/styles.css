@@ -713,6 +713,10 @@ body,
   white-space: nowrap;
 }
 
+.formation-screen #formation-lower-jobs[hidden] {
+  display: none;
+}
+
 .formation-picker {
   display: flex;
   flex-wrap: wrap;

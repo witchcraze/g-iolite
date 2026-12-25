@@ -771,7 +771,13 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
   await purchase("job_knight");
   const first = dialog.getByRole("combobox", { name: "部隊1の職" });
   const second = dialog.getByRole("combobox", { name: "部隊2の職" });
+  const lowerToggle = dialog.getByRole("button", { name: "下位職も表示" });
+  await expect(first).toHaveValue("warrior"); // purchase must not replace the selection
+  await expect(first.locator("option")).toHaveText(["重騎士", "戦士"]);
+  await expect(lowerToggle).toHaveAttribute("aria-pressed", "false");
+  await lowerToggle.click();
   await expect(first.locator("option")).toHaveText(["戦士", "重騎士"]);
+  await lowerToggle.click();
   await first.selectOption("knight");
   await expect(row("job_paladin")).toContainText("MP 4800");
   await purchase("job_paladin");
@@ -779,7 +785,10 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
   await purchase("job_archer");
   await purchase("job_ranger");
   await second.selectOption("ranger");
+  await expect(first.locator("option")).toHaveText(["狩人", "聖騎士"]);
+  await lowerToggle.click();
   await expect(first.locator("option")).toHaveText(["戦士", "弓使い", "重騎士", "狩人", "聖騎士"]);
+  await lowerToggle.click();
   await expect(row("job_bowmaster")).toHaveAttribute("data-status", "short");
   await expect(row("job_sorcerer")).toHaveAttribute("data-status", "locked");
   await purchase("ability_brace");
@@ -1342,5 +1351,159 @@ test("normal purchased MP ability enables real Worker TP command, replay and rew
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!))).toEqual({
     ...saved,
     stars: saved.stars + starsForRun(finished.result).total,
+  });
+});
+
+/** Owned jobs span Bronze/Silver/Gold; equipped lower jobs must stay legal. */
+function lowerJobProfile() {
+  return {
+    ...firstProfile(),
+    stars: 1234,
+    opened: [
+      "squads_2",
+      "squads_3",
+      "squads_4",
+      "squad_limit_up_1",
+      "squad_limit_up_2",
+      "start_loot_up_1",
+      "income_up_1",
+      "job_knight",
+      "job_paladin",
+      "job_archer",
+      "job_ranger",
+      "job_mage",
+      "ability_brace",
+      "ability_snipe",
+      "ability_charge",
+    ],
+    formation: {
+      squad_jobs: ["warrior", "knight", "ranger", "warrior"],
+      goddess_ids: ["iolite", "iolite", "iolite", "iolite"] as const,
+      goddess_squads: [],
+      abilities: [
+        { job: "warrior", ability: "brace" },
+        { job: "knight", ability: "snipe" },
+        { job: "paladin", ability: "charge" },
+        { job: "archer", ability: "snipe" },
+      ],
+    },
+  };
+}
+
+test.describe("lower job picker on keyboard and touch (#507)", () => {
+  test.use({ hasTouch: true });
+  test("highest open job choices retain current lower picks and expose all on demand (#507)", async ({
+    page,
+  }) => {
+    const fixture = lowerJobProfile();
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript((profile) => {
+      if (localStorage.getItem("g-iolite.profile") === null)
+        localStorage.setItem("g-iolite.profile", JSON.stringify(profile));
+    }, fixture);
+    await page.goto("/");
+    const dialog = page.getByRole("dialog", { name: "編成画面" });
+    const picker = (q: number) =>
+      dialog.getByRole("combobox", { name: `部隊${q}の職`, exact: true });
+    const toggle = dialog.getByRole("button", { name: "下位職も表示" });
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(picker(1)).toHaveValue("warrior");
+    await expect(picker(1).locator("option")).toHaveText(["魔法使い", "狩人", "聖騎士", "戦士"]);
+    await expect(picker(2)).toHaveValue("knight");
+    await expect(picker(2).locator("option")).toHaveText(["魔法使い", "狩人", "聖騎士", "重騎士"]);
+    await expect(picker(3).locator("option")).toHaveText(["魔法使い", "狩人", "聖騎士"]);
+    expect(await saved()).toEqual(fixture);
+
+    for (const width of [360, 412, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      await toggle.scrollIntoViewIfNeeded();
+      const b = (await toggle.boundingBox())!;
+      expect(b.height).toBeGreaterThanOrEqual(40);
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(width);
+      expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      for (const select of await dialog.locator(".formation-squad select").all()) {
+        const rect = (await select.boundingBox())!;
+        expect(rect.height).toBeGreaterThanOrEqual(40);
+        expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+      }
+    }
+    await toggle.focus();
+    await toggle.press("Space");
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(picker(1).locator("option")).toHaveText([
+      "戦士",
+      "弓使い",
+      "魔法使い",
+      "重騎士",
+      "狩人",
+      "聖騎士",
+    ]);
+    await expect(picker(1).locator('option[value="bowmaster"]')).toHaveCount(0);
+    await expect(picker(2)).toHaveValue("knight");
+    expect(await saved()).toEqual(fixture); // display toggle is not a profile operation
+    await picker(3).selectOption("archer");
+    await expect(picker(3)).toHaveValue("archer");
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(picker(3).locator("option")).toHaveText(["魔法使い", "狩人", "聖騎士", "弓使い"]);
+    const chosen = {
+      ...fixture,
+      formation: { ...fixture.formation, squad_jobs: ["warrior", "knight", "archer", "warrior"] },
+    };
+    expect(await saved()).toEqual(chosen);
+    await expect(dialog.locator("#formation-ability-knight")).toHaveValue("snipe");
+    await expect(dialog.locator("#formation-ability-archer")).toHaveValue("snipe");
+    await expect(dialog.locator("#formation-ability-paladin")).toHaveValue("charge");
+    await toggle.tap();
+    await page.reload();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(picker(3)).toHaveValue("archer");
+    expect(await saved()).toEqual(chosen);
+  });
+
+  test("lower job choices start ordinary Worker and retain saved equipment and replay (#507)", async ({
+    page,
+  }) => {
+    const fixture = lowerJobProfile();
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript((profile) => {
+      if (localStorage.getItem("g-iolite.profile") === null)
+        localStorage.setItem("g-iolite.profile", JSON.stringify(profile));
+    }, fixture);
+    await installFixedWorkerClock(page);
+    await page.addInitScript(traceDeployment, { fixedClock: true, seed: 1 });
+    await page.goto("/");
+    const dialog = page.getByRole("dialog", { name: "編成画面" });
+    const first = dialog.getByRole("combobox", { name: "部隊1の職" });
+    await expect(first).toHaveValue("warrior");
+    await dialog.getByRole("button", { name: "下位職も表示" }).tap();
+    await first.selectOption("knight");
+    await dialog.getByRole("button", { name: "下位職も表示" }).tap();
+    await expect(first).toHaveValue("knight");
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+    expect(saved).toEqual({
+      ...fixture,
+      formation: { ...fixture.formation, squad_jobs: ["knight", "knight", "ranger", "warrior"] },
+    });
+    await dialog.getByRole("button", { name: "ランを始める" }).click();
+    await expect(page.getByRole("button", { name: /^部隊1・重騎士/ })).toBeVisible();
+    const initial = await page.evaluate(() => window.e2eDeploy.state!);
+    if (initial.type !== "started") throw new Error("ordinary Worker start missing");
+    expect(initial.setup).toEqual(runFromProfile(saved).setup);
+    expect(initial.setup.ultimate_jobs).toEqual(["knight", "ranger"]);
+    expect(initial.setup.abilities).toContainEqual({ job: "paladin", ability: "charge" });
+    await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), RUN_TICKS * MS_PER_TICK);
+    await expect(page.getByRole("dialog", { name: "ラン結果の内訳" })).toBeVisible({
+      timeout: 40_000,
+    });
+    const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+    expect(finished.replay.normal_origin).toEqual(normalOriginFromProfile(saved));
+    expect(replaySession(finished.replay).result).toEqual(finished.result);
+    expect(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).stars),
+    ).toBe(saved.stars + starsForRun(finished.result).total);
   });
 });

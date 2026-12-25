@@ -5,6 +5,7 @@ export {
   GROWTH_GATE_REQUIRES,
   growthChartItems,
   abilityRankJob,
+  jobLineages,
   defaultChart,
   isAvailable,
   type Chart,
