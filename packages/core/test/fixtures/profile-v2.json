@@ -26,6 +26,14 @@
     "ability_quick_cast": ["ability_fireball"],
     "ability_blessing": ["job_priest"],
     "ability_heal": ["ability_blessing"],
-    "ability_retreat": ["ability_blessing"]
+    "ability_retreat": ["ability_blessing"],
+    "job_knight": ["squad_limit_up_2"],
+    "job_paladin": ["job_knight"],
+    "job_ranger": ["job_archer"],
+    "job_bowmaster": ["job_ranger"],
+    "job_sorcerer": ["job_mage"],
+    "job_archmage": ["job_sorcerer"],
+    "job_bishop": ["job_priest"],
+    "job_saint": ["job_bishop"]
   }
 }

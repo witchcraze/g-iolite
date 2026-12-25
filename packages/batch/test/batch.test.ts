@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   TICKS_PER_MINUTE,
+  JobTier,
   defaultSetup,
   firstStateSetup,
   MEMBER_LIMITS,
@@ -11,7 +12,7 @@ import {
   moreSquadsSetup,
   type Setup,
 } from "@g-iolite/core";
-import { setupUpTo } from "@g-iolite/core/meta";
+import { setupUpTo, stage4JobSetup } from "@g-iolite/core/meta";
 import { BOT_KINDS, BotKind } from "@g-iolite/bots";
 import {
   buildBreakdown,
@@ -52,6 +53,21 @@ describe("@g-iolite/batch", () => {
       expect(setupOf(`${id.replaceAll("_", "-")}.json`), id).toEqual(setupUpTo(id));
     }
   });
+
+  it.each([
+    ["bronze", JobTier.Bronze],
+    ["silver", JobTier.Silver],
+    ["gold", JobTier.Gold],
+  ] as const)(
+    "keeps the stage-4 %s batch condition equal to the normal chart-derived setup (#173)",
+    (name, tier) => {
+      const config = parseConfigJson(
+        readFileSync(new URL(`../configs/stage4-${name}.json`, import.meta.url), "utf8"),
+      );
+      expect(config.setup).toEqual(stage4JobSetup(tier));
+      expect(config.bots).toEqual([BotKind.Gather, BotKind.Reactive, BotKind.ApprenticeAll]);
+    },
+  );
 
   it("parses the explicit nest composition opt-in and uses the real batch game (#413)", () => {
     const setup = { ...defaultSetup(), nest_composition: true };

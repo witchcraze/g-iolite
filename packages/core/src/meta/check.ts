@@ -168,7 +168,10 @@ export function checkChart(chart: Chart): string[] {
     // The #173 rank line is in the same family, independent of abilities.
     if (e.kind === "job") {
       const predecessor = jobPromotionRequirement(e.job);
-      if (predecessor !== undefined && (it.requires.length !== 1 || it.requires[0] !== predecessor)) {
+      if (
+        predecessor !== undefined &&
+        (it.requires.length !== 1 || it.requires[0] !== predecessor)
+      ) {
         add(`promotion requires "${predecessor}" only`);
       }
     }

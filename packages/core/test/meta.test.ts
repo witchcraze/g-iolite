@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  JobTier,
+  defaultContent,
   defaultSetup,
   firstStateSetup,
   MEMBER_LIMITS,
@@ -21,6 +23,7 @@ import {
   openRange,
   planRun,
   setupUpTo,
+  stage4JobSetup,
   starsForRun,
   type Chart,
   type ChartItem,
@@ -376,27 +379,133 @@ describe("profile (#167)", () => {
 });
 
 describe("run plan from a profile and a formation (#167)", () => {
-  it("does not open any #52 trial job through the existing MP chart", () => {
-    const profile = upToStage(LAST_OPEN_STAGE);
-    const range = value(openRange(profile));
-    expect(range.jobs).toEqual(["warrior", "archer", "mage", "priest"]);
-    for (const job of [
-      "knight",
-      "ranger",
-      "sorcerer",
-      "bishop",
-      "paladin",
-      "bowmaster",
-      "archmage",
-      "saint",
-    ]) {
-      expect(reasons(planRun(profile, { ...ONE_WARRIOR, squad_jobs: [job] }))).toContain(
+  const promotionRows = [
+    ["warrior", "knight", "paladin"],
+    ["archer", "ranger", "bowmaster"],
+    ["mage", "sorcerer", "archmage"],
+    ["priest", "bishop", "saint"],
+  ] as const;
+  const upperIds = promotionRows.flatMap((row) => row.slice(1).map((job) => `job_${job}`));
+  const legacy = (): Profile => ({
+    ...upToStage(LAST_OPEN_STAGE),
+    opened: upToStage(LAST_OPEN_STAGE).opened.filter((id) => !upperIds.includes(id)),
+  });
+
+  it("keeps previous profiles and implicit default locked until each upper job is actually opened", () => {
+    const profile = legacy();
+    expect(value(openRange(profile)).jobs).toEqual(["warrior", "archer", "mage", "priest"]);
+    for (const [, silver, gold] of promotionRows) {
+      for (const job of [silver, gold]) {
+        expect(reasons(planRun(profile, { ...ONE_WARRIOR, squad_jobs: [job] }))).toContain(
+          MetaReason.LockedJob,
+        );
+        const setup = { ...defaultSetup(), squad_jobs: [job] };
+        expect(validateSetup(setup).join("\n")).toContain("not unlocked");
+      }
+    }
+    expect(setupUpTo("ability_retreat").unlocked.jobs).toEqual(defaultSetup().unlocked.jobs);
+    expect(setupUpTo("ability_retreat").unlocked.abilities).toEqual(
+      defaultSetup().unlocked.abilities,
+    );
+  });
+
+  it.each(promotionRows)(
+    "opens %s → %s → %s only in its own branch, with fixed trial costs",
+    (basic, silver, gold) => {
+      const trunk: Profile = {
+        stars: 20_000,
+        opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
+      };
+      const find = (job: string) => defaultChart().find((it) => it.id === `job_${job}`)!;
+      expect(find(silver)).toMatchObject({
+        stage: 4,
+        price: 2400,
+        requires: [basic === "warrior" ? "squad_limit_up_2" : `job_${basic}`],
+      });
+      expect(find(gold)).toMatchObject({ stage: 4, price: 4800, requires: [`job_${silver}`] });
+      expect(reasons(openItem(trunk, `job_${gold}`))).toContain(MetaReason.MissingRequirement);
+      if (basic !== "warrior")
+        expect(reasons(openItem(trunk, `job_${silver}`))).toContain(MetaReason.MissingRequirement);
+      const base = basic === "warrior" ? trunk : value(openItem(trunk, `job_${basic}`));
+      const pSilver = value(openItem(base, `job_${silver}`));
+      expect(pSilver.stars).toBe(base.stars - 2400);
+      expect(reasons(planRun(pSilver, { ...ONE_WARRIOR, squad_jobs: [gold] }))).toContain(
         MetaReason.LockedJob,
       );
-      const setup = { ...defaultSetup(), squad_jobs: [job] };
-      expect(validateSetup(setup).join("\n")).toContain("not unlocked");
-    }
+      expect(value(openRange(pSilver)).jobs).toEqual(
+        basic === "warrior" ? ["warrior", silver] : ["warrior", basic, silver],
+      );
+      const pGold = value(openItem(pSilver, `job_${gold}`));
+      expect(pGold.stars).toBe(pSilver.stars - 4800);
+      const plan = value(
+        planRun(pGold, {
+          squad_jobs: [gold, silver, basic, "warrior"],
+          abilities: [],
+          goddess_squads: [],
+        }),
+      );
+      expect(plan.setup).toMatchObject({
+        squad_jobs: [gold, silver, basic, "warrior"],
+        start: [{ squad: 1, job: gold }],
+      });
+      expect(plan.setup.unlocked.abilities).toEqual([]);
+      expect(plan.setup.ability_slots).toBeUndefined();
+      expect(plan.setup.ultimate_jobs).toBeUndefined();
+      expect(validateSetup(plan.setup)).toEqual([]);
+      expect(reasons(openItem({ ...pSilver, stars: 4799 }, `job_${gold}`))).toContain(
+        MetaReason.NotEnoughStars,
+      );
+      expect(
+        checkChart(withItem(`job_${gold}`, { requires: [`job_${basic}`] })).join("\n"),
+      ).toContain("promotion requires");
+    },
+  );
+
+  it("keeps the old waiting global slot prerequisites and previous ability rows", () => {
+    expect(defaultChart().find((i) => i.id === "ability_slots_2")).toMatchObject({
+      price: 6000,
+      requires: ["job_archer", "job_mage", "job_priest"],
+    });
+    expect(defaultChart().filter((i) => i.effect.kind === "job")).toHaveLength(11);
+    expect(
+      defaultChart().filter((i) => i.effect.kind === "ability" && isAvailable(i)),
+    ).toHaveLength(12);
   });
+
+  it.each([JobTier.Bronze, JobTier.Silver, JobTier.Gold])(
+    "builds the tier %i representative via genuine profile prerequisites and selected jobs",
+    (tier) => {
+      const setup = stage4JobSetup(tier);
+      const common = [
+        "squads_2",
+        "squads_3",
+        "squads_4",
+        "squad_limit_up_1",
+        "squad_limit_up_2",
+        "start_loot_up_1",
+        "income_up_1",
+      ];
+      const jobs = promotionRows.map((row) => row[tier - 1]!);
+      const buyIds = [
+        ...common,
+        "job_archer",
+        "job_mage",
+        "job_priest",
+        ...promotionRows.flatMap((row) => row.slice(1, tier).map((job) => `job_${job}`)),
+      ];
+      let p: Profile = { stars: 100_000, opened: [] };
+      for (const id of buyIds) p = value(openItem(p, id));
+      const plan = value(planRun(p, { squad_jobs: jobs, abilities: [], goddess_squads: [] }));
+      expect(setup).toEqual(plan.setup);
+      expect(setup.start).toEqual([{ squad: 1, job: jobs[0] }]);
+      expect(setup.unlocked.jobs).toHaveLength(4 * tier);
+      expect(setup.tuning).toEqual(setupUpTo("income_up_1").tuning);
+      expect(setup.ability_slots).toBeUndefined();
+      expect(setup.ultimate_jobs).toBeUndefined();
+      expect(setup.unlocked.abilities).toEqual([]);
+      expect(validateSetup(setup)).toEqual([]);
+    },
+  );
 
   // Add a row when a step gets its named setup (#143-#145, #173, #174).
   it("equals the named setup of each step that has one", () => {
@@ -483,7 +592,7 @@ describe("run plan from a profile and a formation (#167)", () => {
       loot_per_tick: 100,
     });
     expect(s3.unlocked.jobs).toEqual(["warrior"]);
-    expect(setupAt(4, four).unlocked.jobs).toEqual(["warrior", "archer", "mage", "priest"]);
+    expect(setupAt(4, four).unlocked.jobs).toEqual(defaultContent().jobs.map((j) => j.name));
     for (let stage = 1; stage <= LAST_OPEN_STAGE; stage++) {
       expect(validateSetup(setupAt(stage, ONE_WARRIOR)), `stage ${stage}`).toEqual([]);
     }
@@ -501,8 +610,10 @@ describe("run plan from a profile and a formation (#167)", () => {
         goddess_squads: [],
       }),
     );
-    const { squad_limit, start, apex_kinds, tuning, ...rest } = setup;
-    const { start: fullStart, ...fullRest } = full;
+    const { squad_limit, start, apex_kinds, tuning, unlocked, ...rest } = setup;
+    const { start: fullStart, unlocked: fullUnlocked, ...fullRest } = full;
+    expect(unlocked.jobs).toEqual(defaultContent().jobs.map((j) => j.name));
+    expect(unlocked.abilities).toEqual(fullUnlocked.abilities);
     expect(rest).toEqual(fullRest);
     expect(squad_limit).toBe(5);
     expect(start).not.toEqual(fullStart);

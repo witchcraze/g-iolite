@@ -67,10 +67,34 @@ export interface JobBranch {
 }
 
 export const JOB_BRANCHES: readonly JobBranch[] = [
-  { job: "warrior", starter: true, upper: ["knight", "paladin"], first: "brace", rest: ["charge", "taunt"] },
-  { job: "archer", starter: false, upper: ["ranger", "bowmaster"], first: "snipe", rest: ["pin", "high_ground"] },
-  { job: "mage", starter: false, upper: ["sorcerer", "archmage"], first: "fireball", rest: ["burst", "quick_cast"] },
-  { job: "priest", starter: false, upper: ["bishop", "saint"], first: "blessing", rest: ["heal", "retreat"] },
+  {
+    job: "warrior",
+    starter: true,
+    upper: ["knight", "paladin"],
+    first: "brace",
+    rest: ["charge", "taunt"],
+  },
+  {
+    job: "archer",
+    starter: false,
+    upper: ["ranger", "bowmaster"],
+    first: "snipe",
+    rest: ["pin", "high_ground"],
+  },
+  {
+    job: "mage",
+    starter: false,
+    upper: ["sorcerer", "archmage"],
+    first: "fireball",
+    rest: ["burst", "quick_cast"],
+  },
+  {
+    job: "priest",
+    starter: false,
+    upper: ["bishop", "saint"],
+    first: "blessing",
+    rest: ["heal", "retreat"],
+  },
 ];
 
 /** The job whose branch opens `ability`, or undefined if unknown. */

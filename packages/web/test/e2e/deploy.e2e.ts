@@ -5,6 +5,7 @@ import {
   adjutantKindForPreset,
   replaySession,
   resolveSetupPreset,
+  starsForRun,
 } from "@g-iolite/session";
 import type {
   CommandInput,
@@ -713,4 +714,132 @@ test("12 and 20 slots render and toggle their actual high-numbered Worker assign
     );
     await trial.close();
   }
+});
+
+test("opens and saves upper jobs through normal MP, then actually deploys and replays them (#173)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    if (localStorage.getItem("g-iolite.profile") === null) {
+      localStorage.setItem(
+        "g-iolite.profile",
+        JSON.stringify({
+          schema_version: 2,
+          stars: 15000,
+          opened: [
+            "squads_2",
+            "squads_3",
+            "squads_4",
+            "squad_limit_up_1",
+            "squad_limit_up_2",
+            "start_loot_up_1",
+            "income_up_1",
+          ],
+          formation: null,
+        }),
+      );
+    }
+  });
+  await page.addInitScript(traceDeployment, 1);
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "編成画面" });
+  const row = (id: string) => dialog.locator(`[data-item="${id}"]`);
+  const purchase = async (id: string) => {
+    await expect(row(id)).toHaveAttribute("data-status", "available");
+    await row(id)
+      .getByRole("button", { name: /開ける/ })
+      .click();
+    await expect(row(id)).toHaveAttribute("data-status", "open");
+  };
+  await expect(row("job_knight")).toContainText("MP 2400");
+  await expect(row("job_paladin")).toHaveAttribute("data-status", "locked");
+  await expect(row("job_ranger")).toHaveAttribute("data-status", "locked");
+  await expect(dialog.getByRole("combobox", { name: "部隊1の職" })).toHaveCount(0);
+  await purchase("job_knight");
+  const first = dialog.getByRole("combobox", { name: "部隊1の職" });
+  const second = dialog.getByRole("combobox", { name: "部隊2の職" });
+  await expect(first.locator("option")).toHaveText(["戦士", "重騎士"]);
+  await first.selectOption("knight");
+  await expect(row("job_paladin")).toContainText("MP 4800");
+  await purchase("job_paladin");
+  await first.selectOption("paladin");
+  await purchase("job_archer");
+  await purchase("job_ranger");
+  await second.selectOption("ranger");
+  await expect(first.locator("option")).toHaveText(["戦士", "弓使い", "重騎士", "狩人", "聖騎士"]);
+  await expect(row("job_bowmaster")).toHaveAttribute("data-status", "short");
+  await expect(row("job_sorcerer")).toHaveAttribute("data-status", "locked");
+  await purchase("ability_brace");
+  const equip = dialog.getByRole("combobox", { name: "狩人のアビリティ", exact: true });
+  await expect(equip).toHaveCount(1);
+  await equip.selectOption("brace"); // the existing single slot can equip another branch's ability
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+  expect(saved).toMatchObject({
+    stars: 2200,
+    opened: expect.arrayContaining([
+      "job_knight",
+      "job_paladin",
+      "job_archer",
+      "job_ranger",
+      "ability_brace",
+    ]),
+    formation: {
+      squad_jobs: ["paladin", "ranger", "warrior", "warrior"],
+      abilities: [{ job: "ranger", ability: "brace" }],
+      goddess_squads: [],
+    },
+  });
+  await page.reload();
+  await expect(first).toHaveValue("paladin");
+  await expect(second).toHaveValue("ranger");
+  await expect(equip).toHaveValue("brace");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!))).toEqual(
+    saved,
+  );
+
+  await dialog.getByRole("button", { name: "ランを始める" }).click();
+  const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
+  await expect(squad(1)).toHaveAccessibleName(/聖騎士 1人/);
+  const initial = await page.evaluate(() => window.e2eDeploy.state!);
+  expect(initial.type).toBe("started");
+  if (initial.type !== "started") throw new Error("normal Worker initial view missing");
+  expect(initial.setup).toMatchObject({
+    unlocked: { jobs: ["warrior", "archer", "knight", "ranger", "paladin"], abilities: ["brace"] },
+    squad_jobs: ["paladin", "ranger", "warrior", "warrior"],
+    start: [{ squad: 1, job: "paladin" }],
+    abilities: [{ job: "ranger", ability: "brace" }],
+  });
+  expect(initial.setup.ultimate_jobs).toBeUndefined();
+  expect(initial.setup.ability_slots).toBeUndefined();
+  expect(initial.setup.nest_composition).toBeUndefined();
+  expect(initial.view.squads.every((q) => q.ultimate === undefined)).toBe(true);
+  await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
+  await squad(2).click();
+  const deploy = page.locator(".buy-btn").first();
+  await expect(deploy).toHaveAccessibleName(/^出撃/);
+  await deploy.click();
+  await expect(squad(2)).toHaveAccessibleName(/狩人 1人/);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(1);
+  expect(
+    await page.evaluate(() => window.e2eDeploy.state!.view.adventurers.map((a) => a.job)),
+  ).toEqual(["paladin", "ranger"]);
+  expect(await page.evaluate(() => window.e2eDeploy.rejections)).toEqual([]);
+  await page.evaluate(() => window.e2eFinishDeployment!());
+  const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+  await expect(result).toBeVisible({ timeout: 40_000 });
+  await expect(result.getByRole("button", { name: "リプレイ保存" })).toHaveCount(0);
+  const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+  expect(finished.replay.play_mode).toBe("normal");
+  expect(finished.replay.setup).toEqual(initial.setup);
+  expect(
+    runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
+  ).toEqual(finished.result);
+  expect(replaySession(finished.replay).result).toEqual(finished.result);
+  await result.getByRole("button", { name: "編成画面へ" }).click();
+  await expect(first).toHaveValue("paladin");
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).stars),
+  ).toBe(2200 + starsForRun(finished.result).total);
 });

@@ -176,8 +176,14 @@ const SETUP_PRESETS = {
   income_up_2: { setup: () => setupUpTo("income_up_2"), goddess: BotKind.ApprenticeGoddess },
   // Normal chart ownership + actual selected jobs, not the isolated mixed-start
   // jobs_* trial setups (#173).
-  stage4_bronze: { setup: () => stage4JobSetup(JobTier.Bronze), goddess: BotKind.ApprenticeGoddess },
-  stage4_silver: { setup: () => stage4JobSetup(JobTier.Silver), goddess: BotKind.ApprenticeGoddess },
+  stage4_bronze: {
+    setup: () => stage4JobSetup(JobTier.Bronze),
+    goddess: BotKind.ApprenticeGoddess,
+  },
+  stage4_silver: {
+    setup: () => stage4JobSetup(JobTier.Silver),
+    goddess: BotKind.ApprenticeGoddess,
+  },
   stage4_gold: { setup: () => stage4JobSetup(JobTier.Gold), goddess: BotKind.ApprenticeGoddess },
 } as const satisfies Readonly<Record<string, SetupPreset>>;
 

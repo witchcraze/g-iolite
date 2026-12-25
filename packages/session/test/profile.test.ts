@@ -1,4 +1,11 @@
-import { firstStateSetup, moreMembersSetup, moreSquadsSetup, type Setup } from "@g-iolite/core";
+import {
+  JobTier,
+  firstStateSetup,
+  moreMembersSetup,
+  moreSquadsSetup,
+  type Setup,
+} from "@g-iolite/core";
+import { stage4JobSetup } from "@g-iolite/core/meta";
 import { describe, expect, it } from "vitest";
 import {
   Session,
@@ -185,4 +192,63 @@ describe("jobs and abilities chosen in formation (#270)", () => {
       expect(end(setup)).toEqual(end(direct));
     },
   );
+});
+
+describe("ordinary upper job unlock and stage-4 trial parity (#173)", () => {
+  it.each([
+    ["stage4_bronze", JobTier.Bronze],
+    ["stage4_silver", JobTier.Silver],
+    ["stage4_gold", JobTier.Gold],
+  ] as const)(
+    "selects %s from the ordinary chart with no debug combat permissions",
+    (preset, tier) => {
+      const setup = resolveSetupPreset(preset);
+      expect(setup).toEqual(stage4JobSetup(tier));
+      expect(setup.ultimate_jobs).toBeUndefined();
+      expect(setup.ability_slots).toBeUndefined();
+      expect(
+        new Session({ seed: 1, setup, playMode: "normal" }).view().squads.map((q) => q.job),
+      ).toEqual(setup.squad_jobs);
+    },
+  );
+
+  it("round trips a normally purchased upper job and never imports trial fields from a save", () => {
+    let profile: SavedProfile = {
+      ...firstProfile(),
+      stars: 20000,
+      opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
+    };
+    expect(withSquadJob(profile, 1, "paladin")).toBe(profile);
+    expect(openForNextRun(profile, "job_paladin")).toBe(profile);
+    for (const id of ["job_knight", "job_paladin", "ability_brace"])
+      profile = openForNextRun(profile, id);
+    profile = withJobAbility(withSquadJob(profile, 1, "paladin"), "paladin", "brace");
+    const text = JSON.stringify({
+      ...profile,
+      ultimate_jobs: ["paladin"],
+      ability_slots: { paladin: 3 },
+      nest_composition: true,
+      formation: {
+        ...profile.formation,
+        ultimate_jobs: ["paladin"],
+        ability_slots: { paladin: 3 },
+      },
+    });
+    const restored = readProfile(text);
+    expect(restored).toEqual({ ok: true, value: profile });
+    if (!restored.ok) throw new Error("profile read failed");
+    const run = runFromProfile(restored.value);
+    expect(run.setup).toMatchObject({
+      squad_jobs: ["paladin", "warrior", "warrior", "warrior"],
+      start: [{ squad: 1, job: "paladin" }],
+      abilities: [{ job: "paladin", ability: "brace" }],
+    });
+    expect(run.setup.unlocked.jobs).toEqual(["warrior", "knight", "paladin"]);
+    expect(run.setup.ultimate_jobs).toBeUndefined();
+    expect(run.setup.ability_slots).toBeUndefined();
+    expect(run.setup.nest_composition).toBeUndefined();
+    expect(
+      new Session({ seed: 1, setup: run.setup, playMode: "normal" }).view().squads[0]!.ultimate,
+    ).toBeUndefined();
+  });
 });
