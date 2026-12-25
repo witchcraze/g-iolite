@@ -14,6 +14,7 @@ export {
   adjutantKindForPreset,
   isSetupPresetName,
   resolveSetupPreset,
+  abilityGrowthPreview,
   type SetupPresetName,
 } from "./presets.js";
 export {

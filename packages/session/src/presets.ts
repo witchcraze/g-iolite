@@ -2,6 +2,8 @@ import { BotKind, type BotKindValue } from "@g-iolite/bots";
 import {
   JobTier,
   defaultSetup,
+  defaultContent,
+  resolveAbilityGrowth,
   firstPlaySetup,
   firstStateSetup,
   moreMembersSetup,
@@ -148,6 +150,25 @@ const SETUP_PRESETS = {
     },
     goddess: DEFAULT_ADJUTANT_KIND,
   },
+  ability_growth_trial: {
+    setup: () => ({
+      ...jobTierTrial(["warrior", "ranger", "archmage", "saint"]),
+      ability_slots: { ranger: 2, archmage: 3, saint: 3 },
+      abilities: [
+        { job: "warrior", ability: "snipe" },
+        { job: "ranger", ability: "snipe" },
+        { job: "ranger", ability: "pin" },
+        { job: "archmage", ability: "fireball" },
+        { job: "archmage", ability: "burst" },
+        { job: "archmage", ability: "quick_cast" },
+        { job: "saint", ability: "blessing" },
+        { job: "saint", ability: "heal" },
+        { job: "saint", ability: "retreat" },
+      ],
+      ability_levels: { snipe: 3, fireball: 1, pin: 2, blessing: 3, quick_cast: 3, heal: 3 },
+    }),
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
   ability_slots_trial: {
     setup: () => ({
       ...jobTierTrial(["warrior", "ranger", "archmage", "saint"]),
@@ -248,4 +269,19 @@ export function adjutantKindForPreset(preset: SetupPresetName): BotKindValue {
 /** Resolves a named built-in setup using @g-iolite/core definitions. */
 export function resolveSetupPreset(preset: SetupPresetName): Setup {
   return SETUP_PRESETS[preset].setup();
+}
+
+/** Narrow read-only debug presentation data; the core resolver owns both levels and caps. */
+export function abilityGrowthPreview(setup: Setup): readonly {
+  readonly ability: string;
+  readonly level: number;
+  readonly tpCap: number;
+}[] {
+  const catalog = defaultContent().abilities;
+  const result = resolveAbilityGrowth(catalog, setup.unlocked.abilities, setup.ability_levels);
+  if (!result.ok) throw new RangeError(result.errors.join("\n"));
+  return catalog.flatMap((entry, i) => {
+    const level = result.levels[i]!;
+    return level === 0 ? [] : [{ ability: entry.name, level, tpCap: result.abilities[i]!.tpCap }];
+  });
 }

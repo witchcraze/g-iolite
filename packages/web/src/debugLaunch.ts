@@ -10,6 +10,7 @@ import {
   type GoddessTrialName,
   isSetupPresetName,
   resolveSetupPreset,
+  abilityGrowthPreview,
   type SetupPresetName,
 } from "@g-iolite/session";
 import { button } from "./dom.js";
@@ -32,6 +33,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   jobs_gold_ultimate_goddess: "ゴールド4職・女神の必殺技判断（試遊）",
   ability_slots_trial: "階級別アビリティ枠（試遊）",
   job_growth_trial: "職基礎MP改修（試遊）",
+  ability_growth_trial: "能力MP改修・TP上限候補（試遊）",
   squads_8_trial: "8部隊の順次出撃（試遊）",
   squads_20_trial: "20部隊の順次出撃（試遊）",
   first_state: "開放前（戦士1人）",
@@ -87,16 +89,30 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
   equipment.hidden = true;
   const showEquipment = (): void => {
     equipment.replaceChildren();
-    equipment.hidden = setup.value !== "ability_slots_trial";
+    equipment.hidden =
+      setup.value !== "ability_slots_trial" && setup.value !== "ability_growth_trial";
     if (equipment.hidden) return;
-    const trial = resolveSetupPreset("ability_slots_trial");
+    const trial = resolveSetupPreset(
+      setup.value === "ability_growth_trial" ? "ability_growth_trial" : "ability_slots_trial",
+    );
+    const growth = abilityGrowthPreview(trial);
     for (const job of trial.squad_jobs) {
       const line = document.createElement("li");
       const names = trial.abilities
         .filter((a) => a.job === job)
-        .map((a) => abilityLabel(a.ability));
+        .map((a) => {
+          const row = growth.find((entry) => entry.ability === a.ability);
+          if (row === undefined) return abilityLabel(a.ability);
+          return `${abilityLabel(a.ability)} MP Lv${row.level}（TP上限候補 ${row.tpCap}）`;
+        });
       line.textContent = `${jobLabel(job)}（${trial.ability_slots?.[job] ?? 1}枠）：${names.join("、")}`;
       equipment.append(line);
+    }
+    if (setup.value === "ability_growth_trial") {
+      const notice = document.createElement("li");
+      notice.textContent =
+        "TP強化は未実装（上限は候補）、詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。";
+      equipment.append(notice);
     }
   };
   setup.addEventListener("change", showEquipment);
