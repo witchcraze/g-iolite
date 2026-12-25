@@ -48,6 +48,8 @@ interface Capacity {
   readonly cap: number;
   minute: number;
   used: number;
+  /** Last actual submission by this identity, retained across minute boundaries. */
+  cursor: number;
 }
 
 interface Reservation {
@@ -56,6 +58,7 @@ interface Reservation {
   loot: number;
   readonly points: Map<number, Vec>;
   readonly seats: number[];
+  nextSeat: number;
 }
 
 export interface SharedGoddessCommand {
@@ -118,7 +121,7 @@ export class SharedGoddessPlanner {
     const minute = Math.trunc(tick / WINDOW);
     let cap = this.capacities.get(profile.id);
     if (cap === undefined) {
-      cap = { version: profile.version, cap: profile.capacity, minute, used: 0 };
+      cap = { version: profile.version, cap: profile.capacity, minute, used: 0, cursor: 0 };
       this.capacities.set(profile.id, cap);
     } else if (cap.version !== profile.version || cap.cap !== profile.capacity) {
       throw new RangeError("bots: goddess identity cannot change version/capacity during a run");
@@ -154,16 +157,31 @@ export class SharedGoddessPlanner {
           loot: v.loot,
           points: new Map(),
           seats: [],
+          nextSeat: 0,
         });
       reservations.get(seat.profile.id)!.seats.push(seat.squad);
     }
     let left = Math.max(0, commandsLeft(v) - earlierCommands);
+    // The global cursor controls the ordering of identity turns only. When
+    // that identity has a turn, consume its own rotated seat queue. Another
+    // identity's later submission must not reset this one's fairness.
     const start = ordered.findIndex((s) => s.squad > this.cursor);
+    const seatBySquad = new Map<number, SharedGoddessSeat>();
+    for (const seat of ordered) seatBySquad.set(seat.squad, seat);
+    for (const seat of ordered) {
+      const group = reservations.get(seat.profile.id)!;
+      if (seat.squad === group.seats[0]) {
+        const first = group.seats.findIndex((squad) => squad > group.capacity.cursor);
+        group.nextSeat = first < 0 ? 0 : first;
+      }
+    }
     const order: Planned[] = [];
     const bySeat = new Map<number, Command[]>();
     for (let j = 0; j < ordered.length; j++) {
-      const seat = ordered[((start < 0 ? 0 : start) + j) % ordered.length]!;
-      const reserve = reservations.get(seat.profile.id)!;
+      const turn = ordered[((start < 0 ? 0 : start) + j) % ordered.length]!;
+      const reserve = reservations.get(turn.profile.id)!;
+      const seat = seatBySquad.get(reserve.seats[reserve.nextSeat % reserve.seats.length]!)!;
+      reserve.nextSeat++;
       const budget: GoddessBudget = {
         commands: Math.min(left, reserve.slots),
         loot: reserve.loot,
@@ -210,6 +228,7 @@ export class SharedGoddessPlanner {
     for (const entry of order) {
       if (submitted.has(entry.command)) {
         entry.capacity.used++;
+        entry.capacity.cursor = entry.squad;
         this.cursor = entry.squad;
       }
     }

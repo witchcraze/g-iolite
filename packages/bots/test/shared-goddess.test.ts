@@ -116,6 +116,21 @@ describe("shared goddess admission", () => {
       expect(submit(planner, { ...v, tick: 602 }, seats)).toEqual([]);
     },
   );
+  it("rotates each identity independently across minute windows, even when another ID submits last", () => {
+    const planner = new SharedGoddessPlanner();
+    const p = { ...profile, capacity: 1 };
+    const other = { ...p, id: "trial-b" };
+    const v = scene();
+    const seats = [seat(1, p), seat(2, p), seat(3, other)];
+    expect(submit(planner, v, seats)).toEqual([1, 3]);
+    expect(submit(planner, { ...v, tick: 599 }, seats)).toEqual([]);
+    expect(submit(planner, { ...v, tick: 600 }, seats)).toEqual([2, 3]);
+    expect(submit(planner, { ...v, tick: 1200 }, seats)).toEqual([1, 3]);
+    // Removing/reassigning a different ID does not modify A's cursor.
+    expect(submit(planner, { ...v, tick: 1800 }, [seat(1, p), seat(2, p), seat(4, other)])).toEqual(
+      [2, 4],
+    );
+  });
   it("counts only submitted proposals (including core-rejected attempts), not a discarded ultimate, and separates IDs", () => {
     const planner = new SharedGoddessPlanner();
     const v = scene();
