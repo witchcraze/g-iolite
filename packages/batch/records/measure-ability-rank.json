@@ -1,0 +1,1458 @@
+{
+  "measurement_format": 1,
+  "purpose": "#453 階級別能力取得・旧合法所有移行の最低動作点検（正式バランス未判定）",
+  "measured_at": "2026-12-25T11:08:18.773Z",
+  "sources": {
+    "acquisition_checkpoint": {
+      "kind": "experiment",
+      "commit": "ae8a56bb19957145661856144fc5865367ec3793",
+      "tree": "00db26b10ce7c048bd11af1e6d6bf1f129ba0a95",
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "input_objects": {
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/src": "57286740c7bb130e513c06df93c94df9c80177ae",
+        "packages/session/src": "7e67c6b4b401deae0b5b2686b893b59c5e6dca8e",
+        "packages/bots/src": "8666f9851d643661a20ae43a1ee6f3892006661b",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/batch/configs": "9b257ba7195a33fd08a39289a2a43b7df7069d7c",
+        "scripts/ability-rank-check.mjs": "66bef2f6afd2db96ad2e1a93904b1ccdb3c877ac"
+      }
+    }
+  },
+  "input_preparations": [
+    {
+      "name": "bronze",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "abilities": [
+            "brace",
+            "snipe",
+            "fireball",
+            "blessing"
+          ]
+        },
+        "squad_jobs": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "abilities": [
+          {
+            "job": "warrior",
+            "ability": "brace"
+          },
+          {
+            "job": "archer",
+            "ability": "snipe"
+          },
+          {
+            "job": "mage",
+            "ability": "fireball"
+          },
+          {
+            "job": "priest",
+            "ability": "blessing"
+          }
+        ],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        }
+      },
+      "origin": {
+        "ability_schema_version": 3,
+        "opened": [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "start_loot_up_1",
+          "squad_limit_up_2",
+          "income_up_1",
+          "job_archer",
+          "job_mage",
+          "job_priest",
+          "ability_brace",
+          "ability_snipe",
+          "ability_fireball",
+          "ability_blessing"
+        ],
+        "formation": {
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "abilities": [
+            {
+              "job": "warrior",
+              "ability": "brace"
+            },
+            {
+              "job": "archer",
+              "ability": "snipe"
+            },
+            {
+              "job": "mage",
+              "ability": "fireball"
+            },
+            {
+              "job": "priest",
+              "ability": "blessing"
+            }
+          ]
+        }
+      },
+      "stars": 85597
+    },
+    {
+      "name": "silver",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest",
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ],
+          "abilities": [
+            "taunt",
+            "brace",
+            "snipe",
+            "pin",
+            "fireball",
+            "quick_cast",
+            "heal",
+            "blessing"
+          ]
+        },
+        "squad_jobs": [
+          "knight",
+          "ranger",
+          "sorcerer",
+          "bishop"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "knight"
+          }
+        ],
+        "abilities": [
+          {
+            "job": "knight",
+            "ability": "taunt"
+          },
+          {
+            "job": "ranger",
+            "ability": "pin"
+          },
+          {
+            "job": "sorcerer",
+            "ability": "quick_cast"
+          },
+          {
+            "job": "bishop",
+            "ability": "heal"
+          }
+        ],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        },
+        "ultimate_jobs": [
+          "knight",
+          "ranger",
+          "sorcerer",
+          "bishop"
+        ]
+      },
+      "origin": {
+        "ability_schema_version": 3,
+        "opened": [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "start_loot_up_1",
+          "squad_limit_up_2",
+          "income_up_1",
+          "job_archer",
+          "job_mage",
+          "job_priest",
+          "job_knight",
+          "job_ranger",
+          "job_sorcerer",
+          "job_bishop",
+          "ability_brace",
+          "ability_taunt",
+          "ability_snipe",
+          "ability_pin",
+          "ability_fireball",
+          "ability_quick_cast",
+          "ability_blessing",
+          "ability_heal"
+        ],
+        "formation": {
+          "squad_jobs": [
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop"
+          ],
+          "abilities": [
+            {
+              "job": "knight",
+              "ability": "taunt"
+            },
+            {
+              "job": "ranger",
+              "ability": "pin"
+            },
+            {
+              "job": "sorcerer",
+              "ability": "quick_cast"
+            },
+            {
+              "job": "bishop",
+              "ability": "heal"
+            }
+          ]
+        }
+      },
+      "stars": 65597
+    },
+    {
+      "name": "gold",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest",
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop",
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": [
+            "taunt",
+            "brace",
+            "charge",
+            "snipe",
+            "pin",
+            "high_ground",
+            "fireball",
+            "burst",
+            "quick_cast",
+            "heal",
+            "blessing",
+            "retreat"
+          ]
+        },
+        "squad_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "paladin"
+          }
+        ],
+        "abilities": [
+          {
+            "job": "paladin",
+            "ability": "charge"
+          },
+          {
+            "job": "bowmaster",
+            "ability": "high_ground"
+          },
+          {
+            "job": "archmage",
+            "ability": "burst"
+          },
+          {
+            "job": "saint",
+            "ability": "retreat"
+          }
+        ],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        },
+        "ultimate_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ]
+      },
+      "origin": {
+        "ability_schema_version": 3,
+        "opened": [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "start_loot_up_1",
+          "squad_limit_up_2",
+          "income_up_1",
+          "job_archer",
+          "job_mage",
+          "job_priest",
+          "job_knight",
+          "job_paladin",
+          "job_ranger",
+          "job_bowmaster",
+          "job_sorcerer",
+          "job_archmage",
+          "job_bishop",
+          "job_saint",
+          "ability_brace",
+          "ability_charge",
+          "ability_taunt",
+          "ability_snipe",
+          "ability_pin",
+          "ability_high_ground",
+          "ability_fireball",
+          "ability_burst",
+          "ability_quick_cast",
+          "ability_blessing",
+          "ability_heal",
+          "ability_retreat"
+        ],
+        "formation": {
+          "squad_jobs": [
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": [
+            {
+              "job": "paladin",
+              "ability": "charge"
+            },
+            {
+              "job": "bowmaster",
+              "ability": "high_ground"
+            },
+            {
+              "job": "archmage",
+              "ability": "burst"
+            },
+            {
+              "job": "saint",
+              "ability": "retreat"
+            }
+          ]
+        }
+      },
+      "stars": 26397
+    },
+    {
+      "name": "legacy_v2_gold_abilities",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "abilities": [
+            "taunt",
+            "brace",
+            "charge",
+            "snipe",
+            "pin",
+            "high_ground",
+            "fireball",
+            "burst",
+            "quick_cast",
+            "heal",
+            "blessing",
+            "retreat"
+          ]
+        },
+        "squad_jobs": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "abilities": [
+          {
+            "job": "warrior",
+            "ability": "charge"
+          },
+          {
+            "job": "archer",
+            "ability": "high_ground"
+          },
+          {
+            "job": "mage",
+            "ability": "burst"
+          },
+          {
+            "job": "priest",
+            "ability": "retreat"
+          }
+        ],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        }
+      },
+      "origin": {
+        "ability_schema_version": 3,
+        "opened": [
+          "squads_2",
+          "squads_3",
+          "squads_4",
+          "squad_limit_up_1",
+          "squad_limit_up_2",
+          "start_loot_up_1",
+          "income_up_1",
+          "job_archer",
+          "job_mage",
+          "job_priest",
+          "ability_brace",
+          "ability_taunt",
+          "ability_charge",
+          "ability_snipe",
+          "ability_pin",
+          "ability_high_ground",
+          "ability_fireball",
+          "ability_quick_cast",
+          "ability_burst",
+          "ability_blessing",
+          "ability_heal",
+          "ability_retreat"
+        ],
+        "legacy_abilities": [
+          "ability_taunt",
+          "ability_charge",
+          "ability_pin",
+          "ability_high_ground",
+          "ability_quick_cast",
+          "ability_burst",
+          "ability_heal",
+          "ability_retreat"
+        ],
+        "formation": {
+          "squad_jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "abilities": [
+            {
+              "job": "warrior",
+              "ability": "charge"
+            },
+            {
+              "job": "archer",
+              "ability": "high_ground"
+            },
+            {
+              "job": "mage",
+              "ability": "burst"
+            },
+            {
+              "job": "priest",
+              "ability": "retreat"
+            }
+          ]
+        }
+      },
+      "stars": 100000
+    }
+  ],
+  "reproduction": {
+    "full_script_all_cases": "git checkout ae8a56bb19957145661856144fc5865367ec3793; docker compose run --rm node npm ci; docker compose run --rm node npm run typecheck; docker compose run --rm node node scripts/ability-rank-check.mjs",
+    "host_equivalent": "Node v26.15.1; workspace tsc -b; node scripts/ability-rank-check.mjs",
+    "script_sha256": "98975160e3297e0ea41eaa7b8a3acdd9b5f9e39d991b1a4a26ea11ee07474fa5",
+    "full_stdout_sha256": "1677568ca00079547743ebd938fb7cfac130082363dcc714dbb6246381281a60"
+  },
+  "verification": {
+    "runs": 240,
+    "core_replays": 240,
+    "session_replays": 80,
+    "digest": "ca7b2f477be5382d710b298320de869cc38de34272a5dc3c41912a9d041e5893",
+    "wall_seconds": 186.343,
+    "repeated_full_measurement": false
+  },
+  "cases": [
+    {
+      "name": "bronze-reactive-1",
+      "role": "baseline",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "bronze",
+        "bot": "reactive",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 25108,
+        "end_tick_p50": 4131,
+        "wins": 0,
+        "nests": 117,
+        "apexes": 56,
+        "casts": 0,
+        "rejected": {},
+        "fielded": {
+          "brace": 10,
+          "snipe": 10,
+          "fireball": 0,
+          "blessing": 0
+        }
+      }
+    },
+    {
+      "name": "bronze-reactive-101",
+      "role": "baseline",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "bronze",
+        "bot": "reactive",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 25922,
+        "end_tick_p50": 4232,
+        "wins": 0,
+        "nests": 132,
+        "apexes": 56,
+        "casts": 0,
+        "rejected": {},
+        "fielded": {
+          "brace": 10,
+          "snipe": 10,
+          "fireball": 0,
+          "blessing": 0
+        }
+      }
+    },
+    {
+      "name": "bronze-skilled_human-1",
+      "role": "baseline",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "bronze",
+        "bot": "skilled_human",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 8244,
+        "end_tick_p50": 4480,
+        "wins": 0,
+        "nests": 77,
+        "apexes": 38,
+        "casts": 0,
+        "rejected": {},
+        "fielded": {
+          "brace": 10,
+          "snipe": 10,
+          "fireball": 10,
+          "blessing": 10
+        }
+      }
+    },
+    {
+      "name": "bronze-skilled_human-101",
+      "role": "baseline",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "bronze",
+        "bot": "skilled_human",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 18196.5,
+        "end_tick_p50": 4835,
+        "wins": 0,
+        "nests": 82,
+        "apexes": 47,
+        "casts": 0,
+        "rejected": {},
+        "fielded": {
+          "brace": 10,
+          "snipe": 10,
+          "fireball": 10,
+          "blessing": 10
+        }
+      }
+    },
+    {
+      "name": "bronze-apprentice_all-1",
+      "role": "baseline",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "bronze",
+        "bot": "apprentice_all",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": [
+          173355044,
+          1085216947,
+          1471380530,
+          392621697
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 5800.5,
+        "end_tick_p50": 4290,
+        "wins": 0,
+        "nests": 61,
+        "apexes": 37,
+        "casts": 0,
+        "rejected": {
+          "not_enough_loot": 20
+        },
+        "fielded": {
+          "brace": 10,
+          "snipe": 10,
+          "fireball": 10,
+          "blessing": 10
+        }
+      }
+    },
+    {
+      "name": "bronze-apprentice_all-101",
+      "role": "baseline",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "bronze",
+        "bot": "apprentice_all",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": [
+          173355044,
+          1085216947,
+          1471380530,
+          392621697
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 7673,
+        "end_tick_p50": 4555,
+        "wins": 0,
+        "nests": 54,
+        "apexes": 35,
+        "casts": 0,
+        "rejected": {
+          "not_enough_loot": 13
+        },
+        "fielded": {
+          "brace": 10,
+          "snipe": 10,
+          "fireball": 10,
+          "blessing": 10
+        }
+      }
+    },
+    {
+      "name": "silver-reactive-1",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "silver",
+        "bot": "ultimate_reactive",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 33854,
+        "end_tick_p50": 4132,
+        "wins": 0,
+        "nests": 147,
+        "apexes": 61,
+        "casts": 93,
+        "rejected": {},
+        "fielded": {
+          "taunt": 10,
+          "pin": 10,
+          "quick_cast": 0,
+          "heal": 0
+        }
+      }
+    },
+    {
+      "name": "silver-reactive-101",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "silver",
+        "bot": "ultimate_reactive",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 23124.5,
+        "end_tick_p50": 3830,
+        "wins": 0,
+        "nests": 144,
+        "apexes": 59,
+        "casts": 89,
+        "rejected": {},
+        "fielded": {
+          "taunt": 10,
+          "pin": 10,
+          "quick_cast": 0,
+          "heal": 0
+        }
+      }
+    },
+    {
+      "name": "silver-skilled_human-1",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "silver",
+        "bot": "ultimate_skilled_human",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 14641,
+        "end_tick_p50": 4665,
+        "wins": 0,
+        "nests": 86,
+        "apexes": 47,
+        "casts": 176,
+        "rejected": {},
+        "fielded": {
+          "taunt": 10,
+          "pin": 10,
+          "quick_cast": 10,
+          "heal": 10
+        }
+      }
+    },
+    {
+      "name": "silver-skilled_human-101",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "silver",
+        "bot": "ultimate_skilled_human",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 29500.5,
+        "end_tick_p50": 5135,
+        "wins": 0,
+        "nests": 86,
+        "apexes": 57,
+        "casts": 194,
+        "rejected": {},
+        "fielded": {
+          "taunt": 10,
+          "pin": 10,
+          "quick_cast": 10,
+          "heal": 10
+        }
+      }
+    },
+    {
+      "name": "silver-apprentice_all-1",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "silver",
+        "bot": "apprentice_all",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": [
+          1990149471,
+          1375595162,
+          1579224461,
+          2040022480
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 20102,
+        "end_tick_p50": 5045,
+        "wins": 0,
+        "nests": 73,
+        "apexes": 46,
+        "casts": 174,
+        "rejected": {
+          "not_enough_loot": 7
+        },
+        "fielded": {
+          "taunt": 10,
+          "pin": 10,
+          "quick_cast": 10,
+          "heal": 10
+        }
+      }
+    },
+    {
+      "name": "silver-apprentice_all-101",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "silver",
+        "bot": "apprentice_all",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": [
+          1990149471,
+          1375595162,
+          1579224461,
+          2040022480
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 11430.5,
+        "end_tick_p50": 4680,
+        "wins": 0,
+        "nests": 75,
+        "apexes": 44,
+        "casts": 184,
+        "rejected": {
+          "not_enough_loot": 8
+        },
+        "fielded": {
+          "taunt": 10,
+          "pin": 10,
+          "quick_cast": 10,
+          "heal": 10
+        }
+      }
+    },
+    {
+      "name": "gold-reactive-1",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "gold",
+        "bot": "ultimate_reactive",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 47214.5,
+        "end_tick_p50": 4288,
+        "wins": 0,
+        "nests": 174,
+        "apexes": 68,
+        "casts": 102,
+        "rejected": {},
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 0,
+          "retreat": 0
+        }
+      }
+    },
+    {
+      "name": "gold-reactive-101",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "gold",
+        "bot": "ultimate_reactive",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 48995,
+        "end_tick_p50": 4166.5,
+        "wins": 0,
+        "nests": 165,
+        "apexes": 68,
+        "casts": 98,
+        "rejected": {},
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 0,
+          "retreat": 0
+        }
+      }
+    },
+    {
+      "name": "gold-skilled_human-1",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "gold",
+        "bot": "ultimate_skilled_human",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 53238.5,
+        "end_tick_p50": 5168.5,
+        "wins": 0,
+        "nests": 122,
+        "apexes": 65,
+        "casts": 166,
+        "rejected": {},
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 10,
+          "retreat": 10
+        }
+      }
+    },
+    {
+      "name": "gold-skilled_human-101",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "gold",
+        "bot": "ultimate_skilled_human",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 88590.5,
+        "end_tick_p50": 5250,
+        "wins": 0,
+        "nests": 130,
+        "apexes": 78,
+        "casts": 204,
+        "rejected": {},
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 10,
+          "retreat": 10
+        }
+      }
+    },
+    {
+      "name": "gold-apprentice_all-1",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "gold",
+        "bot": "apprentice_all",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": [
+          1242852695,
+          727005746,
+          2127998533,
+          1792833016
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 8114.5,
+        "end_tick_p50": 3995,
+        "wins": 0,
+        "nests": 86,
+        "apexes": 48,
+        "casts": 167,
+        "rejected": {
+          "not_enough_loot": 2
+        },
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 10,
+          "retreat": 10
+        }
+      }
+    },
+    {
+      "name": "gold-apprentice_all-101",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "gold",
+        "bot": "apprentice_all",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": [
+          1242852695,
+          727005746,
+          2127998533,
+          1792833016
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 29051.5,
+        "end_tick_p50": 5347.5,
+        "wins": 0,
+        "nests": 94,
+        "apexes": 60,
+        "casts": 207,
+        "rejected": {
+          "command_cap": 2,
+          "not_enough_loot": 10
+        },
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 10,
+          "retreat": 10
+        }
+      }
+    },
+    {
+      "name": "legacy_v2_gold_abilities-reactive-1",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "legacy_v2_gold_abilities",
+        "bot": "reactive",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 20234,
+        "end_tick_p50": 3843.5,
+        "wins": 0,
+        "nests": 120,
+        "apexes": 54,
+        "casts": 0,
+        "rejected": {},
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 0,
+          "retreat": 0
+        }
+      }
+    },
+    {
+      "name": "legacy_v2_gold_abilities-reactive-101",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "legacy_v2_gold_abilities",
+        "bot": "reactive",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": "16371180224515968467",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 13318.5,
+        "end_tick_p50": 3817,
+        "wins": 0,
+        "nests": 113,
+        "apexes": 47,
+        "casts": 0,
+        "rejected": {},
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 0,
+          "retreat": 0
+        }
+      }
+    },
+    {
+      "name": "legacy_v2_gold_abilities-skilled_human-1",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "legacy_v2_gold_abilities",
+        "bot": "skilled_human",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 34497,
+        "end_tick_p50": 5475,
+        "wins": 0,
+        "nests": 81,
+        "apexes": 56,
+        "casts": 0,
+        "rejected": {},
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 10,
+          "retreat": 10
+        }
+      }
+    },
+    {
+      "name": "legacy_v2_gold_abilities-skilled_human-101",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "legacy_v2_gold_abilities",
+        "bot": "skilled_human",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": "11008297452310979733",
+        "bot_seed_base": 1
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 21822.5,
+        "end_tick_p50": 4890,
+        "wins": 0,
+        "nests": 94,
+        "apexes": 55,
+        "casts": 0,
+        "rejected": {},
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 10,
+          "retreat": 10
+        }
+      }
+    },
+    {
+      "name": "legacy_v2_gold_abilities-apprentice_all-1",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "legacy_v2_gold_abilities",
+        "bot": "apprentice_all",
+        "seed_start": 1,
+        "seed_count": 10,
+        "bot_seed": [
+          853673994,
+          1463933277,
+          1700719296,
+          1885592667
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 11228,
+        "end_tick_p50": 4590,
+        "wins": 0,
+        "nests": 69,
+        "apexes": 44,
+        "casts": 0,
+        "rejected": {
+          "not_enough_loot": 7
+        },
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 10,
+          "retreat": 10
+        }
+      }
+    },
+    {
+      "name": "legacy_v2_gold_abilities-apprentice_all-101",
+      "role": "candidate",
+      "source": "acquisition_checkpoint",
+      "config": {
+        "preparation": "legacy_v2_gold_abilities",
+        "bot": "apprentice_all",
+        "seed_start": 101,
+        "seed_count": 10,
+        "bot_seed": [
+          853673994,
+          1463933277,
+          1700719296,
+          1885592667
+        ],
+        "bot_seed_base": null
+      },
+      "sample_count": 10,
+      "reproduction": "full_script_all_cases",
+      "metrics": {
+        "score_p50": 14192,
+        "end_tick_p50": 5045,
+        "wins": 0,
+        "nests": 60,
+        "apexes": 43,
+        "casts": 0,
+        "rejected": {
+          "not_enough_loot": 11,
+          "command_cap": 1
+        },
+        "fielded": {
+          "charge": 10,
+          "high_ground": 10,
+          "burst": 10,
+          "retreat": 10
+        }
+      }
+    }
+  ],
+  "metric_notes": {
+    "score_p50": "各10シードの中央値、点",
+    "end_tick_p50": "各10シードの終了tick中央値（10tick/秒）、勝敗にかかわらず全件",
+    "wins": "15分生存ラン数",
+    "nests": "闇だまり撃破合計",
+    "apexes": "灯喰い撃破合計",
+    "casts": "実際の上位職技の成功回数合計",
+    "rejected": "中核の拒否理由別件数合計（Session受信時の拒否と別）",
+    "fielded": "装備職の冒険者がViewに一度でも出たランの件数。能力の発動/効果量を直接測るものではない。"
+  },
+  "conclusion": {
+    "verified": "4合法準備×3方策×20シードの実ラン240件・core入力再実行240件・通常アイオライトSession再構成80件が完全一致。全正常終端。旧版移行8例外、MP/開放ID保持、銅・旧移行の技0、銀910・金944成功技。未購入/重複装備なし。拒否はTP不足78、手数上限3のみ。",
+    "observed": "各準備の戦士系・弓系装備職は60/60ラン出現、魔法系・僧侶系は40/60（反応型は2部隊を使う）。銅と旧金能力装備の得点は方策により逆向き、銀／金も職性能・技・能力の同時差であり能力取得順の優劣を単独では示さない。全条件勝0。"
+  },
+  "limitations": [
+    "240ランは1反復（全件core再生、見習い女神はSession再構成を追加）。新たな正式価格/数値調整の採用や人の試遊評価は行わない。",
+    "熟練人役/反応型は同じ合法通常Setupをbatch botで走らせる（銀金は技ありvariant）、見習い女神だけ実normal origin/Session。",
+    "装備された職の出現を測定し、各能力の発動効果量・総操作数・人の知覚価値は未集計。固定局所の効果役割と正式な体験/手数評価を混同しない。",
+    "測定時のcheckpointについての記録。後続の通常origin境界修正は旧記録を最新測定扱いせず、別の代表一致検査で評価。"
+  ],
+  "playtest": {
+    "status": "not_run"
+  }
+}

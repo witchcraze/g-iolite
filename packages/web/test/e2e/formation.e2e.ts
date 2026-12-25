@@ -1,5 +1,6 @@
 import {
   Session,
+  normalOriginFromProfile,
   replaySession,
   resolveSetupPreset,
   type WorkerRequest,
@@ -418,6 +419,7 @@ test("Iolite's named assignment is saved and replays with the original bot kind 
 
   const session = new Session({
     playMode: "normal",
+    normalOrigin: normalOriginFromProfile(saved),
     seed: 2,
     setup: resolveSetupPreset("first_state"),
     adjutants: { 1: { kind: "apprentice_goddess" } },

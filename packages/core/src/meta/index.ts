@@ -3,7 +3,6 @@
 export {
   WAITING_EFFECTS,
   abilityRankJob,
-  abilityRankRequirement,
   defaultChart,
   isAvailable,
   type Chart,

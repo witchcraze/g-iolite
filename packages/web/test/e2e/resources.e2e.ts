@@ -2,6 +2,7 @@ import {
   Session,
   applyRunResult,
   openForNextRun,
+  normalOriginFromProfile,
   runFromProfile,
   starsForRun,
   type CommandInput,
@@ -151,6 +152,7 @@ for (const viewport of [
         setup: run.setup,
         adjutants: run.adjutants,
         playMode: "normal",
+        normalOrigin: normalOriginFromProfile(opened),
       });
       expect(session.enqueue(command)).toEqual({ queued: true, scheduledTick: 0 });
       while (!session.over()) session.advanceBy(60_000);

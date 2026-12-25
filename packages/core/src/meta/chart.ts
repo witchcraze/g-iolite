@@ -1,4 +1,5 @@
 import type { TuningKey } from "../tuning.js";
+import { V2_REQUIREMENTS } from "./legacy.js";
 
 /**
  * What an opened item changes in the next run. Values are absolute, not
@@ -324,20 +325,11 @@ export function defaultChart(): Chart {
  * The only changed prerequisites are the additional rank requirements.
  */
 export function legacyChartV2(): Chart {
-  const upper = new Set(upperJobItems.map((it) => it.id));
-  const firstUpper = DEFAULT_CHART.findIndex((it) => upper.has(it.id));
-  const lastAbility = DEFAULT_CHART.findIndex((it) => it.id === "ability_retreat");
-  const oldAbilityItems = abilityItems.map((it) => ({
-    ...it,
-    price: abilityRankRequirement(it.id) === undefined ? it.price : 2600,
-    requires: it.requires.filter((need) => need !== abilityRankRequirement(it.id)),
-  }));
-  return [
-    ...DEFAULT_CHART.slice(0, firstUpper),
-    ...oldAbilityItems,
-    ...upperJobItems,
-    ...DEFAULT_CHART.slice(lastAbility + 1),
-  ];
+  return Object.entries(V2_REQUIREMENTS).map(([id, requires]) => {
+    const it = DEFAULT_CHART.find((row) => row.id === id);
+    if (it === undefined) throw new Error(`core: historic chart item "${id}" is unavailable`);
+    return { ...it, requires };
+  });
 }
 
 /** Whether a run can take the item's effect today; false while its content is undecided. */

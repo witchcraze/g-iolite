@@ -156,6 +156,34 @@ describe("v3 ability acquisition migration (#453)", () => {
     expect(paladin.opened).toContain("ability_charge");
   });
 
+  it("does not treat a newer available chart ID as legal schema-2 ownership", () => {
+    const newer = [
+      ...defaultChart(),
+      {
+        id: "future_open",
+        stage: 6,
+        price: 9_999,
+        requires: [],
+        effect: { kind: "job", job: "warrior" } as const,
+      },
+    ];
+    const raw = { ...original, opened: [...BASE, "future_open"], formation: null };
+    // The current chart structurally permits it, but the historical schema did not.
+    expect(checkProfile(raw, newer)).toEqual([]);
+    expect(readProfile(JSON.stringify({ ...raw, schema_version: 2 }), newer).ok).toBe(false);
+    expect(readProfile(JSON.stringify({ ...raw, schema_version: 3 }), newer).ok).toBe(true);
+    const formerlyWaiting = defaultChart().map((item) =>
+      item.id === "ability_slots_2"
+        ? { ...item, effect: { kind: "squads", count: 4 } as const }
+        : item,
+    );
+    const obsolete = { ...raw, opened: [...BASE, "ability_slots_2"] };
+    expect(checkProfile(obsolete, formerlyWaiting)).toEqual([]);
+    expect(
+      readProfile(JSON.stringify({ ...obsolete, schema_version: 2 }), formerlyWaiting).ok,
+    ).toBe(false);
+  });
+
   it("rejects missing rank unless a narrow, still-applicable legacy exception is present", () => {
     expect(checkProfile(original)).not.toEqual([]);
     for (const legacy_abilities of [

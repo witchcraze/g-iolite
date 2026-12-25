@@ -78,6 +78,44 @@ describe("normal ability acquisition origin (#453)", () => {
     ).toThrow(/normal plan/);
   });
 
+  it("records schema 3 for a basic new ordinary run without techniques or additional slots", () => {
+    const data = readProfile(
+      JSON.stringify({ schema_version: 3, stars: 0, opened: [], formation: null }),
+    );
+    if (!data.ok) throw new Error(JSON.stringify(data.errors));
+    const origin = normalOriginFromProfile(data.value);
+    expect(
+      new Session({ seed: 2, playMode: "normal", normalOrigin: origin }).replay(),
+    ).toMatchObject({
+      normal_ability_schema_version: 3,
+      normal_origin: origin,
+    });
+  });
+
+  it("rejects a raw new normal run, but accepts the historic one-slot normal replay", () => {
+    const legacy = readProfile(
+      JSON.stringify({
+        ...oldProfile,
+        opened: opened.filter((id) => id !== "job_knight"),
+        formation: {
+          squad_jobs: ["warrior"],
+          abilities: [{ job: "warrior", ability: "charge" }],
+          goddess_squads: [],
+        },
+      }),
+    );
+    if (!legacy.ok) throw new Error(JSON.stringify(legacy.errors));
+    const setup = runFromProfile(legacy.value).setup;
+    expect(setup.ultimate_jobs).toBeUndefined();
+    expect(setup.ability_slots).toBeUndefined();
+    expect(setup.unlocked.jobs).toEqual(["warrior"]);
+    expect(() => new Session({ seed: 2, setup, playMode: "normal" })).toThrow(/normal origin/);
+    const raw = new Session({ seed: 2, setup });
+    while (!raw.over()) raw.advanceBy(60_000);
+    const replay = { ...raw.replay(), play_mode: "normal" as const };
+    expect(replaySession(replay)).toEqual({ replay, result: raw.result() });
+  });
+
   describe("replay boundaries", () => {
     let completed: Session;
     beforeAll(() => {
@@ -86,11 +124,14 @@ describe("normal ability acquisition origin (#453)", () => {
     });
     it("keeps acquisition schema 3 and reproduces the actual replay", () => {
       const replay = completed.replay();
+      expect(replay.normal_ability_schema_version).toBe(3);
       expect(replay.normal_origin).toEqual(origin);
       expect(replaySession(replay)).toEqual({ replay, result: completed.result() });
     });
     it("reconstructs the same historical origin only through explicit legacy replay", () => {
-      const replay = { ...completed.replay(), normal_origin: legacyOrigin };
+      const { normal_ability_schema_version: _schema, ...current } = completed.replay();
+      void _schema;
+      const replay = { ...current, normal_origin: legacyOrigin };
       expect(replaySession(replay)).toEqual({ replay, result: completed.result() });
       expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(
         completed.result(),
@@ -98,15 +139,22 @@ describe("normal ability acquisition origin (#453)", () => {
     });
     it("rejects invalid unversioned replay claims", () => {
       const replay = completed.replay();
+      const old = { ...replay, normal_ability_schema_version: undefined };
+      expect(() => replaySession({ ...replay, normal_origin: undefined })).toThrow(
+        /schema 3.*normal origin/,
+      );
+      expect(() => replaySession({ ...replay, normal_ability_schema_version: undefined })).toThrow(
+        /schema marker/,
+      );
       expect(() =>
         replaySession({
-          ...replay,
+          ...old,
           normal_origin: { ...legacyOrigin, legacy_abilities: ["ability_charge"] },
         }),
       ).toThrow(/legacy normal origin/);
       expect(() =>
         replaySession({
-          ...replay,
+          ...old,
           normal_origin: { ...legacyOrigin, opened: opened.filter((id) => id !== "ability_brace") },
         }),
       ).toThrow(/legacy normal origin/);

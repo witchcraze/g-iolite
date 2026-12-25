@@ -62,14 +62,15 @@ function one(p, role, seed, enabled) {
   if (role === "apprentice_all") {
     const session = new Session({
       seed,
-      playMode: "normal",
       setup,
       adjutants: p.normal.adjutants,
-      ...(enabled ? { normalOrigin: p.origin } : {}),
+      ...(enabled ? { playMode: "normal", normalOrigin: p.origin } : {}),
     });
     while (!session.over()) session.advanceBy(60000);
     result = session.result();
-    replay = session.replay();
+    // Reconstruct the historical technique-free normal replay, without using
+    // its raw setup as the new ordinary start authority (#453).
+    replay = enabled ? session.replay() : { ...session.replay(), play_mode: "normal" };
     inputs = replay.commands;
     botSeed = replay.adjutant_log.map((x) => x.bot_seed);
     assert.deepEqual(replaySession(replay), { replay, result });

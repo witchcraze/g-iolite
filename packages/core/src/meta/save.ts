@@ -1,5 +1,6 @@
-import { abilityRankRequirement, defaultChart, legacyChartV2, type Chart } from "./chart.js";
+import { defaultChart, type Chart } from "./chart.js";
 import { planRun, type Formation } from "./plan.js";
+import { validV2Ownership, V3_ADDED_ABILITY_RANKS } from "./legacy.js";
 import { MetaReason, checkProfile, refuse, type MetaResult, type Profile } from "./profile.js";
 
 /**
@@ -56,12 +57,12 @@ function upgradeV1ToV2(data: Data): Data {
  * V1 has passed its existing first-ability migration before this runs.
  */
 function upgradeV2ToV3(data: Data): Data {
-  if (data["legacy_abilities"] !== undefined || checkProfile(data, legacyChartV2()).length > 0) {
+  if (data["legacy_abilities"] !== undefined || !validV2Ownership(data["stars"], data["opened"])) {
     throw new RangeError("invalid legacy ownership");
   }
   const opened = data["opened"] as readonly string[];
   const exceptions = opened.filter((id) => {
-    const rank = abilityRankRequirement(id);
+    const rank = V3_ADDED_ABILITY_RANKS[id];
     return rank !== undefined && !opened.includes(rank);
   });
   return exceptions.length === 0 ? data : { ...data, legacy_abilities: exceptions };

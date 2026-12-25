@@ -38,7 +38,9 @@ const roots = [
   "job_priest",
 ];
 const kinds = ["reactive", "skilled_human", "apprentice_all"];
-const groups = [1, 101].map((first) => Array.from({ length: 10 }, (_, i) => first + i));
+const groups = process.argv.includes("--representative")
+  ? [[1]]
+  : [1, 101].map((first) => Array.from({ length: 10 }, (_, i) => first + i));
 const sha = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const median = (v) => {
   const a = [...v].sort((x, y) => x - y);
@@ -154,9 +156,11 @@ function one(prep, role, seed) {
     result,
     casts,
     fielded: setup.abilities.filter((a) => fielded.has(a.job)).map((a) => a.ability),
+    core_digest: sha({ setup, seed, botSeed, result, inputs }),
     digest: sha({ setup, seed, botSeed, result, inputs, ...(replay ? { replay } : {}) }),
   };
 }
+const coreRows = [];
 const rows = [],
   summary = [],
   preparations = [];
@@ -177,6 +181,7 @@ for (const [name, tier, legacy] of [
     for (const seeds of groups) {
       const compared = seeds.map((seed) => one(prep, role, seed));
       rows.push(...compared.map((row) => row.digest));
+      coreRows.push(...compared.map((row) => row.core_digest));
       const rejected = {};
       const fielded = Object.fromEntries(prep.normal.setup.abilities.map((a) => [a.ability, 0]));
       for (const r of compared) {
@@ -208,6 +213,7 @@ process.stdout.write(
       core_replays: rows.length,
       session_replays: rows.length / kinds.length,
       digest: sha(rows),
+      core_digest: sha(coreRows),
       preparations,
       summary,
     },

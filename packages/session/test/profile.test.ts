@@ -212,7 +212,8 @@ describe("ordinary upper job unlock and stage-4 trial parity (#173)", () => {
       expect(setup).toEqual(stage4JobSetup(tier));
       expect(setup.ultimate_jobs).toBeUndefined();
       expect(setup.ability_slots).toBeUndefined();
-      const session = new Session({ seed: 1, setup, playMode: "normal" });
+      const session = new Session({ seed: 1, setup });
+      expect(() => new Session({ seed: 1, setup, playMode: "normal" })).toThrow(/normal origin/);
       expect(session.view().squads.map((q) => q.job)).toEqual(setup.squad_jobs);
       // All four purchased jobs really appear, not just the initial one.
       for (let squad = 2; squad <= 4; squad++) {
@@ -221,7 +222,9 @@ describe("ordinary upper job unlock and stage-4 trial parity (#173)", () => {
       }
       expect(session.view().adventurers.map((a) => a.job)).toEqual(setup.squad_jobs);
       while (!session.over()) session.stepOnce();
-      const replay = JSON.parse(JSON.stringify(session.replay()));
+      // Historical technique-free normal wire data remains reproducible, but
+      // the raw setup cannot start a new ordinary Session.
+      const replay = { ...JSON.parse(JSON.stringify(session.replay())), play_mode: "normal" };
       expect(replay.setup).toEqual(setup);
       expect(replaySession(replay)).toEqual({ replay, result: session.result() });
     },
