@@ -1,5 +1,5 @@
-// #553: observational only. Wrap individual compiled Sim methods; never
-// patch product code, mutate a live reservation, or credit hypothetical loot.
+// #553: default observational only. #557: explicit isolated payout mode.
+// Wrap individual compiled Sim methods; never patch product code or reservations.
 import assert from "node:assert/strict";
 import console from "node:console";
 import process from "node:process";
@@ -9,6 +9,7 @@ import {
   newSim,
   defaultContent,
   Role,
+  EV_NEST_DESTROY,
   RULES_VERSION,
   TICKS_PER_SECOND as TPS,
   createViewBuffer,
@@ -51,8 +52,32 @@ function nominal(kind, stage, destroyed, t, weight) {
   );
   return weight === 1000 ? gain : Math.trunc((gain * weight) / 1000);
 }
-function attach(sim) {
+function attach(sim, payout = false, measured = false) {
   const rows = [];
+  const purchases = [];
+  let active = null;
+  if (payout) {
+    assert(!sim.setup.nestRewardTrial, "trial mixing");
+    const credit = sim.credit,
+      event3 = sim.event3;
+    sim.credit = function (nest) {
+      assert(active && active.nest === nest && !active.credited);
+      active.credited = true;
+      const amount = active.nominalTP;
+      assert(Number.isSafeInteger(amount) && amount >= 0);
+      this.loot += amount;
+      if (amount > 0) this.rec.loot_nests_centi = (this.rec.loot_nests_centi ?? 0) + amount;
+      return credit.call(this, nest);
+    };
+    sim.event3 = function (kind, a, b, c) {
+      if (kind === EV_NEST_DESTROY) {
+        assert(active && active.credited && active.nest === a && !active.emitted && c === 0);
+        active.emitted = true;
+        return event3.call(this, kind, a, b, active.nominalTP);
+      }
+      return event3.call(this, kind, a, b, c);
+    };
+  }
   const actual = { ordinaryKills: 0, ordinaryTP: 0, apexKills: 0, apexTP: 0, otherTP: 0 };
   const destroy = sim.destroyNest,
     kill = sim.kill,
@@ -82,6 +107,7 @@ function attach(sim) {
         node: c.node,
         priceCenti: spent(this) - before,
       };
+      if (measured) purchases.push(purchase);
       for (const row of rows) if (row.nextBuy === null) row.nextBuy = purchase;
     }
     return result;
@@ -126,23 +152,37 @@ function attach(sim) {
       waves,
       nextBuy: null,
     };
+    const directBefore = this.rec.loot_nests_centi ?? 0;
+    assert(!active);
+    if (payout) active = { nest: n.id, nominalTP: row.nominalTP, credited: false, emitted: false };
     const result = destroy.call(this, n);
+    if (payout) {
+      assert(active.credited && active.emitted);
+      active = null;
+    }
     assert.equal(this.destroyed, destroyed + 1);
     assert.equal(this.pending.length, other.length);
     for (let i = 0; i < other.length; i++) assert.strictEqual(this.pending[i], other[i]);
     assert.equal(this.enemies.length, existing.length);
     for (let i = 0; i < existing.length; i++) assert.strictEqual(this.enemies[i], existing[i]);
     assert(!this.pending.some((p) => p.nest === n.id));
-    assert.equal(this.loot, row.lootBefore, "ordinary credit gives no direct TP");
+    const paid = payout ? row.nominalTP : 0;
+    assert.equal(this.loot, row.lootBefore + paid, "direct TP only");
+    assert.equal((this.rec.loot_nests_centi ?? 0) - directBefore, paid);
+    if (measured) {
+      row.paidTPCenti = paid;
+      row.purchaseIndex = purchases.length;
+    }
     rows.push(row);
     return result;
   };
-  return { rows, actual };
+  return { rows, actual, purchases };
 }
-function fixed() {
+function fixed(payout = false, check = false) {
   const setup = preps[0].setup;
-  const s = newSim({ seed: 1, setup }),
-    o = attach(s);
+  const events = [];
+  const s = newSim({ seed: 1, setup }, check ? (...args) => events.push(args) : undefined),
+    o = attach(s, payout);
   s.depth = 7;
   s.destroyed = 2;
   s.tickNum = 40;
@@ -175,7 +215,7 @@ function fixed() {
     row.nominalTP,
     nominal(index("strong"), 6, 2, s.tuning, 1250) + nominal(index("fast"), 6, 2, s.tuning, 1250),
   );
-  assert.equal(s.loot, actualBefore);
+  assert.equal(s.loot, actualBefore + (payout ? row.nominalTP : 0));
   assert.strictEqual(s.pending[0], c);
   s.destroyNest(n);
   assert.equal(o.rows.length, 1);
@@ -213,7 +253,7 @@ function fixed() {
       front_renewal_trial: true,
     },
   });
-  const nat = attach(natural),
+  const nat = attach(natural, payout),
     waiting = natural.nests[0];
   natural.tickNum = 2;
   waiting.renewal = { nest: waiting.id, notice_tick: 0, stop_reservations_at: 1 };
@@ -226,7 +266,61 @@ function fixed() {
   assert.equal(nat.rows.length, 0);
   assert.equal(natural.loot, loot);
   assert.equal(natural.destroyed, d);
-  return { canceled: row, zero: o.rows[1], killPriceChecks: checks, naturalExcluded: true };
+  const fixedResult = {
+    canceled: row,
+    zero: o.rows[1],
+    killPriceChecks: checks,
+    naturalExcluded: true,
+  };
+  if (!check) return fixedResult;
+  const boundaries = [];
+  for (const depth of [3, 4])
+    for (const destroyed of [0, 1]) {
+      const c = newSim({ seed: 1, setup }),
+        o = attach(c, payout);
+      c.depth = depth;
+      c.destroyed = destroyed;
+      const kind = index("normal"),
+        weight = 1333,
+        stage = c.stage(),
+        target = c.nests[0];
+      const pending = {
+        ...c.newSpawn(target, c.tickNum + 1, false, 2, 0, weight),
+        kinds: [kind, kind],
+      };
+      c.pending.push(pending);
+      const comparison = newSim({ seed: 1, setup });
+      comparison.depth = depth;
+      comparison.destroyed = destroyed;
+      const e = comparison.enemies[comparison.addEnemy(kind, stage, comparison.guild, weight)];
+      comparison.kill(e);
+      const expected = comparison.rec.loot_kills_centi * 2;
+      const before = c.loot;
+      c.destroyNest(target);
+      assert.equal(o.rows[0].nominalTP, expected);
+      assert.equal(c.loot - before, payout ? expected : 0);
+      boundaries.push({ stage, destroyed, weight, heads: 2, expected });
+    }
+  return {
+    ...fixedResult,
+    boundaries,
+    state: {
+      loot: s.loot,
+      direct: s.rec.loot_nests_centi ?? 0,
+      record: s.result().record,
+      depth: s.depth,
+      gauge: s.gauge,
+      score: s.result().score,
+      kills: s.kills,
+      rng: rng(s),
+      countEsc: s.countEsc,
+      windowLen: s.windowLen,
+      strongPct: s.strongPct,
+      pending: clone(s.pending),
+      enemies: clone(s.enemies),
+      events,
+    },
+  };
 }
 function eventDigest() {
   const h = createHash("sha256");
@@ -239,7 +333,9 @@ function eventDigest() {
     end: () => ({ count, sha256: h.digest("hex") }),
   };
 }
-function play(p, role, seed) {
+function play(p, role, seed, mode = "observe") {
+  const measured = mode !== "observe",
+    payout = mode === "payout";
   const setup = p.setup,
     cfg = { seed, setup };
   assert.equal(setup.nest_composition, undefined);
@@ -248,10 +344,39 @@ function play(p, role, seed) {
   const bot = createRunBot(botName, setup, botSeed(1, botName)),
     events = eventDigest();
   const sim = newSim(cfg, events.sink),
-    obs = attach(sim);
+    obs = attach(sim, payout, measured);
   bot.useTerrain?.(sim.terrainView());
   const buf = createViewBuffer();
   let redirected = 0;
+  const windows = [];
+  function snapshot(label) {
+    const r = sim.rec;
+    const direct = r.loot_nests_centi ?? 0;
+    const spentCenti = spent(sim),
+      purchases = sum(r.loot_spent, (x) => x.count);
+    const grossCenti = r.loot_start_centi + r.loot_time_centi + r.loot_kills_centi + direct;
+    assert.equal(grossCenti - spentCenti, sim.loot, "TP ledger residual");
+    windows.push({
+      label,
+      tick: sim.tick(),
+      depth: sim.depth,
+      nests: sim.destroyed,
+      kills: sim.kills,
+      ordinaryTPCenti: obs.actual.ordinaryTP,
+      apexTPCenti: obs.actual.apexTP,
+      otherTPCenti: obs.actual.otherTP,
+      directTPCenti: direct,
+      startTPCenti: r.loot_start_centi,
+      timeTPCenti: r.loot_time_centi,
+      grossCenti,
+      spentCenti,
+      purchases,
+      balanceCenti: sim.loot,
+      guildHP: sim.guildHP,
+      apexLoss: sim.guildApexLoss,
+      intrusionLoss: sim.guildIntrusionLoss,
+    });
+  }
   while (!sim.over()) {
     const v = sim.viewInto(buf);
     let commands = bot.act(v);
@@ -268,7 +393,14 @@ function play(p, role, seed) {
         return c;
       });
     sim.step(commands);
+    if (measured) {
+      if ([60, 180, 300].some((seconds) => sim.tick() === seconds * TPS)) snapshot("common");
+      const first = obs.rows[0];
+      if (first && !windows.some((w) => w.label === "after-first")) snapshot("after-first");
+      if (first && sim.tick() === first.tick + 60 * TPS) snapshot("first+60s");
+    }
   }
+  if (measured) snapshot("end");
   const result = sim.result(),
     inputs = sim.inputs(),
     digest = events.end();
@@ -283,6 +415,7 @@ function play(p, role, seed) {
   );
   const cleanEvents = eventDigest(),
     clean = newSim(cfg, cleanEvents.sink);
+  const cleanObs = payout ? attach(clean, true, measured) : null;
   let i = 0;
   while (!clean.over()) {
     const start = i;
@@ -293,6 +426,10 @@ function play(p, role, seed) {
   assert.deepEqual(clean.inputs(), inputs, "observer changed inputs");
   assert.deepEqual(rng(clean), rng(sim), "observer changed random state");
   assert.deepEqual(cleanEvents.end(), digest, "observer changed event stream");
+  if (payout) {
+    assert.deepEqual(cleanObs.rows, obs.rows, "payout replay rows");
+    assert.deepEqual(cleanObs.purchases, obs.purchases, "payout replay purchases");
+  }
   const r = result.record;
   const previous = prior.paired_rows.find(
     (x) => x[0] === p.id && x[1] === role && x[2] === seed,
@@ -310,8 +447,8 @@ function play(p, role, seed) {
     sum(r.loot_spent, (x) => x.count),
     result.hash,
   ];
-  assert.deepEqual(old, previous.slice(0, 11), "prior normal #506 outcome changed");
-  return {
+  if (!payout) assert.deepEqual(old, previous.slice(0, 11), "prior normal #506 outcome changed");
+  const legacy = {
     prep: p.id,
     role,
     seed,
@@ -336,10 +473,122 @@ function play(p, role, seed) {
     heads: sum(obs.rows, (x) => x.heads),
     weight: sum(obs.rows, (x) => x.weight),
   };
+  if (!measured) return legacy;
+  assert.equal(r.loot_nests_centi ?? 0, payout ? legacy.nominalTP : 0);
+  // #553 recorded projection, excluding new-only paid field.
+  const projected = {
+    prep: p.id,
+    role,
+    seed,
+    botName,
+    botSeed: legacy.botSeed,
+    redirected,
+    inputsSHA: legacy.inputsSHA,
+    digest,
+    outcome: old,
+    actual: obs.actual,
+    nominalTP: legacy.nominalTP,
+    heads: legacy.heads,
+    weight: legacy.weight,
+    nests: obs.rows.map((x) => [
+      x.nest,
+      x.tick,
+      x.stage,
+      x.destroyed,
+      x.depth,
+      x.lootBefore,
+      x.pendingWaves,
+      x.heads,
+      x.weight,
+      x.nominalTP,
+      x.ordinaryTPBefore,
+      x.apexTPBefore,
+      x.existingFromOrigin,
+      x.nextBuy,
+      x.waves.map((w) => [w.tick, w.weight, w.heads, w.kinds, w.nominalTP]),
+    ]),
+  };
+  const first = obs.rows[0];
+  const firstWindow = first
+    ? obs.purchases
+        .slice(first.purchaseIndex)
+        .filter((x) => x.tick >= first.tick && x.tick < first.tick + 60 * TPS)
+    : [];
+  return {
+    ...projected,
+    arm: mode,
+    paidTPCenti: r.loot_nests_centi ?? 0,
+    perNestPaidTPCenti: obs.rows.map((x) => x.paidTPCenti),
+    first60: first
+      ? {
+          complete: result.end_tick >= first.tick + 60 * TPS,
+          purchases: firstWindow.length,
+          spentCenti: sum(firstWindow, (x) => x.priceCenti),
+        }
+      : null,
+    windows,
+  };
 }
 const cases = fixed();
 if (process.argv[2] === "fixed") console.log(JSON.stringify(cases));
-else {
+else if (process.argv[2] === "payout-fixed" || process.argv[2] === "payout") {
+  const controlFixed = fixed(false, true),
+    paid = fixed(true, true);
+  assert.equal(controlFixed.canceled.nominalTP, paid.canceled.nominalTP);
+  assert.deepEqual(controlFixed.killPriceChecks, paid.killPriceChecks);
+  assert.deepEqual(controlFixed.boundaries, paid.boundaries);
+  const expected = clone(controlFixed.state);
+  expected.loot += controlFixed.canceled.nominalTP;
+  expected.direct = controlFixed.canceled.nominalTP;
+  expected.record.loot_nests_centi = expected.direct;
+  const creditEvent = expected.events.find(
+    (e) => e[1] === EV_NEST_DESTROY && e[2] === controlFixed.canceled.nest,
+  );
+  assert(creditEvent && creditEvent[4] === 0);
+  creditEvent[4] = expected.direct;
+  assert.deepEqual(paid.state, expected, "only direct loot/record/event changes in fixed pair");
+  if (process.argv[2] === "payout-fixed")
+    console.log(JSON.stringify({ control: controlFixed, paid }));
+  else {
+    const comparisonPath = "packages/batch/records/measure-cancelled-wave-value.json";
+    const prior553 = JSON.parse(readFileSync(comparisonPath, "utf8"));
+    const prov = measurementSource({
+      inputPaths: [
+        ...SIMULATION_INPUT_PATHS,
+        driver,
+        basePath,
+        priorPath,
+        comparisonPath,
+        "packages/batch/experiments/measurement-source.mjs",
+      ],
+      manifest: ".cache/557/source.txt",
+    });
+    const source = prov.sourceObjects(),
+      rows = [];
+    assert.equal(RULES_VERSION, 32);
+    for (const p of preps)
+      for (const role of ["early", "delayed"])
+        for (const seed of [1, 101]) {
+          const control = play(p, role, seed, "control");
+          const priorRow = prior553.rows.find(
+            (x) => x.prep === p.id && x.role === role && x.seed === seed,
+          );
+          const legacy = Object.fromEntries(Object.keys(priorRow).map((k) => [k, control[k]]));
+          assert.deepEqual(legacy, priorRow, "prior #553 projection");
+          const candidate = play(p, role, seed, "payout");
+          rows.push({ control, candidate });
+        }
+    console.log(
+      JSON.stringify({
+        source: { ...source, node: process.version, rules: RULES_VERSION },
+        fixed: { control: controlFixed, paid },
+        rows,
+        rowsSHA: sha(rows),
+        replays: 16,
+      }),
+    );
+  }
+} else {
   const prov = measurementSource({
     inputPaths: [
       ...SIMULATION_INPUT_PATHS,
