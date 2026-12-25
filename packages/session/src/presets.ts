@@ -148,6 +148,25 @@ const SETUP_PRESETS = {
     },
     goddess: DEFAULT_ADJUTANT_KIND,
   },
+  ability_growth_trial: {
+    setup: () => ({
+      ...jobTierTrial(["warrior", "ranger", "archmage", "saint"]),
+      ability_slots: { ranger: 2, archmage: 3, saint: 3 },
+      abilities: [
+        { job: "warrior", ability: "snipe" },
+        { job: "ranger", ability: "snipe" },
+        { job: "ranger", ability: "pin" },
+        { job: "archmage", ability: "fireball" },
+        { job: "archmage", ability: "burst" },
+        { job: "archmage", ability: "quick_cast" },
+        { job: "saint", ability: "blessing" },
+        { job: "saint", ability: "heal" },
+        { job: "saint", ability: "retreat" },
+      ],
+      ability_levels: { snipe: 3, fireball: 1, pin: 2, blessing: 3, quick_cast: 3, heal: 3 },
+    }),
+    goddess: DEFAULT_ADJUTANT_KIND,
+  },
   ability_slots_trial: {
     setup: () => ({
       ...jobTierTrial(["warrior", "ranger", "archmage", "saint"]),

@@ -10,6 +10,7 @@ import {
   recruitNode,
   tables,
 } from "./params.js";
+import { resolveAbilityGrowth, type AbilityGrowthRow } from "./ability-growth.js";
 import { resolveJobGrowth } from "./job-growth.js";
 import { ultimateForJob } from "./ultimate.js";
 import { resolveTuning, type Tuning, type TuningOverrides } from "./tuning.js";
@@ -50,6 +51,8 @@ export interface Setup {
   readonly ultimate_jobs?: readonly string[];
   /** Explicit debug trial MP purchase levels by job ID (#175); absent/zero has no effect. */
   readonly job_levels?: Readonly<Record<string, number>>;
+  /** Explicit debug trial MP levels by ability ID (#467), independent of equipment/job. */
+  readonly ability_levels?: Readonly<Record<string, number>>;
   /**
    * The enemy kinds that may come out of nests (#160): "normal"; "strong", from
    * the "strong kinds mix in" escalation; and "fast", as the ring of nests
@@ -276,6 +279,9 @@ export interface ResolvedSetup {
   readonly ultimateJobs: readonly number[];
   /** Absolute purchase levels and effective pristine bases, in job table order. */
   readonly jobLevels: readonly number[];
+  /** Absolute MP levels and complete effect rows at each permitted TP level. */
+  readonly abilityLevels: readonly number[];
+  readonly abilityGrowth: readonly AbilityGrowthRow[];
   readonly jobBaseStats: readonly { readonly hp: number; readonly attack: number }[];
   /** Validated unlocked ability IDs, in table order. Includes unequipped abilities. */
   readonly unlockedAbilities: readonly number[];
@@ -509,6 +515,11 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     for (const err of jobGrowth.errors) add(err);
   }
 
+  const abilityGrowth = resolveAbilityGrowth(tables.abilities, st.unlocked.abilities, st.ability_levels);
+  if (!abilityGrowth.ok) {
+    for (const err of abilityGrowth.errors) add(err);
+  }
+
   const resolvedTuning = resolveTuning(st.tuning);
   for (const err of resolvedTuning.errors) {
     errs.push(err);
@@ -523,6 +534,8 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       abilitySlots,
       ultimateJobs,
       jobLevels: jobGrowth.ok ? jobGrowth.levels : tables.jobs.map(() => 0),
+      abilityLevels: abilityGrowth.ok ? abilityGrowth.levels : tables.abilities.map(() => 0),
+      abilityGrowth: abilityGrowth.ok ? abilityGrowth.abilities : tables.abilities.map((a) => ({ tpCap: 0, effectsByTpLevel: [a.effects] })),
       jobBaseStats: jobGrowth.ok ? jobGrowth.baseStats : tables.jobs,
       unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
@@ -546,6 +559,16 @@ export function canonicalJobLevels(levels: Setup["job_levels"]): Setup["job_leve
   const entries = tables.jobs.flatMap((job) => {
     const level = levels[job.name] ?? 0;
     return level > 0 ? [[job.name, level] as const] : [];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+/** Only call after validating the raw setup. Omit zero levels in recorded input. */
+export function canonicalAbilityLevels(levels: Setup["ability_levels"]): Setup["ability_levels"] {
+  if (levels === undefined) return undefined;
+  const entries = tables.abilities.flatMap((ability) => {
+    const level = levels[ability.name] ?? 0;
+    return level > 0 ? [[ability.name, level] as const] : [];
   });
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
