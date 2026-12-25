@@ -111,7 +111,10 @@ export const EV_DOWN = 9;
 export const EV_REVIVE = 10;
 export const EV_KILL = 11;
 export const EV_NEST_DESTROY = 12;
-export const EV_ARRIVE = 13;
+// Legacy: one-hit arrival, enemy removed, v2 is post-damage guild HP.
+// Guild-attack trial: first surviving contact, v2 is current HP before this
+// enemy's strike (if any). Use EV_GUILD_HIT for the actual strike.
+export const EV_ARRIVE = 13; // (tick, kind, enemyId, guildHP)
 export const EV_FALL = 14;
 // 15 was the in-run job change, removed in #267. Do not reuse it.
 export const EV_APEX_FORECAST = 16; // (tick, kind, x, y, tier)
