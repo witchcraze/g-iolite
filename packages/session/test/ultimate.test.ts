@@ -7,7 +7,7 @@ import {
   runSim,
   type Setup,
 } from "@g-iolite/core";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
@@ -22,6 +22,7 @@ import {
   withSquadJob,
   withGoddess,
   runFromProfile,
+  type SessionReplay,
 } from "../src/index.js";
 
 const cast = (squad: number) => ({ type: CommandType.Ultimate, squad });
@@ -287,43 +288,72 @@ describe("normal profile techniques (#450)", () => {
     expect(step.view.commands_used).toBe(2);
   });
 
-  it("preserves normal origin and reconstructs ordinary goddess technique decisions", () => {
-    let p = paid();
-    for (let q = 1; q <= 4; q++) p = withGoddess(p, q, true);
-    const run = runFromProfile(p);
-    const session = new Session({
-      ...config(),
-      setup: run.setup,
-      adjutants: run.adjutants,
+  describe("ordinary goddess technique replay", () => {
+    const completeRun = () => {
+      let p = paid();
+      for (let q = 1; q <= 4; q++) p = withGoddess(p, q, true);
+      const run = runFromProfile(p);
+      const session = new Session({
+        ...config(),
+        setup: run.setup,
+        adjutants: run.adjutants,
+      });
+      const receipt = session.enqueue(cast(1));
+      while (!session.over()) session.advanceBy(60_000);
+      return {
+        receipt,
+        origin: normalOriginFromProfile(p),
+        result: session.result(),
+        replayJson: JSON.stringify(session.replay()),
+      } as const;
+    };
+
+    // The initial normal run, Session reconstruction and core replay each run
+    // once, with separate test cases instead of all three full simulations in
+    // one 5s test. Each consumer parses its own copy of the recorded input.
+    let fixture: ReturnType<typeof completeRun>;
+    beforeAll(() => {
+      fixture = completeRun();
     });
-    expect(session.enqueue(cast(1))).toMatchObject({
-      queued: false,
-      rejectedReason: SESSION_REJECT_ADJUTANT_ACTIVE,
+    const recordedReplay = (): SessionReplay => JSON.parse(fixture.replayJson);
+
+    it("preserves normal origin, goddess ownership and successful technique records", () => {
+      const replay = recordedReplay();
+      expect(fixture.receipt).toMatchObject({
+        queued: false,
+        rejectedReason: SESSION_REJECT_ADJUTANT_ACTIVE,
+      });
+      expect(replay.normal_origin).toEqual(fixture.origin);
+      expect(replay.normal_origin).not.toHaveProperty("stars");
+      const casts = fixture.result.record.ultimates ?? [];
+      expect(casts.length).toBeGreaterThan(0);
+      expect(casts.every((c) => c.squad === 1 || c.squad === 2)).toBe(true);
+      expect(replay.commands.filter((c) => c.type === "ultimate")).toHaveLength(casts.length);
+      expect(replay.adjutant_log.map((e) => e.kind)).toEqual(Array(4).fill("apprentice_goddess"));
     });
-    while (!session.over()) session.advanceBy(60_000);
-    const replay = JSON.parse(JSON.stringify(session.replay()));
-    expect(replay.normal_origin).toEqual(normalOriginFromProfile(p));
-    expect(replay.normal_origin).not.toHaveProperty("stars");
-    const casts = session.result().record.ultimates ?? [];
-    expect(casts.length).toBeGreaterThan(0);
-    expect(casts.every((c) => c.squad === 1 || c.squad === 2)).toBe(true);
-    expect(replay.commands.filter((c: { type: string }) => c.type === "ultimate")).toHaveLength(
-      casts.length,
-    );
-    expect(replay.adjutant_log.map((e: { kind: string }) => e.kind)).toEqual(
-      Array(4).fill("apprentice_goddess"),
-    );
-    expect(replaySession(replay)).toEqual({ replay, result: session.result() });
-    expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(
-      session.result(),
-    );
-    expect(() => replaySession({ ...replay, normal_origin: undefined })).toThrow(/normal origin/);
-    expect(() => replaySession({ ...replay, play_mode: "debug" })).toThrow(/normal play mode/);
-    expect(() =>
-      replaySession({
-        ...replay,
-        setup: { ...replay.setup, tuning: { ...replay.setup.tuning, start_loot: 99999 } },
-      }),
-    ).toThrow(/normal plan/);
+
+    it("reconstructs ordinary goddess technique decisions through Session replay", () => {
+      const replay = recordedReplay();
+      expect(replaySession(replay)).toEqual({ replay: recordedReplay(), result: fixture.result });
+    });
+
+    it("matches the ordinary goddess technique result through core replay", () => {
+      const replay = recordedReplay();
+      expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(
+        fixture.result,
+      );
+    });
+
+    it("rejects a missing normal origin, wrong mode or mismatching setup in replay", () => {
+      const replay = recordedReplay();
+      expect(() => replaySession({ ...replay, normal_origin: undefined })).toThrow(/normal origin/);
+      expect(() => replaySession({ ...replay, play_mode: "debug" })).toThrow(/normal play mode/);
+      expect(() =>
+        replaySession({
+          ...replay,
+          setup: { ...replay.setup, tuning: { ...replay.setup.tuning, start_loot: 99999 } },
+        }),
+      ).toThrow(/normal plan/);
+    });
   });
 });
