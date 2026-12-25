@@ -48,7 +48,7 @@ import {
   type NestProfile,
   type NestComposition,
 } from "./composition.js";
-import { abilityUpgradeIndex, planAbilityUpgrade } from "./ability-upgrade.js";
+import { abilityUpgradeIndex, abilityUpgradeNode, planAbilityUpgrade } from "./ability-upgrade.js";
 import { applyEffectToStats, createEmptyAdvStats, hitDamage, type AdvStats } from "./effects.js";
 import {
   Rng,
@@ -174,6 +174,7 @@ import type {
   EnemyView,
   MarkerView,
   MutableApexView,
+  MutableAbilityUpgradeView,
   MutableVec,
   NestView,
   SquadView,
@@ -1067,6 +1068,9 @@ export class Sim {
         downed,
         upgrade_cost: this.upgradeCost(q + 1),
         ...(ultimate !== undefined ? { ultimate } : {}),
+        ...(this.abilityTpLevels !== undefined
+          ? { ability_upgrades: this.writeAbilityUpgradeViews(q + 1, members, []) }
+          : {}),
       });
     }
 
@@ -1342,6 +1346,12 @@ export class Sim {
         this.ultimateReadyAt === undefined ? undefined : this.ultimateView(q + 1, sv.members);
       if (ultimate !== undefined) sv.ultimate = ultimate;
       else if (sv.ultimate !== undefined) delete sv.ultimate;
+      if (this.abilityTpLevels !== undefined) {
+        sv.ability_upgrades ??= [];
+        this.writeAbilityUpgradeViews(q + 1, sv.members, sv.ability_upgrades);
+      } else if (sv.ability_upgrades !== undefined) {
+        delete sv.ability_upgrades;
+      }
     }
 
     out.tick = this.tickNum;
@@ -1384,6 +1394,56 @@ export class Sim {
       buf.apexPool[i] = av;
     }
     return av;
+  }
+
+  /** Fixed prepared-job choices; use the same current quote as command validation. */
+  private writeAbilityUpgradeViews(
+    squad: number,
+    members: number,
+    rows: MutableAbilityUpgradeView[],
+  ): MutableAbilityUpgradeView[] {
+    const ids = this.setup.abilityOf[this.setup.squadJob[squad - 1]!]!;
+    const hasBudget =
+      this.cmdMinute !== Math.trunc(this.tickNum / TICKS_PER_MINUTE) ||
+      this.cmdUsed < this.tuning.commands_per_min;
+    for (const [i, id] of ids.entries()) {
+      const ability = tables.abilities[id]!.name;
+      const node = abilityUpgradeNode(ability);
+      const plan = planAbilityUpgrade(this.setup, this.abilityTpLevels!, members, this.loot, {
+        type: CommandType.Buy,
+        squad,
+        node,
+      })!;
+      const quote = plan.quote!;
+      const reason = plan.reason || (!hasBudget ? RejectReason.CommandCap : "");
+      const growth = this.setup.abilityGrowth[id]!;
+      const current = growth.effectsByTpLevel[quote.level]!;
+      const next = growth.effectsByTpLevel[quote.level + 1];
+      const changes =
+        next !== undefined &&
+        next.some((e, k) => e.amount !== current[k]!.amount || e.radius !== current[k]!.radius);
+      const row = rows[i] ?? {
+        ability,
+        node,
+        level: 0,
+        cap: 0,
+        next_cost: 0,
+        ready: false,
+        effect_changes: false,
+      };
+      row.ability = ability;
+      row.node = node;
+      row.level = quote.level;
+      row.cap = quote.cap;
+      row.next_cost = quote.nextCost;
+      row.ready = reason === "";
+      row.effect_changes = changes;
+      if (reason !== "") row.reason = reason;
+      else delete row.reason;
+      rows[i] = row;
+    }
+    rows.length = ids.length;
+    return rows;
   }
 
   /** Complete effect row for this squad and equipped ability, never an additive overlay. */

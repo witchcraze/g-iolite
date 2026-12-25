@@ -34,6 +34,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, string>> = {
   ability_slots_trial: "階級別アビリティ枠（試遊）",
   job_growth_trial: "職基礎MP改修（試遊）",
   ability_growth_trial: "能力MP改修・TP上限候補（試遊）",
+  ability_tp_trial: "部隊別能力TP強化（試遊）",
   ultimate_growth_trial: "必殺技個別MP育成（試遊）",
   squads_8_trial: "8部隊の順次出撃（試遊）",
   squads_20_trial: "20部隊の順次出撃（試遊）",
@@ -91,10 +92,16 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
   const showEquipment = (): void => {
     equipment.replaceChildren();
     equipment.hidden =
-      setup.value !== "ability_slots_trial" && setup.value !== "ability_growth_trial";
+      setup.value !== "ability_slots_trial" &&
+      setup.value !== "ability_growth_trial" &&
+      setup.value !== "ability_tp_trial";
     if (equipment.hidden) return;
     const trial = resolveSetupPreset(
-      setup.value === "ability_growth_trial" ? "ability_growth_trial" : "ability_slots_trial",
+      setup.value === "ability_tp_trial"
+        ? "ability_tp_trial"
+        : setup.value === "ability_growth_trial"
+          ? "ability_growth_trial"
+          : "ability_slots_trial",
     );
     const growth = abilityGrowthPreview(trial);
     for (const job of trial.squad_jobs) {
@@ -109,10 +116,12 @@ export function showDebugLaunch(root: HTMLElement, callbacks: DebugLaunchCallbac
       line.textContent = `${jobLabel(job)}（${trial.ability_slots?.[job] ?? 1}枠）：${names.join("、")}`;
       equipment.append(line);
     }
-    if (setup.value === "ability_growth_trial") {
+    if (setup.value === "ability_growth_trial" || setup.value === "ability_tp_trial") {
       const notice = document.createElement("li");
       notice.textContent =
-        "TP強化は未実装（上限は候補）、詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。";
+        setup.value === "ability_tp_trial"
+          ? "部隊別TP強化の試遊契約（購入UI・女神判断は後続）。詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。"
+          : "この比較準備ではTP強化なし（上限は候補）、詠唱短縮の丸め・固有回復の埋没あり。通常販売なし。";
       equipment.append(notice);
     }
   };

@@ -26,6 +26,7 @@ import {
   configSetup,
   canonicalJobLevels,
   canonicalAbilityLevels,
+  abilityUpgradeIndex,
   canonicalUltimateLevels,
   createViewBuffer,
   newSim,
@@ -54,6 +55,7 @@ import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
   SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
+  SESSION_REJECT_ADJUTANT_ABILITY_SCOPE,
   type AdjutantConfig,
   type AdjutantToggle,
   type CommandInput,
@@ -1150,6 +1152,29 @@ export class Session {
               squad: raw.squad,
               node: raw.node,
               reason: SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
+            });
+            continue;
+          }
+          if (
+            this.setup.ability_tp_trial === true &&
+            raw.type === CommandType.Buy &&
+            abilityUpgradeIndex(raw.node) !== undefined &&
+            raw.squad !== i + 1
+          ) {
+            this.goddessTrace?.returned(
+              i + 1,
+              this.adjutantKinds[i] ?? "custom",
+              tick,
+              raw,
+              raw,
+              SESSION_REJECT_ADJUTANT_ABILITY_SCOPE,
+            );
+            this.bufferedSessionRejections.push({
+              tick,
+              type: raw.type,
+              squad: raw.squad,
+              node: raw.node,
+              reason: SESSION_REJECT_ADJUTANT_ABILITY_SCOPE,
             });
             continue;
           }

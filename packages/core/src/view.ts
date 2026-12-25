@@ -63,6 +63,19 @@ export interface UltimateView {
   readonly effective_total: number;
 }
 
+/** #477 explicit trial only; a public buy offer, not a reservation. */
+export interface AbilityUpgradeView {
+  readonly ability: string;
+  readonly node: string;
+  readonly level: number;
+  readonly cap: number;
+  readonly next_cost: number;
+  readonly ready: boolean;
+  readonly reason?: RejectReasonValue;
+  /** The next full effect row changes; actual situational utility may still be masked. */
+  readonly effect_changes: boolean;
+}
+
 export interface SquadView {
   readonly order: OrderKindName;
   readonly point: Vec;
@@ -73,6 +86,7 @@ export interface SquadView {
   readonly downed: number;
   readonly upgrade_cost: number;
   readonly ultimate?: UltimateView;
+  readonly ability_upgrades?: readonly AbilityUpgradeView[];
 }
 
 /** A Hikui (灯喰い, #99), standing or announced. `id` is its enemy id, or 0 while announced. */
@@ -175,6 +189,8 @@ export interface MutableAdventurerView {
   revive_at?: number;
 }
 
+export type MutableAbilityUpgradeView = { -readonly [K in keyof AbilityUpgradeView]: AbilityUpgradeView[K] };
+
 export interface MutableSquadView {
   order: OrderKindName;
   point: MutableVec;
@@ -184,6 +200,7 @@ export interface MutableSquadView {
   downed: number;
   upgrade_cost: number;
   ultimate?: UltimateView;
+  ability_upgrades?: MutableAbilityUpgradeView[];
 }
 
 export interface MutableApexView {

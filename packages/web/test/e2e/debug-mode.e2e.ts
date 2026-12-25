@@ -1020,7 +1020,7 @@ test("ability growth trial exposes candidate caps and isolates actual Worker pre
   await page.goto("/?mode=debug");
   await chooser(page).getByLabel("試遊する準備").selectOption("ability_growth_trial");
   await expect(chooser(page)).toContainText("TP上限候補 4");
-  await expect(chooser(page)).toContainText("TP強化は未実装");
+  await expect(chooser(page)).toContainText("この比較準備ではTP強化なし");
   await chooser(page)
     .getByLabel(/シード/)
     .fill("1");
