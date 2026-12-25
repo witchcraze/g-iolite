@@ -965,3 +965,42 @@ test("guild attack trial isolates the real Worker and distinguishes surviving co
   await assertIsolated(page);
   expect(errors).toEqual([]);
 });
+
+test("job growth trial uses real Worker stats and never enters normal progression (#175)", async ({
+  page,
+}) => {
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await page.goto("/?mode=normal&setup=job_growth_trial&seed=1");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  expect((await starts(page))[0]!.setup?.job_levels).toBeUndefined();
+
+  await page.goto("/?mode=debug");
+  await chooser(page).getByLabel("試遊する準備").selectOption("job_growth_trial");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("1");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  const [started] = await page.evaluate(() => window.e2eMode.started);
+  expect(started!.setup).toEqual(resolveSetupPreset("job_growth_trial"));
+  expect(
+    started!.view.adventurers.map(({ job, max_hp, attack }) => ({ job, max_hp, attack })),
+  ).toEqual([
+    { job: "paladin", max_hp: 2015, attack: 175 },
+    { job: "bowmaster", max_hp: 892, attack: 131 },
+  ]);
+  await assertIsolated(page);
+  await page.evaluate(() => window.e2eMode.advance!());
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const [ended] = await page.evaluate(() => window.e2eMode.ended);
+  expect(ended!.replay.play_mode).toBe("debug");
+  expect(ended!.replay.setup.job_levels).toEqual(started!.setup.job_levels);
+  expect(replaySession(ended!.replay).result).toEqual(ended!.result);
+  await assertIsolated(page);
+});

@@ -23,9 +23,11 @@ import {
   RULES_VERSION,
   TICKS_PER_SECOND,
   configSetup,
+  canonicalJobLevels,
   createViewBuffer,
   newSim,
   squadCount,
+  validateSetup,
   type Command,
   type EventKindValue,
   type Result,
@@ -152,6 +154,7 @@ function copyList(l: readonly string[]): readonly string[] {
 }
 
 function cloneSetup(s: Setup): Setup {
+  const jobLevels = canonicalJobLevels(s.job_levels);
   return {
     unlocked: {
       jobs: [...s.unlocked.jobs],
@@ -174,6 +177,7 @@ function cloneSetup(s: Setup): Setup {
     // A non-list is kept as it is, so the core's setup check reports it.
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: copyList(s.enemy_kinds) } : {}),
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: copyList(s.ultimate_jobs) } : {}),
+    ...(jobLevels !== undefined ? { job_levels: jobLevels } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.apex_kinds !== undefined ? { apex_kinds: copyList(s.apex_kinds) } : {}),
@@ -351,6 +355,16 @@ export class Session {
       throw new RangeError("session: invalid play mode");
     }
     this.playMode = cfg.playMode;
+
+    // This preparation is deliberately not a normal-profile entitlement yet.
+    // Validate before object spread can turn an invalid object into an empty record.
+    if (cfg.setup?.job_levels !== undefined) {
+      if (this.playMode !== "debug") {
+        throw new RangeError("session: job_levels requires debug play mode");
+      }
+      const errors = validateSetup(cfg.setup);
+      if (errors.length > 0) throw new RangeError(errors.join("\n"));
+    }
 
     this.speed = speed;
     this.maxCatchUpTicks = maxCatchUpTicks;
