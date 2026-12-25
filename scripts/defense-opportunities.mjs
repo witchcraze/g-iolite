@@ -25,15 +25,15 @@ import {
   EV_REVIVE,
 } from "@g-iolite/core";
 import { resolveSetupPreset } from "@g-iolite/session";
-import { botSeed, botSeedStr, play } from "../dist/index.js";
+import { botSeed, botSeedStr, play } from "../packages/batch/dist/index.js";
 import {
   measurementSource,
   SIMULATION_INPUT_PATHS,
   SESSION_PRESET_INPUT_PATHS,
-} from "./measurement-source.mjs";
+} from "../packages/batch/experiments/measurement-source.mjs";
 
 const cache = ".cache/487",
-  path = "packages/batch/experiments/defense-opportunities.mjs";
+  path = "scripts/defense-opportunities.mjs";
 const provenance = measurementSource({
   inputPaths: [
     ...SIMULATION_INPUT_PATHS,
