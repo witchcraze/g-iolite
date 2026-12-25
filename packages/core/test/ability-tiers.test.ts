@@ -98,6 +98,51 @@ describe("v3 ability acquisition migration (#453)", () => {
     },
   );
 
+  it("keeps previously purchased slots and all distinct cross-lineage equipment", () => {
+    const multi = {
+      ...original,
+      schema_version: 2,
+      opened: [
+        ...original.opened,
+        "job_knight",
+        "job_paladin",
+        "ability_slots_warrior_2",
+        "ability_slots_warrior_3",
+      ],
+      formation: {
+        squad_jobs: ["paladin", "knight"],
+        abilities: [
+          { job: "paladin", ability: "charge" },
+          { job: "paladin", ability: "burst" },
+          { job: "paladin", ability: "retreat" },
+          { job: "knight", ability: "high_ground" },
+          { job: "knight", ability: "quick_cast" },
+        ],
+        goddess_squads: [1],
+      },
+    };
+    const migrated = value(readProfile(JSON.stringify(multi)));
+    expect(migrated.formation).toEqual(multi.formation);
+    expect(migrated.opened).toEqual(multi.opened);
+    expect(migrated.stars).toBe(multi.stars);
+    expect(migrated.legacy_abilities).toEqual(
+      LEGACY.filter((id) => id !== "ability_taunt" && id !== "ability_charge"),
+    );
+    const setup = value(planRun(migrated, migrated.formation!)).setup;
+    expect(setup.ability_slots).toEqual({ knight: 2, paladin: 3 });
+    expect(setup.abilities).toHaveLength(5);
+    expect(setup.unlocked.jobs).toEqual([
+      "warrior",
+      "archer",
+      "mage",
+      "priest",
+      "knight",
+      "paladin",
+    ]);
+    expect(setup.ultimate_jobs).toEqual(["knight", "paladin"]);
+    expect(value(readProfile(writeProfile(migrated)))).toEqual(migrated);
+  });
+
   it("removes only an exception whose rank has since been bought", () => {
     const migrated = value(readProfile(JSON.stringify({ ...original, schema_version: 2 })));
     const knight = value(openItem(migrated, "job_knight"));

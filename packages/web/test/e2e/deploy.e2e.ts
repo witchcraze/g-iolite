@@ -1102,11 +1102,13 @@ test("rank-conditioned purchase and legacy ability survive normal Worker and rel
       .getByRole("button", { name: /開ける/ })
       .click();
     await expect(row(id)).toHaveAttribute("data-status", "open");
+    // Opening an item remounts the chart; respect the existing 500ms press guard.
+    await page.waitForTimeout(500);
   };
   await expect(row("ability_charge")).toHaveAttribute("data-status", "open");
   await expect(row("ability_charge")).toContainText("旧購入済み（取得条件の経過措置）");
   await expect(row("ability_taunt")).toHaveAttribute("data-status", "locked");
-  await expect(row("ability_taunt")).toContainText("職：騎士");
+  await expect(row("ability_taunt")).toContainText("職：重騎士");
   const archer = dialog.locator("#formation-ability-archer");
   await expect(archer).toHaveValue("charge");
   await expect(archer.locator('option[value="taunt"]')).toHaveCount(0);
