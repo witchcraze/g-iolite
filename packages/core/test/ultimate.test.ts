@@ -144,6 +144,9 @@ describe("ultimate trial permissions and lifecycle (#156)", () => {
     expect(a.result()).toEqual(b.result());
     expect(a.checkpoints()).toEqual(b.checkpoints());
     expect(a.view().squads[0]!.ultimate).toBeUndefined();
+    a.step([tech(a)]);
+    expect(a.result().record.rejected[0]?.reason).toBe(RejectReason.UltimateLocked);
+    expect(a.result().record.commands_accepted).toBe(0);
   });
 
   it("starts CD on first deployment even with off-job starting members, never on reinforcements or revival", () => {
@@ -372,13 +375,16 @@ describe("all eight techniques use the actual role, reach, cap and multiplier", 
       overlap = enemy(200),
       b = enemy(600),
       outside = enemy(601);
+    const corner = enemy(200);
+    corner.pos = at(200, 200); // inside broad rectangle, outside both actual circles
     const damage = c.advs[0]!.attack * 3;
     expect(s.view().squads[0]!.ultimate?.target_count).toBe(3);
     command(tech(s));
-    expect([a.hp, overlap.hp, b.hp, outside.hp]).toEqual([
+    expect([a.hp, overlap.hp, b.hp, outside.hp, corner.hp]).toEqual([
       10000 - damage,
       10000 - 2 * damage,
       10000 - damage,
+      10000,
       10000,
     ]);
   });
@@ -530,7 +536,8 @@ describe("rewards, stride reach and real input replay", () => {
     const unused = newSim({ seed: 1, setup: { ...st, ultimate_jobs: ["archmage"] } });
     const trial = newSim({ seed: 1, setup: st });
     expect(inner(unused).nearRange).toBe(inner(baseline).nearRange);
-    expect(inner(trial).nearRange).toBe(Math.max(inner(baseline).nearRange, 6000));
+    expect(inner(baseline).nearRange).toBeLessThan(6000);
+    expect(inner(trial).nearRange).toBe(6000);
   });
 
   it("commits a real standing Hikui kill through ordinary rewards, and its escort cannot repeat a dead owner", () => {

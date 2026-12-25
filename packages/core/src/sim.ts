@@ -1567,6 +1567,23 @@ export class Sim {
     if (casters.length === 0) return { reason: RejectReason.UltimateNoCaster, remaining, targets };
     const radius = Math.max(1, this.scaled(def.radius));
     const limit = (radius + 1) * (radius + 1);
+    // Cheap exact broad phase for ready squads. Its bounds come from the
+    // current casters, not a potentially stale combat grid; the per-caster
+    // circle below still decides reach for dispersed formations.
+    let minX = casters[0]!.pos.x,
+      maxX = minX;
+    let minY = casters[0]!.pos.y,
+      maxY = minY;
+    for (const a of casters) {
+      minX = Math.min(minX, a.pos.x);
+      maxX = Math.max(maxX, a.pos.x);
+      minY = Math.min(minY, a.pos.y);
+      maxY = Math.max(maxY, a.pos.y);
+    }
+    minX -= radius;
+    maxX += radius;
+    minY -= radius;
+    maxY += radius;
     const consider = (
       kind: UltimateTargetKind,
       target: UltimateTarget["target"],
@@ -1574,6 +1591,8 @@ export class Sim {
       rank: number,
       maximum: number,
     ): void => {
+      const { x, y } = target.pos;
+      if (x < minX || x > maxX || y < minY || y > maxY) return;
       let d2 = limit;
       let sum = 0;
       for (const caster of casters) {
