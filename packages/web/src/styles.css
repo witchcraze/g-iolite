@@ -1079,6 +1079,13 @@ body,
   border-radius: 4px;
   background: #1e293b;
 }
+/* Show selected IDs and comparison hints outside the narrow native picker. */
+.debug-launch .debug-choice-summary {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
 .debug-launch .debug-details {
   display: flex;
   align-items: center;
