@@ -273,6 +273,9 @@ describe("run-local ability TP purchases (#477)", () => {
     const bound = [c.nearRange, c.topAdvSpeed];
     const old = createViewBuffer();
     expect(sim.viewInto(old)).toEqual(sim.view());
+    const first = offer(sim, 1, "snipe")!;
+    expect(first.next_effects?.before[0]?.amount).toBe(115);
+    expect(first.next_effects?.after[0]?.amount).toBe(135);
     sim.step([
       ...Array.from({ length: 4 }, () => buy(1, "high_ground")),
       ...Array.from({ length: 4 }, () => buy(1, "quick_cast")),
@@ -285,6 +288,8 @@ describe("run-local ability TP purchases (#477)", () => {
     expect(c.st[0]!.quickPct).toBe(5);
     expect(sim.view().adventurers[0]!.interval).toBe(c.st[0]!.interval);
     expect(sim.viewInto(old)).toEqual(sim.view());
+    expect(offer(sim, 1, "quick_cast")!.next_effects).toBeUndefined();
+    expect(first.next_effects?.before[0]?.amount).toBe(115);
     const plain = newSim({ seed: 1, setup: defaultSetup() });
     expect(plain.viewInto(old)).toEqual(plain.view());
     expect(plain.viewInto(old).squads.every((q) => !Object.hasOwn(q, "ability_upgrades"))).toBe(

@@ -50,7 +50,6 @@ declare global {
       adjutants?: readonly boolean[];
       saved: () => string | null;
       advance?: (speed?: number) => void;
-      submitTestCommand?: (command: CommandInput) => void;
     };
   }
 }
@@ -133,8 +132,6 @@ function hookMode({
         }
       });
       trace.advance = (speed = 60) => post.call(this, { type: "set_speed", speed });
-      trace.submitTestCommand = (command) =>
-        post.call(this, { type: "command", source: "player", command });
       // Only the explicitly routed test Worker below understands this fixture message.
       trace.advanceClockMs = (ms) => {
         post.call(this, { type: "e2e_clock_advance", ms } as unknown as WorkerRequest);
@@ -1108,21 +1105,24 @@ test("individual ultimate growth stays in debug and casts through the real Worke
   await assertIsolated(page);
 });
 
-test("ability TP trial applies real Worker purchase commands without normal storage (#477)", async ({
+test("ability TP trial uses the real control panel and Worker without normal storage (#479)", async ({
   page,
 }) => {
   await page.route("**/api/me", (route) =>
     route.fulfill({ json: { status: "guest", providers: ["google"] } }),
   );
+  await installFixedWorkerClock(page);
   await page.goto("/?mode=normal&setup=ability_tp_trial&seed=1");
   await expect(formation(page)).toBeVisible();
   await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
   await formation(page).getByRole("button", { name: "ランを始める" }).click();
   await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
   expect((await starts(page))[0]!.setup?.ability_tp_trial).toBeUndefined();
+  await expect(page.locator(".control-abilities")).toBeHidden();
+  await expect(page.locator(".deploy-btn")).toBeHidden();
   await page.goto("/?mode=debug");
   await chooser(page).getByLabel("試遊する準備").selectOption("ability_tp_trial");
-  await expect(chooser(page)).toContainText("購入UI・女神判断は後続");
+  await expect(chooser(page)).toContainText("購入は部隊パネルから");
   await chooser(page)
     .getByLabel(/シード/)
     .fill("1");
@@ -1130,7 +1130,8 @@ test("ability TP trial applies real Worker purchase commands without normal stor
   await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
   await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
   const [started] = await page.evaluate(() => window.e2eMode.started);
-  expect(started!.setup).toEqual(resolveSetupPreset("ability_tp_trial"));
+  const setup = resolveSetupPreset("ability_tp_trial");
+  expect(started!.setup).toEqual(setup);
   expect(started!.view.squads[0]!.ability_upgrades![0]).toMatchObject({
     ability: "snipe",
     level: 0,
@@ -1138,21 +1139,95 @@ test("ability TP trial applies real Worker purchase commands without normal stor
     next_cost: 4,
     ready: true,
   });
-  await page.evaluate(() => {
-    window.e2eMode.submitTestCommand!({ type: "buy", squad: 1, node: "ability_upgrade:snipe" });
-    window.e2eMode.advance!();
-  });
+  const reference = new Session({ seed: 1, setup, playMode: "debug" });
+  const squad = (n: number) => page.getByRole("button", { name: new RegExp(`^部隊${n}・`) });
+  const ability = (label: string) =>
+    page.getByRole("button", { name: new RegExp(`^${label} TP強化`) });
+  const advance = async (ticks: number) => {
+    await page.evaluate((ms) => {
+      window.e2eMode.advance!(1);
+      window.e2eMode.advanceClockMs!(ms);
+    }, ticks * MS_PER_TICK);
+    await expect
+      .poll(() => page.evaluate(() => window.e2eMode.latestState?.tick))
+      .toBe(reference.tick());
+    expect(await page.evaluate(() => window.e2eMode.latestState!.view)).toEqual(reference.view());
+  };
+  const buy = async (button: ReturnType<typeof ability>, q: number, node: string) => {
+    await button.click();
+    reference.enqueue({ type: "buy", squad: q, node }, "player");
+    expect(reference.stepOnce().rejections).toEqual([]);
+    await advance(1);
+  };
+  await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv0\/4・4 TP.*購入可/);
+  await expect(ability("狙い撃ち")).toContainText("特効加算 115→135%");
+  const goddess = page.locator(".goddess-btn");
+  await goddess.click();
+  await expect(ability("狙い撃ち")).toBeDisabled();
+  await expect(ability("狙い撃ち")).toContainText("女神ON");
+  await goddess.click();
+  await expect.poll(() => page.evaluate(() => window.e2eMode.adjutants?.[0])).toBe(false);
+  await buy(ability("狙い撃ち"), 1, "ability_upgrade:snipe");
+  await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv1\/4・16 TP/);
+  await squad(3).click();
+  await expect(page.locator(".deploy-btn")).toBeDisabled();
+  await expect(ability("火球")).toBeDisabled();
+  await expect(ability("火球")).toContainText("未出撃");
+  // All three offers fit with existing purchases and tools at phone and PC widths.
+  for (const width of [360, 412, 1280]) {
+    await page.setViewportSize({ width, height: 768 });
+    for (const control of await page.locator("#control-panel .control-btn:visible").all()) {
+      const rect = (await control.boundingBox())!;
+      expect(rect.width).toBeGreaterThanOrEqual(40);
+      expect(rect.height).toBeGreaterThanOrEqual(40);
+      expect(rect.x).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+    }
+  }
+  await squad(2).click();
+  await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv0\/4.*未出撃/);
+  const recruit = page.locator(".buy-btn").first();
+  await expect(recruit).toHaveAccessibleName(/^増員/);
+  await expect(recruit).toBeDisabled();
+  await buy(page.locator(".deploy-btn"), 2, "deploy");
+  await expect(page.locator(".deploy-btn")).toBeHidden();
+  await buy(ability("狙い撃ち"), 2, "ability_upgrade:snipe");
+  await buy(recruit, 2, "recruit");
+  await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv1\/4/);
+  expect(reference.view().squads[1]!.members).toBe(2);
+
+  // A real battle loss at a deterministic tick provides the revival boundary.
+  const beforeDown = reference.tick();
+  while (
+    !reference.over() &&
+    !reference
+      .view()
+      .squads.slice(0, 2)
+      .some((q) => q.downed > 0)
+  ) {
+    reference.stepOnce();
+  }
+  expect(reference.over()).toBe(false);
+  await advance(reference.tick() - beforeDown);
+  const q = reference.view().squads.findIndex((row) => row.downed > 0) + 1;
+  await squad(q).click();
+  await buy(page.getByRole("button", { name: /^その場の復活/ }), q, "revive");
+  await expect(ability("狙い撃ち")).toHaveAccessibleName(/Lv1\/4/);
+  const beforeEnd = reference.tick();
+  while (!reference.over()) reference.stepOnce();
+  await page.evaluate(
+    (ms) => window.e2eMode.advanceClockMs!(ms),
+    (reference.tick() - beforeEnd) * MS_PER_TICK,
+  );
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   const [ended] = await page.evaluate(() => window.e2eMode.ended);
   expect(ended!.replay.setup.ability_tp_trial).toBe(true);
-  expect(ended!.replay.commands).toContainEqual(
-    expect.objectContaining({ type: "buy", squad: 1, node: "ability_upgrade:snipe" }),
-  );
   expect(ended!.result.record.loot_spent).toContainEqual({
     node: "ability_upgrade:snipe",
-    count: 1,
-    loot_centi: 400,
+    count: 2,
+    loot_centi: 800,
   });
+  expect(ended!.result).toEqual(reference.result());
   expect(replaySession(ended!.replay).result).toEqual(ended!.result);
   await assertIsolated(page);
 });

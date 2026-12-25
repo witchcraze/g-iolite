@@ -1438,6 +1438,10 @@ export class Sim {
       row.next_cost = quote.nextCost;
       row.ready = reason === "";
       row.effect_changes = changes;
+      if (next === undefined) delete row.next_effects;
+      else if (row.next_effects?.before !== current || row.next_effects.after !== next) {
+        row.next_effects = { before: current, after: next };
+      }
       if (reason !== "") row.reason = reason;
       else delete row.reason;
       rows[i] = row;
