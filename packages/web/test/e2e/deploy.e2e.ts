@@ -1,5 +1,11 @@
-import { runSim } from "@g-iolite/core";
-import { replaySession, resolveSetupPreset } from "@g-iolite/session";
+import { RUN_TICKS, runSim } from "@g-iolite/core";
+import {
+  MS_PER_TICK,
+  Session,
+  adjutantKindForPreset,
+  replaySession,
+  resolveSetupPreset,
+} from "@g-iolite/session";
 import type {
   CommandInput,
   WorkerRequest,
@@ -7,6 +13,7 @@ import type {
   SessionRejection,
 } from "@g-iolite/session";
 import { expect, test } from "@playwright/test";
+import { installFixedWorkerClock } from "./fixedWorkerClock.js";
 
 type State = Extract<WorkerResponse, { type: "started" | "tick" }>;
 type Ack = Extract<WorkerResponse, { type: "command_ack" }>;
@@ -23,9 +30,11 @@ declare global {
       pauses: number[];
       ended: boolean;
       finished: Ended | null;
+      adjutants?: readonly boolean[];
     };
     e2eScaleAdjutants?: readonly boolean[];
     e2eFinishDeployment: (() => void) | null;
+    e2eAdvanceDeploymentClock?: (ms: number) => void;
     e2eAdvanceUntilDown: ((squad: number) => void) | null;
   }
 }
@@ -37,7 +46,9 @@ declare global {
  * This changes only the test clock (and an optional fixed normal-run seed),
  * not the production setup or commands.
  */
-function traceDeployment(seed?: number): void {
+function traceDeployment(options?: number | { fixedClock: boolean }): void {
+  const fixedClock = typeof options === "object" && options.fixedClock;
+  const seed = typeof options === "number" ? options : undefined;
   const trace: Window["e2eDeploy"] = (window.e2eDeploy = {
     commands: [],
     acks: [],
@@ -57,6 +68,15 @@ function traceDeployment(seed?: number): void {
   Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
     if (message.type === "start") {
       window.e2eFinishDeployment = () => speed(this, 60);
+      if (fixedClock) {
+        // The 8-squad fixture explicitly advances the mounted Worker's clock.
+        window.e2eAdvanceDeploymentClock = (ms) => {
+          send.call(this, { type: "e2e_clock_advance", ms } as unknown as WorkerRequest);
+          // Wake the real host's poll at the new clock boundary without
+          // changing speed. Do not depend on native interval scheduling.
+          speed(this, 1);
+        };
+      }
       window.e2eAdvanceUntilDown = (squad) => {
         goal = { downedSquad: squad };
         speed(this, 4);
@@ -64,6 +84,8 @@ function traceDeployment(seed?: number): void {
       this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
         const data = event.data;
         if (data.type === "command_ack") trace.acks.push(data);
+        if (data.type === "started" || data.type === "adjutant_state")
+          trace.adjutants = data.adjutantSquads;
         if (data.type === "ended") {
           trace.ended = true;
           trace.finished = data;
@@ -83,13 +105,17 @@ function traceDeployment(seed?: number): void {
           if (reached) {
             goal = null;
             trace.pauses.push(data.tick);
-            speed(this, 0.001);
+            if (!fixedClock) speed(this, 0.001);
           }
         }
       });
       send.call(this, {
         ...message,
-        config: { ...message.config, ...(seed === undefined ? {} : { seed }), speed: 0.001 },
+        config: {
+          ...message.config,
+          ...(seed === undefined ? {} : { seed }),
+          speed: fixedClock ? 1 : 0.001,
+        },
       });
       return;
     }
@@ -104,15 +130,15 @@ function traceDeployment(seed?: number): void {
           squad: cmd.squad,
           members: (trace.state?.view.squads[cmd.squad - 1]?.members ?? 0) + 1,
         };
-        speed(this, 1);
+        if (!fixedClock) speed(this, 1);
       } else if (cmd.type === "buy" && (cmd.node === "upgrade" || cmd.node === "revive")) {
         goal = { tick: trace.state!.tick + 1 };
-        speed(this, 1);
+        if (!fixedClock) speed(this, 1);
       }
     }
     if (message.type === "set_squad_adjutant" && message.adjutant !== null) {
       goal = { squad: message.squad, members: 1 };
-      speed(this, 1);
+      if (!fixedClock) speed(this, 1);
     }
   };
 }
@@ -506,16 +532,28 @@ for (const viewport of [
     }) => {
       const saved = JSON.stringify({ schema_version: 2, stars: 777, opened: [], formation: null });
       await page.addInitScript((text) => localStorage.setItem("g-iolite.profile", text), saved);
-      await page.addInitScript(traceDeployment);
+      await installFixedWorkerClock(page);
+      await page.addInitScript(traceDeployment, { fixedClock: true });
       await page.goto("/?mode=debug&seed=2&setup=squads_8_trial");
       const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
       const purchase = () => page.locator(".buy-btn").first();
       const view = () => page.evaluate(() => window.e2eDeploy.state!.view);
+      const advanceTicks = async (ticks = 1) => {
+        const prior = (await view()).tick;
+        await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), ticks * MS_PER_TICK);
+        await expect.poll(async () => (await view()).tick).toBe(prior + ticks);
+      };
+      const oracle = new Session({
+        seed: 2,
+        setup: resolveSetupPreset("squads_8_trial"),
+        playMode: "debug",
+      });
       await expect(squad(1)).toHaveAccessibleName(/戦士 2人/);
       await expect(page.locator(".squad-btn:visible")).toHaveCount(8);
       const first = await view();
       expect(first.squads.map((q) => q.members)).toEqual([2, 0, 0, 0, 0, 0, 0, 0]);
       expect(first.loot).toBe(600);
+      expect(first.tick).toBe(0);
       // A distant slot can scroll into view and still cannot skip earlier slots.
       await squad(8).click();
       await expect(squad(8)).toHaveAttribute("aria-pressed", "true");
@@ -535,33 +573,85 @@ for (const viewport of [
         await expect(purchase()).toHaveAccessibleName(/^出撃/);
         const before = await view();
         await purchase().click();
+        await expect.poll(() => page.evaluate(() => window.e2eDeploy.acks.length)).toBe(q - 1);
+        expect(await page.evaluate(() => window.e2eDeploy.acks.at(-1))).toMatchObject({
+          queued: true,
+          scheduledTick: before.tick,
+        });
+        await advanceTicks();
+        expect(oracle.enqueue({ type: "buy", squad: q, node: "deploy" }).queued).toBe(true);
+        oracle.stepOnce();
         await expect.poll(async () => (await view()).squads[q - 1]!.members).toBe(1);
         await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(q - 1);
         const after = await view();
         expect(after.next_deploy_squad).toBe(q + 1);
         expect(after.loot).toBe(before.loot - before.deploy_cost);
       }
+      expect(await view()).toEqual(oracle.view());
       await squad(8).click();
       // The actual goddess assigned to squad 8 can deploy its slot and locks manual purchases.
       await page.getByRole("button", { name: /^女神: OFF/ }).click();
       await expect(purchase()).toBeDisabled();
-      await expect.poll(async () => (await view()).squads[7]!.members, { timeout: 15000 }).toBe(1);
+      await expect.poll(() => page.evaluate(() => window.e2eDeploy.adjutants?.[7])).toBe(true);
+      // Determine the first actual deployment boundary from the same Node
+      // Session. The browser Worker progresses independently to that exact
+      // tick; neither its commands nor its View is replaced. Preserve the
+      // previous 15-second (1x) logical decision limit.
+      oracle.setSquadAdjutant(8, { kind: adjutantKindForPreset("squads_8_trial") });
+      const goddessStart = oracle.tick();
+      while (oracle.tick() < goddessStart + 150 && oracle.view().squads[7]!.members === 0)
+        oracle.stepOnce();
+      expect(oracle.view().squads[7]!.members).toBe(1);
+      await advanceTicks(oracle.tick() - goddessStart);
+      expect(await view()).toEqual(oracle.view());
+      expect((await view()).squads[7]!.members).toBe(1);
+      expect(await page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(7);
       expect((await view()).next_deploy_squad).toBe(0);
       await page.getByRole("button", { name: /^女神: ON/ }).click();
+      await expect.poll(() => page.evaluate(() => window.e2eDeploy.adjutants?.[7])).toBe(false);
+      oracle.setSquadAdjutant(8, null);
       await expect(purchase()).toBeEnabled();
       // High squad individual purchase and result replay via production Worker.
+      const beforeRecruit = await view();
       await purchase().click();
+      await expect.poll(() => page.evaluate(() => window.e2eDeploy.acks.length)).toBe(7);
+      expect(await page.evaluate(() => window.e2eDeploy.acks.at(-1))).toMatchObject({
+        queued: true,
+        scheduledTick: beforeRecruit.tick,
+      });
+      await advanceTicks();
+      expect(oracle.enqueue({ type: "buy", squad: 8, node: "recruit" }).queued).toBe(true);
+      oracle.stepOnce();
+      expect(await view()).toEqual(oracle.view());
       await expect.poll(async () => (await view()).squads[7]!.members).toBe(2);
+      expect(await page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(8);
       expect(
         await page.evaluate(() => window.e2eDeploy.commands.map((c) => [c.squad, c.node])),
       ).toEqual([...Array.from({ length: 6 }, (_, i) => [2 + i, "deploy"]), [8, "recruit"]]);
-      await page.evaluate(() => window.e2eFinishDeployment!());
+      // Request enough logical time for the actual run to reach any terminal
+      // outcome. Existing Worker catch-up chunk limits remain in force.
+      await page.evaluate(
+        (ms) => window.e2eAdvanceDeploymentClock!(ms),
+        (RUN_TICKS - (await view()).tick) * MS_PER_TICK,
+      );
       await expect
         .poll(() => page.evaluate(() => window.e2eDeploy.ended), { timeout: 30000 })
         .toBe(true);
+      await expect(page.getByRole("dialog", { name: "ラン結果の内訳" })).toBeVisible();
       const trace = await page.evaluate(() => window.e2eDeploy.finished!);
+      expect(
+        trace.replay.commands.some(
+          (cmd, i) =>
+            cmd.type === "buy" &&
+            cmd.node === "deploy" &&
+            cmd.squad === 8 &&
+            trace.replay.command_sources[i] === "adjutant",
+        ),
+      ).toBe(true);
       expect(trace.replay.play_mode).toBe("debug");
       expect(trace.replay.setup).toEqual(resolveSetupPreset("squads_8_trial"));
+      while (!oracle.over()) oracle.stepOnce();
+      expect(trace.result).toEqual(oracle.result());
       expect(replaySession(trace.replay).result).toEqual(trace.result);
       expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(saved);
     });

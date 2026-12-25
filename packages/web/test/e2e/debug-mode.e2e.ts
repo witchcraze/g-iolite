@@ -15,6 +15,7 @@ import {
   type WorkerResponse,
 } from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
+import { installFixedWorkerClock } from "./fixedWorkerClock.js";
 
 const PROFILE_KEY = "g-iolite.profile";
 const SAVE: SavedProfile = {
@@ -125,8 +126,11 @@ function hookMode({
       });
       trace.advance = (speed = 60) => post.call(this, { type: "set_speed", speed });
       // Only the explicitly routed test Worker below understands this fixture message.
-      trace.advanceClockMs = (ms) =>
+      trace.advanceClockMs = (ms) => {
         post.call(this, { type: "e2e_clock_advance", ms } as unknown as WorkerRequest);
+        // Same-speed input wakes the real WorkerHost at the fixed clock boundary.
+        post.call(this, { type: "set_speed", speed: 1 });
+      };
       post.call(this, { ...message, config: { ...message.config, speed: 0.001 } });
     } else {
       if (message.type === "command" && message.command.type === "ultimate")
@@ -276,29 +280,6 @@ for (const preset of ["jobs_silver_ultimate", "jobs_gold_ultimate"] as const) {
       ),
     ).toBe(false);
     await expect(page.locator(".ultimate-btn")).toHaveCount(0);
-  });
-}
-
-/**
- * Replace only the real Worker's wall clock for this test. Native timer callbacks
- * still drive the actual built SessionWorkerHost; the fixture message advances
- * its clock by an exact amount and is never forwarded to the production host.
- * No command, setup, simulation step, View or result is synthesized.
- */
-async function installFixedWorkerClock(page: Page): Promise<void> {
-  await page.context().route("**/assets/worker-*.js", async (route) => {
-    const response = await route.fetch();
-    const prefix = `
-      let e2eWorkerClockMs = 0;
-      Object.defineProperty(performance, "now", { value: () => e2eWorkerClockMs });
-      self.addEventListener("message", (event) => {
-        if (event.data?.type === "e2e_clock_advance") {
-          event.stopImmediatePropagation();
-          e2eWorkerClockMs += event.data.ms;
-        }
-      });
-    `;
-    await route.fulfill({ response, body: prefix + "\n" + (await response.text()) });
   });
 }
 
