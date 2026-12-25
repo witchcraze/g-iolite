@@ -1,0 +1,665 @@
+{
+  "measurement_format": 1,
+  "purpose": "#430 role-dependent primary attack target priority (isolated comparison)",
+  "measured_at": "2026-12-25T09:37:19.418Z",
+  "mode": "full",
+  "sources": {
+    "base": {
+      "kind": "main",
+      "commit": "962810a3095d6ab135b8cebd0c224425500307bc",
+      "tree": "233926220477bb9603d7b38aa8850f0519f78aa3",
+      "input_objects": {
+        "packages/core/src": "02fc8fadff919a81eefffc758da0b4ac2fcd494f",
+        "packages/bots/src": "16717ea0cfb816ecea42f884a5dde09594e65fa7",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/batch/configs": "4e6ed66683960bbca2e4312452540e35d528d5c1",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db"
+      },
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "sim_raw_sha": "098a66f5e0b45b5920d6983e6cce964953ac6aa708ca1b1884d7cd2734778f3f"
+    },
+    "isolated_base": {
+      "kind": "experiment",
+      "commit": "962810a3095d6ab135b8cebd0c224425500307bc",
+      "tree": "233926220477bb9603d7b38aa8850f0519f78aa3",
+      "input_objects": {
+        "packages/core/src": "02fc8fadff919a81eefffc758da0b4ac2fcd494f",
+        "packages/bots/src": "16717ea0cfb816ecea42f884a5dde09594e65fa7",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/batch/configs": "4e6ed66683960bbca2e4312452540e35d528d5c1",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db"
+      },
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "policy": "base",
+      "source_script": "packages/batch/experiments/target-priority.mjs",
+      "script_sha": "b61bd4e0ed3b43e7c237e176474710da24d5c04cf3fe2ec1c94fe44419ded46b",
+      "sim_sha": "84b161ff36560191cff8dd18e0e6fb1599feb413b6c4aeaaf69c8d6a0a64e30f"
+    },
+    "isolated_tag": {
+      "kind": "experiment",
+      "commit": "962810a3095d6ab135b8cebd0c224425500307bc",
+      "tree": "233926220477bb9603d7b38aa8850f0519f78aa3",
+      "input_objects": {
+        "packages/core/src": "02fc8fadff919a81eefffc758da0b4ac2fcd494f",
+        "packages/bots/src": "16717ea0cfb816ecea42f884a5dde09594e65fa7",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/batch/configs": "4e6ed66683960bbca2e4312452540e35d528d5c1",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db"
+      },
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "policy": "tag",
+      "source_script": "packages/batch/experiments/target-priority.mjs",
+      "script_sha": "b61bd4e0ed3b43e7c237e176474710da24d5c04cf3fe2ec1c94fe44419ded46b",
+      "sim_sha": "c1c4c43e16fdf33416a412b0f8e49078d14cff8011fb47cb9307e8468df770af"
+    },
+    "isolated_density": {
+      "kind": "experiment",
+      "commit": "962810a3095d6ab135b8cebd0c224425500307bc",
+      "tree": "233926220477bb9603d7b38aa8850f0519f78aa3",
+      "input_objects": {
+        "packages/core/src": "02fc8fadff919a81eefffc758da0b4ac2fcd494f",
+        "packages/bots/src": "16717ea0cfb816ecea42f884a5dde09594e65fa7",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/batch/configs": "4e6ed66683960bbca2e4312452540e35d528d5c1",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db"
+      },
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "policy": "density",
+      "source_script": "packages/batch/experiments/target-priority.mjs",
+      "script_sha": "b61bd4e0ed3b43e7c237e176474710da24d5c04cf3fe2ec1c94fe44419ded46b",
+      "sim_sha": "7cfe4966a8e91fd54277cd820ffe1e5326b11bde0a3fc3f6717ffcbd3b266e0c"
+    },
+    "isolated_combined": {
+      "kind": "experiment",
+      "commit": "962810a3095d6ab135b8cebd0c224425500307bc",
+      "tree": "233926220477bb9603d7b38aa8850f0519f78aa3",
+      "input_objects": {
+        "packages/core/src": "02fc8fadff919a81eefffc758da0b4ac2fcd494f",
+        "packages/bots/src": "16717ea0cfb816ecea42f884a5dde09594e65fa7",
+        "packages/batch/src": "3895e782819f896900dcde68e9f0321f08d1b671",
+        "packages/batch/configs": "4e6ed66683960bbca2e4312452540e35d528d5c1",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "960958de716fd14230fdbba54e764133959b5b53",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db"
+      },
+      "rules": 24,
+      "runtime": "v26.15.1",
+      "policy": "combined",
+      "source_script": "packages/batch/experiments/target-priority.mjs",
+      "script_sha": "b61bd4e0ed3b43e7c237e176474710da24d5c04cf3fe2ec1c94fe44419ded46b",
+      "sim_sha": "9d84b89826e1f9bfdd0f44a8f3166a08f9ab43a4a5837db0bccd8cc1e52dfb73"
+    }
+  },
+  "cases": [
+    {"name":"bronze/reactive/0/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"reactive","bot_seed_base":1,"bot_seed_effective":"16371180224515968467","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[6255.5,64280],"won":[0,0],"end":[7188.5,72759],"depth":[6,59],"kills":[1826,19416],"apex":[2,19],"nests":[4,39],"arrivals":[47,411],"downs":[60.5,593],"guildLoss":[30311,261718],"arrivedHp":[43038,310440],"incoming":[177489,1711100],"primary":[5656.5,58627],"tagged":[77.5,745],"escortPrimary":[10.5,93],"nestPrimary":[139.5,1377],"generated":[1498559.5,15300071],"effective":[1206342,12515323],"waste":[245158,2784748],"splashHits":[0,0],"carryHits":[0,0],"accepted":[71.5,701],"rejected":[0,0]}}},
+    {"name":"bronze/reactive/0/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"reactive","bot_seed_base":1,"bot_seed_effective":"16371180224515968467","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[6255.5,64280],"won":[0,0],"end":[7188.5,72759],"depth":[6,59],"kills":[1826,19416],"apex":[2,19],"nests":[4,39],"arrivals":[47,411],"downs":[60.5,593],"guildLoss":[30311,261718],"arrivedHp":[43038,310440],"incoming":[177489,1711100],"primary":[5656.5,58627],"tagged":[77.5,745],"escortPrimary":[10.5,93],"nestPrimary":[139.5,1377],"generated":[1498559.5,15300071],"effective":[1206342,12515323],"waste":[245158,2784748],"splashHits":[0,0],"carryHits":[0,0],"accepted":[71.5,701],"rejected":[0,0]}}},
+    {"name":"bronze/reactive/1/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"reactive","bot_seed_base":1,"bot_seed_effective":"16371180224515968467","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[4675,46540],"won":[0,0],"end":[6460.5,62294],"depth":[6.5,65],"kills":[1257,12807],"apex":[2.5,25],"nests":[4,40],"arrivals":[50,467],"downs":[59.5,606],"guildLoss":[32558,284427],"arrivedHp":[46868.5,388472],"incoming":[152832,1567694],"primary":[4531.5,43757],"tagged":[93.5,867],"escortPrimary":[10,97],"nestPrimary":[136,1407],"generated":[1075499,10747493],"effective":[927651,9198892],"waste":[147853,1548601],"splashHits":[0,0],"carryHits":[0,0],"accepted":[68,670],"rejected":[0,0]}}},
+    {"name":"bronze/reactive/1/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"reactive","bot_seed_base":1,"bot_seed_effective":"16371180224515968467","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[4675,46657],"won":[0,0],"end":[6484.5,62342],"depth":[6.5,65],"kills":[1271.5,12836],"apex":[2.5,25],"nests":[4,40],"arrivals":[51.5,479],"downs":[59.5,613],"guildLoss":[32981,291447],"arrivedHp":[46955,398869],"incoming":[154407,1578524],"primary":[4545.5,43859],"tagged":[94,868],"escortPrimary":[10,96],"nestPrimary":[136,1407],"generated":[1075499,10774255],"effective":[927651,9228320],"waste":[146190,1545935],"splashHits":[0,0],"carryHits":[0,0],"accepted":[68,670],"rejected":[0,0]}}},
+    {"name":"bronze/skilled_human/0/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"skilled_human","bot_seed_base":1,"bot_seed_effective":"11008297452310979733","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[10029.5,96297],"won":[0,4],"end":[8792.5,86803],"depth":[5,52],"kills":[3170.5,31735],"apex":[1,12],"nests":[3,33],"arrivals":[0,108],"downs":[26,304],"guildLoss":[10016,140158],"arrivedHp":[0,73434],"incoming":[96265.5,1225273],"primary":[6934.5,67468],"tagged":[72.5,713],"escortPrimary":[0,12],"nestPrimary":[125.5,1415],"generated":[2594832,24844022],"effective":[1923238,18330644],"waste":[678525,6513378],"splashHits":[3709.5,34984],"carryHits":[0,0],"accepted":[98,986],"rejected":[0,0]}}},
+    {"name":"bronze/skilled_human/0/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"skilled_human","bot_seed_base":1,"bot_seed_effective":"11008297452310979733","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[10258,100011],"won":[0,4],"end":[8898.5,87377],"depth":[5,53],"kills":[3320,32535],"apex":[1,13],"nests":[3,33],"arrivals":[0,86],"downs":[31.5,323],"guildLoss":[10016,131326],"arrivedHp":[0,59449],"incoming":[114786.5,1303036],"primary":[6842,68196],"tagged":[72.5,753],"escortPrimary":[0.5,18],"nestPrimary":[125.5,1415],"generated":[2636414,25702828],"effective":[1924987.5,19168065],"waste":[655589,6534763],"splashHits":[3842.5,37043],"carryHits":[0,0],"accepted":[98,993],"rejected":[0,0]}}},
+    {"name":"bronze/skilled_human/1/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"skilled_human","bot_seed_base":1,"bot_seed_effective":"11008297452310979733","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[10460,102822],"won":[0,2],"end":[8543.5,85290],"depth":[6,58],"kills":[3070,30952],"apex":[2,18],"nests":[3.5,36],"arrivals":[6.5,221],"downs":[47,445],"guildLoss":[11190,185380],"arrivedHp":[3949,155219],"incoming":[194830.5,1840377],"primary":[7188,74154],"tagged":[73,929],"escortPrimary":[0.5,8],"nestPrimary":[160,1680],"generated":[2663129.5,27031913],"effective":[2055262,20975208],"waste":[604854,6056705],"splashHits":[3715.5,36462],"carryHits":[0,0],"accepted":[100.5,1055],"rejected":[0,0]}}},
+    {"name":"bronze/skilled_human/1/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"skilled_human","bot_seed_base":1,"bot_seed_effective":"11008297452310979733","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[10656.5,107029],"won":[0,2],"end":[8610,86153],"depth":[6,58],"kills":[3208,32136],"apex":[2,18],"nests":[3.5,36],"arrivals":[4,122],"downs":[46,411],"guildLoss":[10257,142470],"arrivedHp":[2420,79580],"incoming":[194427.5,1740978],"primary":[7178,75054],"tagged":[73,927],"escortPrimary":[0.5,8],"nestPrimary":[160,1680],"generated":[2801553.5,28370695],"effective":[2082274.5,22019307],"waste":[653751.5,6351388],"splashHits":[3863,39202],"carryHits":[0,0],"accepted":[101.5,1063],"rejected":[0,0]}}},
+    {"name":"bronze/apprentice_all/0/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"apprentice_all","bot_seed_base":1,"bot_seed_effective":"12455949182121006634","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[8812,89091],"won":[0,2],"end":[8670,85337],"depth":[5,50],"kills":[3157,30308],"apex":[1,10],"nests":[3,35],"arrivals":[0,170],"downs":[18,245],"guildLoss":[10014,166628],"arrivedHp":[0,118275],"incoming":[100612.5,1144012],"primary":[6286,64559],"tagged":[46,579],"escortPrimary":[0,23],"nestPrimary":[108,1375],"generated":[2218329.5,22090096],"effective":[1642490,16631652],"waste":[552447,5458444],"splashHits":[2849,28893],"carryHits":[0,0],"accepted":[99.5,1033],"rejected":[1,15]}}},
+    {"name":"bronze/apprentice_all/0/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"apprentice_all","bot_seed_base":1,"bot_seed_effective":"12455949182121006634","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[8935.5,90689],"won":[0,2],"end":[8670,85647],"depth":[5,50],"kills":[3192.5,30787],"apex":[1,10],"nests":[3,35],"arrivals":[0,168],"downs":[17,232],"guildLoss":[10014,166280],"arrivedHp":[0,111889],"incoming":[95249.5,1090490],"primary":[6220,64440],"tagged":[46,579],"escortPrimary":[0,23],"nestPrimary":[108,1375],"generated":[2243408.5,22475463],"effective":[1664543,16960467],"waste":[567208,5514996],"splashHits":[3039,29898],"carryHits":[0,0],"accepted":[99.5,1035],"rejected":[2,18]}}},
+    {"name":"bronze/apprentice_all/1/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"apprentice_all","bot_seed_base":1,"bot_seed_effective":"12455949182121006634","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[8291,84432],"won":[0,2],"end":[8251,82143],"depth":[6,57],"kills":[2690,26630],"apex":[2,17],"nests":[3,32],"arrivals":[10,296],"downs":[37,361],"guildLoss":[12313,218159],"arrivedHp":[6265.5,219707],"incoming":[162354.5,1659092],"primary":[6597.5,66949],"tagged":[66.5,802],"escortPrimary":[0,7],"nestPrimary":[114,1223],"generated":[2044849.5,20667223],"effective":[1645743.5,16375076],"waste":[430433.5,4292147],"splashHits":[2510.5,25170],"carryHits":[0,0],"accepted":[105.5,1044],"rejected":[1,14]}}},
+    {"name":"bronze/apprentice_all/1/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["warrior","archer","mage","priest"],"start":[{"squad":1,"job":"warrior"},{"squad":1,"job":"archer"}],"abilities":[{"job":"warrior","ability":"brace"},{"job":"archer","ability":"snipe"},{"job":"mage","ability":"fireball"},{"job":"priest","ability":"blessing"}],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"apprentice_all","bot_seed_base":1,"bot_seed_effective":"12455949182121006634","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[9033,87872],"won":[0,2],"end":[8373,83033],"depth":[6,57],"kills":[2825.5,27599],"apex":[2,17],"nests":[3,32],"arrivals":[9.5,194],"downs":[38,349],"guildLoss":[10796,172603],"arrivedHp":[6635,146726],"incoming":[168791,1635981],"primary":[6983.5,68384],"tagged":[66.5,790],"escortPrimary":[0,7],"nestPrimary":[114,1223],"generated":[2258828.5,21562795],"effective":[1816117,17122087],"waste":[488603.5,4440708],"splashHits":[2595,26629],"carryHits":[0,0],"accepted":[106,1054],"rejected":[2,15]}}},
+    {"name":"gold/reactive/0/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"reactive","bot_seed_base":1,"bot_seed_effective":"16371180224515968467","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[12501,136145],"won":[0,1],"end":[7870,79511],"depth":[7.5,73],"kills":[3013,32236],"apex":[3.5,33],"nests":[5,53],"arrivals":[0,14],"downs":[23.5,244],"guildLoss":[10009,105828],"arrivedHp":[0,17056],"incoming":[96751,1474478],"primary":[7022.5,75439],"tagged":[110,1105],"escortPrimary":[18.5,211],"nestPrimary":[148,1559],"generated":[4212381.5,45863871],"effective":[3110552.5,33662157],"waste":[1101829,12201714],"splashHits":[2101,26389],"carryHits":[0,0],"accepted":[88,883],"rejected":[0,0]}}},
+    {"name":"gold/reactive/0/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"reactive","bot_seed_base":1,"bot_seed_effective":"16371180224515968467","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[12501,136239],"won":[0,1],"end":[7870,79525],"depth":[7.5,73],"kills":[3013,32257],"apex":[3.5,33],"nests":[5,53],"arrivals":[0,13],"downs":[23.5,243],"guildLoss":[10009,105096],"arrivedHp":[0,14412],"incoming":[96256,1452469],"primary":[7023,75407],"tagged":[110,1103],"escortPrimary":[18.5,211],"nestPrimary":[148,1559],"generated":[4214383.5,45916718],"effective":[3110552.5,33690431],"waste":[1103831,12226287],"splashHits":[2097.5,26418],"carryHits":[0,0],"accepted":[88,883],"rejected":[0,0]}}},
+    {"name":"gold/reactive/1/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"reactive","bot_seed_base":1,"bot_seed_effective":"16371180224515968467","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[15183.5,150388],"won":[0,0],"end":[8250,81130],"depth":[8,76],"kills":[3390.5,34492],"apex":[4,36],"nests":[5.5,55],"arrivals":[0,19],"downs":[21,274],"guildLoss":[10015,113388],"arrivedHp":[0,21346],"incoming":[75951,1790019],"primary":[8991,83957],"tagged":[102.5,999],"escortPrimary":[14,124],"nestPrimary":[168.5,1645],"generated":[5821094.5,53412480],"effective":[4309282,39518501],"waste":[1379694,13893979],"splashHits":[2456.5,29256],"carryHits":[0,0],"accepted":[97.5,965],"rejected":[0,0]}}},
+    {"name":"gold/reactive/1/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"reactive","bot_seed_base":1,"bot_seed_effective":"16371180224515968467","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[15184,150559],"won":[0,0],"end":[8250,81153],"depth":[8,76],"kills":[3390.5,34530],"apex":[4,36],"nests":[5.5,55],"arrivals":[0,21],"downs":[21,275],"guildLoss":[10015,114924],"arrivedHp":[0,24610],"incoming":[74446,1785249],"primary":[8992,84014],"tagged":[102,996],"escortPrimary":[14,124],"nestPrimary":[168.5,1645],"generated":[5829690.5,53532786],"effective":[4309282,39563596],"waste":[1387856.5,13969190],"splashHits":[2477.5,29426],"carryHits":[0,0],"accepted":[97.5,965],"rejected":[0,0]}}},
+    {"name":"gold/skilled_human/0/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"skilled_human","bot_seed_base":1,"bot_seed_effective":"11008297452310979733","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[12154,114013],"won":[0,2],"end":[8535,83468],"depth":[6,63],"kills":[3414,31604],"apex":[2,23],"nests":[4,41],"arrivals":[0,9],"downs":[30,308],"guildLoss":[10009,97904],"arrivedHp":[0,9954],"incoming":[100102,1307629],"primary":[6083.5,57756],"tagged":[117.5,1227],"escortPrimary":[0.5,17],"nestPrimary":[131.5,1335],"generated":[3624333,35171161],"effective":[2518846.5,24684706],"waste":[1105486.5,10486455],"splashHits":[4066,42199],"carryHits":[0,0],"accepted":[106.5,1079],"rejected":[0,0]}}},
+    {"name":"gold/skilled_human/0/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"skilled_human","bot_seed_base":1,"bot_seed_effective":"11008297452310979733","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[12154,115358],"won":[0,3],"end":[8535,83590],"depth":[6,63],"kills":[3478.5,31904],"apex":[2,23],"nests":[4,41],"arrivals":[0,0],"downs":[25,271],"guildLoss":[10006,91370],"arrivedHp":[0,0],"incoming":[100068.5,1125612],"primary":[6047.5,57642],"tagged":[117.5,1227],"escortPrimary":[0.5,17],"nestPrimary":[131.5,1335],"generated":[3648570,35614587],"effective":[2518690.5,25049252],"waste":[1126365,10565335],"splashHits":[4111,42899],"carryHits":[0,0],"accepted":[106.5,1081],"rejected":[0,0]}}},
+    {"name":"gold/skilled_human/1/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"skilled_human","bot_seed_base":1,"bot_seed_effective":"11008297452310979733","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[13517.5,140684],"won":[0,4],"end":[8385,84500],"depth":[7,72],"kills":[3386.5,34471],"apex":[3,32],"nests":[4,43],"arrivals":[0,68],"downs":[27,313],"guildLoss":[10004,134770],"arrivedHp":[0,73632],"incoming":[179310,1919090],"primary":[6603.5,70591],"tagged":[144.5,1488],"escortPrimary":[0,9],"nestPrimary":[128,1525],"generated":[4333780.5,46198030],"effective":[3096088.5,33883488],"waste":[1222393,12314542],"splashHits":[4671.5,56413],"carryHits":[0,0],"accepted":[117,1202],"rejected":[0,0]}}},
+    {"name":"gold/skilled_human/1/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"skilled_human","bot_seed_base":1,"bot_seed_effective":"11008297452310979733","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[14296.5,146953],"won":[0.5,5],"end":[8730,85480],"depth":[7,72],"kills":[3613,35886],"apex":[3,32],"nests":[4,43],"arrivals":[0,0],"downs":[25.5,265],"guildLoss":[8727,85502],"arrivedHp":[0,0],"incoming":[168229.5,1746780],"primary":[6812,72400],"tagged":[155,1663],"escortPrimary":[0,9],"nestPrimary":[128,1525],"generated":[4571600.5,48415210],"effective":[3255018.5,35625844],"waste":[1290832,12789366],"splashHits":[5656.5,59704],"carryHits":[0,0],"accepted":[117.5,1219],"rejected":[0,0]}}},
+    {"name":"gold/apprentice_all/0/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"apprentice_all","bot_seed_base":1,"bot_seed_effective":"12455949182121006634","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[15594,151365],"won":[1,8],"end":[9000,87700],"depth":[7,69],"kills":[4200,38572],"apex":[3,29],"nests":[4,43],"arrivals":[0,3],"downs":[29.5,290],"guildLoss":[8775,88465],"arrivedHp":[0,1216],"incoming":[157947,1985510],"primary":[7914.5,78169],"tagged":[109,1270],"escortPrimary":[9,132],"nestPrimary":[140.5,1549],"generated":[5034997.5,50226327],"effective":[3573116.5,36890218],"waste":[1414294,13336109],"splashHits":[7300,72118],"carryHits":[0,0],"accepted":[131,1288],"rejected":[2,21]}}},
+    {"name":"gold/apprentice_all/0/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"apprentice_all","bot_seed_base":1,"bot_seed_effective":"12455949182121006634","seeds":[1,2,3,4,5,6,7,8,9,10]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[15592,149529],"won":[1,8],"end":[9000,87700],"depth":[7,68],"kills":[4197.5,38556],"apex":[3,28],"nests":[4,43],"arrivals":[0,3],"downs":[28.5,286],"guildLoss":[8782,89657],"arrivedHp":[0,1216],"incoming":[137021,1777225],"primary":[7578,76098],"tagged":[109,1217],"escortPrimary":[9,132],"nestPrimary":[140.5,1538],"generated":[5011915,49036814],"effective":[3572916.5,35986404],"waste":[1382553,13050410],"splashHits":[7236.5,68631],"carryHits":[0,0],"accepted":[131,1303],"rejected":[2.5,22]}}},
+    {"name":"gold/apprentice_all/1/base","role":"baseline","source":"isolated_base","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"apprentice_all","bot_seed_base":1,"bot_seed_effective":"12455949182121006634","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[12760,134055],"won":[0,2],"end":[8315,83070],"depth":[7,70],"kills":[3265.5,33486],"apex":[3,30],"nests":[5,46],"arrivals":[0,15],"downs":[24.5,286],"guildLoss":[10009,97661],"arrivedHp":[0,10044],"incoming":[110975,1985933],"primary":[6628,68821],"tagged":[132.5,1310],"escortPrimary":[1,36],"nestPrimary":[177.5,1704],"generated":[4332037.5,43404072],"effective":[3063914,31900385],"waste":[1104096,11503687],"splashHits":[6003,62132],"carryHits":[0,0],"accepted":[138,1334],"rejected":[2.5,28]}}},
+    {"name":"gold/apprentice_all/1/combined","role":"candidate","source":"isolated_combined","config":{"setup":{"unlocked":{"jobs":["warrior","archer","mage","priest","paladin","bowmaster","archmage","saint"],"abilities":["taunt","brace","charge","snipe","pin","high_ground","fireball","burst","quick_cast","heal","blessing","retreat"]},"squad_jobs":["paladin","bowmaster","archmage","saint"],"start":[{"squad":1,"job":"paladin"},{"squad":1,"job":"bowmaster"}],"abilities":[],"tuning":{"start_loot":600,"kill_score_depth_step_percent":50,"spawn_depth_step_percent":5}},"bot":"apprentice_all","bot_seed_base":1,"bot_seed_effective":"12455949182121006634","seeds":[101,102,103,104,105,106,107,108,109,110]},"sample_count":10,"reproduction":"docker compose run --rm node node packages/batch/experiments/target-priority.mjs full","metrics":{"columns":["median","sum"],"values":{"score":[11886.5,134650],"won":[0,2],"end":[8345,83040],"depth":[7,70],"kills":[3357.5,33606],"apex":[3,30],"nests":[5,46],"arrivals":[0,11],"downs":[19,237],"guildLoss":[10010,97210],"arrivedHp":[0,12009],"incoming":[123796,1550515],"primary":[6246,67999],"tagged":[122,1304],"escortPrimary":[1,36],"nestPrimary":[165.5,1661],"generated":[3937078,43444965],"effective":[2795912.5,32028074],"waste":[1125868,11416891],"splashHits":[5911,59997],"carryHits":[0,0],"accepted":[138.5,1346],"rejected":[2.5,25]}}}
+  ],
+  "comparisons": [
+    {"prep":"bronze","bot":"reactive","group":0,"n":10,"changed":0,"pairedDelta":{"score":0,"won":0,"end":0,"depth":0,"kills":0,"apex":0,"nests":0,"arrivals":0,"downs":0,"guildLoss":0,"arrivedHp":0,"incoming":0,"primary":0,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":0,"effective":0,"waste":0,"splashHits":0,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"warrior/normal":[11549,11549],"warrior/fast":[2289,2289],"archer/normal":[37241,37241],"archer/fast":[6803,6803],"archer/fortress":[307,307],"archer/heavy":[204,204],"archer/boss":[234,234]},"killKinds":{"normal":[16352,16352],"strong":[0,0],"fast":[3045,3045],"fortress":[7,7],"heavy":[8,8],"boss":[4,4],"ranged":[0,0]},"firstApexKill":{"countBase":10,"countCandidate":10,"both":[0,0,0,0,0,0,0,0,0,0]}},
+    {"prep":"bronze","bot":"reactive","group":1,"n":10,"changed":3,"pairedDelta":{"score":0,"won":0,"end":0,"depth":0,"kills":0,"apex":0,"nests":0,"arrivals":0,"downs":0,"guildLoss":0,"arrivedHp":0,"incoming":0,"primary":0,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":0,"effective":0,"waste":0,"splashHits":0,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"warrior/normal":[9162,9143],"warrior/fast":[2243,2262],"archer/normal":[26184,26290],"archer/fast":[5301,5296],"archer/fortress":[173,173],"archer/heavy":[415,417],"archer/boss":[279,278]},"killKinds":{"normal":[10586,10609],"strong":[0,0],"fast":[2196,2202],"fortress":[5,5],"heavy":[15,15],"boss":[5,5],"ranged":[0,0]},"firstApexKill":{"countBase":10,"countCandidate":10,"both":[0,0,0,0,0,0,0,0,0,0]}},
+    {"prep":"bronze","bot":"skilled_human","group":0,"n":10,"changed":10,"pairedDelta":{"score":49.5,"won":0,"end":0,"depth":0,"kills":15,"apex":0,"nests":0,"arrivals":0,"downs":0,"guildLoss":0,"arrivedHp":0,"incoming":-1894,"primary":-90.5,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":3645.5,"effective":9140,"waste":-11782.5,"splashHits":45.5,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"warrior/normal":[5711,5643],"warrior/fast":[1140,1236],"warrior/fortress":[82,82],"warrior/heavy":[13,13],"warrior/boss":[47,47],"archer/normal":[30518,30761],"archer/fast":[5412,5561],"archer/fortress":[95,95],"archer/heavy":[51,51],"archer/boss":[50,50],"mage/normal":[14011,14385],"mage/fast":[3206,3188],"mage/fortress":[15,15],"mage/heavy":[13,13],"mage/boss":[15,15],"priest/normal":[5729,5536],"priest/fast":[1028,1133],"priest/fortress":[111,111],"priest/heavy":[122,122],"priest/boss":[99,139]},"killKinds":{"normal":[27010,27662],"strong":[0,0],"fast":[4713,4860],"fortress":[6,6],"heavy":[5,5],"boss":[1,2],"ranged":[0,0]},"firstApexKill":{"countBase":9,"countCandidate":9,"both":[0,0,0,0,0,0,0,0,0]}},
+    {"prep":"bronze","bot":"skilled_human","group":1,"n":10,"changed":10,"pairedDelta":{"score":174.5,"won":0,"end":40.5,"depth":0,"kills":50,"apex":0,"nests":0,"arrivals":0,"downs":-0.5,"guildLoss":0,"arrivedHp":0,"incoming":-6354,"primary":-48,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":57968.5,"effective":40132.5,"waste":15759.5,"splashHits":185,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"warrior/normal":[6521,6225],"warrior/strong":[206,278],"warrior/fast":[1583,1643],"warrior/fortress":[81,81],"warrior/heavy":[120,117],"warrior/boss":[18,18],"archer/normal":[30139,30587],"archer/strong":[762,941],"archer/fast":[6114,6345],"archer/fortress":[50,50],"archer/heavy":[122,123],"archer/boss":[70,70],"mage/normal":[15237,15551],"mage/strong":[490,600],"mage/fast":[3804,3795],"mage/fortress":[7,7],"mage/boss":[13,13],"priest/normal":[6575,6237],"priest/strong":[211,292],"priest/fast":[1583,1633],"priest/fortress":[58,58],"priest/heavy":[352,352],"priest/boss":[38,38]},"killKinds":{"normal":[25577,26507],"strong":[217,302],"fast":[5140,5309],"fortress":[3,3],"heavy":[13,13],"boss":[2,2],"ranged":[0,0]},"firstApexKill":{"countBase":10,"countCandidate":10,"both":[0,0,0,-8,0,0,0,0,0,0]}},
+    {"prep":"bronze","bot":"apprentice_all","group":0,"n":10,"changed":10,"pairedDelta":{"score":6,"won":0,"end":0,"depth":0,"kills":2,"apex":0,"nests":0,"arrivals":0,"downs":0,"guildLoss":0,"arrivedHp":0,"incoming":-1837.5,"primary":-66.5,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":7204,"effective":1142,"waste":5566,"splashHits":85,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"warrior/normal":[7168,6939],"warrior/fast":[1446,1508],"warrior/fortress":[83,83],"warrior/boss":[32,32],"archer/normal":[26109,26394],"archer/fast":[4422,4592],"archer/fortress":[67,67],"archer/heavy":[54,54],"archer/boss":[24,24],"mage/normal":[13544,13523],"mage/fast":[3020,2916],"mage/fortress":[29,29],"mage/heavy":[68,68],"mage/boss":[13,13],"priest/normal":[6972,6668],"priest/fast":[1299,1321],"priest/fortress":[27,27],"priest/heavy":[167,167],"priest/boss":[15,15]},"killKinds":{"normal":[25899,26283],"strong":[0,0],"fast":[4399,4494],"fortress":[4,4],"heavy":[6,6],"boss":[0,0],"ranged":[0,0]},"firstApexKill":{"countBase":8,"countCandidate":8,"both":[0,0,0,0,0,0,0,0]}},
+    {"prep":"bronze","bot":"apprentice_all","group":1,"n":10,"changed":10,"pairedDelta":{"score":258,"won":0,"end":35,"depth":0,"kills":69,"apex":0,"nests":0,"arrivals":0,"downs":0.5,"guildLoss":0,"arrivedHp":0,"incoming":-2246.5,"primary":78,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":63243,"effective":55958.5,"waste":9153.5,"splashHits":158.5,"carryHits":0,"accepted":1,"rejected":0},"targetSelections":{"warrior/normal":[9165,9073],"warrior/fast":[2307,2417],"warrior/fortress":[39,39],"warrior/heavy":[7,7],"warrior/boss":[42,34],"archer/normal":[25041,26833],"archer/fast":[4191,4683],"archer/fortress":[47,47],"archer/heavy":[233,233],"archer/boss":[18,17],"mage/normal":[11804,11479],"mage/fast":[2819,2727],"mage/fortress":[52,52],"mage/heavy":[31,31],"mage/boss":[23,33],"priest/normal":[8782,8301],"priest/fast":[2038,2081],"priest/heavy":[259,259],"priest/boss":[51,38]},"killKinds":{"normal":[22481,23243],"strong":[0,0],"fast":[4132,4339],"fortress":[3,3],"heavy":[14,14],"boss":[0,0],"ranged":[0,0]},"firstApexKill":{"countBase":9,"countCandidate":9,"both":[0,0,0,0,0,0,0,-2,0]}},
+    {"prep":"gold","bot":"reactive","group":0,"n":10,"changed":9,"pairedDelta":{"score":0,"won":0,"end":0,"depth":0,"kills":0,"apex":0,"nests":0,"arrivals":0,"downs":0,"guildLoss":0,"arrivedHp":0,"incoming":-221.5,"primary":-1,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":707.5,"effective":0,"waste":707.5,"splashHits":1.5,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"paladin/normal":[8223,8210],"paladin/fast":[2560,2524],"bowmaster/normal":[49149,49128],"bowmaster/fast":[14402,14442],"bowmaster/fortress":[433,433],"bowmaster/heavy":[215,213],"bowmaster/boss":[457,457]},"killKinds":{"normal":[24863,24882],"strong":[0,0],"fast":[7340,7342],"fortress":[14,14],"heavy":[9,9],"boss":[10,10],"ranged":[0,0]},"firstApexKill":{"countBase":10,"countCandidate":10,"both":[0,0,0,0,0,0,0,0,0,0]}},
+    {"prep":"gold","bot":"reactive","group":1,"n":10,"changed":10,"pairedDelta":{"score":0,"won":0,"end":0,"depth":0,"kills":0,"apex":0,"nests":0,"arrivals":0,"downs":0,"guildLoss":0,"arrivedHp":0,"incoming":-96.5,"primary":0,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":2587,"effective":0,"waste":2587,"splashHits":6.5,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"paladin/normal":[9023,9039],"paladin/strong":[438,434],"paladin/fast":[3093,3086],"bowmaster/normal":[51112,51155],"bowmaster/strong":[3313,3326],"bowmaster/fast":[15979,15978],"bowmaster/fortress":[181,181],"bowmaster/heavy":[447,444],"bowmaster/boss":[371,371]},"killKinds":{"normal":[25599,25630],"strong":[547,547],"fast":[8310,8317],"fortress":[6,6],"heavy":[22,22],"boss":[8,8],"ranged":[0,0]},"firstApexKill":{"countBase":10,"countCandidate":10,"both":[0,0,0,0,0,0,0,0,0,0]}},
+    {"prep":"gold","bot":"skilled_human","group":0,"n":10,"changed":10,"pairedDelta":{"score":2,"won":0,"end":0,"depth":0,"kills":0.5,"apex":0,"nests":0,"arrivals":0,"downs":0,"guildLoss":0,"arrivedHp":0,"incoming":-853.5,"primary":-36,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":2205.5,"effective":0,"waste":1634.5,"splashHits":13,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"paladin/normal":[2170,2096],"paladin/strong":[6,6],"paladin/fast":[670,698],"paladin/fortress":[124,124],"paladin/heavy":[13,13],"paladin/boss":[27,27],"bowmaster/normal":[29076,29098],"bowmaster/strong":[730,732],"bowmaster/fast":[6513,6627],"bowmaster/fortress":[95,95],"bowmaster/heavy":[32,32],"bowmaster/boss":[86,86],"archmage/normal":[10358,10357],"archmage/strong":[123,128],"archmage/fast":[3101,3089],"archmage/fortress":[153,153],"archmage/heavy":[78,78],"archmage/boss":[5,5],"saint/normal":[3028,2820],"saint/strong":[4,4],"saint/fast":[750,760],"saint/fortress":[131,131],"saint/heavy":[275,275],"saint/boss":[208,208]},"killKinds":{"normal":[25705,25939],"strong":[208,208],"fast":[5668,5734],"fortress":[10,10],"heavy":[9,9],"boss":[4,4],"ranged":[0,0]},"firstApexKill":{"countBase":10,"countCandidate":10,"both":[0,0,0,0,0,0,0,0,0,0]}},
+    {"prep":"gold","bot":"skilled_human","group":1,"n":10,"changed":10,"pairedDelta":{"score":0,"won":0,"end":0,"depth":0,"kills":0,"apex":0,"nests":0,"arrivals":0,"downs":-0.5,"guildLoss":0,"arrivedHp":0,"incoming":-4531.5,"primary":-42,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":2543.5,"effective":56,"waste":1806.5,"splashHits":-39.5,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"paladin/normal":[3071,3098],"paladin/strong":[13,12],"paladin/fast":[1351,1381],"paladin/fortress":[76,76],"paladin/heavy":[174,174],"paladin/boss":[31,31],"bowmaster/normal":[30998,31669],"bowmaster/strong":[769,748],"bowmaster/fast":[8691,8967],"bowmaster/fortress":[74,74],"bowmaster/heavy":[184,169],"bowmaster/boss":[88,88],"archmage/normal":[12964,13493],"archmage/strong":[280,306],"archmage/fast":[4795,4893],"archmage/boss":[48,48],"saint/normal":[4534,4490],"saint/strong":[13,20],"saint/fast":[1624,1660],"saint/fortress":[90,90],"saint/heavy":[446,636],"saint/boss":[277,277]},"killKinds":{"normal":[26632,27685],"strong":[240,239],"fast":[7567,7930],"fortress":[6,6],"heavy":[22,22],"boss":[4,4],"ranged":[0,0]},"firstApexKill":{"countBase":10,"countCandidate":10,"both":[0,0,0,0,0,0,0,0,0,0]}},
+    {"prep":"gold","bot":"apprentice_all","group":0,"n":10,"changed":10,"pairedDelta":{"score":0,"won":0,"end":0,"depth":0,"kills":0,"apex":0,"nests":0,"arrivals":0,"downs":0,"guildLoss":0,"arrivedHp":0,"incoming":-2743,"primary":-71,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":-7146,"effective":425.5,"waste":-6520.5,"splashHits":-48,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"paladin/normal":[7857,7240],"paladin/strong":[619,704],"paladin/fast":[2615,2372],"paladin/fortress":[26,26],"paladin/heavy":[37,39],"paladin/boss":[87,87],"bowmaster/normal":[29179,29296],"bowmaster/strong":[2465,2531],"bowmaster/fast":[7339,7378],"bowmaster/fortress":[212,212],"bowmaster/heavy":[80,97],"bowmaster/boss":[106,106],"archmage/normal":[12201,11892],"archmage/strong":[1274,978],"archmage/fast":[4237,4128],"archmage/fortress":[138,112],"archmage/heavy":[40,40],"archmage/boss":[84,84],"saint/normal":[6752,6044],"saint/strong":[523,708],"saint/fast":[1838,1610],"saint/fortress":[136,168],"saint/heavy":[214,136],"saint/boss":[110,110]},"killKinds":{"normal":[29945,29981],"strong":[882,882],"fast":[7716,7665],"fortress":[13,13],"heavy":[10,9],"boss":[6,6],"ranged":[0,0]},"firstApexKill":{"countBase":10,"countCandidate":10,"both":[0,0,0,0,0,0,0,0,0,0]}},
+    {"prep":"gold","bot":"apprentice_all","group":1,"n":10,"changed":10,"pairedDelta":{"score":4,"won":0,"end":0,"depth":0,"kills":1,"apex":0,"nests":0,"arrivals":0,"downs":0,"guildLoss":0,"arrivedHp":0,"incoming":-7670,"primary":-58.5,"tagged":0,"escortPrimary":0,"nestPrimary":0,"generated":-16661,"effective":564,"waste":-14043,"splashHits":-94.5,"carryHits":0,"accepted":0,"rejected":0},"targetSelections":{"paladin/normal":[6352,5523],"paladin/strong":[73,76],"paladin/fast":[2486,2098],"paladin/fortress":[34,34],"paladin/heavy":[50,48],"paladin/boss":[65,65],"bowmaster/normal":[24643,26557],"bowmaster/strong":[598,612],"bowmaster/fast":[6280,6734],"bowmaster/fortress":[47,47],"bowmaster/heavy":[245,225],"bowmaster/boss":[95,95],"archmage/normal":[13163,12796],"archmage/strong":[573,556],"archmage/fast":[4470,4302],"archmage/fortress":[66,66],"archmage/heavy":[88,88],"archmage/boss":[37,37],"saint/normal":[6808,5683],"saint/strong":[63,67],"saint/fast":[2002,1691],"saint/fortress":[50,50],"saint/heavy":[395,497],"saint/boss":[138,52]},"killKinds":{"normal":[26178,26363],"strong":[305,305],"fast":[6973,6908],"fortress":[4,4],"heavy":[22,22],"boss":[4,4],"ranged":[0,0]},"firstApexKill":{"countBase":10,"countCandidate":10,"both":[0,0,0,-1,0,0,0,0,0,-17]}}
+  ],
+  "candidate": {
+    "tag": "matching actual hitDamage: -floor(r/3) to integer distance",
+    "density": "-floor(floor(r/4)*count/splash_max_targets), unreserved neighbors in splash radius, capped; heuristic, not actual AoE target ordering",
+    "tie": "smallest stable enemy index; original exact range and pending-death filter; primary attack only"
+  },
+  "reproduction": {
+    "prepare": "Checkout the exact sources.base.commit; obtain the experiment script from the PR that added this record and verify script_sha before running.",
+    "host": "status=\"$(git status --porcelain -- 'packages/core/src' 'packages/bots/src' 'packages/batch/src' 'packages/batch/configs' 'package-lock.json' 'package.json' 'tsconfig.json' 'tsconfig.base.json' 'packages/core/package.json' 'packages/core/tsconfig.json' 'packages/bots/package.json' 'packages/bots/tsconfig.json' 'packages/batch/package.json' 'packages/batch/tsconfig.json' 'packages/batch/experiments/measurement-source.mjs')\" && test -z \"$status\" && mkdir -p -- '.cache/430' && git rev-parse 'HEAD' 'HEAD^{tree}' 'HEAD:packages/core/src' 'HEAD:packages/bots/src' 'HEAD:packages/batch/src' 'HEAD:packages/batch/configs' 'HEAD:package-lock.json' 'HEAD:package.json' 'HEAD:tsconfig.json' 'HEAD:tsconfig.base.json' 'HEAD:packages/core/package.json' 'HEAD:packages/core/tsconfig.json' 'HEAD:packages/bots/package.json' 'HEAD:packages/bots/tsconfig.json' 'HEAD:packages/batch/package.json' 'HEAD:packages/batch/tsconfig.json' 'HEAD:packages/batch/experiments/measurement-source.mjs' > '.cache/430/source-objects.txt'",
+    "build": "docker compose run --rm node npm ci && docker compose run --rm node npx tsc -b packages/core packages/bots packages/batch",
+    "run": "docker compose run --rm node node packages/batch/experiments/target-priority.mjs full",
+    "repeat": "Repeat the same command and compare raw_sha. Timing and measured_at are intentionally excluded.",
+    "record_note": "The published record compacts row arrays and attaches the repeat check, independent aggregation and interpretation after the run. Compare raw_sha and exact generated cases/fixed/comparisons; measured_at/performance and the added verification/interpretation are not byte-stable."
+  },
+  "raw_sha": "3e751114971fd2b1f4a9a73e180c17726e50b3ebd784d0563dd43fcf0812f149",
+  "legacy_count": 12,
+  "fixedColumns": [
+    "case",
+    "seed",
+    "policy",
+    "firstTickHits",
+    "kills",
+    "downs",
+    "arrivals",
+    "endHp",
+    "residual",
+    "arrivedHp",
+    "incoming",
+    "effective",
+    "waste",
+    "tagged",
+    "splashHits",
+    "killsByKind",
+    "bossKillAt",
+    "hash"
+  ],
+  "fixed": [
+    ["tag",1,"base",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"6e2f3f4f89b5d37e"],
+    ["tag",1,"tag",[[1,1,"boss",150,false]],0,1,0,0,850,0,560,750,0,5,0,{},[],"748b2cd22eacdbc8"],
+    ["tag",1,"density",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"6e2f3f4f89b5d37e"],
+    ["tag",1,"combined",[[1,1,"boss",150,false]],0,1,0,0,850,0,560,750,0,5,0,{},[],"748b2cd22eacdbc8"],
+    ["tag-finish",1,"base",[[1,3,"normal",75,false]],1,1,0,0,500,0,560,350,25,0,0,{"normal":1},[],"f6dec21e78b1ab0b"],
+    ["tag-finish",1,"tag",[[1,1,"boss",150,false]],1,1,0,0,250,0,560,600,0,3,0,{"boss":1},[20],"35d54d9f1af42585"],
+    ["innate-ranger",1,"base",[[1,2,"normal",100,false]],0,0,0,660,550,0,40,100,0,0,0,{},[],"8fe1f30f28d12c7e"],
+    ["innate-ranger",1,"tag",[[1,1,"fortress",140,false]],0,0,0,660,510,0,40,140,0,1,0,{},[],"3971a99858338436"],
+    ["innate-bowmaster",1,"base",[[1,3,"normal",125,false]],0,0,0,690,1475,0,160,125,0,0,0,{},[],"dbac963807fe458a"],
+    ["innate-bowmaster",1,"tag",[[1,1,"boss",200,false]],0,0,0,690,1400,0,160,200,0,1,0,{},[],"89cd9254c96afc30"],
+    ["cross-job-snipe",1,"base",[[1,2,"normal",90,false]],0,0,0,740,1510,0,160,90,0,0,0,{},[],"4ecdd5dfa2383798"],
+    ["cross-job-snipe",1,"tag",[[1,1,"boss",180,false]],0,0,0,740,1420,0,160,180,0,1,0,{},[],"7d9c85a884ef9723"],
+    ["tag-absent",1,"base",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"6e2f3f4f89b5d37e"],
+    ["tag-absent",1,"tag",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"6e2f3f4f89b5d37e"],
+    ["tag-absent",1,"combined",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"6e2f3f4f89b5d37e"],
+    ["no-tag-target",1,"base",[[1,1,"normal",75,false]],1,1,5,0,0,1000,560,200,25,0,0,{"normal":1},[],"83687952b76cdc6e"],
+    ["no-tag-target",1,"tag",[[1,1,"normal",75,false]],1,1,5,0,0,1000,560,200,25,0,0,{"normal":1},[],"83687952b76cdc6e"],
+    ["no-tag-target",1,"combined",[[1,1,"normal",75,false]],1,1,5,0,0,1000,560,200,25,0,0,{"normal":1},[],"83687952b76cdc6e"],
+    ["close-threat",1,"base",[[1,2,"normal",75,false]],0,0,0,470,1525,0,80,75,0,0,0,{},[],"29c2e09c73ef77ed"],
+    ["close-threat",1,"tag",[[1,2,"normal",75,false]],0,0,0,470,1525,0,80,75,0,0,0,{},[],"29c2e09c73ef77ed"],
+    ["range-in",1,"base",[[1,1,"boss",150,false]],0,0,0,550,1050,0,0,150,0,1,0,{},[],"01fbfa751933d92d"],
+    ["range-in",1,"tag",[[1,1,"boss",150,false]],0,0,0,550,1050,0,0,150,0,1,0,{},[],"01fbfa751933d92d"],
+    ["range-out",1,"base",[[1,2,"normal",75,false]],0,0,0,510,1325,0,40,75,0,0,0,{},[],"28b80b0bb474090a"],
+    ["range-out",1,"tag",[[1,2,"normal",75,false]],0,0,0,510,1325,0,40,75,0,0,0,{},[],"28b80b0bb474090a"],
+    ["tag-tie",1,"base",[[1,1,"boss",150,false]],0,0,0,390,2250,0,160,150,0,1,0,{},[],"2533c81f18415748"],
+    ["tag-tie",1,"tag",[[1,1,"boss",150,false]],0,0,0,390,2250,0,160,150,0,1,0,{},[],"2533c81f18415748"],
+    ["reserved-death",1,"base",[[1,1,"boss",150,false],[2,2,"boss",150,false]],2,0,0,940,0,0,160,2,298,2,0,{"boss":2},[0,0],"82d1b5d4203f8d96"],
+    ["reserved-death",1,"tag",[[1,1,"boss",150,false],[2,2,"boss",150,false]],2,0,0,940,0,0,160,2,298,2,0,{"boss":2},[0,0],"82d1b5d4203f8d96"],
+    ["nest-block",1,"base",[[1,1,"boss",150,false]],1,0,0,1020,0,0,80,1,149,1,0,{"boss":1},[0],"76ef68686eff1cbe"],
+    ["nest-block",1,"tag",[[1,1,"boss",150,false]],1,0,0,1020,0,0,80,1,149,1,0,{"boss":1},[0],"76ef68686eff1cbe"],
+    ["nest-alone",1,"base",[[1,1,"nest",150,false]],0,0,0,550,0,0,0,0,0,0,0,{},[],"7e6265e393df0b67"],
+    ["nest-alone",1,"tag",[[1,1,"nest",150,false]],0,0,0,550,0,0,0,0,0,0,0,{},[],"7e6265e393df0b67"],
+    ["carry",1,"base",[[1,2,"normal",75,false]],0,0,0,430,326,0,120,75,0,0,0,{},[],"58b98d425ba99a5d"],
+    ["carry",1,"tag",[[1,1,"boss",150,false],[1,2,"normal",149,true]],1,0,0,430,251,0,120,150,0,1,0,{"boss":1},[0],"21a2c797f593aba1"],
+    ["density",1,"base",[[1,1,"normal",80,false]],0,1,6,0,0,1040,520,160,0,0,0,{},[],"2f9f4d32a64f06a4"],
+    ["density",1,"tag",[[1,1,"normal",80,false]],0,1,6,0,0,1040,520,160,0,0,0,{},[],"2f9f4d32a64f06a4"],
+    ["density",1,"density",[[1,2,"normal",80,false]],0,1,6,0,0,496,520,704,0,0,8,{},[],"2f9f4d32a64f06a4"],
+    ["density",1,"combined",[[1,2,"normal",80,false]],0,1,6,0,0,496,520,704,0,0,8,{},[],"2f9f4d32a64f06a4"],
+    ["density-light",1,"base",[[1,1,"normal",80,false]],6,0,0,60,0,0,440,600,264,0,8,{"normal":6},[],"a452e983a811404c"],
+    ["density-light",1,"density",[[1,2,"normal",80,false]],6,0,0,260,0,0,240,600,264,0,8,{"normal":6},[],"057b75213951fde7"],
+    ["innate-archmage",1,"base",[[1,1,"normal",110,false]],0,0,0,760,1090,0,40,110,0,0,0,{},[],"784f0884398c10ca"],
+    ["innate-archmage",1,"density",[[1,2,"normal",110,false]],0,0,0,760,782,0,40,418,0,0,4,{},[],"cc2052d84d4b60be"],
+    ["density-inert",1,"base",[[1,1,"normal",90,false]],1,1,5,0,0,910,920,290,70,0,0,{"normal":1},[],"a1e1e55e415daae2"],
+    ["density-inert",1,"density",[[1,1,"normal",90,false]],1,1,5,0,0,910,920,290,70,0,0,{"normal":1},[],"a1e1e55e415daae2"],
+    ["density-inert",1,"combined",[[1,1,"normal",90,false]],1,1,5,0,0,910,920,290,70,0,0,{"normal":1},[],"a1e1e55e415daae2"],
+    ["fit",1,"base",[[1,3,"normal",75,false],[2,4,"normal",80,false]],1,2,6,0,1250,1040,1080,510,25,0,0,{"normal":1},[],"5ff5129c565db7e4"],
+    ["fit",1,"combined",[[1,1,"boss",150,false],[2,5,"normal",80,false]],0,2,6,0,850,496,1080,1454,0,5,8,{},[],"02f3300d98cca2a2"],
+    ["reverse",1,"base",[[1,4,"normal",75,false],[2,3,"normal",80,false]],3,2,5,0,960,1000,1120,840,69,3,3,{"normal":3},[],"65470ea6addd789e"],
+    ["reverse",1,"combined",[[1,4,"normal",75,false],[2,3,"normal",80,false]],3,2,5,0,960,1000,1120,840,69,3,3,{"normal":3},[],"65470ea6addd789e"],
+    ["fit-light",1,"base",[[1,3,"normal",75,false],[2,4,"normal",80,false]],7,1,0,60,500,0,1000,950,289,0,8,{"normal":7},[],"2889af6cd5f2ce97"],
+    ["fit-light",1,"combined",[[1,1,"boss",150,false],[2,5,"normal",80,false]],7,1,0,260,250,0,800,1200,264,3,8,{"normal":6,"boss":1},[20],"c719760020f327d1"],
+    ["reverse-light",1,"base",[[1,4,"normal",75,false],[2,3,"normal",80,false]],5,2,3,0,210,300,1120,940,194,3,3,{"normal":5},[],"4289253e5052eaf8"],
+    ["reverse-light",1,"combined",[[1,4,"normal",75,false],[2,3,"normal",80,false]],5,2,3,0,210,300,1120,940,194,3,3,{"normal":5},[],"4289253e5052eaf8"],
+    ["tag",101,"base",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"94b44b3d0c6153f2"],
+    ["tag",101,"tag",[[1,1,"boss",150,false]],0,1,0,0,850,0,560,750,0,5,0,{},[],"373d04651061eb7a"],
+    ["tag",101,"density",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"94b44b3d0c6153f2"],
+    ["tag",101,"combined",[[1,1,"boss",150,false]],0,1,0,0,850,0,560,750,0,5,0,{},[],"373d04651061eb7a"],
+    ["tag-finish",101,"base",[[1,3,"normal",75,false]],1,1,0,0,500,0,560,350,25,0,0,{"normal":1},[],"155c3be493880c63"],
+    ["tag-finish",101,"tag",[[1,1,"boss",150,false]],1,1,0,0,250,0,560,600,0,3,0,{"boss":1},[20],"3d47c499b404356d"],
+    ["innate-ranger",101,"base",[[1,2,"normal",100,false]],0,0,0,660,550,0,40,100,0,0,0,{},[],"8ae70d72d4031eb1"],
+    ["innate-ranger",101,"tag",[[1,1,"fortress",140,false]],0,0,0,660,510,0,40,140,0,1,0,{},[],"4dc09a87f40241b1"],
+    ["innate-bowmaster",101,"base",[[1,3,"normal",125,false]],0,0,0,690,1475,0,160,125,0,0,0,{},[],"4e1eaf18fd4e4599"],
+    ["innate-bowmaster",101,"tag",[[1,1,"boss",200,false]],0,0,0,690,1400,0,160,200,0,1,0,{},[],"cebc9af09f1273af"],
+    ["cross-job-snipe",101,"base",[[1,2,"normal",90,false]],0,0,0,740,1510,0,160,90,0,0,0,{},[],"56a0807e51e81250"],
+    ["cross-job-snipe",101,"tag",[[1,1,"boss",180,false]],0,0,0,740,1420,0,160,180,0,1,0,{},[],"7a68acc7eb9cb757"],
+    ["tag-absent",101,"base",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"94b44b3d0c6153f2"],
+    ["tag-absent",101,"tag",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"94b44b3d0c6153f2"],
+    ["tag-absent",101,"combined",[[1,3,"normal",75,false]],1,1,0,0,1250,0,560,350,25,0,0,{"normal":1},[],"94b44b3d0c6153f2"],
+    ["no-tag-target",101,"base",[[1,1,"normal",75,false]],1,1,5,0,0,1000,560,200,25,0,0,{"normal":1},[],"fcce8c26a73c16c6"],
+    ["no-tag-target",101,"tag",[[1,1,"normal",75,false]],1,1,5,0,0,1000,560,200,25,0,0,{"normal":1},[],"fcce8c26a73c16c6"],
+    ["no-tag-target",101,"combined",[[1,1,"normal",75,false]],1,1,5,0,0,1000,560,200,25,0,0,{"normal":1},[],"fcce8c26a73c16c6"],
+    ["close-threat",101,"base",[[1,2,"normal",75,false]],0,0,0,470,1525,0,80,75,0,0,0,{},[],"11559110db6c3681"],
+    ["close-threat",101,"tag",[[1,2,"normal",75,false]],0,0,0,470,1525,0,80,75,0,0,0,{},[],"11559110db6c3681"],
+    ["range-in",101,"base",[[1,1,"boss",150,false]],0,0,0,550,1050,0,0,150,0,1,0,{},[],"03a45750cf5de054"],
+    ["range-in",101,"tag",[[1,1,"boss",150,false]],0,0,0,550,1050,0,0,150,0,1,0,{},[],"03a45750cf5de054"],
+    ["range-out",101,"base",[[1,2,"normal",75,false]],0,0,0,510,1325,0,40,75,0,0,0,{},[],"14d4fec640b6f93c"],
+    ["range-out",101,"tag",[[1,2,"normal",75,false]],0,0,0,510,1325,0,40,75,0,0,0,{},[],"14d4fec640b6f93c"],
+    ["tag-tie",101,"base",[[1,1,"boss",150,false]],0,0,0,390,2250,0,160,150,0,1,0,{},[],"6d496cb41ae4213b"],
+    ["tag-tie",101,"tag",[[1,1,"boss",150,false]],0,0,0,390,2250,0,160,150,0,1,0,{},[],"6d496cb41ae4213b"],
+    ["reserved-death",101,"base",[[1,1,"boss",150,false],[2,2,"boss",150,false]],2,0,0,940,0,0,160,2,298,2,0,{"boss":2},[0,0],"fc250e6de79114bf"],
+    ["reserved-death",101,"tag",[[1,1,"boss",150,false],[2,2,"boss",150,false]],2,0,0,940,0,0,160,2,298,2,0,{"boss":2},[0,0],"fc250e6de79114bf"],
+    ["nest-block",101,"base",[[1,1,"boss",150,false]],1,0,0,1020,0,0,80,1,149,1,0,{"boss":1},[0],"9d034c0412d52c3b"],
+    ["nest-block",101,"tag",[[1,1,"boss",150,false]],1,0,0,1020,0,0,80,1,149,1,0,{"boss":1},[0],"9d034c0412d52c3b"],
+    ["nest-alone",101,"base",[[1,1,"nest",150,false]],0,0,0,550,0,0,0,0,0,0,0,{},[],"cedb23207f8c2927"],
+    ["nest-alone",101,"tag",[[1,1,"nest",150,false]],0,0,0,550,0,0,0,0,0,0,0,{},[],"cedb23207f8c2927"],
+    ["carry",101,"base",[[1,2,"normal",75,false]],0,0,0,430,326,0,120,75,0,0,0,{},[],"9ca6de3fc4d42ccc"],
+    ["carry",101,"tag",[[1,1,"boss",150,false],[1,2,"normal",149,true]],1,0,0,430,251,0,120,150,0,1,0,{"boss":1},[0],"b4d09f91dde233fa"],
+    ["density",101,"base",[[1,1,"normal",80,false]],0,1,6,0,0,1040,520,160,0,0,0,{},[],"3c8b2d24cb82ec74"],
+    ["density",101,"tag",[[1,1,"normal",80,false]],0,1,6,0,0,1040,520,160,0,0,0,{},[],"3c8b2d24cb82ec74"],
+    ["density",101,"density",[[1,2,"normal",80,false]],0,1,6,0,0,496,520,704,0,0,8,{},[],"3c8b2d24cb82ec74"],
+    ["density",101,"combined",[[1,2,"normal",80,false]],0,1,6,0,0,496,520,704,0,0,8,{},[],"3c8b2d24cb82ec74"],
+    ["density-light",101,"base",[[1,1,"normal",80,false]],6,0,0,60,0,0,440,600,264,0,8,{"normal":6},[],"fd4e3e4907c4e67c"],
+    ["density-light",101,"density",[[1,2,"normal",80,false]],6,0,0,260,0,0,240,600,264,0,8,{"normal":6},[],"35be9e7b29ea1337"],
+    ["innate-archmage",101,"base",[[1,1,"normal",110,false]],0,0,0,760,1090,0,40,110,0,0,0,{},[],"9312627b63ad4ac0"],
+    ["innate-archmage",101,"density",[[1,2,"normal",110,false]],0,0,0,760,782,0,40,418,0,0,4,{},[],"33fcecd2b5b77ff0"],
+    ["density-inert",101,"base",[[1,1,"normal",90,false]],1,1,5,0,0,910,920,290,70,0,0,{"normal":1},[],"81dc7116d4c03b46"],
+    ["density-inert",101,"density",[[1,1,"normal",90,false]],1,1,5,0,0,910,920,290,70,0,0,{"normal":1},[],"81dc7116d4c03b46"],
+    ["density-inert",101,"combined",[[1,1,"normal",90,false]],1,1,5,0,0,910,920,290,70,0,0,{"normal":1},[],"81dc7116d4c03b46"],
+    ["fit",101,"base",[[1,3,"normal",75,false],[2,4,"normal",80,false]],1,2,6,0,1250,1040,1080,510,25,0,0,{"normal":1},[],"d9c093b2dc67dab8"],
+    ["fit",101,"combined",[[1,1,"boss",150,false],[2,5,"normal",80,false]],0,2,6,0,850,496,1080,1454,0,5,8,{},[],"875162e5b91bd0b0"],
+    ["reverse",101,"base",[[1,4,"normal",75,false],[2,3,"normal",80,false]],3,2,5,0,960,1000,1120,840,69,3,3,{"normal":3},[],"d359dd873a38a9e0"],
+    ["reverse",101,"combined",[[1,4,"normal",75,false],[2,3,"normal",80,false]],3,2,5,0,960,1000,1120,840,69,3,3,{"normal":3},[],"d359dd873a38a9e0"],
+    ["fit-light",101,"base",[[1,3,"normal",75,false],[2,4,"normal",80,false]],7,1,0,60,500,0,1000,950,289,0,8,{"normal":7},[],"f08ceb7c7f4215e7"],
+    ["fit-light",101,"combined",[[1,1,"boss",150,false],[2,5,"normal",80,false]],7,1,0,260,250,0,800,1200,264,3,8,{"normal":6,"boss":1},[20],"148107cb1706b351"],
+    ["reverse-light",101,"base",[[1,4,"normal",75,false],[2,3,"normal",80,false]],5,2,3,0,210,300,1120,940,194,3,3,{"normal":5},[],"38dc36e164559b66"],
+    ["reverse-light",101,"combined",[[1,4,"normal",75,false],[2,3,"normal",80,false]],5,2,3,0,210,300,1120,940,194,3,3,{"normal":5},[],"38dc36e164559b66"]
+  ],
+  "metric_notes": {
+    "primary": "one initial enemy hit (excludes carries and splash), tagged=fortress/heavy/boss names; targetSelections per job/kind [base,candidate] totals",
+    "generated": "primary + splash + burst; carry is redistributed, not added; effective=min(force, remaining enemy HP), excludes nests; waste=generated-effective; arrivedHp measured separately",
+    "guildLoss": "initial durability minus final durability (raw; includes overshoot), not just damage caused by normal enemies",
+    "won": "15-minute survival (1/0); score and kill kinds are not interchangeable with player experience",
+    "firstApexKill": "number with any apex kill and first kill tick candidate minus baseline only for matched runs with kills in both",
+    "fixed": "firstTickHits entries [actor ID,target ID,target kind,damage,carry]; bossKillAt relative to fixture spawn tick80, not real apex tiers",
+    "performance": "observed serial wall time including View/bot/diagnostics; p50 microseconds per end tick, descriptive only"
+  },
+  "conclusion": [
+    "現行ターゲット選択を維持し、今回は候補を正式採用しない。現場の特効と密集相性を活かす余地は確認したが、能力・敵・女神・部隊の土台が変わったら再評価する。",
+    "固定2シードの双方で、護衛付きHP1200のbossには基準が雑魚を選び、特効候補はbossを選んだ（有効350→750、撃破1→0、双方ダウン）。HP450なら候補が20tick後にboss撃破し、基準は護衛のみ撃破したが双方ダウン。数値上の有効攻撃と攻略・安全を混同しない。",
+    "密集候補は孤立敵から群れへ変更（通常条件の有効160→704、双方ダウン・到達6）。HP100/攻撃20の軽い群れでは双方6撃破・生存で被害440→240、残HP60→260。役割適合のlight配置は撃破7・ダウン1のままboss撃破0→1、残HP60→260、逆配置は双方5撃破・2ダウン・3到達で不変。",
+    "狩人・弓聖・戦士への他職snipe装備・大魔導士の固有範囲でも対象差を確認。射程内外・近接脅威・特効対象なし・安定同点・予約死・巣の攻撃資格・carryは固定検査で維持。護衛を常に無視する強制順位は採用しない。",
+    "実ラン120対では得点+54/同49/-17（中央値の差0）、生存27→29、普通敵到達1801→1508（増9対もあり）、灯喰い撃破284→284（増2/減2）、闇だまり496→496。最初の灯喰い撃破は両方で達成した116対中4対早い・112対同じ。合成方策だけの実ランなので、特効/密集それぞれの寄与は帰属できない。長さが異なり合計値も戦力の保証ではない。",
+    "正式採用時は現行の護衛・対象優先・味方の安全・TP/部隊配備を維持する候補として、近接脅威、実際の対象と範囲の効果、CPU負荷を別に検証する。新しいゲーム機能や数値の採否は本記録では固定しない。"
+  ],
+  "limitations": [
+    "No human/device play; no production rule, value or content change.",
+    "Fixed fixtures set HP/attack/positions/escort owner; tagged enemies do not set real apex tier in the local fixtures.",
+    "Actual full runs use old technique-free preparations and ordinary bots with their actual deployment choices; different deployments are not a direct judgment-quality comparison.",
+    "No formal adoption; separate rule/spec and remeasurement after ability/HP/enemy/goddess changes."
+  ],
+  "playtest": {
+    "status": "not_run"
+  },
+  "performance": {
+    "host": {
+      "arch": "x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "parallelism": 9
+    },
+    "note": "Serial observed run wall times include decision and diagnostics. Alternating order; no device/isolated CPU guarantee. Timing excluded from raw hash.",
+    "groups": [
+      {
+        "prep": "bronze",
+        "bot": "reactive",
+        "base": {
+          "n": 20,
+          "p50ms": 113.17235449999998,
+          "p50usPerTick": 16.52764558773183
+        },
+        "combined": {
+          "n": 20,
+          "p50ms": 117.6605189999998,
+          "p50usPerTick": 16.976546469956176
+        }
+      },
+      {
+        "prep": "bronze",
+        "bot": "skilled_human",
+        "base": {
+          "n": 20,
+          "p50ms": 190.87594949999993,
+          "p50usPerTick": 22.371655870370304
+        },
+        "combined": {
+          "n": 20,
+          "p50ms": 202.74948050000012,
+          "p50usPerTick": 23.361937418893984
+        }
+      },
+      {
+        "prep": "bronze",
+        "bot": "apprentice_all",
+        "base": {
+          "n": 20,
+          "p50ms": 210.12454050000088,
+          "p50usPerTick": 25.554025298122852
+        },
+        "combined": {
+          "n": 20,
+          "p50ms": 235.0526735000003,
+          "p50usPerTick": 26.47004863309541
+        }
+      },
+      {
+        "prep": "gold",
+        "bot": "reactive",
+        "base": {
+          "n": 20,
+          "p50ms": 200.4650139999976,
+          "p50usPerTick": 24.350425036250925
+        },
+        "combined": {
+          "n": 20,
+          "p50ms": 210.0094390000013,
+          "p50usPerTick": 25.21353743376575
+        }
+      },
+      {
+        "prep": "gold",
+        "bot": "skilled_human",
+        "base": {
+          "n": 20,
+          "p50ms": 207.5993869999984,
+          "p50usPerTick": 24.80796598094033
+        },
+        "combined": {
+          "n": 20,
+          "p50ms": 233.2401565,
+          "p50usPerTick": 27.15494758392421
+        }
+      },
+      {
+        "prep": "gold",
+        "bot": "apprentice_all",
+        "base": {
+          "n": 20,
+          "p50ms": 262.78611549999914,
+          "p50usPerTick": 29.65479373457505
+        },
+        "combined": {
+          "n": 20,
+          "p50ms": 274.82868450000024,
+          "p50usPerTick": 30.683918049081655
+        }
+      }
+    ],
+    "first_pass_p50usPerTick": [
+      {
+        "prep": "bronze",
+        "bot": "reactive",
+        "base": 16.632824279352334,
+        "combined": 16.425623367825942
+      },
+      {
+        "prep": "bronze",
+        "bot": "skilled_human",
+        "base": 22.980401047037226,
+        "combined": 23.0547775115009
+      },
+      {
+        "prep": "bronze",
+        "bot": "apprentice_all",
+        "base": 23.840967401234593,
+        "combined": 23.688277992948514
+      },
+      {
+        "prep": "gold",
+        "bot": "reactive",
+        "base": 26.06150464558562,
+        "combined": 26.83424677477442
+      },
+      {
+        "prep": "gold",
+        "bot": "skilled_human",
+        "base": 25.535674699763653,
+        "combined": 25.639682813909765
+      },
+      {
+        "prep": "gold",
+        "bot": "apprentice_all",
+        "base": 30.558389555555753,
+        "combined": 31.764448611111018
+      }
+    ]
+  },
+  "verification": {
+    "repeat": {
+      "runs_per_pass": 240,
+      "fixed_per_pass": 106,
+      "ordinary_unobserved_checks_per_pass": 12,
+      "passes": 2,
+      "byte_identical_raw": true,
+      "raw_file_sha256": "bb64d70731a9be514ba35a35a28ea57985d982785675066873833c27b38a0830",
+      "first_measured_at": "2026-12-25T09:36:26.603Z"
+    },
+    "independent_python_aggregate": {
+      "cases": 24,
+      "case_metric_pairs": 552,
+      "paired_groups": 12,
+      "paired_metric_deltas": 276,
+      "target_selection_pairs": 205,
+      "fixed_rows": 106
+    },
+    "main_after_measurement": {
+      "commit": "d212573795a7210bc6959c4cdaa4701bf3afc07b",
+      "changed_files_since_base": [
+        "docs/architecture/0002-implementation-architecture.md",
+        "packages/batch/experiments/README.md",
+        "packages/batch/experiments/upgrade-hp.mjs",
+        "packages/batch/records/measure-upgrade-hp.json"
+      ],
+      "simulation_inputs_unchanged": true
+    }
+  },
+  "overall_diagnostic": {
+    "note": "Aggregate across preparations and distinct seed groups for scale only. Judge each case/role separately; positive does not necessarily mean improvement (e.g. damage/downs). Duration differs.",
+    "pairs": 120,
+    "hash_changed": 102,
+    "metrics": {
+      "score": {
+        "sumBase": 1310112,
+        "sumCandidate": 1329826,
+        "pairedMedianDelta": 0.0,
+        "positive": 54,
+        "same": 49,
+        "negative": 17
+      },
+      "won": {
+        "sumBase": 27,
+        "sumCandidate": 29,
+        "pairedMedianDelta": 0.0,
+        "positive": 2,
+        "same": 118,
+        "negative": 0
+      },
+      "end": {
+        "sumBase": 974005,
+        "sumCandidate": 977799,
+        "pairedMedianDelta": 0.0,
+        "positive": 25,
+        "same": 91,
+        "negative": 4
+      },
+      "apex": {
+        "sumBase": 284,
+        "sumCandidate": 284,
+        "pairedMedianDelta": 0.0,
+        "positive": 2,
+        "same": 116,
+        "negative": 2
+      },
+      "kills": {
+        "sumBase": 356709,
+        "sumCandidate": 362048,
+        "pairedMedianDelta": 0.0,
+        "positive": 54,
+        "same": 51,
+        "negative": 15
+      },
+      "nests": {
+        "sumBase": 496,
+        "sumCandidate": 496,
+        "pairedMedianDelta": 0.0,
+        "positive": 0,
+        "same": 120,
+        "negative": 0
+      },
+      "arrivals": {
+        "sumBase": 1801,
+        "sumCandidate": 1508,
+        "pairedMedianDelta": 0.0,
+        "positive": 9,
+        "same": 94,
+        "negative": 17
+      },
+      "downs": {
+        "sumBase": 4269,
+        "sumCandidate": 4098,
+        "pairedMedianDelta": 0.0,
+        "positive": 19,
+        "same": 77,
+        "negative": 24
+      },
+      "guildLoss": {
+        "sumBase": 1894486,
+        "sumCandidate": 1749603,
+        "pairedMedianDelta": 0.0,
+        "positive": 14,
+        "same": 87,
+        "negative": 19
+      },
+      "arrivedHp": {
+        "sumBase": 1398795,
+        "sumCandidate": 1159200,
+        "pairedMedianDelta": 0.0,
+        "positive": 11,
+        "same": 93,
+        "negative": 16
+      },
+      "incoming": {
+        "sumBase": 19610207,
+        "sumCandidate": 18497959,
+        "pairedMedianDelta": -723.5,
+        "positive": 25,
+        "same": 23,
+        "negative": 72
+      },
+      "tagged": {
+        "sumBase": 12034,
+        "sumCandidate": 12172,
+        "pairedMedianDelta": 0.0,
+        "positive": 7,
+        "same": 103,
+        "negative": 10
+      },
+      "escortPrimary": {
+        "sumBase": 769,
+        "sumCandidate": 774,
+        "pairedMedianDelta": 0.0,
+        "positive": 1,
+        "same": 118,
+        "negative": 1
+      },
+      "effective": {
+        "sumBase": 294566250,
+        "sumCandidate": 298957170,
+        "pairedMedianDelta": 0.0,
+        "positive": 57,
+        "same": 47,
+        "negative": 16
+      },
+      "waste": {
+        "sumBase": 100390509,
+        "sumCandidate": 101190017,
+        "pairedMedianDelta": 13.0,
+        "positive": 61,
+        "same": 16,
+        "negative": 43
+      },
+      "splashHits": {
+        "sumBase": 414016,
+        "sumCandidate": 419847,
+        "pairedMedianDelta": 3.5,
+        "positive": 63,
+        "same": 22,
+        "negative": 35
+      }
+    },
+    "firstApexKillCommon": {
+      "count": 116,
+      "earlier": 4,
+      "same": 112,
+      "later": 0,
+      "medianDelta": 0.0
+    },
+    "effectRatePerTick": [
+      302.42786227996777,
+      305.74501507978636
+    ],
+    "wasteFraction": [
+      0.25418101276246297,
+      0.25288199014629087
+    ]
+  }
+}
