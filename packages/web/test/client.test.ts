@@ -148,11 +148,22 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     expect(first.status).toBe("ended");
     expect(first.result).not.toBeNull();
     expect(first.replay).not.toBeNull();
+    const damage = first.view!.guild_damage!;
+    expect(damage.apex_loss + damage.intrusion_loss).toBe(
+      first.guildMax - Math.max(0, first.view!.guild_durability),
+    );
     expect(snapshots).toBeGreaterThan(100);
 
     // Run 2 via restart() with the exact same seed & default setup
     client.restart();
     expect(client.getState().status).toBe("running");
+    expect(client.getState().view!.guild_damage).toEqual({
+      apex_pressure_per_second: 0,
+      apex_loss: 0,
+      intrusion_loss: 0,
+      last_intrusion_tick: -1,
+    });
+    client.setSpeed(4);
     for (let i = 0; i < 9100 && client.getState().status === "running"; i++) {
       clock.step(100);
     }
@@ -165,6 +176,7 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     expect(second.result!.end_tick).toBe(first.result!.end_tick);
     expect(second.result!.won).toBe(first.result!.won);
     expect(second.replay!.checkpoints).toEqual(first.replay!.checkpoints);
+    expect(second.view!.guild_damage).toEqual(damage);
 
     // Direct packages/session run must match bit-for-bit
     const direct = new Session({ seed: TEST_SEED });
@@ -176,6 +188,7 @@ describe("RunClient <-> SessionWorkerHost integration", () => {
     expect(first.result!.score).toBe(directResult.score);
     expect(first.result!.end_tick).toBe(directResult.end_tick);
     expect(first.result!.won).toBe(directResult.won);
+    expect(first.view!.guild_damage).toEqual(direct.view().guild_damage);
 
     client.dispose();
     host.dispose();

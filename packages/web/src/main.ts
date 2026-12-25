@@ -1,6 +1,6 @@
 import "./styles.css";
 import "./icons.css";
-import type { Result } from "@g-iolite/core";
+import type { GuildDamageView, Result } from "@g-iolite/core";
 import {
   EV_APEX_FORECAST,
   EV_DEPTH,
@@ -305,13 +305,18 @@ async function bootstrap(): Promise<void> {
           onOpenSave: () => saveDialog.show(),
           onOpenDebug: () => leavePage("?mode=debug"),
         });
-  const showResult = (result: Result, replay: SessionReplay | null): void =>
+  const showResult = (
+    result: Result,
+    replay: SessionReplay | null,
+    damage: GuildDamageView | undefined,
+  ): void =>
     resultModal.show(
       result,
       replay,
       store !== null && replay !== null && isCurrentNormalReplay(replay)
         ? starsForRun(result)
         : null,
+      damage,
     );
 
   const infoPanel = new InfoPanel(infoRoot, parsedUrl.mode);
@@ -363,7 +368,7 @@ async function bootstrap(): Promise<void> {
       onOpenResultModal: () => {
         const state = client.getState();
         if (state.result !== null) {
-          showResult(state.result, state.replay);
+          showResult(state.result, state.replay, state.view?.guild_damage);
         }
       },
       onToggleSquadAdjutant: toggleSquadAdjutant,
@@ -436,7 +441,7 @@ async function bootstrap(): Promise<void> {
         }
         syncHud();
       },
-      onEnded: (result, replay) => {
+      onEnded: (result, replay, view) => {
         if (store !== null && isCurrentNormalReplay(replay)) {
           const problem = store.update((profile) => applyRunResult(profile, result));
           if (problem !== null) {
@@ -450,7 +455,7 @@ async function bootstrap(): Promise<void> {
           );
         }
         syncHud();
-        showResult(result, replay);
+        showResult(result, replay, view.guild_damage);
       },
       onError: (message) => {
         noticeLog.push("error", client.getState().tick, message);

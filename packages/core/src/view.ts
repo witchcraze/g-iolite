@@ -111,12 +111,28 @@ export interface ApexView {
   readonly max_hp: number;
 }
 
+/** Read-only diagnostics: effective lost HP, not raw overkill or contact count. */
+export interface GuildDamageView {
+  /** Conditional HP/second at the current standing count and overflow (not a forecast). */
+  readonly apex_pressure_per_second: number;
+  readonly apex_loss: number;
+  readonly intrusion_loss: number;
+  /** Tick of the most recent positive effective intrusion damage, or -1. */
+  readonly last_intrusion_tick: number;
+}
+
+type MutableGuildDamageView = {
+  -readonly [K in keyof GuildDamageView]: GuildDamageView[K];
+};
+
 export interface View {
   readonly tick: number;
   readonly stage: number;
   readonly loot: number;
   readonly guild: Vec;
   readonly guild_durability: number;
+  /** Missing on older views: unknown, not zero. */
+  readonly guild_damage?: GuildDamageView;
   readonly nests: NestView[];
   readonly markers: MarkerView[];
   readonly enemies: EnemyView[];
@@ -238,6 +254,7 @@ export interface MutableView {
   loot: number;
   guild: MutableVec;
   guild_durability: number;
+  guild_damage?: MutableGuildDamageView;
   nests: MutableNestView[];
   markers: MutableMarkerView[];
   enemies: MutableEnemyView[];
@@ -293,6 +310,12 @@ export function createViewBuffer(): ViewBuffer {
       loot: 0,
       guild: { x: 0, y: 0 },
       guild_durability: 0,
+      guild_damage: {
+        apex_pressure_per_second: 0,
+        apex_loss: 0,
+        intrusion_loss: 0,
+        last_intrusion_tick: -1,
+      },
       nests: [],
       markers: [],
       enemies: [],
