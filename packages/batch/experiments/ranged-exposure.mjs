@@ -9,6 +9,7 @@ import {
   CommandType,
   NodeName,
   RUN_TICKS,
+  TICKS_PER_SECOND,
   EV_ADV_HIT,
   EV_ENEMY_HIT,
   EV_REVIVE,
@@ -38,6 +39,9 @@ const sourceInfo = measurementSource({
     ...SIMULATION_INPUT_PATHS,
     basePath,
     oldPath,
+    ...(["standoff-fixed", "standoff-compare"].includes(process.argv[2])
+      ? ["packages/batch/records/measure-ranged-exposure.json"]
+      : []),
     ...[
       "ranged-exposure",
       "ranged-enemy-trial",
@@ -631,16 +635,489 @@ function compare(base, early) {
   };
 }
 
+// #534: only the nest-born ranged enemy may use its existing attack range
+// as a lower bound for chase acquisition. This is a disposable overlay.
+function standoffOverlay(s) {
+  const a = "const t = this.targetFor(e.pos.x, e.pos.y, this.tuning.aggro_range, 0, 0, 0);";
+  assert.equal(s.split(a).length, 2);
+  return s.replace(
+    a,
+    "const chaseRange = e.nest !== 0 && e.kind === ENEMY_RANGED ? Math.max(this.tuning.aggro_range, this.enemyRange[e.kind]) : this.tuning.aggro_range; const t = this.targetFor(e.pos.x, e.pos.y, chaseRange, 0, 0, 0);",
+  );
+}
+function standoffEncounter(core, seed, jobs, gap, advance, kind = "ranged") {
+  const accum = flowAccumulator();
+  let sim,
+    active = false;
+  const d = {
+    enemyHits: 0,
+    allyHits: 0,
+    firstEnemy: null,
+    firstAlly: null,
+    rawEnemy: 0,
+    rawAlly: 0,
+    initialMoves: [],
+    firstKill: null,
+  };
+  const dist = (a, b) => Math.floor(Math.hypot(a.x - b.x, a.y - b.y));
+  sim = create(core, seed, jobs, 7, 10, (t, k, a, b, c) => {
+    accum.event(t, k, a, b, c);
+    if (!active) return;
+    if (k === EV_ENEMY_HIT || k === EV_ADV_HIT) {
+      const enemy = k === EV_ENEMY_HIT,
+        e = sim.enemies.find((e) => e.id === (enemy ? a : b)),
+        adv = sim.advs.find((q) => q.id === (enemy ? b : a));
+      const key = enemy ? "Enemy" : "Ally";
+      d[enemy ? "enemyHits" : "allyHits"]++;
+      d["raw" + key] += c;
+      d["first" + key] ??= { tick: t - 80, distance: dist(e.pos, adv.pos) };
+    } else if (k === EV_KILL) d.firstKill ??= t - 80;
+  });
+  const post = point(sim.guild, seed, 450),
+    origin = point(sim.guild, seed, 450 + gap);
+  const orders = (p) =>
+    jobs.map((_, i) => ({ type: CommandType.Move, tick: sim.tickNum, squad: i + 1, point: p }));
+  for (let t = 0; t < 80; t++) sim.step(t === 0 ? orders(post) : []);
+  assert(sim.advs.every((a) => a.pos.x === post.x && a.pos.y === post.y));
+  assert.equal(sim.enemies.length, 0);
+  const start = combatStock(sim, sim.view());
+  accum.open(start);
+  active = true;
+  const e = spawn(sim, kind, 7, origin),
+    stats = {
+      hp: e.hp,
+      attack: e.attack,
+      range: sim.enemyRange[e.kind],
+      aggro: sim.tuning.aggro_range,
+    };
+  const allies = sim
+    .view()
+    .adventurers.map((a) => ({ job: a.job, range: a.range, maxHp: a.max_hp, attack: a.attack }));
+  let elapsed = 0;
+  for (let t = 0; t < 400 && !sim.over(); t++) {
+    const before = { ...e.pos };
+    const cmds = t === 15 && advance && sim.enemies.includes(e) ? orders({ ...e.pos }) : [];
+    sim.step(cmds);
+    elapsed++;
+    if (t < 15) d.initialMoves.push(dist(before, e.pos));
+    if (!sim.enemies.includes(e)) break;
+  }
+  const end = combatStock(sim, sim.view()),
+    flow = accum.close(end, elapsed),
+    r = sim.result();
+  assert.deepEqual(
+    [flow.enemyHpResidual, flow.enemyCountResidual, flow.allyHpResidual, flow.guildResidual],
+    [0, 0, 0, 0],
+  );
+  assert.equal(r.record.rejected.length, 0);
+  const { initialMoves, ...events } = d;
+  return {
+    seed,
+    jobs,
+    gap,
+    advance,
+    kind,
+    stats,
+    allies,
+    elapsed,
+    initialMovingTicks: initialMoves.filter((v) => v > 0).length,
+    initialDistance: initialMoves.reduce((a, b) => a + b, 0),
+    ...events,
+    endEnemyHP: sim.enemies.includes(e) ? e.hp : 0,
+    effectiveEnemy: flow.flow.allyDamage,
+    effectiveAlly: flow.flow.normalRemoved + flow.flow.burstRemoved,
+    actualHeal: flow.flow.heal,
+    reviveHp: flow.flow.reviveHp,
+    kills: r.kills,
+    downs: r.record.downs,
+    arrivals: r.record.arrivals,
+    hash: r.hash,
+  };
+}
+function standoffContracts(core) {
+  // Use the real non-flat terrain field, and test the mob at a valid cell.
+  const setup = baseline.setups[0].setup;
+  const sim = core.newSim({ seed: 42, setup });
+  // One explicitly equipped taunt at ordinary original radius, alongside a
+  // nearer target. Both arms must retain the actual target preference.
+  const tauntSetup = {
+    ...setup,
+    unlocked: { ...setup.unlocked, abilities: ["taunt"] },
+    squad_jobs: ["warrior", "archer"],
+    start: [
+      { squad: 1, job: "warrior" },
+      { squad: 2, job: "archer" },
+    ],
+    squad_limit: 2,
+    abilities: [{ job: "warrior", ability: "taunt" }],
+    no_boss: true,
+    nest_composition: true,
+    enemy_kinds: ["normal", "strong", "ranged"],
+    tuning: { ...setup.tuning, terrain_land_count: 0 },
+  };
+  const t = core.newSim({ seed: 42, setup: tauntSetup });
+  const g = t.guild;
+  t.advs[0].pos = { ...g };
+  t.advs[1].pos = { x: g.x + 90, y: g.y };
+  const e = spawn(t, "ranged", 1, { x: g.x + 590, y: g.y });
+  t.computeStats();
+  t.buildAliveCache();
+  const slot = t.advs.length;
+  assert(t.st[0].tauntR > 0);
+  const picked = t.targetFor(
+    e.pos.x,
+    e.pos.y,
+    Math.max(t.tuning.aggro_range, t.enemyRange[e.kind]),
+    0,
+    0,
+    0,
+  );
+  const target = t.advs[picked].id;
+  t.enemyStepInto(e, slot);
+  const taunt = {
+    range: t.st[0].tauntR,
+    target,
+    expected: t.advs[0].id,
+    step: [t.movesX[slot] - e.pos.x, t.movesY[slot] - e.pos.y],
+  };
+  assert.equal(taunt.target, taunt.expected);
+  assert.deepEqual(taunt.step, [0, 0]);
+  // Ranged escort is in the earlier owned branch, not the candidate.
+  const escort = t.enemies[t.addEnemy(names.indexOf("ranged"), 0, { x: g.x + 740, y: g.y })];
+  escort.owner = 123;
+  escort.home = { ...escort.pos };
+  escort.leash = 1000;
+  t.enemyStepInto(escort, slot);
+  const escortStep = [t.movesX[slot] - escort.pos.x, t.movesY[slot] - escort.pos.y];
+  assert.deepEqual(escortStep, [0, 0]);
+  // Terrain: place one ordinary ranged at an open, reachable point 650 away.
+  const map = sim.terrainView(),
+    gg = sim.guild;
+  assert(map.walk.length > 0);
+  const cell = (p) =>
+    Math.floor((p.x - map.origin) / map.cell) +
+    map.size * Math.floor((p.y - map.origin) / map.cell);
+  const position = [
+    { x: gg.x + 650, y: gg.y },
+    { x: gg.x - 650, y: gg.y },
+    { x: gg.x, y: gg.y + 650 },
+    { x: gg.x, y: gg.y - 650 },
+  ].find((p) => {
+    const i = cell(p);
+    return map.route[i] >= 0 || map.direct[i] === 1;
+  });
+  assert(position);
+  const mob = spawn(sim, "ranged", 1, position);
+  sim.computeStats();
+  sim.buildAliveCache();
+  const s = sim.advs.length;
+  const beforeRng = rngSnapshot(sim),
+    beforePending = JSON.stringify(sim.pending);
+  sim.enemyStepInto(mob, s);
+  assert.equal(rngSnapshot(sim), beforeRng);
+  assert.equal(JSON.stringify(sim.pending), beforePending);
+  const terrain = {
+    cell: cell(position),
+    direct: map.direct[cell(position)],
+    walk: map.walk[cell(position)],
+    step: [sim.movesX[s] - position.x, sim.movesY[s] - position.y],
+    range: sim.enemyRange[mob.kind],
+    aggro: sim.tuning.aggro_range,
+  };
+  return { taunt, escortStep, terrain };
+}
+function standoffFixed(base, candidate) {
+  const rows = [];
+  const cases = [];
+  for (const seed of [1, 101])
+    for (const job of ["warrior", "archer", "bowmaster"])
+      for (const advance of [false, true]) cases.push({ seed, jobs: [job], gap: 650, advance });
+  for (const advance of [false, true]) cases.push({ seed: 1, jobs: ["archer"], gap: 680, advance });
+  for (const jobs of [
+    ["archer", "priest"],
+    ["warrior", "priest"],
+  ])
+    for (const advance of [false, true]) cases.push({ seed: 1, jobs, gap: 650, advance });
+  for (const args of cases) {
+    const a = standoffEncounter(base, args.seed, args.jobs, args.gap, args.advance),
+      b = standoffEncounter(candidate, args.seed, args.jobs, args.gap, args.advance);
+    assert.deepEqual(a.stats, b.stats);
+    assert.deepEqual(a.allies, b.allies);
+    rows.push({ base: a, candidate: b });
+  }
+  const normal = [];
+  for (const kind of ["normal", "strong", "fast"])
+    for (const advance of [false, true]) {
+      const a = standoffEncounter(base, 1, ["archer"], 650, advance, kind),
+        b = standoffEncounter(candidate, 1, ["archer"], 650, advance, kind);
+      assert.deepEqual(a, b);
+      normal.push(a);
+    }
+  const ca = standoffContracts(base),
+    cb = standoffContracts(candidate);
+  assert.deepEqual(ca.taunt, cb.taunt);
+  assert.deepEqual(ca.escortStep, cb.escortStep);
+  assert(ca.terrain.step.some((v) => v !== 0));
+  assert.deepEqual(cb.terrain.step, [0, 0]);
+  const holds = rows.filter(
+    (r) => r.base.jobs.length === 1 && r.base.jobs[0] === "archer" && !r.base.advance,
+  );
+  const advances = rows.filter(
+    (r) => r.base.jobs.length === 1 && r.base.jobs[0] === "archer" && r.base.advance,
+  );
+  const meaningful =
+    holds.every(
+      (r) =>
+        r.base.initialMovingTicks > 0 &&
+        r.candidate.initialMovingTicks === 0 &&
+        r.candidate.firstEnemy !== null,
+    ) && advances.every((r) => r.candidate.firstAlly !== null && r.candidate.kills > 0);
+  return { rows, normal, contracts: { base: ca, candidate: cb }, meaningful };
+}
+function stanceMeasurementOverlay(raw, project, expectedEarly) {
+  const early = earlyOverlay(raw);
+  assert.equal(sha(early), expectedEarly, "#516 early5% overlay unchanged before observation");
+  let s = project ? standoffOverlay(early) : early;
+  const replace = (a, b) => {
+    assert.equal(s.split(a).length, 2);
+    s = s.replace(a, b);
+  };
+  replace(
+    "this.advDmg[t] = this.advDmg[t] + dmg;",
+    `this.advDmg[t] = this.advDmg[t] + dmg; if(e.kind===ENEMY_RANGED&&e.nest!==0)this.eventSink?.(this.tickNum,122,e.id,this.advs[t].id,isqrt(dist2(e.pos,this.advs[t].pos)),dmg);`,
+  );
+  replace(
+    "this.enemyFightInto(e, t, this.enemyRange[e.kind], speed, slot, false)) {\n            return;",
+    `this.enemyFightInto(e, t, this.enemyRange[e.kind], speed, slot, false)) {
+            if(e.kind===ENEMY_RANGED&&e.nest!==0&&this.tickNum%TICKS_PER_SECOND===0)this.eventSink?.(this.tickNum,123,e.id,Number(this.movesX[slot]===e.pos.x&&this.movesY[slot]===e.pos.y),isqrt(dist2(e.pos,this.advs[t].pos)));
+            return;`,
+  );
+  return s;
+}
+function stanceObserver(core) {
+  const { d, observer } = observeRanged(core, true),
+    position = {
+      nearHit: 0,
+      standoffHit: 0,
+      farHit: 0,
+      rawNear: 0,
+      rawStandoff: 0,
+      rawFar: 0,
+      acquiredSamples: 0,
+      stationarySamples: 0,
+      stationaryBeyond600: 0,
+      observedSamples: 0,
+      nearestAllyBand: { near: 0, standoff: 0, far: 0, noAlive: 0 },
+    };
+  return {
+    d,
+    position,
+    observer: {
+      ...observer,
+      event(...args) {
+        observer.event(...args);
+        const [, kind, , b, c, damage] = args;
+        if (kind === 122) {
+          const band = c <= 600 ? "Near" : c <= 680 ? "Standoff" : "Far";
+          position[band.toLowerCase() + "Hit"]++;
+          position["raw" + band] += damage;
+        } else if (kind === 123) {
+          position.acquiredSamples++;
+          if (b) {
+            position.stationarySamples++;
+            if (c > 600) position.stationaryBeyond600++;
+          }
+        }
+      },
+      view(v) {
+        observer.view(v);
+        if (v.tick % TICKS_PER_SECOND !== 0) return;
+        const alive = v.adventurers.filter((a) => !a.downed);
+        for (const e of v.enemies)
+          if (e.kind === "ranged" && e.owner === undefined) {
+            const nearest = alive.length
+              ? Math.min(
+                  ...alive.map((a) => Math.floor(Math.hypot(e.pos.x - a.pos.x, e.pos.y - a.pos.y))),
+                )
+              : null;
+            const band =
+              nearest === null
+                ? "noAlive"
+                : nearest <= 600
+                  ? "near"
+                  : nearest <= 680
+                    ? "standoff"
+                    : "far";
+            position.observedSamples++;
+            position.nearestAllyBand[band]++;
+          }
+      },
+    },
+  };
+}
+function stanceCompare(control, candidate, prior) {
+  const cases = baseline.setups.flatMap((p) =>
+    [1, 101].flatMap((seed) => ["defense", "early", "delayed"].map((role) => ({ p, seed, role }))),
+  );
+  const rows = [];
+  for (const [label, probe] of [
+    ["control", control],
+    ["candidate", candidate],
+  ]) {
+    for (const { p, seed, role } of cases) {
+      const o = stanceObserver(probe.core);
+      const r = observeRunFlow(probe.core, runSetup(p.setup), role, seed, true, false, o.observer);
+      for (const w of r.windows)
+        assert.deepEqual(
+          [w.enemyHpResidual, w.enemyCountResidual, w.allyHpResidual, w.guildResidual],
+          [0, 0, 0, 0],
+        );
+      const totals = Object.fromEntries(
+        FLOW_COLUMNS.map((k) => [k, r.windows.reduce((n, w) => n + w.flow[k], 0)]),
+      );
+      const end = r.windows.at(-1).end;
+      const projection = {
+        ...r.result,
+        ...o.d,
+        ...totals,
+        guildHp: end.guildHp,
+        enemyHp: end.enemyHp,
+        apexes: o.d.apexes.map((a) => prior.runs.apexCols.map((k) => a[k])),
+      };
+      if (label === "control") {
+        const old = prior.runs.pairs.find(
+          (a) => a[0] === p.id && a[1] === role && a[2] === seed,
+        )[4];
+        assert.deepEqual(
+          prior.runs.pairCols.map((k) => projection[k]),
+          old,
+          "#516 early5% control mismatch " + p.id + "/" + role + "/" + seed,
+        );
+      }
+      assert.equal(
+        Object.values(o.position.nearestAllyBand).reduce((a, b) => a + b, 0),
+        o.position.observedSamples,
+      );
+      assert(o.position.nearHit + o.position.standoffHit + o.position.farHit <= o.d.hitCount);
+      rows.push({
+        prep: p.id,
+        role,
+        seed,
+        label,
+        ...r,
+        d: o.d,
+        position: o.position,
+        totals,
+        guildHp: end.guildHp,
+        enemyHp: end.enemyHp,
+      });
+    }
+  }
+  return {
+    rows,
+    checks: {
+      controlExact: 12,
+      controlReplays: 12,
+      candidateReplays: 12,
+      rowsSha256: sha(JSON.stringify(rows)),
+    },
+  };
+}
 mkdirSync(dir, { recursive: true });
 const tmp = mkdtempSync(join(dir, "overlay-"));
-try {
+diagnostics: try {
   const mode = process.argv[2];
-  assert(["fixed", "compare"].includes(mode));
+  assert(["fixed", "compare", "standoff-fixed", "standoff-compare"].includes(mode));
   for (const name of ["base", "early"]) mkdirSync(join(tmp, name));
   const probe = await makeFlowProbe(join(tmp, "base"));
   const early = await makeFlowProbe(join(tmp, "early"), earlyOverlay);
   assert.equal(probe.raw, baseline.compiled.raw);
   assert.equal(probe.overlay, baseline.compiled.overlay);
+  if (["standoff-fixed", "standoff-compare"].includes(mode)) {
+    const candidate = await makeFlowProbe(join(tmp, "standoff"), standoffOverlay);
+    const fixture = standoffFixed(probe.core, candidate.core);
+    const out = {
+      source,
+      compiled: { raw: probe.raw, base: probe.overlay, candidate: candidate.overlay },
+      fixture,
+      rowsSha256: sha(JSON.stringify(fixture)),
+    };
+    mkdirSync(".cache/534", { recursive: true });
+    writeFileSync(".cache/534/fixed.json", JSON.stringify(out) + "\n");
+    if (mode === "standoff-compare") {
+      assert(fixture.meaningful);
+      const prior = JSON.parse(
+        readFileSync("packages/batch/records/measure-ranged-exposure.json", "utf8"),
+      );
+      assert.equal(prior.source.commit, "0e2d89c32c00613c4441e0c89331b5c034195a87");
+      assert.equal(prior.compiled.raw, probe.raw);
+      assert.equal(prior.compiled.early, early.overlay);
+      const control = await makeFlowProbe(join(tmp, "control"), (s) =>
+        stanceMeasurementOverlay(s, false, prior.compiled.early),
+      );
+      const projected = await makeFlowProbe(join(tmp, "projection"), (s) =>
+        stanceMeasurementOverlay(s, true, prior.compiled.early),
+      );
+      const results = stanceCompare(control, projected, prior);
+      const record = {
+        ...out,
+        compiled: {
+          ...out.compiled,
+          early: prior.compiled.early,
+          control: control.overlay,
+          projected: projected.overlay,
+        },
+        priorSource: prior.source.commit,
+        priorRows: prior.runs.rows_sha256,
+        results,
+      };
+      writeFileSync(".cache/534/compare.json", JSON.stringify(record) + "\n");
+      console.log(
+        JSON.stringify(
+          results.rows.map((r) => [
+            r.prep,
+            r.role,
+            r.seed,
+            r.label,
+            r.result,
+            r.d.hitCount,
+            r.d.rawHit,
+            r.position,
+            r.totals.allyDamage,
+            r.totals.heal,
+            r.totals.contacts,
+          ]),
+        ),
+      );
+    }
+    console.log(
+      JSON.stringify({
+        meaningful: fixture.meaningful,
+        contracts: fixture.contracts,
+        rows: fixture.rows.map((r) => [
+          r.base.seed,
+          r.base.jobs,
+          r.base.gap,
+          r.base.advance,
+          r.base.initialMovingTicks,
+          r.candidate.initialMovingTicks,
+          r.base.enemyHits,
+          r.candidate.enemyHits,
+          r.base.allyHits,
+          r.candidate.allyHits,
+          r.base.kills,
+          r.candidate.kills,
+          r.base.actualHeal,
+          r.candidate.actualHeal,
+          r.base.effectiveEnemy,
+          r.candidate.effectiveEnemy,
+          r.base.downs,
+          r.candidate.downs,
+        ]),
+      }),
+    );
+    break diagnostics;
+  }
   const rows = [],
     support = [],
     tech = [];
