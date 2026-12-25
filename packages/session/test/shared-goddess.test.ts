@@ -35,8 +35,10 @@ function count(s: Session, lo = 0, hi = 600) {
 
 describe("profiled Session boundary", () => {
   it("requires explicit debug mode, profile ID/version and proper complete assignments, including replay metadata", () => {
-    for (const playMode of [undefined, "normal"] as const)
-      expect(() => new Session({ seed: 1, playMode, adjutants: { 1: basic } })).toThrow(/debug/);
+    expect(() => new Session({ seed: 1, adjutants: { 1: basic } })).toThrow(/debug/);
+    expect(() => new Session({ seed: 1, playMode: "normal", adjutants: { 1: basic } })).toThrow(
+      /normal origin/,
+    );
     expect(
       () =>
         new Session({
@@ -45,7 +47,7 @@ describe("profiled Session boundary", () => {
           normalOrigin: normalOriginFromProfile(firstProfile()),
           adjutants: { 1: basic },
         }),
-    ).toThrow();
+    ).toThrow(/debug/);
     const s = new Session({ seed: 1, playMode: "debug" });
     for (const cfg of [
       { kind: PROFILED_GODDESS_KIND },

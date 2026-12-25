@@ -37,7 +37,7 @@ import {
 } from "@g-iolite/core";
 import { GoddessTrace } from "./goddessTrace.js";
 import { PROFILED_GODDESS_KIND, resolveProfiledAdjutant } from "./goddessProfiles.js";
-import { planRun } from "@g-iolite/core/meta";
+import { planRun, readProfile } from "@g-iolite/core/meta";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
@@ -175,7 +175,13 @@ function cloneSetup(s: Setup): Setup {
 
 function copyNormalOrigin(origin: NormalRunOrigin): NormalRunOrigin {
   return {
+    ...(origin.ability_schema_version !== undefined
+      ? { ability_schema_version: origin.ability_schema_version }
+      : {}),
     opened: [...origin.opened],
+    ...(origin.legacy_abilities !== undefined
+      ? { legacy_abilities: [...origin.legacy_abilities] }
+      : {}),
     formation: {
       squad_jobs: [...origin.formation.squad_jobs],
       abilities: origin.formation.abilities.map(({ job, ability }) => ({ job, ability })),
@@ -291,6 +297,9 @@ function buildSquadAdjutant(
   return createBot(kind, cloneSetup(setup), botSeed);
 }
 
+// Only replaySession can reconstruct a historic normal one-slot/raw recording.
+const LEGACY_NORMAL_REPLAY = Symbol("legacy normal replay");
+
 /**
  * Clock-free real-time wrapper around a single @g-iolite/core Sim run (docs/architecture/0002 §8).
  *
@@ -323,7 +332,7 @@ export class Session {
   private sharedPlanner: SharedGoddessPlanner | undefined;
   private profiledSeats: Array<SharedGoddessSeat | null> | undefined;
 
-  constructor(cfg: SessionConfig) {
+  constructor(cfg: SessionConfig, legacyReplay?: typeof LEGACY_NORMAL_REPLAY) {
     const speed = cfg.speed ?? 1;
     const maxCatchUpTicks = cfg.maxCatchUpTicks ?? DEFAULT_MAX_CATCH_UP_TICKS;
     assertValidSpeed(speed);
@@ -340,8 +349,17 @@ export class Session {
         throw new RangeError("session: normalOrigin requires normal play mode");
       }
       const origin = cfg.normalOrigin;
+      if (origin.ability_schema_version !== 3) {
+        throw new RangeError("session: normal origin requires ability acquisition schema 3");
+      }
       const plan = planRun(
-        { stars: 0, opened: origin.opened },
+        {
+          stars: 0,
+          opened: origin.opened,
+          ...(origin.legacy_abilities !== undefined
+            ? { legacy_abilities: origin.legacy_abilities }
+            : {}),
+        },
         { ...origin.formation, goddess_squads: [] },
       );
       if (!plan.ok) {
@@ -383,6 +401,13 @@ export class Session {
       throw new RangeError(
         `session: more than ${NORMAL_MAX_SQUADS} squads require debug play mode`,
       );
+    }
+    if (
+      this.playMode === "normal" &&
+      this.normalOrigin === undefined &&
+      legacyReplay !== LEGACY_NORMAL_REPLAY
+    ) {
+      throw new RangeError("session: new normal run requires a normal origin");
     }
     this.goddessTrace =
       this.playMode === "debug" && cfg.traceGoddessDecisions === true
@@ -485,11 +510,13 @@ export class Session {
     return {
       ...base,
       ...(this.playMode !== undefined ? { play_mode: this.playMode } : {}),
-      // Normal technique and multi-slot entitlements need the profile-derived
-      // origin. Retain the shape of older one-slot/technique-free replays.
-      ...(this.normalOrigin !== undefined &&
-      (this.setup.ultimate_jobs !== undefined || this.setup.ability_slots !== undefined)
-        ? { normal_origin: copyNormalOrigin(this.normalOrigin) }
+      // Every new normal run keeps its origin, not just technique/multi-slot
+      // setups. The outer marker catches missing origins in schema-3 data.
+      ...(this.normalOrigin !== undefined
+        ? {
+            normal_ability_schema_version: 3 as const,
+            normal_origin: copyNormalOrigin(this.normalOrigin),
+          }
         : {}),
       command_sources: [...this.commandSources],
       adjutant_log: this.adjutantLog.map((entry) => ({ ...entry })),
@@ -1095,12 +1122,50 @@ export function replaySession(replay: SessionReplay): {
       replay.play_mode,
     );
   }
-  const session = new Session({
-    seed: replay.seed,
-    setup: replay.setup,
-    ...(replay.play_mode !== undefined ? { playMode: replay.play_mode } : {}),
-    ...(replay.normal_origin !== undefined ? { normalOrigin: replay.normal_origin } : {}),
-  });
+  let origin = replay.normal_origin;
+  if (replay.normal_ability_schema_version !== undefined) {
+    if (replay.normal_ability_schema_version !== 3 || origin?.ability_schema_version !== 3) {
+      throw new RangeError("session: schema 3 replay requires a schema 3 normal origin");
+    }
+  } else if (origin?.ability_schema_version !== undefined) {
+    throw new RangeError("session: versioned normal origin requires replay schema marker");
+  }
+  const oldOrigin =
+    origin !== undefined && origin.ability_schema_version === undefined ? origin : undefined;
+  if (oldOrigin !== undefined) {
+    // Only replay reconstruction may interpret an older ownership record.
+    // A new normal start never guesses missing rank permissions.
+    if (oldOrigin.legacy_abilities !== undefined) {
+      throw new RangeError("session: invalid legacy normal origin");
+    }
+    const restored = readProfile(
+      JSON.stringify({
+        schema_version: 2,
+        stars: 0,
+        opened: oldOrigin.opened,
+        formation: { ...oldOrigin.formation, goddess_squads: [] },
+      }),
+    );
+    if (!restored.ok || restored.value.formation === null) {
+      throw new RangeError("session: invalid legacy normal origin");
+    }
+    origin = {
+      ...copyNormalOrigin(oldOrigin),
+      ability_schema_version: 3,
+      ...(restored.value.legacy_abilities !== undefined
+        ? { legacy_abilities: restored.value.legacy_abilities }
+        : {}),
+    };
+  }
+  const session = new Session(
+    {
+      seed: replay.seed,
+      setup: replay.setup,
+      ...(replay.play_mode !== undefined ? { playMode: replay.play_mode } : {}),
+      ...(origin !== undefined ? { normalOrigin: origin } : {}),
+    },
+    replay.play_mode === "normal" && origin === undefined ? LEGACY_NORMAL_REPLAY : undefined,
+  );
   let cmdIdx = 0;
   let logIdx = 0;
 
@@ -1153,8 +1218,16 @@ export function replaySession(replay: SessionReplay): {
 
   if (replay.adjutant_log.slice(logIdx).some((e) => e.kind === PROFILED_GODDESS_KIND))
     throw new RangeError("session: unreached profiled replay toggle");
-  return {
-    result: session.result(),
-    replay: session.replay(),
-  };
+  const rebuilt = session.replay();
+  if (oldOrigin !== undefined) {
+    // Preserve the old wire metadata only on replay reconstruction. It is
+    // not accepted as a new Session origin, even after successful replay.
+    const { normal_ability_schema_version: _schema, ...legacyRebuilt } = rebuilt;
+    void _schema;
+    return {
+      result: session.result(),
+      replay: { ...legacyRebuilt, normal_origin: copyNormalOrigin(oldOrigin) },
+    };
+  }
+  return { result: session.result(), replay: rebuilt };
 }

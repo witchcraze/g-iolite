@@ -132,6 +132,19 @@ describe("SessionWorkerHost", () => {
       type: "error",
       message: expect.stringMatching(/normal play mode/),
     });
+    // An old replay's unversioned normal origin is never a new Worker launch (#453).
+    port.receive({
+      type: "start",
+      config: {
+        seed: 1,
+        playMode: "normal",
+        normalOrigin: { ...normalOrigin, ability_schema_version: undefined },
+      },
+    });
+    expect(port.sent.at(-1)).toMatchObject({
+      type: "error",
+      message: expect.stringMatching(/normal origin.*schema 3/),
+    });
     port.receive({ type: "start", config: { seed: 1, playMode: "normal", normalOrigin } });
     expect(port.sent.at(-1)).toMatchObject({
       type: "started",
