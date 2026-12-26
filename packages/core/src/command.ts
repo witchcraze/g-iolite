@@ -39,6 +39,7 @@ export const RejectReason = {
   MissingPoint: "missing_point",
   OutsideMap: "outside_map",
   NoLoot: "not_enough_loot",
+  EconomyDisabled: "economy_disabled",
   MaxAdventure: "adventurer_limit",
   /** A recruit into a squad already at the setup's squad_limit (#121). */
   SquadLimit: "squad_limit",

@@ -563,7 +563,7 @@ export class Sim {
       count: 0,
       loot_centi: 0,
     }));
-    this.loot = this.tuning.start_loot * 100;
+    this.loot = this.setup.economyRules === "none" ? 0 : this.tuning.start_loot * 100;
     this.rec = {
       loot_start_centi: this.loot,
       loot_time_centi: 0,
@@ -707,8 +707,10 @@ export class Sim {
       return;
     }
     this.revive();
-    this.loot += this.tuning.loot_per_tick;
-    this.rec.loot_time_centi += this.tuning.loot_per_tick;
+    if (this.setup.economyRules !== "none") {
+      this.loot += this.tuning.loot_per_tick;
+      this.rec.loot_time_centi += this.tuning.loot_per_tick;
+    }
 
     this.tickNum++;
     if (this.tickNum >= RUN_TICKS) {
@@ -860,6 +862,7 @@ export class Sim {
     if (this.setup.nestRewardTrial) fnvString(h, "nest_reward_trial");
     if (this.setup.cancelledWavePayoutTrial) fnvString(h, "cancelled_wave_payout_trial");
     if (this.setup.territoryRules !== undefined) fnvString(h, "territory_rules:normalized");
+    if (this.setup.economyRules === "none") fnvString(h, "economy_rules:none");
     if (this.setup.territoryLampTrial) {
       fnvString(h, "territory_lamp_trial");
       for (const lamp of this.territoryLamps) {
@@ -961,6 +964,7 @@ export class Sim {
       nests_destroyed: this.destroyed,
       adventurers: this.advs.length,
       loot: Math.trunc(this.loot / 100),
+      ...(this.setup.economyRules === "none" ? { economy_rules: "none" as const } : {}),
       hash: this.stateHashHex(),
       ...(this.contentHash !== "" ? { content_hash: this.contentHash } : {}),
       record: {
@@ -1151,7 +1155,7 @@ export class Sim {
         members,
         deployed: members > 0,
         downed,
-        upgrade_cost: this.upgradeCost(q + 1),
+        upgrade_cost: this.setup.economyRules === "none" ? 0 : this.upgradeCost(q + 1),
         ...(ultimate !== undefined ? { ultimate } : {}),
         ...(this.abilityTpLevels !== undefined
           ? { ability_upgrades: this.writeAbilityUpgradeViews(q + 1, members, []) }
@@ -1159,11 +1163,12 @@ export class Sim {
       });
     }
 
-    const nextDeploySquad = squadsArr.findIndex((s) => !s.deployed) + 1;
+    const nextDeploySquad =
+      this.setup.economyRules === "none" ? 0 : squadsArr.findIndex((s) => !s.deployed) + 1;
     const commandsUsed =
       this.cmdMinute === Math.trunc(this.tickNum / TICKS_PER_MINUTE) ? this.cmdUsed : 0;
     const recCost =
-      this.advs.length < recruitNode().limit
+      this.setup.economyRules !== "none" && this.advs.length < recruitNode().limit
         ? recruitCost(this.advs.length, this.tuning.recruit_base_count)
         : 0;
 
@@ -1171,6 +1176,7 @@ export class Sim {
       tick: this.tickNum,
       stage: this.stage(),
       loot: Math.trunc(this.loot / 100),
+      ...(this.setup.economyRules === "none" ? { economy_rules: "none" as const } : {}),
       guild: { x: this.guild.x, y: this.guild.y },
       guild_durability: this.guildHP,
       ...(this.setup.territoryLampTrial ? { territory_lamps: this.territoryLampViews() } : {}),
@@ -1198,7 +1204,7 @@ export class Sim {
       recruit_cost: recCost,
       next_deploy_squad: nextDeploySquad,
       deploy_cost: nextDeploySquad > 0 ? recCost : 0,
-      revive_cost: this.nodeCost(NODE_REVIVE_IDX, 1),
+      revive_cost: this.setup.economyRules === "none" ? 0 : this.nodeCost(NODE_REVIVE_IDX, 1),
       commands_used: commandsUsed,
       command_cap: this.tuning.commands_per_min,
       kills: this.kills,
@@ -1443,7 +1449,7 @@ export class Sim {
       sv.deployed = sv.members > 0;
       if (nextDeploySquad === 0 && !sv.deployed) nextDeploySquad = q + 1;
       sv.downed = sqDowned0[q]!;
-      sv.upgrade_cost = this.upgradeCost(q + 1);
+      sv.upgrade_cost = this.setup.economyRules === "none" ? 0 : this.upgradeCost(q + 1);
       const ultimate =
         this.ultimateReadyAt === undefined ? undefined : this.ultimateView(q + 1, sv.members);
       if (ultimate !== undefined) sv.ultimate = ultimate;
@@ -1464,6 +1470,8 @@ export class Sim {
     out.depth_stopped = this.overflowing();
     out.nest_ring = this.ring();
     out.loot = Math.trunc(this.loot / 100);
+    if (this.setup.economyRules === "none") out.economy_rules = "none";
+    else delete out.economy_rules;
     out.guild.x = this.guild.x;
     out.guild.y = this.guild.y;
     out.guild_durability = this.guildHP;
@@ -1484,10 +1492,12 @@ export class Sim {
     damage.intrusion_loss = this.guildIntrusionLoss;
     damage.last_intrusion_tick = this.lastGuildIntrusionTick;
     out.recruit_cost =
-      na < recruitNode().limit ? recruitCost(na, this.tuning.recruit_base_count) : 0;
-    out.next_deploy_squad = nextDeploySquad;
-    out.deploy_cost = nextDeploySquad > 0 ? out.recruit_cost : 0;
-    out.revive_cost = this.nodeCost(NODE_REVIVE_IDX, 1);
+      this.setup.economyRules !== "none" && na < recruitNode().limit
+        ? recruitCost(na, this.tuning.recruit_base_count)
+        : 0;
+    out.next_deploy_squad = this.setup.economyRules === "none" ? 0 : nextDeploySquad;
+    out.deploy_cost = out.next_deploy_squad > 0 ? out.recruit_cost : 0;
+    out.revive_cost = this.setup.economyRules === "none" ? 0 : this.nodeCost(NODE_REVIVE_IDX, 1);
     out.commands_used =
       this.cmdMinute === Math.trunc(this.tickNum / TICKS_PER_MINUTE) ? this.cmdUsed : 0;
     out.command_cap = this.tuning.commands_per_min;
@@ -1597,7 +1607,7 @@ export class Sim {
 
   private maxAbilityEffects(ability: number): readonly Effect[] {
     const growth = this.setup.abilityGrowth[ability]!;
-    return growth.effectsByTpLevel[growth.tpCap]!;
+    return growth.effectsByTpLevel[this.setup.economyRules === "none" ? 0 : growth.tpCap]!;
   }
 
   private viewRange(a: Adventurer): { rng: number; interval: number } {
@@ -1726,6 +1736,7 @@ export class Sim {
       }
       return "";
     }
+    if (this.setup.economyRules === "none") return RejectReason.EconomyDisabled;
     if (this.abilityTpLevels !== undefined) {
       const plan = planAbilityUpgrade(this.setup, this.abilityTpLevels, members, this.loot, c);
       if (plan !== undefined) return plan.reason;
@@ -4026,13 +4037,16 @@ export class Sim {
     if (e.tier > 0) {
       this.apexStanding--;
       this.apexKills++;
-      gain = atTier(this.depthTab, e.tier, this.tuning.apex_loot * 100);
+      if (this.setup.economyRules !== "none")
+        gain = atTier(this.depthTab, e.tier, this.tuning.apex_loot * 100);
       this.scoreApex += atTier(this.depthTab, e.tier, this.tuning.apex_score);
       this.rec.apexes[e.apexRec]!.kill_tick = this.tickNum;
       this.gain(shareOfNeed(this.depthTab, this.depth, this.tuning.depth_apex_permille));
     } else if (d.role === Role.Normal) {
-      gain = killLoot(e.kind, e.stage, this.destroyed, this.tuning);
-      gain = weightedLoot(gain, w);
+      if (this.setup.economyRules !== "none") {
+        gain = killLoot(e.kind, e.stage, this.destroyed, this.tuning);
+        gain = weightedLoot(gain, w);
+      }
       this.gain(
         w === 1000
           ? this.tuning.depth_per_kill
@@ -4185,7 +4199,7 @@ export class Sim {
     n.destroyed = true;
     n.open = false;
     let cancelledDirect = 0;
-    if (this.setup.cancelledWavePayoutTrial) {
+    if (this.setup.economyRules !== "none" && this.setup.cancelledWavePayoutTrial) {
       // Only already scheduled, not yet emitted ordinary heads of this origin.
       // Read stage and destroyed count before credit changes either of them.
       const stage = this.stage();
@@ -4223,7 +4237,12 @@ export class Sim {
 
   private credit(nestID: number, cancelledDirect = 0): void {
     this.destroyed++;
-    const direct = this.setup.nestRewardTrial ? NEST_REWARD_TRIAL_CENTI : cancelledDirect;
+    const direct =
+      this.setup.economyRules === "none"
+        ? 0
+        : this.setup.nestRewardTrial
+          ? NEST_REWARD_TRIAL_CENTI
+          : cancelledDirect;
     if (direct > 0) {
       this.loot += direct;
       this.rec.loot_nests_centi = (this.rec.loot_nests_centi ?? 0) + direct;
@@ -4376,6 +4395,7 @@ function cloneSetup(s: Setup): Setup {
       ? { cancelled_wave_payout_trial: s.cancelled_wave_payout_trial }
       : {}),
     ...(s.territory_rules !== undefined ? { territory_rules: s.territory_rules } : {}),
+    ...(s.economy_rules !== undefined ? { economy_rules: s.economy_rules } : {}),
     ...(s.territory_lamp_trial !== undefined
       ? { territory_lamp_trial: s.territory_lamp_trial }
       : {}),

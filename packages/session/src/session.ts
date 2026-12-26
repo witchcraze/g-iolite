@@ -120,6 +120,9 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
   if (setup.enemy_kinds !== undefined) {
     h = fnv1aUpdate(h, `enemy_kinds:${listKey(setup.enemy_kinds)}|`);
   }
+  if (setup.economy_rules === "none") {
+    h = fnv1aUpdate(h, "economy_rules:none|");
+  }
   if (setup.nest_composition === true) {
     h = fnv1aUpdate(h, "nest_composition:1|");
   }
@@ -199,6 +202,7 @@ function cloneSetup(s: Setup): Setup {
       ? { cancelled_wave_payout_trial: s.cancelled_wave_payout_trial }
       : {}),
     ...(s.territory_rules !== undefined ? { territory_rules: s.territory_rules } : {}),
+    ...(s.economy_rules !== undefined ? { economy_rules: s.economy_rules } : {}),
     ...(s.territory_lamp_trial !== undefined
       ? { territory_lamp_trial: s.territory_lamp_trial }
       : {}),
@@ -506,6 +510,9 @@ export class Session {
       // Old/headless inputs are still reproducible. In particular a normal
       // mode string alone never authorizes a technique-enabled raw Setup.
       this.setup = cloneSetup(configSetup({ seed: cfg.seed, setup: cfg.setup }));
+    }
+    if (this.setup.economy_rules !== undefined && this.normalOrigin === undefined) {
+      throw new RangeError("session: economy_rules requires an exact normal origin");
     }
     if (this.setup.territory_rules !== undefined && this.normalOrigin === undefined) {
       throw new RangeError("session: territory_rules requires an exact normal origin");
