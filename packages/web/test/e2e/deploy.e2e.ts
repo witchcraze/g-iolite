@@ -1665,6 +1665,119 @@ for (const width of [360, 412, 1280]) {
   });
 }
 
+// #573: exact named 20-slot setup, no artificial starting TP or prepared count.
+for (const width of [360, 412]) {
+  test.describe(`twenty-seat group Move ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 }, hasTouch: true, isMobile: true });
+    test(`named 20-slot trial scrolls to 20, excludes an undeployed seat, and replays one Move per deployed seat (${width}px)`, async ({
+      page,
+    }) => {
+      await installFixedWorkerClock(page);
+      await page.addInitScript(traceDeployment, { fixedClock: true });
+      const saved = JSON.stringify({ schema_version: 2, stars: 777, opened: [], formation: null });
+      await page.addInitScript((value) => localStorage.setItem("g-iolite.profile", value), saved);
+      await page.goto("/?mode=debug&seed=2&setup=squads_20_trial");
+      const squad = (q: number) => page.getByRole("button", { name: new RegExp(`^部隊${q}・`) });
+      const view = () => page.evaluate(() => window.e2eDeploy.state!.view);
+      const oracle = new Session({
+        seed: 2,
+        setup: resolveSetupPreset("squads_20_trial"),
+        playMode: "debug",
+      });
+      const advance = async () => {
+        const tick = (await view()).tick;
+        await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), MS_PER_TICK);
+        await expect.poll(async () => (await view()).tick).toBe(tick + 1);
+      };
+      await expect(squad(1)).toHaveAccessibleName(/戦士 2人/);
+      await expect(page.locator(".squad-btn:visible")).toHaveCount(20);
+      expect((await view()).loot).toBe(600);
+      expect((await view()).command_cap).toBe(30);
+      expect((await view()).squads.map((s) => s.members)).toEqual([2, ...Array(19).fill(0)]);
+      await squad(2).tap();
+      await page.locator(".buy-btn").first().tap();
+      await expect.poll(() => page.evaluate(() => window.e2eDeploy.acks.length)).toBe(1);
+      await advance();
+      expect(oracle.enqueue({ type: "buy", squad: 2, node: "deploy" }).queued).toBe(true);
+      oracle.stepOnce();
+      expect(await view()).toEqual(oracle.view());
+      const group = page.getByRole("button", { name: "複数選択", exact: true });
+      const groupBox = (await group.boundingBox())!;
+      expect(groupBox.width).toBeGreaterThanOrEqual(40);
+      expect(groupBox.height).toBeGreaterThanOrEqual(40);
+      await group.tap();
+      await expect(squad(2)).toHaveAttribute("aria-pressed", "true");
+      const high = squad(20);
+      await high.tap();
+      await expect(high).toHaveAttribute("aria-pressed", "true");
+      const box = (await high.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.width).toBeGreaterThanOrEqual(40);
+      expect(box.height).toBeGreaterThanOrEqual(40);
+      expect(await page.locator(".control-squads").evaluate((el) => el.scrollLeft)).toBeGreaterThan(
+        0,
+      );
+      await expect(page.locator(".group-move-detail")).toContainText("部隊20 未出撃");
+      await squad(1).tap();
+      await expect(squad(1)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".group-move-detail")).toContainText("選択 3・送信候補 2");
+      await expect(page.locator(".buy-btn").first()).toBeDisabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      const before = await view();
+      const canvas = page.locator("#stage-root canvas"),
+        map = (await canvas.boundingBox())!;
+      await canvas.tap({ position: { x: map.width * 0.65, y: map.height * 0.45 } });
+      await expect.poll(() => page.evaluate(() => window.e2eDeploy.acks.length)).toBe(3);
+      const moves = await page.evaluate(() =>
+        window.e2eDeploy.commands.filter((c) => c.type === "move"),
+      );
+      expect(moves.map((c) => c.squad)).toEqual([1, 2]);
+      expect(moves[0]!.point).toEqual(moves[1]!.point);
+      const acks = await page.evaluate(() => window.e2eDeploy.acks.slice(-2));
+      expect(acks.map((a) => [a.queued, a.scheduledTick])).toEqual([
+        [true, before.tick],
+        [true, before.tick],
+      ]);
+      for (const move of moves) expect(oracle.enqueue(move).queued).toBe(true);
+      oracle.stepOnce();
+      await advance();
+      expect(await view()).toEqual(oracle.view());
+      expect((await view()).commands_used).toBe(3);
+      expect((await view()).command_cap).toBe(30);
+      await expect(page.locator(".group-move-detail")).toContainText("2隊へ送信（受付は別）");
+      await expect(group).toHaveAttribute("aria-pressed", "false");
+      await expect(squad(2)).toHaveAttribute("aria-pressed", "true");
+      await expect(high).toHaveAttribute("aria-pressed", "false");
+      await page.evaluate(
+        (ms) => window.e2eAdvanceDeploymentClock!(ms),
+        (RUN_TICKS - (await view()).tick) * MS_PER_TICK,
+      );
+      await expect
+        .poll(() => page.evaluate(() => window.e2eDeploy.ended), { timeout: 30000 })
+        .toBe(true);
+      const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+      while (!oracle.over()) oracle.stepOnce();
+      expect(finished.replay.setup).toEqual(resolveSetupPreset("squads_20_trial"));
+      expect(finished.replay.play_mode).toBe("debug");
+      expect(finished.replay.commands.map((c) => [c.type, c.squad])).toEqual([
+        ["buy", 2],
+        ["move", 1],
+        ["move", 2],
+      ]);
+      expect(finished.replay.command_sources).toEqual(["player", "player", "player"]);
+      expect(finished.result).toEqual(oracle.result());
+      expect(replaySession(finished.replay)).toEqual({
+        replay: finished.replay,
+        result: finished.result,
+      });
+      expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(saved);
+    });
+  });
+}
+
 test("group Move does not bypass the shared 30-command cap; actual Worker replay preserves partial acceptance", async ({
   page,
 }) => {
@@ -1731,6 +1844,13 @@ test("group Move does not bypass the shared 30-command cap; actual Worker replay
 
 test("group Move control stays absent outside explicit eight-seat debug", async ({ page }) => {
   await page.goto("/?setup=squads_8_trial");
+  await expect(page.locator(".group-move-toggle")).toHaveCount(0);
+  await page.goto("/?mode=normal&setup=squads_20_trial");
+  const normal = page.getByRole("dialog", { name: "編成画面" });
+  await expect(normal).toBeVisible();
+  await expect(normal.getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await normal.getByRole("button", { name: "ランを始める" }).click();
+  await expect(page.locator(".squad-btn").first()).toBeVisible();
   await expect(page.locator(".group-move-toggle")).toHaveCount(0);
   await page.goto("/?mode=debug&seed=2&setup=first_state");
   await expect(page.locator(".squad-btn").first()).toBeVisible();
