@@ -421,7 +421,13 @@ export class ResultModalController {
     this.addKeyValue(cmdGrid, "冒険者のダウン回数", String(res.record.downs));
     this.addKeyValue(cmdGrid, "出張所に到達した敵", String(res.record.arrivals));
     if (this.guildDamage !== undefined) {
-      this.addKeyValue(cmdGrid, "灯喰い圧による耐久損失", String(this.guildDamage.apex_loss));
+      this.addKeyValue(
+        cmdGrid,
+        this.currentReplay?.setup.territory_rules === "normalized"
+          ? "灯喰い拠点攻撃による耐久損失"
+          : "灯喰い圧による耐久損失",
+        String(this.guildDamage.apex_loss),
+      );
       this.addKeyValue(cmdGrid, "侵入による耐久損失", String(this.guildDamage.intrusion_loss));
     }
     this.addKeyValue(cmdGrid, "出現した敵の総数", String(res.record.spawned));

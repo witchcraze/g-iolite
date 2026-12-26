@@ -37,14 +37,13 @@ import {
 describe("Session determinism and core parity", () => {
   it("keeps normal/debug provenance outside the deterministic core and preserves unclassified replay", () => {
     const profile = firstProfile();
-    const setup = runFromProfile(profile).setup;
+    const setup = firstStateSetup();
     const normalOrigin = normalOriginFromProfile(profile);
-    const results = ([undefined, "normal", "debug"] as const).map((playMode) => {
+    const results = ([undefined, "debug"] as const).map((playMode) => {
       const session = createSession({
         seed: 2,
         setup,
         ...(playMode ? { playMode } : {}),
-        ...(playMode === "normal" ? { normalOrigin } : {}),
       });
       expect(session.getSetup()).toEqual(setup);
       const input = { type: CommandType.Move, squad: 1, point: { x: 100, y: 0 } } as const;
@@ -53,13 +52,8 @@ describe("Session determinism and core parity", () => {
       const replay = session.replay();
       expect(Object.hasOwn(replay, "play_mode")).toBe(playMode !== undefined);
       expect(replay.play_mode).toBe(playMode);
-      if (playMode === "normal") {
-        expect(replay.normal_ability_schema_version).toBe(3);
-        expect(replay.normal_origin).toEqual(normalOrigin);
-      } else {
-        expect(replay).not.toHaveProperty("normal_ability_schema_version");
-        expect(replay).not.toHaveProperty("normal_origin");
-      }
+      expect(replay).not.toHaveProperty("normal_ability_schema_version");
+      expect(replay).not.toHaveProperty("normal_origin");
       expect(replay.commands).toHaveLength(1);
       const rebuilt = replaySession(JSON.parse(JSON.stringify(replay)) as SessionReplay);
       expect(rebuilt.result).toEqual(session.result());
@@ -67,11 +61,29 @@ describe("Session determinism and core parity", () => {
       return { result: session.result(), setup: replay.setup, commands: replay.commands };
     });
     expect(results[1]).toEqual(results[0]);
-    expect(results[2]).toEqual(results[0]);
+    const canonical = runFromProfile(profile).setup;
+    const normal = createSession({ seed: 2, playMode: "normal", normalOrigin, setup: canonical });
+    expect(
+      normal.enqueue({ type: CommandType.Move, squad: 1, point: { x: 100, y: 0 } }).queued,
+    ).toBe(true);
+    while (!normal.over()) normal.advanceBy(60_000);
+    const replay = normal.replay();
+    expect(replay.setup).toEqual(canonical);
+    expect(replay.normal_origin).toEqual(normalOrigin);
+    expect(replaySession(replay)).toEqual({ replay, result: normal.result() });
+    expect(runSim({ seed: 2, setup: canonical }, replay.commands)).toEqual(normal.result());
+    for (const playMode of [undefined, "debug", "normal"] as const) {
+      expect(() => createSession({ seed: 2, playMode, setup: canonical })).toThrow(
+        /territory_rules requires an exact normal origin/,
+      );
+    }
+    expect(() => createSession({ seed: 2, playMode: "normal", normalOrigin, setup })).toThrow(
+      /normal plan/,
+    );
   });
 
   it("preserves historic unmarked normal replay without permitting a new raw normal start", () => {
-    const setup = runFromProfile(firstProfile()).setup;
+    const setup = firstStateSetup();
     expect(() => createSession({ seed: 2, setup, playMode: "normal" })).toThrow(/normal origin/);
     const session = createSession({ seed: 2, setup });
     while (!session.over()) session.advanceBy(60_000);

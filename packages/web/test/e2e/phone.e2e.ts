@@ -1,11 +1,16 @@
 import {
+  MS_PER_TICK,
   Session,
+  firstProfile,
+  normalOriginFromProfile,
   resolveSetupPreset,
   type CommandInput,
   type WorkerRequest,
   type WorkerResponse,
 } from "@g-iolite/session";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { View } from "@g-iolite/core";
+import { installFixedWorkerClock } from "./fixedWorkerClock.js";
 
 const SEED = 987654321;
 
@@ -15,6 +20,7 @@ declare global {
     e2eCommands: CommandInput[];
     e2eGoddessInputs: WorkerRequest[];
     e2eGoddessStates: (readonly boolean[])[];
+    e2eForecast129: { latest: View | null; advance?: (ms: number) => void };
   }
 }
 
@@ -276,15 +282,69 @@ test("a slow press on the all-squad goddess control works while the numbers chan
 test("?debug shows the exact numbers and the log, and a normal page does not (#129)", async ({
   page,
 }) => {
+  await installFixedWorkerClock(page);
+  // The forecast is a live row, not a persistent log entry. Pin the seed and
+  // inspect the actual Worker snapshot at the first ordinary spawn forecast,
+  // rather than relying on a transient row appearing within wall-clock time.
+  await page.addInitScript(() => {
+    const trace: Window["e2eForecast129"] = (window.e2eForecast129 = { latest: null });
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: WorkerRequest): void {
+      if (message.type === "start") {
+        this.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+          if (event.data.type === "started" || event.data.type === "tick") {
+            trace.latest = event.data.view;
+          }
+        });
+        trace.advance = (ms) => {
+          post.call(this, { type: "e2e_clock_advance", ms } as unknown as WorkerRequest);
+          post.call(this, { type: "set_speed", speed: 1 });
+        };
+        post.call(this, { ...message, config: { ...message.config, seed: 1 } });
+        return;
+      }
+      post.call(this, message);
+    };
+  });
+  const firstForecast = async (reference: Session): Promise<void> => {
+    while (
+      !reference.over() &&
+      reference.tick() < 100 &&
+      !reference.view().markers.some((marker) => !marker.swarm)
+    )
+      reference.stepOnce();
+    const expected = reference.view();
+    expect(expected.tick).toBe(8);
+    expect(expected.markers.some((marker) => !marker.swarm)).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.e2eForecast129.latest?.tick)).toBe(0);
+    await page.evaluate((ms) => window.e2eForecast129.advance!(ms), expected.tick * MS_PER_TICK);
+    await expect
+      .poll(() => page.evaluate(() => window.e2eForecast129.latest?.tick))
+      .toBe(expected.tick);
+    expect(await page.evaluate(() => window.e2eForecast129.latest!.markers)).toEqual(
+      expected.markers,
+    );
+  };
   const kills = page.getByText("撃破数");
-  await page.goto("/?mode=debug&setup=squads_4&debug");
+  await page.goto("/?mode=debug&seed=1&setup=squads_4&debug");
   await expect(kills).toBeVisible();
   await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
+  await firstForecast(
+    new Session({ seed: 1, setup: resolveSetupPreset("squads_4"), playMode: "debug" }),
+  );
   await expect(page.getByText(/^敵の出現予告/).first()).toBeVisible();
-  // Test parameters cannot activate debug details in normal mode.
+  // Test parameters cannot activate debug details in normal mode, even with
+  // the same actual ordinary forecast present in the normal Worker snapshot.
   await page.goto("/?mode=normal&setup=squads_4&debug");
   await page.getByRole("button", { name: "ランを始める" }).click();
   await expect(button(page, /^部隊1・/)).toBeVisible();
+  await firstForecast(
+    new Session({
+      seed: 1,
+      playMode: "normal",
+      normalOrigin: normalOriginFromProfile(firstProfile()),
+    }),
+  );
   await expect(kills).toBeHidden();
   await expect(page.getByText(/^敵の出現予告/)).toHaveCount(0);
 });

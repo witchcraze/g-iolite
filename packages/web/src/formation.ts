@@ -126,11 +126,16 @@ export class FormationScreen {
     const actionsEl = document.createElement("div");
     actionsEl.className = "account-actions";
     actionsEl.append(button("セーブデータ", callbacks.onOpenSave), this.startBtn);
+    const resources = resourceHelp("stars", "loot");
+    const territoryHelp = document.createElement("span");
+    territoryHelp.textContent =
+      "闇だまりを攻略すると灯火圏で味方が強くなり、灯喰いの攻撃で灯火が狭まり、消える。";
+    resources.append(territoryHelp);
     this.dialogEl.append(
       titleEl,
       modeChoice,
       this.starsEl,
-      resourceHelp("stars", "loot"),
+      resources,
       this.noteEl,
       chartTitleEl,
       this.chartEl,

@@ -25,6 +25,10 @@ import {
   replaySession,
   resolveSetupPreset,
   runFromProfile,
+  readProfile,
+  starsForRun,
+  applyRunResult,
+  normalOriginFromProfile,
   type SavedProfile,
   type SessionConfig,
   type SessionEvent,
@@ -59,7 +63,7 @@ declare global {
       rangedSeen?: Ticked;
       rangedTrialBorn?: number;
       rangedTrialHits?: number;
-      runRangedTape?: (commands: readonly Command[], untilTick: number, msPerTick: number) => void;
+      runCommandTape?: (commands: readonly Command[], untilTick: number, msPerTick: number) => void;
       maxPhase?: number;
       latestTick?: number;
       latestState?: Ticked;
@@ -180,9 +184,9 @@ function hookMode({
       // #547: play the actual deterministic guard command tape through the public
       // Worker protocol. Only the clock is routed by installFixedWorkerClock;
       // command receipt boundaries are handled by the real WorkerHost.
-      if (rangedTrial) {
+      if (rangedTrial || message.config.setup?.territory_rules === "normalized") {
         let atTick = 0;
-        trace.runRangedTape = (commands, untilTick, msPerTick) => {
+        trace.runCommandTape = (commands, untilTick, msPerTick) => {
           const advance = (tick: number) => {
             if (tick < atTick) throw Error("test tape ran backwards");
             trace.advanceClockMs!((tick - atTick) * msPerTick);
@@ -1207,6 +1211,119 @@ test("cancelled booked-wave payout is a real debug Worker receipt and isolated r
   expect(errors).toEqual([]);
 });
 
+test("ordinary territory battle through migrated profile, Worker, replay and MP (#593)", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  // Control the ordinary seed source, never the normal URL or Worker mode.
+  await page.addInitScript(() => {
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (array) => {
+      const value = random(array);
+      if (value instanceof Uint32Array && value.length === 1) value[0] = 1;
+      return value;
+    };
+  });
+  const old = {
+    schema_version: 2,
+    stars: 37,
+    opened: [
+      "squads_2",
+      "squads_3",
+      "squads_4",
+      "squad_limit_up_1",
+      "start_loot_up_1",
+      "squad_limit_up_2",
+      "income_up_1",
+      "job_archer",
+      "job_mage",
+      "job_priest",
+    ],
+    formation: {
+      squad_jobs: ["warrior", "archer", "mage", "priest"],
+      abilities: [],
+      goddess_squads: [],
+    },
+  };
+  await installFixedWorkerClock(page);
+  await page.goto("/");
+  await page.evaluate(({ key, old }) => localStorage.setItem(key, JSON.stringify(old)), {
+    key: PROFILE_KEY,
+    old,
+  });
+  await page.reload();
+  const parsed = readProfile(JSON.stringify(old));
+  if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+  const profile = parsed.value,
+    setup = runFromProfile(profile).setup;
+  expect(setup.territory_rules).toBe("normalized");
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).locator(".resource-help")).toContainText(
+    "闇だまりを攻略すると灯火圏で味方が強くなり",
+  );
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect.poll(() => starts(page)).toMatchObject([{ seed: 1, playMode: "normal", setup }]);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
+
+  const reference = new Session({
+    seed: 1,
+    setup,
+    playMode: "normal",
+    normalOrigin: normalOriginFromProfile(profile),
+  });
+  const bot = createRunBot("skilled_human", setup, "11008297452310979733");
+  bot.useTerrain?.(reference.terrainView());
+  let lampHit: SessionEvent | undefined, guildHit: SessionEvent | undefined;
+  while (!reference.over() && (!lampHit || !guildHit)) {
+    for (const c of bot.act(reference.view()))
+      expect(reference.enqueue(c, "agent").queued).toBe(true);
+    const step = reference.stepOnce();
+    lampHit ??= step.events.find((e) => e.kind === EV_SITE_STRIKE && e.v2 > 0);
+    guildHit ??= step.events.find((e) => e.kind === EV_SITE_STRIKE && e.v2 === 0);
+  }
+  expect(lampHit).toBeDefined();
+  expect(guildHit).toBeDefined();
+  expect(guildHit!.v3).toBe(4);
+  const tick = reference.tick(),
+    commands = reference.replay().commands;
+  await page.evaluate(
+    ({ commands, tick, ms }) => {
+      window.e2eMode.advance!(1);
+      window.e2eMode.runCommandTape!(commands, tick, ms);
+    },
+    { commands, tick, ms: MS_PER_TICK },
+  );
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.latestTick), { timeout: 15_000 })
+    .toBe(tick);
+  expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(reference.view());
+  expect(reference.view().territory_lamps!.some((l) => l.hp < l.max_hp)).toBe(true);
+  await expect(page.locator(".info-alerts")).toContainText("灯喰い拠点攻撃");
+  await expect(page.locator(".info-alerts")).not.toContainText("灯喰い圧 0/秒");
+
+  while (!reference.over()) reference.stepOnce();
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const [run] = await page.evaluate(() => window.e2eMode.ended);
+  expect(run!.result).toEqual(reference.result());
+  expect(run!.replay).toEqual(reference.replay());
+  expect(replaySession(run!.replay)).toEqual({ replay: run!.replay, result: run!.result });
+  const earned = starsForRun(run!.result);
+  expect(earned.total).toBeGreaterThan(0);
+  await expect(result(page)).not.toContainText("デバッグ（MP・保存なし）");
+  await result(page).getByRole("button", { name: "編成画面へ" }).click();
+  await expect(formation(page)).toBeVisible();
+  const expected = applyRunResult(profile, run!.result);
+  expect(JSON.parse((await page.evaluate(() => window.e2eMode.saved()))!)).toEqual(expected);
+  expect((await page.evaluate(() => window.e2eMode.ended)).length).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test("territory lamp trial presents the actual conquered light in Worker views and isolates save (#582)", async ({
   page,
 }) => {
@@ -1973,7 +2090,7 @@ for (const preset of ["ranged_early_trial", "ranged_standoff_trial"] as const)
     await page.evaluate(
       ({ commands, tick, ms }) => {
         window.e2eMode.advance!(1);
-        window.e2eMode.runRangedTape!(commands, tick, ms);
+        window.e2eMode.runCommandTape!(commands, tick, ms);
       },
       { commands: tape.filter((c) => c.tick < boundary), tick: boundary, ms: MS_PER_TICK },
     );
@@ -1983,7 +2100,7 @@ for (const preset of ["ranged_early_trial", "ranged_standoff_trial"] as const)
     expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(forecast);
     await expect(page.locator(".nest-composition-card").first()).toContainText("遠5%");
     await page.evaluate(
-      ({ commands, tick, ms }) => window.e2eMode.runRangedTape!(commands, tick, ms),
+      ({ commands, tick, ms }) => window.e2eMode.runCommandTape!(commands, tick, ms),
       {
         commands: tape.filter((c) => c.tick >= boundary),
         // Allow the host to observe the final fall boundary; no more commands.
@@ -2081,7 +2198,7 @@ test("standoff plus booked-wave payout reproduces actual measured credit and ran
   await page.evaluate(
     ({ commands, tick, ms }) => {
       window.e2eMode.advance!(1);
-      window.e2eMode.runRangedTape!(commands, tick, ms);
+      window.e2eMode.runCommandTape!(commands, tick, ms);
     },
     { commands: tape.filter((c) => c.tick < reward!.tick), tick: reward!.tick, ms: MS_PER_TICK },
   );
@@ -2090,7 +2207,7 @@ test("standoff plus booked-wave payout reproduces actual measured credit and ran
     .toBe(reward!.tick);
   expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(pre);
   await page.evaluate(
-    ({ commands, tick, ms }) => window.e2eMode.runRangedTape!(commands, tick, ms),
+    ({ commands, tick, ms }) => window.e2eMode.runCommandTape!(commands, tick, ms),
     {
       commands: tape.filter((c) => c.tick === reward!.tick),
       tick: reward!.tick + 1,
@@ -2103,7 +2220,7 @@ test("standoff plus booked-wave payout reproduces actual measured credit and ran
   expect(observed!.view).toEqual(post);
   await expect(page.getByText("闇だまり攻略 +104 TP", { exact: true }).first()).toBeVisible();
   await page.evaluate(
-    ({ commands, tick, ms }) => window.e2eMode.runRangedTape!(commands, tick, ms),
+    ({ commands, tick, ms }) => window.e2eMode.runCommandTape!(commands, tick, ms),
     {
       commands: tape.filter((c) => c.tick > reward!.tick),
       tick: reference.view().tick + 60_000 / MS_PER_TICK,

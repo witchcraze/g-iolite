@@ -19,6 +19,7 @@ export {
   normalJobHasUltimate,
   openRange,
   planRun,
+  planNormalRun,
   setupUpTo,
   stage4JobSetup,
   stage5AbilitySetup,

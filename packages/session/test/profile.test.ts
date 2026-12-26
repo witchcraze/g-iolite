@@ -3,6 +3,7 @@ import {
   firstStateSetup,
   moreMembersSetup,
   moreSquadsSetup,
+  runSim,
   type Setup,
 } from "@g-iolite/core";
 import { stage4JobSetup, stage5AbilitySetup } from "@g-iolite/core/meta";
@@ -38,7 +39,7 @@ function saved(data: object): SavedProfile {
 describe("runFromProfile (#207)", () => {
   it("starts from the first state when nothing is open", () => {
     expect(runFromProfile(saved({}))).toEqual({
-      setup: firstStateSetup(),
+      setup: { ...firstStateSetup(), territory_rules: "normalized" },
       goddess: "apprentice_goddess",
       adjutants: {},
       assignedAdjutants: {
@@ -54,7 +55,10 @@ describe("runFromProfile (#207)", () => {
   });
 
   it("brings every open squad before the first pick", () => {
-    expect(runFromProfile(saved({ opened: ["squads_2"] })).setup).toEqual(moreSquadsSetup(2));
+    expect(runFromProfile(saved({ opened: ["squads_2"] })).setup).toEqual({
+      ...moreSquadsSetup(2),
+      territory_rules: "normalized",
+    });
   });
 
   it("starts from the formation picked last, with its goddess squads on", () => {
@@ -65,7 +69,11 @@ describe("runFromProfile (#207)", () => {
     const run = runFromProfile(profile);
     // Two of three open squads: what the third one opened stays.
     const three = moreSquadsSetup(3);
-    expect(run.setup).toEqual({ ...three, squad_jobs: three.squad_jobs.slice(1) });
+    expect(run.setup).toEqual({
+      ...three,
+      squad_jobs: three.squad_jobs.slice(1),
+      territory_rules: "normalized",
+    });
     const session = new Session({
       seed: 1,
       setup: run.setup,
@@ -87,7 +95,7 @@ describe("the first profile, and opening items (#168)", () => {
     expect(first).toMatchObject({ stars: 0, opened: [] });
   });
 
-  it("plays the runs that ?setup= gives for the same items", () => {
+  it("keeps historical ?setup= plans and verifies ordinary core parity for the same items", () => {
     let profile: SavedProfile = { ...firstProfile(), stars: 3 + 150 + 300 };
     const steps: [string | null, SetupPresetName][] = [
       [null, "first_state"],
@@ -105,7 +113,22 @@ describe("the first profile, and opening items (#168)", () => {
           }
           return JSON.stringify(session.result());
         };
-        expect(end(runFromProfile(profile).setup)).toBe(end());
+        const { territory_rules, ...legacy } = runFromProfile(profile).setup;
+        expect(territory_rules).toBe("normalized");
+        expect(end(legacy)).toBe(end());
+        // Preserve all ten historical comparisons; the ordinary path is a
+        // separate fixed smoke check, not a new balance sweep.
+        if (seed === 1) {
+          const normal = new Session({
+            seed,
+            playMode: "normal",
+            normalOrigin: normalOriginFromProfile(profile),
+          });
+          while (!normal.over()) normal.stepOnce();
+          expect(normal.result()).toEqual(
+            runSim({ seed, setup: normal.getSetup() }, normal.replay().commands),
+          );
+        }
       }
     }
     expect(profile).toMatchObject({ stars: 0, opened: ["squads_2", "squads_3", "squads_4"] });
@@ -215,8 +238,20 @@ describe("jobs and abilities chosen in formation (#270)", () => {
         return session.result();
       };
       const setup = runFromProfile(picked).setup;
-      expect(setup).toEqual(direct);
-      expect(end(setup)).toEqual(end(direct));
+      const { territory_rules, ...legacy } = setup;
+      expect(territory_rules).toBe("normalized");
+      expect(legacy).toEqual(direct);
+      expect(end(legacy)).toEqual(end(direct));
+      const session = new Session({
+        seed,
+        setup,
+        playMode: "normal",
+        normalOrigin: normalOriginFromProfile(picked),
+      });
+      while (!session.over()) session.stepOnce();
+      expect(session.result()).toEqual(
+        runSim({ seed, setup: { ...direct, territory_rules } }, session.replay().commands),
+      );
     },
   );
 });
@@ -428,8 +463,12 @@ describe("ordinary lineage slots (#174)", () => {
     expect(setup.ability_slots).toEqual({ knight: 2 });
     expect(setup.ultimate_jobs).toBeUndefined();
     expect(() => new Session({ seed: 1, setup, playMode: "normal" })).toThrow(/normal origin/);
-    expect(() => new Session({ seed: 1, setup })).not.toThrow();
-    expect(() => new Session({ seed: 1, setup, playMode: "debug" })).not.toThrow();
+    const { territory_rules, ...legacy } = setup;
+    expect(territory_rules).toBe("normalized");
+    expect(() => new Session({ seed: 1, setup: legacy })).not.toThrow();
+    expect(() => new Session({ seed: 1, setup: legacy, playMode: "debug" })).not.toThrow();
+    expect(() => new Session({ seed: 1, setup })).toThrow(/territory_rules/);
+    expect(() => new Session({ seed: 1, setup, playMode: "debug" })).toThrow(/territory_rules/);
     const session = new Session({
       seed: 1,
       setup,

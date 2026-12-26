@@ -341,6 +341,20 @@ export function planRun(
   };
 }
 
+/** Current normal rules; historical and isolated debug plans remain reproducible. */
+export function planNormalRun(
+  profile: Profile,
+  formation: Formation,
+  chart: Chart = defaultChart(),
+): MetaResult<RunPlan> {
+  const plan = planRun(profile, formation, chart);
+  if (!plan.ok) return plan;
+  return {
+    ok: true,
+    value: { ...plan.value, setup: { ...plan.value.setup, territory_rules: "normalized" } },
+  };
+}
+
 /**
  * Stage-4 normal unlock comparison (#173). Choose the four jobs of a tier and
  * exactly their chart prerequisites; explicitly keep the same stage-3 TP and

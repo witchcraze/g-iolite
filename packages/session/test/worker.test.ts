@@ -19,6 +19,7 @@ import {
   firstProfile,
   defaultChart,
   normalOriginFromProfile,
+  runFromProfile,
   openForNextRun,
   withAssignedGoddess,
   resolveSetupPreset,
@@ -159,7 +160,7 @@ describe("SessionWorkerHost", () => {
     port.receive({ type: "start", config: { seed: 1, playMode: "normal", normalOrigin } });
     expect(port.sent.at(-1)).toMatchObject({
       type: "started",
-      setup: resolveSetupPreset("first_state"),
+      setup: runFromProfile(firstProfile()).setup,
     });
     host.dispose();
   });

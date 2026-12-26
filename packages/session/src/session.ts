@@ -50,7 +50,7 @@ import {
   checkGoddessSetting,
   hasGoddessIdentity,
 } from "./goddessProfiles.js";
-import { planRun, readProfile, validV4Ownership } from "@g-iolite/core/meta";
+import { planNormalRun, planRun, readProfile, validV4Ownership } from "@g-iolite/core/meta";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
@@ -198,6 +198,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.cancelled_wave_payout_trial !== undefined
       ? { cancelled_wave_payout_trial: s.cancelled_wave_payout_trial }
       : {}),
+    ...(s.territory_rules !== undefined ? { territory_rules: s.territory_rules } : {}),
     ...(s.territory_lamp_trial !== undefined
       ? { territory_lamp_trial: s.territory_lamp_trial }
       : {}),
@@ -466,7 +467,7 @@ export class Session {
       if (origin.growth_schema_version === 1 && !rosterOrigin) {
         throw new RangeError("session: normal growth origin requires goddess assignment schema 1");
       }
-      const plan = planRun(
+      const plan = (origin.growth_schema_version === 1 ? planNormalRun : planRun)(
         {
           stars: 0,
           opened: origin.opened,
@@ -505,6 +506,9 @@ export class Session {
       // Old/headless inputs are still reproducible. In particular a normal
       // mode string alone never authorizes a technique-enabled raw Setup.
       this.setup = cloneSetup(configSetup({ seed: cfg.seed, setup: cfg.setup }));
+    }
+    if (this.setup.territory_rules !== undefined && this.normalOrigin === undefined) {
+      throw new RangeError("session: territory_rules requires an exact normal origin");
     }
     if (
       this.playMode !== "debug" &&

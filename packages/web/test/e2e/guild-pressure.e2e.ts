@@ -78,7 +78,12 @@ async function assertLossBreakdown(page: Page): Promise<Ended> {
   const damage = ended.view.guild_damage!;
   expect(damage).toBeDefined();
   for (const [label, value] of [
-    ["灯喰い圧による耐久損失", damage.apex_loss],
+    [
+      ended.replay.setup.territory_rules === "normalized"
+        ? "灯喰い拠点攻撃による耐久損失"
+        : "灯喰い圧による耐久損失",
+      damage.apex_loss,
+    ],
     ["侵入による耐久損失", damage.intrusion_loss],
   ] as const) {
     await expect(
