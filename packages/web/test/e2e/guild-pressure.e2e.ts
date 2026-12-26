@@ -1,5 +1,15 @@
-import type { View } from "@g-iolite/core";
-import { replaySession, type WorkerRequest, type WorkerResponse } from "@g-iolite/session";
+import { EV_GUILD_HIT, EV_ARRIVE, EV_KILL, EV_REVIVE, type View } from "@g-iolite/core";
+import {
+  replaySession,
+  Session,
+  MS_PER_TICK,
+  firstProfile,
+  normalOriginFromProfile,
+  normalRunStars,
+  applyNormalRunResult,
+  type WorkerRequest,
+  type WorkerResponse,
+} from "@g-iolite/session";
 import { expect, test, type Page } from "@playwright/test";
 import { installFixedWorkerClock } from "./fixedWorkerClock.js";
 
@@ -94,36 +104,82 @@ async function assertLossBreakdown(page: Page): Promise<Ended> {
   return ended;
 }
 
-test("ordinary first run shows actual intrusion and final damage without changing normal replay (#528)", async ({
+test("ordinary surviving contact, recurrent strikes, natural revival and later defeat (#606)", async ({
   page,
 }) => {
   await setupClock(page);
   await page.goto("/");
   await page.getByRole("button", { name: "ランを始める" }).click();
   await ready(page);
-  // Seed 1, no commands: actual first intrusion arrives on the 145th snapshot with normal composition.
-  await advance(page, 14500, 145);
-  await expect(alerts(page)).toContainText("侵入被害あり");
-  await expect(alerts(page)).not.toContainText("灯喰い圧");
-  const observed = await page.evaluate(() => window.pressure528.latest!.guild_damage!);
-  expect(observed.intrusion_loss).toBeGreaterThan(0);
-  expect(observed.apex_loss).toBe(0);
-  // In this seed the lone warrior falls at snapshot 133 and naturally revives
-  // at snapshot 213. The new normal mode cannot buy immediate revival.
-  const fallen = await page.evaluate(() => window.pressure528.latest!.adventurers[0]!);
-  expect(fallen.downed).toBe(true);
-  expect(fallen.revive_at).toBe(212);
-  await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
-  await advance(page, 6800, 213);
-  const revived = await page.evaluate(() => window.pressure528.latest!.adventurers[0]!);
-  expect(revived.id).toBe(fallen.id);
-  expect(revived.downed).toBe(false);
-  expect(revived.hp).toBeGreaterThan(0);
-  await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
+  const profile = firstProfile();
+  const oracle = new Session({
+    seed: 1,
+    playMode: "normal",
+    normalOrigin: normalOriginFromProfile(profile),
+  });
+  let id = 0,
+    arrivals = 0,
+    repeated = 0,
+    revived = false,
+    killed = false,
+    firstTick = 0,
+    tick = 0;
+  while (!oracle.over() && !killed) {
+    const step = oracle.stepOnce();
+    if (!id) {
+      const hit = step.events.find((e) => e.kind === EV_GUILD_HIT && e.v3 > 0);
+      if (!hit) continue;
+      id = hit.v1;
+      firstTick = hit.tick;
+      expect(hit.v2).toBe(40);
+      expect(hit.v3).toBe(40);
+      expect(step.view.adventurers[0]!.downed).toBe(true);
+    }
+    arrivals += step.events.filter((e) => e.kind === EV_ARRIVE && e.v1 === id).length;
+    const hit = step.events.find(
+      (e) => e.kind === EV_GUILD_HIT && e.v1 === id && e.tick > firstTick,
+    );
+    const first = step.view.tick === firstTick + 1;
+    const repeat = !!hit && !repeated;
+    if (repeat) {
+      repeated = hit!.tick;
+      expect(repeated - firstTick).toBe(10);
+    }
+    const revival = !revived && step.events.some((e) => e.kind === EV_REVIVE);
+    if (revival) revived = true;
+    killed = step.events.some((e) => e.kind === EV_KILL && e.v1 === id);
+    if (first || repeat || revival || killed) {
+      await advance(page, (step.view.tick - tick) * MS_PER_TICK, step.view.tick);
+      tick = step.view.tick;
+      expect(await page.evaluate(() => window.pressure528.latest)).toEqual(step.view);
+      if (first || repeat) expect(step.view.enemies.some((e) => e.id === id)).toBe(true);
+      if (first) {
+        await expect(alerts(page)).toContainText("侵入被害あり");
+        await expect(alerts(page)).not.toContainText("灯喰い圧");
+      }
+      if (revival) expect(step.view.adventurers[0]!.downed).toBe(false);
+      if (killed) expect(step.view.enemies.some((e) => e.id === id)).toBe(false);
+      await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
+    }
+  }
+  expect(firstTick).toBe(144);
+  expect(arrivals).toBe(1);
+  expect(repeated).toBe(154);
+  expect(revived).toBe(true);
+  expect(killed).toBe(true);
+  while (!oracle.over()) oracle.stepOnce();
   await page.evaluate(() => window.pressure528.advance!(1000000));
   const ended = await assertLossBreakdown(page);
+  expect(ended.result).toEqual(oracle.result());
+  expect(ended.replay).toEqual(oracle.replay());
+  expect(ended.replay.setup.guild_attack_rules).toBe("persistent");
+  expect(ended.view.guild_durability).toBe(0);
   expect(ended.view.guild_damage?.apex_loss).toBe(0);
   expect(ended.view.guild_damage?.intrusion_loss).toBe(4000);
+  expect(normalRunStars(ended.result, ended.replay)?.total).toBe(3);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!))).toEqual(
+    applyNormalRunResult(profile, ended.result, ended.replay),
+  );
   await expect(result(page).getByRole("button", { name: "リプレイ保存" })).toHaveCount(0);
   await result(page).getByRole("button", { name: "地図を見る" }).click();
   await page.getByRole("button", { name: "結果内訳" }).click();
