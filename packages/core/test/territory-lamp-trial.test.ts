@@ -225,6 +225,47 @@ describe("territory lamp trial (#582)", () => {
     expect(f.sim.result().record.ultimates?.[0]?.effective_total).toBe(expected);
   });
 
+  it.each([0, 2])("does not multiply carry, splash or kill-burst twice (%i lamps)", (count) => {
+    const events: number[][] = [];
+    const sim = newSim(
+      {
+        seed: 1,
+        setup: {
+          ...trial,
+          unlocked: { jobs: ["mage"], abilities: ["burst"] },
+          squad_jobs: ["mage"],
+          start: [{ job: "mage", squad: 1 }],
+          abilities: [{ job: "mage", ability: "burst" }],
+          ultimate_jobs: [],
+          tuning: { ...trial.tuning, range_percent: 100, carry_max_targets: 1 },
+        },
+      },
+      (...event) => events.push(event),
+    );
+    const c = sim as unknown as Inside,
+      g = sim.view().guild;
+    c.advs[0]!.attack = 100;
+    for (const nest of c.nests) nest.pos = { x: g.x + 5000, y: g.y + 3000 };
+    for (let k = 0; k < count; k++)
+      c.territoryLamps.push({ id: 100 + k, pos: g, hp: 400, maxHP: 400, activeAt: 0 });
+    const primary = c.enemies[c.addEnemy(ENEMY_NORMAL, 0, g)]!;
+    primary.hp = primary.maxHP = 50;
+    const next = c.enemies[c.addEnemy(ENEMY_NORMAL, 0, { x: g.x + 20, y: g.y })]!;
+    next.hp = next.maxHP = 1000;
+    sim.step();
+    const base = 100,
+      powered = territoryScale(base, count + 2, 2),
+      carry = powered - 50;
+    expect(events.filter((e) => e[1] === EV_ADV_HIT).map((e) => e[4])).toEqual([powered, carry]);
+    expect(sim.result().kills).toBe(1);
+    expect(next.hp).toBe(
+      1000 -
+        carry -
+        Math.trunc((powered * 40) / 100) -
+        (Math.trunc((base * 30) / 100) * (count + 2)) / 2,
+    );
+  });
+
   it("replays deterministic configured runs", () => {
     const a = runSim({ seed: 101, setup: trial });
     expect(runSim({ seed: 101, setup: trial })).toEqual(a);
