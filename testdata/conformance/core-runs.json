@@ -1,6 +1,6 @@
 {
   "format_version": 5,
-  "rules_version": 36,
+  "rules_version": 37,
   "cases": [
     {
       "name": "empty",

@@ -204,6 +204,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.territory_site_strike_trial !== undefined
       ? { territory_site_strike_trial: s.territory_site_strike_trial }
       : {}),
+    ...(s.territory_site_strike_guild_normalized !== undefined
+      ? { territory_site_strike_guild_normalized: s.territory_site_strike_guild_normalized }
+      : {}),
     ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
     ...(s.ranged_standoff_trial !== undefined
       ? { ranged_standoff_trial: s.ranged_standoff_trial }
@@ -506,10 +509,11 @@ export class Session {
     if (
       this.playMode !== "debug" &&
       (this.setup.territory_lamp_trial !== undefined ||
-        this.setup.territory_site_strike_trial !== undefined)
+        this.setup.territory_site_strike_trial !== undefined ||
+        this.setup.territory_site_strike_guild_normalized !== undefined)
     ) {
       throw new RangeError(
-        "session: territory_lamp_trial / territory_site_strike_trial requires debug play mode",
+        "session: territory_lamp_trial / territory_site_strike_trial / territory_site_strike_guild_normalized requires debug play mode",
       );
     }
     if (this.playMode !== "debug" && this.setup.ranged_standoff_trial !== undefined) {

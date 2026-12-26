@@ -179,3 +179,94 @@ describe("Hikui single site strike trial (#583)", () => {
     expect(l.hp).toBe(0);
   });
 });
+
+describe("guild-only site strike normalization (#590)", () => {
+  const normalized = { ...setup, territory_site_strike_guild_normalized: true };
+  it("only the true flag changes the candidate identity; requires both trial prerequisites", () => {
+    expect(
+      validateSetup({
+        ...setup,
+        territory_site_strike_trial: false,
+        territory_site_strike_guild_normalized: true,
+      }),
+    ).toContain(
+      "core: setup: territory_site_strike_guild_normalized requires territory_site_strike_trial",
+    );
+    expect(validateSetup({ ...normalized, territory_lamp_trial: false })).toContain(
+      "core: setup: territory_site_strike_trial requires territory_lamp_trial",
+    );
+    expect(
+      validateSetup({
+        ...normalized,
+        territory_site_strike_guild_normalized: "true" as unknown as boolean,
+      }),
+    ).toContain("core: setup: territory_site_strike_guild_normalized must be true or false");
+    expect(validateSetup({ ...normalized, nest_composition: true })).toContain(
+      "core: setup: territory_lamp_trial is a separate playtest",
+    );
+    const a = fixture(setup),
+      b = fixture({ ...setup, territory_site_strike_guild_normalized: false }),
+      c = fixture(normalized);
+    expect(a.sim.stateHashHex()).toBe(b.sim.stateHashHex());
+    expect(a.sim.stateHashHex()).not.toBe(c.sim.stateHashHex());
+    expect(a.sim.view()).toEqual(b.sim.view());
+  });
+  it("real tick boundary normalizes only guild hit with no active lamp; keeps ordinary cooldown and global drain absent", () => {
+    const f = fixture(normalized, 1),
+      e = f.add(0);
+    e.cooldown = 100;
+    const hp = f.c.guildHP;
+    for (let i = 0; i < 10; i++) f.sim.step();
+    expect(f.c.guildHP).toBe(hp);
+    f.sim.step();
+    expect(f.hits).toEqual([[10, EV_SITE_STRIKE, e.id, 0, 4]]);
+    expect(e.cooldown).toBe(89);
+    expect(f.sim.view().guild_damage).toMatchObject({ apex_pressure_per_second: 0, apex_loss: 4 });
+  });
+  it("same RNG/site order and lamp damage; only guild hit strength is one quarter even with active lamps", () => {
+    const a = fixture(setup, 101),
+      b = fixture(normalized, 101);
+    for (const f of [a, b]) {
+      f.add(0);
+      f.lamp(9);
+      f.lamp(2);
+      f.lamp(1, 0);
+      f.lamp(3, 400, 10000);
+      for (let t = 10; t <= 200; t += 10) {
+        f.c.tickNum = t;
+        f.c.siteStrike();
+      }
+    }
+    expect(b.hits).toEqual(
+      a.hits.map(([t, k, e, site, damage]) => [t, k, e, site, site === 0 ? damage! / 4 : damage]),
+    );
+    expect(a.hits.some((e) => e[3] === 0)).toBe(true);
+    expect(a.hits.some((e) => e[3] !== 0)).toBe(true);
+    expect(b.sim.view().territory_lamps).toEqual(a.sim.view().territory_lamps);
+    expect(b.c.rngSpawn.intn(10000)).toBe(a.c.rngSpawn.intn(10000));
+  });
+  it("overcrowded same-tick extinction still takes full lamp damage and next hit uses the normalized guild value, lethal clamp exact", () => {
+    const f = fixture(normalized, 101);
+    const enemies = [f.add(0), f.add(0), f.add(0)];
+    const l = f.lamp(15, 1),
+      hp = f.c.guildHP;
+    f.c.tickNum = 10;
+    f.c.siteStrike();
+    expect(f.hits.map((e) => e[2])).toEqual(enemies.map((e) => e.id));
+    expect(f.hits.filter((e) => e[3] === 15)).toHaveLength(1);
+    expect(f.hits.find((e) => e[3] === 15)?.[4]).toBe(1);
+    expect(f.c.guildHP).toBe(hp - 24);
+    expect(l.hp).toBe(0);
+    for (const e of enemies) e.hp = 0;
+    f.c.tickNum = 20;
+    f.c.siteStrike();
+    expect(f.hits).toHaveLength(3);
+    const last = fixture(normalized, 1),
+      e = last.add(0);
+    last.c.guildHP = 3;
+    last.c.tickNum = 10;
+    last.c.siteStrike();
+    expect(last.c.guildHP).toBe(0);
+    expect(last.hits).toEqual([[10, EV_SITE_STRIKE, e.id, 0, 3]]);
+  });
+});

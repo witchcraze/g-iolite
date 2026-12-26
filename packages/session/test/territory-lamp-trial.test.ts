@@ -42,3 +42,27 @@ describe("named site strike candidate (#583)", () => {
     expect(replaySession(s.replay()).result).toEqual(s.result());
   });
 });
+
+describe("named guild normalization trial (#590)", () => {
+  it("same preparation and seed namespace, true/false flag prohibited outside debug, exact replay with actual hits", () => {
+    const setup = resolveSetupPreset("territory_site_strike_guild_normalized"),
+      control = resolveSetupPreset("territory_site_strike_trial");
+    expect(setup).toEqual({ ...control, territory_site_strike_guild_normalized: true });
+    for (let squad = 1; squad <= 4; squad++)
+      expect(deriveAdjutantSeed(setup, squad)).toBe(deriveAdjutantSeed(control, squad));
+    for (const flag of [true, false]) {
+      const wrong = {
+        ...resolveSetupPreset("stage4_bronze"),
+        territory_site_strike_guild_normalized: flag,
+      };
+      expect(() => new Session({ seed: 1, setup: wrong })).toThrow();
+      expect(() => new Session({ seed: 1, setup: wrong, playMode: "normal" })).toThrow();
+    }
+    const s = new Session({ seed: 1, setup, playMode: "debug" });
+    expect(s.getSetup()).toEqual(setup);
+    s.setAllSquadAdjutants({ kind: "apprentice_goddess" });
+    while (!s.over()) s.stepOnce();
+    expect(s.view().site_strikes!.guild_hits).toBeGreaterThan(0);
+    expect(replaySession(s.replay()).result).toEqual(s.result());
+  });
+});
