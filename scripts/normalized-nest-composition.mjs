@@ -109,18 +109,35 @@ function measure(setup, role, seed) {
   const sim = s.sim,
     originalSink = sim.eventSink;
   assert.equal(typeof originalSink, "function");
-  const emitted = Object.fromEntries(
-    kindNames.map((k) => [
-      k,
-      { heads: 0, baseHP: 0, baseAttack: 0, spawnHP: 0, spawnAttack: 0, weight: 0 },
-    ]),
-  );
-  const due = Object.fromEntries(
-    profileNames.map((k) => [
-      k,
-      { heads: 0, knownWeightSum: 0, swarmHeads: 0, kindCounts: zeroKinds() },
-    ]),
-  );
+  const newEmitted = () =>
+    Object.fromEntries(
+      kindNames.map((k) => [
+        k,
+        { heads: 0, baseHP: 0, baseAttack: 0, spawnHP: 0, spawnAttack: 0, weight: 0 },
+      ]),
+    );
+  const newDue = () => ({ heads: 0, knownWeightSum: 0, swarmHeads: 0, kindCounts: zeroKinds() });
+  const emitted = newEmitted(),
+    emittedByNest = {},
+    emittedByProfile = Object.fromEntries(profileNames.map((k) => [k, newEmitted()]));
+  const emittedEscorts = newEmitted(),
+    emittedOther = newEmitted(),
+    spawnedThisStep = [];
+  const due = Object.fromEntries(profileNames.map((k) => [k, newDue()])),
+    dueByNest = {};
+  const accumulate = (target, spawn) => {
+    for (const key of Object.keys(spawn)) target[key] += spawn[key];
+  };
+  const addDue = (target, m) => {
+    target.heads += m.count;
+    if (m.swarm) target.swarmHeads += m.count;
+    target.knownWeightSum += m.count * (m.weight ?? 0);
+    if (setup.nest_composition) {
+      assert(m.kind_counts && m.weight !== undefined);
+      assert.equal(sum(Object.values(m.kind_counts)), m.count);
+      for (const k of kindNames) target.kindCounts[k] += m.kind_counts[k];
+    }
+  };
   const pressure = {
     ordinaryRaw: 0,
     ordinaryEffective: 0,
@@ -154,14 +171,20 @@ function measure(setup, role, seed) {
       const field = fields[v2 >> 8];
       if (field?.role === Role.Normal && emitted[field.name]) {
         const e = sim.enemies.find((e) => e.id === v1);
-        assert(e);
-        const target = emitted[field.name];
-        target.heads++;
-        target.baseHP += field.hp;
-        target.baseAttack += field.attack;
-        target.spawnHP += e.maxHP;
-        target.spawnAttack += e.attack;
-        target.weight += e.weight;
+        assert(e && e.nest === 0 && e.owner === 0);
+        // Store the object reference and immutable spawn values before any combat.
+        // addEnemy emits before the caller assigns nest/owner. Array removal
+        // does not invalidate the object, including same-step deaths.
+        const values = {
+          heads: 1,
+          baseHP: field.hp,
+          baseAttack: field.attack,
+          spawnHP: e.maxHP,
+          spawnAttack: e.attack,
+          weight: e.weight,
+        };
+        accumulate(emitted[field.name], values);
+        spawnedThisStep.push({ enemy: e, kind: field.name, values });
       }
     } else if (kind === EV_ADV_HIT_NEST) {
       const a = sim.advs.find((a) => a.id === v1),
@@ -235,15 +258,9 @@ function measure(setup, role, seed) {
     // destruction can cancel one. Actual spawned heads above use EV_SPAWN.
     for (const m of v.markers)
       if (m.tick === v.tick) {
-        const target = due[profiles.get(m.nest).profile];
-        target.heads += m.count;
-        if (m.swarm) target.swarmHeads += m.count;
-        target.knownWeightSum += m.count * (m.weight ?? 0);
-        if (setup.nest_composition) {
-          assert(m.kind_counts && m.weight !== undefined);
-          assert.equal(sum(Object.values(m.kind_counts)), m.count);
-          for (const k of kindNames) target.kindCounts[k] += m.kind_counts[k];
-        }
+        const profile = profiles.get(m.nest).profile;
+        addDue(due[profile], m);
+        addDue(dueByNest[m.nest] ?? (dueByNest[m.nest] = newDue()), m);
       }
     for (const e of v.enemies)
       if (kindNames.includes(e.kind)) {
@@ -275,6 +292,22 @@ function measure(setup, role, seed) {
       assert(s.enqueue(c, "agent").queued);
     }
     const step = s.stepOnce();
+    // Resolve the actual emitting origin after addEnemy's caller assigned
+    // nest or escort owner. This remains read-only even for dead objects.
+    for (const { enemy, kind, values } of spawnedThisStep) {
+      assert(!(enemy.nest !== 0 && enemy.owner !== 0));
+      if (enemy.nest !== 0) {
+        const origin = profiles.get(enemy.nest);
+        assert(origin, "ordinary spawn must have a known origin nest");
+        const cell = emittedByNest[enemy.nest] ?? (emittedByNest[enemy.nest] = newEmitted());
+        accumulate(cell[kind], values);
+        accumulate(emittedByProfile[origin.profile][kind], values);
+      } else {
+        accumulate((enemy.owner !== 0 ? emittedEscorts : emittedOther)[kind], values);
+      }
+    }
+    spawnedThisStep.length = 0;
+
     for (const e of step.events) {
       if (e.kind === EV_NEST_DESTROY) {
         const n = profiles.get(e.v1);
@@ -322,6 +355,31 @@ function measure(setup, role, seed) {
         100,
     ),
   );
+  for (const k of kindNames)
+    for (const key of Object.keys(emitted[k])) {
+      const nestTotal = sum(Object.values(emittedByNest).map((c) => c[k][key]));
+      assert.equal(nestTotal + emittedEscorts[k][key] + emittedOther[k][key], emitted[k][key]);
+      assert.equal(sum(Object.values(emittedByProfile).map((c) => c[k][key])), nestTotal);
+      for (const profile of profileNames)
+        assert.equal(
+          sum(
+            Object.entries(emittedByNest)
+              .filter(([id]) => profiles.get(Number(id)).profile === profile)
+              .map(([, c]) => c[k][key]),
+          ),
+          emittedByProfile[profile][k][key],
+        );
+      if (key === "heads")
+        assert.equal(
+          sum(Object.values(dueByNest).map((c) => c.kindCounts[k])),
+          sum(Object.values(due).map((c) => c.kindCounts[k])),
+        );
+    }
+  for (const key of ["heads", "knownWeightSum", "swarmHeads"])
+    assert.equal(
+      sum(Object.values(dueByNest).map((c) => c[key])),
+      sum(Object.values(due).map((c) => c[key])),
+    );
   return {
     role,
     seed,
@@ -338,7 +396,12 @@ function measure(setup, role, seed) {
     maxPhase,
     profiles: [...profiles.values()],
     due,
+    dueByNest,
     emitted,
+    emittedByNest,
+    emittedByProfile,
+    emittedEscorts,
+    emittedOther,
     orders,
     attacks,
     nestCredits: rec.nests_destroyed,
@@ -440,7 +503,7 @@ if (process.argv[2] === "--worker") {
     notes: [
       "Both main arms use strong_max_percent=0 to freeze escalation choices; #590 base with original tuning is only a separate artifact reproduction gate. No comparison against #590 as a treatment.",
       "Composition includes profile assignment, allocation, swarm and kind change, subsequent rngSpawn consumption order and policy responses. Same seed/control legal preparation does not fix individual enemies, positions or exposures.",
-      "Due markers are pre-step forecasts; knownWeightSum only counts markers whose weights are publicly exposed (legacy count zero, not a true zero mass); actual emitted heads via spawn events include any ordinary escorts, not origin-specific emitted attribution. Base masses exclude weight/stage; spawn masses include them.",
+      "Due markers are pre-step forecasts only: earlier-cancelled reservations are absent, and same-tick cancellation is possible. spawnDecided is the separate global scheduling count; knownWeightSum only counts markers whose weights are publicly exposed (legacy count zero, not a true zero mass); EV_SPAWN captures actual ordinary units and their immutable spawn values; nest/owner is read from each retained object after the step, including same-tick deaths. Nest/profile emissions, escorts and others reconcile to the actual aggregate. Base masses exclude weight/stage; spawn masses include them.",
       "Move orders are submitted exact-center proxies (unmatched includes offsets and defense), actual nest attacks are raw un-clamped by job/profile; neither proves improved dispatch decisions. Ordinary effective HP removal clamped per exact hit before healing; base raw terminal HP may overkill.",
       "Absolute elapsed comparisons in alive windows only, relative extinction windows compare elapsed after different event times and not equal state. No human play or formal balance adoption.",
     ],
