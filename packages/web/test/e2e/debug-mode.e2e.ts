@@ -1347,6 +1347,8 @@ test("direct Hikui site strikes show actual shrunken lights in Worker and isolat
   await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), MS_PER_TICK);
   await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(strike!.tick + 1);
   expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(reference.view());
+  await expect(page.locator(".info-alerts")).toContainText("灯喰い拠点攻撃");
+  await expect(page.locator(".info-alerts")).not.toContainText("灯喰い圧 0/秒");
   await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
   await expect(result(page)).toBeVisible({ timeout: 30_000 });
   const run = (await page.evaluate(() => window.e2eMode.ended))[0]!;

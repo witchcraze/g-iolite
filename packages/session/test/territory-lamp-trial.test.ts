@@ -27,7 +27,8 @@ describe("named site strike candidate (#583)", () => {
     const setup = resolveSetupPreset("territory_site_strike_trial"),
       control = resolveSetupPreset("territory_lamp_trial");
     expect(setup).toEqual({ ...control, territory_site_strike_trial: true });
-    expect(deriveAdjutantSeed(setup, 101)).toBe(deriveAdjutantSeed(control, 101));
+    for (let squad = 1; squad <= 4; squad++)
+      expect(deriveAdjutantSeed(setup, squad)).toBe(deriveAdjutantSeed(control, squad));
     for (const flag of [true, false]) {
       const wrong = { ...resolveSetupPreset("stage4_bronze"), territory_site_strike_trial: flag };
       expect(() => new Session({ seed: 1, setup: wrong })).toThrow();
@@ -35,6 +36,7 @@ describe("named site strike candidate (#583)", () => {
     }
     const s = new Session({ seed: 1, setup, playMode: "debug" });
     expect(s.getSetup()).toEqual(setup);
+    s.setAllSquadAdjutants({ kind: "apprentice_goddess" });
     while (!s.over()) s.stepOnce();
     expect(s.view().site_strikes!.guild_hits).toBeGreaterThan(0);
     expect(replaySession(s.replay()).result).toEqual(s.result());

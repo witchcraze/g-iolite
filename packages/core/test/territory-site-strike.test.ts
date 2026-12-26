@@ -11,7 +11,7 @@ import {
   type ApexRecord,
 } from "../src/index.js";
 import { ENEMY_FORTRESS } from "../src/params.js";
-import { STREAM_SITE_STRIKE, STREAM_SPAWN } from "../src/num.js";
+import { STREAM_SITE_STRIKE } from "../src/num.js";
 import { seedToU64 } from "../src/u64.js";
 import type { TerritoryLamp } from "../src/territory.js";
 
