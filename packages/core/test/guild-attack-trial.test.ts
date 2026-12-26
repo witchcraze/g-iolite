@@ -107,7 +107,18 @@ function fixed(
       seed,
       setup: {
         ...candidate,
-        abilities: taunt ? [{ job: "warrior", ability: "taunt" }] : [],
+        ...(on === "normal" && taunt
+          ? {
+              unlocked: {
+                ...candidate.unlocked,
+                jobs: ["warrior", "knight"],
+                abilities: ["taunt"],
+              },
+              squad_jobs: ["knight"],
+              start: [{ squad: 1, job: "knight" }],
+            }
+          : {}),
+        abilities: taunt ? [{ job: on === "normal" ? "knight" : "warrior", ability: "taunt" }] : [],
         tuning: {
           ...candidate.tuning,
           ...base.tuning,
@@ -542,5 +553,59 @@ describe("canonical ordinary persistent strikes (#606)", () => {
     expect(w.events.filter((x) => x[1] === EV_GUILD_HIT)).toEqual([
       [0, EV_GUILD_HIT, enemy.id, 1464, 1464],
     ]);
+  });
+});
+
+describe("ordinary contact gates and occupancy (#606)", () => {
+  it("prioritizes the guild only for fast enemies without taunt, and shares defender attack cooldown", () => {
+    for (const [kind, taunt] of [
+      [ENEMY_FAST, false],
+      [ENEMY_FAST, true],
+      [ENEMY_NORMAL, false],
+      [ENEMY_STRONG, false],
+    ] as const) {
+      const f = fixed(1, "normal", taunt);
+      f.adv(20);
+      const enemy = f.spawn(kind);
+      f.run(21);
+      const guild = kind === ENEMY_FAST && !taunt;
+      expect(ticks(f.events, EV_ARRIVE, enemy.id)).toEqual([0]);
+      expect(ticks(f.events, EV_GUILD_HIT, enemy.id)).toEqual(guild ? [0, 10, 20] : []);
+      expect(ticks(f.events, EV_ENEMY_HIT, enemy.id)).toEqual(guild ? [] : [0, 10, 20]);
+    }
+    for (const taunt of [false, true]) {
+      const f = fixed(1, "normal", taunt);
+      f.adv(100, 100);
+      const e = f.spawn(ENEMY_FAST, 100);
+      f.run(1);
+      // Defender is on the same x-axis column; taunt must prevent the guildward x step.
+      expect(e.pos.x).toBe(taunt ? f.at(100).x : f.at(82).x);
+    }
+  });
+  it("counts surviving enemies against the ordinary cap, with unique recontact and same-tick kill exemption", () => {
+    const f = fixed(1, "normal", false, { max_enemies: 2 });
+    f.down();
+    const e = f.spawn(ENEMY_NORMAL),
+      other = f.spawn(ENEMY_NORMAL);
+    f.c.takeArrivals();
+    expect(f.c.normalEnemiesStandingOrDue()).toBe(2);
+    e.pos = f.at(31);
+    f.c.takeArrivals();
+    e.pos = f.at(30);
+    e.cooldown = 0;
+    f.c.tickNum = 10;
+    f.c.takeArrivals();
+    expect(ticks(f.events, EV_ARRIVE, e.id)).toEqual([0]);
+    expect(ticks(f.events, EV_GUILD_HIT, e.id)).toEqual([0, 10]);
+    f.c.kill(other);
+    f.c.enemies.splice(f.c.enemies.indexOf(other), 1);
+    expect(f.c.normalEnemiesStandingOrDue()).toBe(1);
+    const k = fixed(1, "normal");
+    k.adv(20).attack = 100000;
+    const victim = k.spawn(ENEMY_FAST);
+    k.run(1);
+    expect(ticks(k.events, EV_KILL, victim.id)).toEqual([0]);
+    expect(ticks(k.events, EV_GUILD_HIT, victim.id)).toEqual([]);
+    expect(ticks(k.events, EV_ARRIVE, victim.id)).toEqual([]);
   });
 });

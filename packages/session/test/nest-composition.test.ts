@@ -219,6 +219,9 @@ describe("canonical ordinary profile composition (#603)", () => {
     for (const patch of [
       { nest_composition_rules: undefined },
       { nest_composition_rules: false },
+      { guild_attack_rules: undefined },
+      { guild_attack_rules: false },
+      { guild_attack_trial: true },
       { nest_composition: true },
       { nest_composition: false },
     ]) {
@@ -234,6 +237,9 @@ describe("canonical ordinary profile composition (#603)", () => {
     }
     const replay = current.replay();
     expect(isCurrentNormalReplay(replay)).toBe(true);
+    expect(
+      isCurrentNormalReplay({ ...replay, setup: { ...base, guild_attack_rules: undefined } }),
+    ).toBe(false);
     expect(
       isCurrentNormalReplay({ ...replay, setup: { ...base, nest_composition_rules: undefined } }),
     ).toBe(false);
