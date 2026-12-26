@@ -166,7 +166,8 @@ describe("normal goddess identity entitlement (#319)", () => {
 
   it("reads the historical schema-3 implicit Iolite replay but not as a new ordinary start", () => {
     const p = firstProfile();
-    const setup = runFromProfile(p).setup;
+    const { territory_rules, ...setup } = runFromProfile(p).setup;
+    expect(territory_rules).toBe("normalized");
     const s = new Session({
       seed: 2,
       setup,

@@ -127,7 +127,7 @@ type MutableGuildDamageView = {
   -readonly [K in keyof GuildDamageView]: GuildDamageView[K];
 };
 
-/** Present only in the territory trial; absent retains the legacy visual-only lamps. */
+/** Present in ordinary territory rules and explicit territory trials; absent retains legacy visual-only lamps. */
 export interface TerritoryLampView {
   readonly id: number;
   readonly pos: Vec;

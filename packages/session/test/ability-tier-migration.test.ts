@@ -108,7 +108,8 @@ describe("normal ability acquisition origin (#453)", () => {
       }),
     );
     if (!legacy.ok) throw new Error(JSON.stringify(legacy.errors));
-    const setup = runFromProfile(legacy.value).setup;
+    const { territory_rules, ...setup } = runFromProfile(legacy.value).setup;
+    expect(territory_rules).toBe("normalized");
     expect(setup.ultimate_jobs).toBeUndefined();
     expect(setup.ability_slots).toBeUndefined();
     expect(setup.unlocked.jobs).toEqual(["warrior"]);
@@ -141,10 +142,21 @@ describe("normal ability acquisition origin (#453)", () => {
       void _schema;
       void _goddessSchema;
       void _growthSchema;
-      const replay = { ...current, normal_origin: legacyOrigin };
-      expect(replaySession(replay)).toEqual({ replay, result: completed.result() });
+      expect(() => replaySession({ ...current, normal_origin: legacyOrigin })).toThrow(
+        /normal plan/,
+      );
+      const { territory_rules: _, ...setup } = current.setup;
+      void _;
+      const historical = new Session({ seed: config.seed, setup, playMode: "debug" });
+      while (!historical.over()) historical.advanceBy(60_000);
+      const replay = {
+        ...historical.replay(),
+        play_mode: "normal" as const,
+        normal_origin: legacyOrigin,
+      };
+      expect(replaySession(replay)).toEqual({ replay, result: historical.result() });
       expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(
-        completed.result(),
+        historical.result(),
       );
     });
     it("rejects invalid unversioned replay claims", () => {

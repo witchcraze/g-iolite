@@ -48,6 +48,7 @@ describe("ordinary growth entitlement boundary (#486)", () => {
     const s = createSession(config);
     expect(s.getSetup()).toEqual(setup);
     expect(s.getSetup()).toMatchObject({
+      territory_rules: "normalized",
       job_levels: { knight: 2 },
       ability_levels: { brace: 2 },
       ability_tp_trial: true,
@@ -85,7 +86,8 @@ describe("ordinary growth entitlement boundary (#486)", () => {
 
   it("rejects forged raw maps, false/empty/zero values, extra trial fields and unowned purchases", () => {
     const previous = normalOriginFromProfile(earlier);
-    const base = runFromProfile(earlier).setup;
+    const { territory_rules: _, ...base } = runFromProfile(earlier).setup;
+    void _;
     const rawCases: ReadonlyArray<Partial<Setup>> = [
       { job_levels: {} },
       { job_levels: { knight: 0 } },
@@ -193,9 +195,24 @@ describe("ordinary growth entitlement boundary (#486)", () => {
     void _;
     void _origin;
     void _growth;
-    const old: SessionReplay = { ...rest, normal_origin: oldOrigin };
+    const forged: SessionReplay = { ...rest, normal_origin: oldOrigin };
+    expect(isCurrentNormalReplay(forged)).toBe(false);
+    expect(() => replaySession(forged)).toThrow(/normal plan/);
+    const { territory_rules: _territory, ...legacySetup } = current.setup;
+    void _territory;
+    const historical = createSession({ seed: config.seed, playMode: "debug", setup: legacySetup });
+    while (!historical.over()) historical.advanceBy(60_000);
+    const old: SessionReplay = {
+      ...historical.replay(),
+      play_mode: "normal",
+      normal_ability_schema_version: 3,
+      normal_goddess_schema_version: 1,
+      normal_origin: oldOrigin,
+    };
     expect(isCurrentNormalReplay(old)).toBe(false);
-    expect(replaySession(old)).toEqual({ replay: old, result: session.result() });
+    expect(replaySession(old)).toEqual({ replay: old, result: historical.result() });
+    expect(isCurrentNormalReplay({ ...current, rules_version: 37 })).toBe(false);
+    expect(() => replaySession({ ...current, rules_version: 37 })).toThrow(/rules version 37/);
     expect(isCurrentNormalReplay(replaySession(old).replay)).toBe(false);
     expect(() => createSession({ ...config, normalOrigin: oldOrigin })).toThrow(/growth schema/);
     expect(() =>
