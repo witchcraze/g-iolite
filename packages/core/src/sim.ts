@@ -859,6 +859,7 @@ export class Sim {
     if (this.setup.guildAttackTrial) fnvString(h, "guild_attack_trial");
     if (this.setup.nestRewardTrial) fnvString(h, "nest_reward_trial");
     if (this.setup.cancelledWavePayoutTrial) fnvString(h, "cancelled_wave_payout_trial");
+    if (this.setup.territoryRules !== undefined) fnvString(h, "territory_rules:normalized");
     if (this.setup.territoryLampTrial) {
       fnvString(h, "territory_lamp_trial");
       for (const lamp of this.territoryLamps) {
@@ -4374,6 +4375,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.cancelled_wave_payout_trial !== undefined
       ? { cancelled_wave_payout_trial: s.cancelled_wave_payout_trial }
       : {}),
+    ...(s.territory_rules !== undefined ? { territory_rules: s.territory_rules } : {}),
     ...(s.territory_lamp_trial !== undefined
       ? { territory_lamp_trial: s.territory_lamp_trial }
       : {}),

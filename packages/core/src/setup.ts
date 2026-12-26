@@ -80,6 +80,8 @@ export interface Setup {
   readonly front_renewal_trial?: boolean;
   /** Shared early 5% exposure; only standoff adds the ranged acquisition change. */
   readonly ranged_standoff_trial?: RangedStandoffTrial;
+  /** Canonical ordinary territory mechanics (not a debug preparation). */
+  readonly territory_rules?: "normalized";
   /** Explicit debugging-only territory combat candidate. */
   readonly territory_lamp_trial?: boolean;
   /** #583: replaces the global Hikui drain with site strikes in the territory trial. */
@@ -317,6 +319,7 @@ export interface ResolvedSetup {
   readonly guildAttackTrial: boolean;
   readonly nestRewardTrial: boolean;
   readonly cancelledWavePayoutTrial: boolean;
+  readonly territoryRules?: "normalized";
   readonly territoryLampTrial: boolean;
   readonly territorySiteStrikeTrial: boolean;
   readonly territorySiteStrikeGuildNormalized: boolean;
@@ -632,6 +635,23 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   ) {
     add("cancelled_wave_payout_trial is a separate playtest");
   }
+  if (st.territory_rules !== undefined && st.territory_rules !== "normalized") {
+    add("territory_rules must be normalized");
+  }
+  if (
+    st.territory_rules === "normalized" &&
+    (st.territory_lamp_trial !== undefined ||
+      st.territory_site_strike_trial !== undefined ||
+      st.territory_site_strike_guild_normalized !== undefined ||
+      st.nest_composition !== undefined ||
+      st.guild_attack_trial !== undefined ||
+      st.nest_reward_trial !== undefined ||
+      st.cancelled_wave_payout_trial !== undefined ||
+      st.front_renewal_trial !== undefined ||
+      st.ranged_standoff_trial !== undefined)
+  ) {
+    add("territory_rules cannot be combined with debug battle trials");
+  }
   if (st.territory_lamp_trial !== undefined && typeof st.territory_lamp_trial !== "boolean") {
     add("territory_lamp_trial must be true or false");
   }
@@ -712,9 +732,12 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       guildAttackTrial: st.guild_attack_trial === true,
       nestRewardTrial,
       cancelledWavePayoutTrial,
-      territoryLampTrial: st.territory_lamp_trial === true,
-      territorySiteStrikeTrial: st.territory_site_strike_trial === true,
-      territorySiteStrikeGuildNormalized: st.territory_site_strike_guild_normalized === true,
+      territoryRules: st.territory_rules,
+      territoryLampTrial: st.territory_rules === "normalized" || st.territory_lamp_trial === true,
+      territorySiteStrikeTrial:
+        st.territory_rules === "normalized" || st.territory_site_strike_trial === true,
+      territorySiteStrikeGuildNormalized:
+        st.territory_rules === "normalized" || st.territory_site_strike_guild_normalized === true,
       frontRenewalTrial: st.front_renewal_trial === true,
       rangedStandoffTrial: st.ranged_standoff_trial,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,

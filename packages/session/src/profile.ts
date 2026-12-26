@@ -1,5 +1,11 @@
 import { BotKind, GODDESS_ROSTER_VERSION, type BotKindValue } from "@g-iolite/bots";
-import { TUNING_KEYS, resolveTuning, type Setup, type TuningKey } from "@g-iolite/core";
+import {
+  RULES_VERSION,
+  TUNING_KEYS,
+  resolveTuning,
+  type Setup,
+  type TuningKey,
+} from "@g-iolite/core";
 import {
   PROFILE_SCHEMA_VERSION,
   INITIAL_GODDESS_ID,
@@ -11,6 +17,7 @@ import {
   openItem,
   openRange,
   planRun,
+  planNormalRun,
   type Formation,
   type SavedProfile,
 } from "@g-iolite/core/meta";
@@ -216,6 +223,8 @@ export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin 
  * Older replay reconstruction does not turn historical records into new runs. */
 export function isCurrentNormalReplay(replay: SessionReplay): boolean {
   return (
+    replay.rules_version === RULES_VERSION &&
+    replay.setup.territory_rules === "normalized" &&
     replay.play_mode === "normal" &&
     replay.normal_ability_schema_version === 3 &&
     replay.normal_goddess_schema_version === 1 &&
@@ -229,7 +238,7 @@ export function isCurrentNormalReplay(replay: SessionReplay): boolean {
 
 /** Expects a profile that readProfile accepted. */
 export function runFromProfile(profile: SavedProfile): ProfileRun {
-  const plan = planRun(profile, formationOf(profile));
+  const plan = planNormalRun(profile, formationOf(profile));
   if (!plan.ok) {
     throw new Error(`session: the profile gives no run: ${plan.errors[0]!.detail}`);
   }

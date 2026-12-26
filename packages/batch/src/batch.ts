@@ -123,6 +123,7 @@ const SETUP_KEYS: Readonly<Record<keyof Setup, true>> = {
   cancelled_wave_payout_trial: true,
   front_renewal_trial: true,
   ranged_standoff_trial: true,
+  territory_rules: true,
   territory_lamp_trial: true,
   territory_site_strike_trial: true,
   territory_site_strike_guild_normalized: true,
