@@ -841,6 +841,7 @@ test("opens and saves upper jobs through normal MP, starts full squads and casts
   expect(initial.setup.ultimate_jobs).toEqual(["ranger", "paladin"]);
   expect(initial.setup.ability_slots).toBeUndefined();
   expect(initial.setup.nest_composition).toBeUndefined();
+  expect(initial.setup.nest_composition_rules).toBe("profiled");
   expect(initial.view.squads.map((q) => q.ultimate?.job)).toEqual([
     "paladin",
     "ranger",
@@ -1358,14 +1359,14 @@ test("normal purchased MP ability improves a passive ability in the real Worker,
     playMode: "normal",
     normalOrigin: normalOriginFromProfile(prior),
   });
-  // At the fixed early contact window the trained knight has taken two
+  // At the fixed early contact window the trained knight has taken five
   // fewer HP of damage than the same party with untrained Brace (seed 9, tick 133).
   while (oracle.tick() < 133) {
     oracle.stepOnce();
     noGrowth.stepOnce();
   }
-  expect(oracle.view().adventurers[0]!.hp).toBe(466);
-  expect(noGrowth.view().adventurers[0]!.hp).toBe(464);
+  expect(oracle.view().adventurers[0]!.hp).toBe(409);
+  expect(noGrowth.view().adventurers[0]!.hp).toBe(404);
   await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), 133 * MS_PER_TICK);
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.tick)).toBe(133);
   expect(await page.evaluate(() => window.e2eDeploy.state!.view)).toEqual(oracle.view());

@@ -141,7 +141,7 @@ for (const viewport of [
       const expected = session.result();
       const earned = normalRunStars(expected, session.replay())!;
       expect(earned.total).toBe(3);
-      expect(earned.completion_bonus).toBe(2);
+      expect(earned.completion_bonus).toBe(3);
       const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
       await expect(result).toBeVisible({ timeout: 30_000 });
       const [ended] = await page.evaluate(() => window.e2eResourceRun.ended);

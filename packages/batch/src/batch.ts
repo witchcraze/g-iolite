@@ -119,6 +119,7 @@ const SETUP_KEYS: Readonly<Record<keyof Setup, true>> = {
   ultimate_levels: true,
   enemy_kinds: true,
   nest_composition: true,
+  nest_composition_rules: true,
   guild_attack_trial: true,
   nest_reward_trial: true,
   cancelled_wave_payout_trial: true,

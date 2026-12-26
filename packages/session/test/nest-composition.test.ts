@@ -4,6 +4,8 @@ import {
   CommandType,
   NodeName,
   RULES_VERSION,
+  EV_SPAWN,
+  resolveTuning,
   createViewBuffer,
   newSim,
   type Setup,
@@ -19,6 +21,11 @@ import {
   resolveSetupPreset,
   runFromProfile,
   firstProfile,
+  withGoddess,
+  openForNextRun,
+  normalOriginFromProfile,
+  normalRunStars,
+  isCurrentNormalReplay,
 } from "../src/index.js";
 
 describe("nest-composition trial through Session (#413)", () => {
@@ -31,6 +38,7 @@ describe("nest-composition trial through Session (#413)", () => {
       tuning: { ...base.tuning, strong_max_percent: 0 },
     });
     expect(runFromProfile(firstProfile()).setup.nest_composition).toBeUndefined();
+    expect(runFromProfile(firstProfile()).setup.nest_composition_rules).toBe("profiled");
     const mutable = { ...trial };
     const s = new Session({ seed: 1, setup: mutable, playMode: "debug" });
     mutable.nest_composition = false;
@@ -186,4 +194,90 @@ it("exposes the ranged candidate only in the explicit accelerated debug trial an
     expect(mode).toBe("debug");
     expect(() => replaySession(withoutMode)).toThrow(/debug play mode/);
   }
+});
+
+describe("canonical ordinary profile composition (#603)", () => {
+  it("requires the exact normal origin and rejects false, raw and debug combinations", () => {
+    const p = firstProfile(),
+      origin = normalOriginFromProfile(p),
+      base = runFromProfile(p).setup;
+    expect(resolveTuning(base.tuning).tuning.strong_max_percent).toBe(50);
+    for (const playMode of [undefined, "debug", "normal"] as const) {
+      expect(() => new Session({ seed: 1, setup: base, playMode })).toThrow(/normal origin/);
+    }
+    const current = new Session({ seed: 1, setup: base, normalOrigin: origin, playMode: "normal" });
+    expect(current.getSetup().nest_composition_rules).toBe("profiled");
+    expect(
+      current
+        .view()
+        .nests.map((n) => n.composition!.profile)
+        .sort(),
+    ).toEqual(["fast", "group", "strong"]);
+    expect(current.view().nests.every((n) => n.composition!.kind_percent.normal === 100)).toBe(
+      true,
+    );
+    for (const patch of [
+      { nest_composition_rules: undefined },
+      { nest_composition_rules: false },
+      { nest_composition: true },
+      { nest_composition: false },
+    ]) {
+      expect(
+        () =>
+          new Session({
+            seed: 1,
+            setup: { ...base, ...patch } as Setup,
+            normalOrigin: origin,
+            playMode: "normal",
+          }),
+      ).toThrow(/normal plan/);
+    }
+    const replay = current.replay();
+    expect(isCurrentNormalReplay(replay)).toBe(true);
+    expect(
+      isCurrentNormalReplay({ ...replay, setup: { ...base, nest_composition_rules: undefined } }),
+    ).toBe(false);
+  });
+
+  it("makes initial and acquired strength playable with actual ordinary species exposure and exact replay", () => {
+    let p = withGoddess({ ...firstProfile(), stars: 6 }, 1, true);
+    p = withGoddess(openForNextRun(p, "squads_2"), 2, true);
+    p = openForNextRun(p, "squad_limit_up_1");
+    const run = runFromProfile(p);
+    const s = new Session({
+      seed: 1,
+      playMode: "normal",
+      normalOrigin: normalOriginFromProfile(p),
+      adjutants: run.adjutants,
+    });
+    const observed: number[] = [];
+    let firstNonNormal: number | undefined;
+    while (!s.over()) {
+      const report = s.stepOnce();
+      for (const e of report.events)
+        if (e.kind === EV_SPAWN) {
+          const kind = e.v2 >> 8;
+          observed.push(kind);
+          if (kind === 1 || kind === 2) firstNonNormal ??= e.tick;
+        }
+    }
+    expect(firstNonNormal).toBeGreaterThanOrEqual(450);
+    expect(observed).toContain(1);
+    expect(observed).toContain(2);
+    expect(s.result()).toMatchObject({
+      score: 27,
+      end_tick: 706,
+      depth: 4,
+      loot: 0,
+      adventurers: 4,
+    });
+    expect(normalRunStars(s.result(), s.replay())?.total).toBe(3);
+    expect(replaySession(s.replay())).toEqual({ replay: s.replay(), result: s.result() });
+    const noFlag = {
+      ...s.replay(),
+      setup: { ...s.replay().setup, nest_composition_rules: undefined },
+    };
+    expect(isCurrentNormalReplay(noFlag)).toBe(false);
+    expect(() => replaySession(noFlag)).toThrow(/normal plan/);
+  });
 });

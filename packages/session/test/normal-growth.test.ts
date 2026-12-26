@@ -167,20 +167,20 @@ describe("ordinary growth entitlement boundary (#486)", () => {
     );
     expect(sessions[0]!.getSetup().ultimate_levels).toBeUndefined();
     expect(sessions[1]!.getSetup().ultimate_levels).toEqual({ archmage: 1 });
-    for (const s of sessions) while (s.tick() < 1069 && !s.over()) s.stepOnce();
+    for (const s of sessions) while (s.tick() < 652 && !s.over()) s.stepOnce();
     const offers = sessions.map((s) => s.view().squads[0]!.ultimate!);
     expect(offers).toEqual([
-      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 12, effective_total: 2640 },
-      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 12, effective_total: 2904 },
+      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 9, effective_total: 4952 },
+      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 9, effective_total: 5040 },
     ]);
     for (const s of sessions) {
       expect(s.enqueue({ type: CommandType.Ultimate, squad: 1 }).queued).toBe(true);
       expect(s.stepOnce().rejections).toEqual([]);
     }
     expect(sessions.map((s) => s.result().record.ultimates?.[0]?.effective_total)).toEqual([
-      2640, 2904,
+      4952, 5040,
     ]);
-    expect(sessions.map((s) => s.result().record.ultimates?.[0]?.target_count)).toEqual([12, 12]);
+    expect(sessions.map((s) => s.result().record.ultimates?.[0]?.target_count)).toEqual([9, 9]);
     expect(sessions.map((s) => s.view().squads[0]!.ultimate?.remaining_ticks)).toEqual([599, 599]);
   });
 

@@ -73,6 +73,7 @@ interface RenderProbe {
   worker: Worker | null;
   started: Started | null;
   liveHit: Tick | null;
+  firstForecast: Tick | null;
   read(): DrawnFrame;
   ground(points: readonly { col: number; row: number }[]): GroundSample;
 }
@@ -92,7 +93,9 @@ declare global {
  */
 export function installRenderProbe(
   live?:
-    { readonly job: string; readonly hitKinds: readonly number[] } | { readonly forecast: true },
+    | { readonly job: string; readonly hitKinds: readonly number[] }
+    | { readonly forecast: true }
+    | { readonly forecastThenSpawn: number },
 ): void {
   let app: Application | null = null;
   let inFrame = false;
@@ -239,6 +242,7 @@ export function installRenderProbe(
     worker: null,
     started: null,
     liveHit: null,
+    firstForecast: null,
     read: () => {
       const w = world();
       return {
@@ -390,14 +394,23 @@ export function installRenderProbe(
           // Let real Worker ticks reach the real client until the requested
           // first attack (extra content) or published composition forecast.
           const tick = event.data;
+          if (
+            "forecastThenSpawn" in live &&
+            probe.firstForecast === null &&
+            tick.view.markers.some((marker) => marker.kind_counts !== undefined)
+          )
+            probe.firstForecast = tick;
           const reached =
             "forecast" in live
               ? tick.view.markers.some((marker) => marker.kind_counts !== undefined)
-              : tick.events.some(
-                  (ev) =>
-                    live.hitKinds.includes(ev.kind) &&
-                    tick.view.adventurers.some((adv) => adv.job === live.job && adv.id === ev.v1),
-                );
+              : "forecastThenSpawn" in live
+                ? probe.firstForecast !== null &&
+                  tick.events.some((ev) => ev.kind === live.forecastThenSpawn)
+                : tick.events.some(
+                    (ev) =>
+                      live.hitKinds.includes(ev.kind) &&
+                      tick.view.adventurers.some((adv) => adv.job === live.job && adv.id === ev.v1),
+                  );
           if (reached) {
             probe.liveHit = event.data;
             this.postMessage({ type: "stop" });

@@ -78,6 +78,8 @@ export interface Setup {
   readonly enemy_kinds?: readonly string[];
   /** Opt-in nest-composition playtest (#413); omitted/false keeps the legacy schedule. */
   readonly nest_composition?: boolean;
+  /** Canonical ordinary profile composition with progressive exposure, not a trial. */
+  readonly nest_composition_rules?: "profiled";
   /** Explicit composition playtest (#463): nest-born enemies keep attacking the guild after contact. */
   readonly guild_attack_trial?: boolean;
   /** Explicit reward-timing playtest (#495), not a normal tuning or unlock. */
@@ -328,6 +330,7 @@ export interface ResolvedSetup {
   /** Whether the "strong kinds mix in" escalation may happen (enemy_kinds, #160). */
   readonly strongAllowed: boolean;
   readonly nestComposition: boolean;
+  readonly nestCompositionRules?: "profiled";
   readonly guildAttackTrial: boolean;
   readonly nestRewardTrial: boolean;
   readonly cancelledWavePayoutTrial: boolean;
@@ -626,6 +629,21 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   const apexOn = kindList("apex_kinds", st.apex_kinds, APEX_KINDS);
   const apexKinds = apexOn === undefined ? [...APEX_KINDS] : APEX_KINDS.filter((k) => apexOn[k]);
 
+  if (st.nest_composition_rules !== undefined && st.nest_composition_rules !== "profiled") {
+    add("nest_composition_rules must be profiled");
+  }
+  if (
+    st.nest_composition_rules === "profiled" &&
+    (st.territory_rules !== "normalized" ||
+      st.economy_rules !== "none" ||
+      st.ability_rules !== "lineage_passive" ||
+      st.nest_composition !== undefined ||
+      st.enemy_kinds !== undefined)
+  ) {
+    add(
+      "nest_composition_rules requires canonical ordinary rules and all ordinary kinds, not debug flags",
+    );
+  }
   if (st.nest_composition !== undefined && typeof st.nest_composition !== "boolean") {
     add("nest_composition must be true or false");
   }
@@ -800,7 +818,8 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       jobBaseStats: jobGrowth.ok ? jobGrowth.baseStats : tables.jobs,
       unlockedAbilities: abUnlocked.flatMap((unlocked, id) => (unlocked ? [id] : [])),
       strongAllowed: enemyOn === undefined || enemyOn[ENEMY_STRONG] === true,
-      nestComposition: st.nest_composition === true,
+      nestComposition: st.nest_composition === true || st.nest_composition_rules === "profiled",
+      nestCompositionRules: st.nest_composition_rules,
       guildAttackTrial: st.guild_attack_trial === true,
       nestRewardTrial,
       cancelledWavePayoutTrial,

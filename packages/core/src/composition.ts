@@ -1,5 +1,11 @@
 import type { Rng } from "./num.js";
-import { ENEMY_FAST, ENEMY_NORMAL, ENEMY_RANGED, ENEMY_STRONG } from "./params.js";
+import {
+  ENEMY_FAST,
+  ENEMY_NORMAL,
+  ENEMY_RANGED,
+  ENEMY_STRONG,
+  TICKS_PER_SECOND,
+} from "./params.js";
 
 /** Fixed nest tendencies in the opt-in #413 trial (not production balance). */
 export type NestProfile = "group" | "strong" | "fast";
@@ -103,6 +109,34 @@ export function advancePhase(
   return current;
 }
 
+/** Ordinary mode has an introductory all-normal wave, followed by the
+ * existing rates, one step per nonempty decision. Time keeps the pressure
+ * moving even without conquests; rapid conquest can reveal the next step.
+ * These prototype boundaries are provisional, not tied to MP purchases. */
+export function advanceNormalPhase(
+  current: CompositionPhase,
+  windowStart: number,
+  depth: number,
+  objectives: number,
+  firstNonempty: boolean,
+): CompositionPhase {
+  if (firstNonempty || current >= 4) return current;
+  const seconds = [45, 120, 240, 360][current]!;
+  const deeper = depth >= 4 + 3 * current && objectives >= current + 1;
+  return deeper || windowStart >= seconds * TICKS_PER_SECOND
+    ? ((current + 1) as CompositionPhase)
+    : current;
+}
+
+function kindRates(
+  profile: NestProfile,
+  phase: CompositionPhase,
+  ordinary: boolean,
+): readonly [number, number] {
+  if (ordinary && phase === 0) return [0, 0];
+  return CANDIDATES[profile].rates[Math.min(ordinary ? phase - 1 : phase, 3)]!;
+}
+
 /** New phases retain the three fixed tendencies and replace only normal weight. */
 function rangedRate(phase: CompositionPhase, allowed: boolean, early = false): number {
   return allowed ? (phase === 4 ? 5 : phase === 5 ? 10 : phase === 6 ? 20 : early ? 5 : 0) : 0;
@@ -116,9 +150,10 @@ export function writeComposition(
   fastAllowed: boolean,
   rangedAllowed = false,
   earlyRanged = false,
+  ordinary = false,
 ): void {
   const candidate = CANDIDATES[profile];
-  const [strong, fast] = candidate.rates[Math.min(phase, 3)]!;
+  const [strong, fast] = kindRates(profile, phase, ordinary);
   out.profile = profile;
   out.phase = phase;
   out.allocation_weight = candidate.weight;
@@ -156,8 +191,9 @@ export function pickKind(
   fastAllowed: boolean,
   rangedAllowed = false,
   earlyRanged = false,
+  ordinary = false,
 ): number {
-  const [strong, fast] = CANDIDATES[profile].rates[Math.min(phase, 3)]!;
+  const [strong, fast] = kindRates(profile, phase, ordinary);
   const s = strongAllowed ? strong : 0;
   const f = fastAllowed ? fast : 0;
   const draw = rng.intn(100);

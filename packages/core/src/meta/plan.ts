@@ -365,6 +365,7 @@ export function planNormalRun(
   const setup: Setup = {
     ...base,
     territory_rules: "normalized",
+    nest_composition_rules: "profiled",
     economy_rules: "none",
     ability_rules: "lineage_passive",
     start: formation.squad_jobs.flatMap((job, index) =>

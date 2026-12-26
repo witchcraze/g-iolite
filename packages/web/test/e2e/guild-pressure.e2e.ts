@@ -101,20 +101,20 @@ test("ordinary first run shows actual intrusion and final damage without changin
   await page.goto("/");
   await page.getByRole("button", { name: "ランを始める" }).click();
   await ready(page);
-  // Seed 1, no commands: actual first intrusion arrives on the 180th snapshot.
-  await advance(page, 18000, 180);
+  // Seed 1, no commands: actual first intrusion arrives on the 145th snapshot with normal composition.
+  await advance(page, 14500, 145);
   await expect(alerts(page)).toContainText("侵入被害あり");
   await expect(alerts(page)).not.toContainText("灯喰い圧");
   const observed = await page.evaluate(() => window.pressure528.latest!.guild_damage!);
   expect(observed.intrusion_loss).toBeGreaterThan(0);
   expect(observed.apex_loss).toBe(0);
-  // In this seed the lone warrior falls at tick 168 and naturally revives
-  // at tick 248. The new normal mode cannot buy immediate revival.
+  // In this seed the lone warrior falls at snapshot 133 and naturally revives
+  // at snapshot 213. The new normal mode cannot buy immediate revival.
   const fallen = await page.evaluate(() => window.pressure528.latest!.adventurers[0]!);
   expect(fallen.downed).toBe(true);
-  expect(fallen.revive_at).toBe(247);
+  expect(fallen.revive_at).toBe(212);
   await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
-  await advance(page, 6800, 248);
+  await advance(page, 6800, 213);
   const revived = await page.evaluate(() => window.pressure528.latest!.adventurers[0]!);
   expect(revived.id).toBe(fallen.id);
   expect(revived.downed).toBe(false);

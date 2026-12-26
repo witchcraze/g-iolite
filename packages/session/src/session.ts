@@ -127,6 +127,8 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
   if (setup.economy_rules === "none") {
     h = fnv1aUpdate(h, "economy_rules:none|");
   }
+  if (setup.nest_composition_rules === "profiled")
+    h = fnv1aUpdate(h, "nest_composition_rules:profiled|");
   if (setup.nest_composition === true) {
     h = fnv1aUpdate(h, "nest_composition:1|");
   }
@@ -200,6 +202,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.ability_tp_trial === true ? { ability_tp_trial: true } : {}),
     ...(ultimateLevels !== undefined ? { ultimate_levels: ultimateLevels } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
+    ...(s.nest_composition_rules !== undefined
+      ? { nest_composition_rules: s.nest_composition_rules }
+      : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
     ...(s.cancelled_wave_payout_trial !== undefined
@@ -508,6 +513,9 @@ export class Session {
     }
     if (this.setup.territory_rules !== undefined && this.normalOrigin === undefined) {
       throw new RangeError("session: territory_rules requires an exact normal origin");
+    }
+    if (this.setup.nest_composition_rules !== undefined && this.normalOrigin === undefined) {
+      throw new RangeError("session: nest_composition_rules requires an exact normal origin");
     }
     if (
       this.playMode !== "debug" &&
