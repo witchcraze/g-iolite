@@ -200,6 +200,23 @@ describe("URL parsing and run seed generation", () => {
     expect(generated).toBeGreaterThan(0);
   });
 
+  it("ignores raw site normalization flags, only the named debug preparation opts in (#590)", () => {
+    const normal = parseRunUrl("?mode=normal&setup=territory_site_strike_guild_normalized");
+    expect(normal.mode).toBe("normal");
+    expect(normal.setupPreset).toBe("default");
+    expect(normal.ignoredDebugParams).toBe(true);
+    expect(
+      parseRunUrl(
+        "?mode=debug&setup=territory_site_strike_trial&territory_site_strike_guild_normalized=true",
+      ),
+    ).toEqual(parseRunUrl("?mode=debug&setup=territory_site_strike_trial"));
+    expect(
+      parseRunUrl(
+        "?mode=debug&setup=territory_site_strike_guild_normalized&territory_site_strike_guild_normalized=false",
+      ),
+    ).toEqual(parseRunUrl("?mode=debug&setup=territory_site_strike_guild_normalized"));
+  });
+
   it.each(SETUP_PRESET_NAMES)("starts a run from ?mode=debug&setup=%s (#206)", (preset) => {
     const parsed = parseRunUrl(`?mode=debug&setup=${preset}`);
     expect(parsed).toEqual({

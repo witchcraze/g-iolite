@@ -1361,6 +1361,85 @@ test("direct Hikui site strikes show actual shrunken lights in Worker and isolat
   expect(errors).toEqual([]);
 });
 
+test("normalized Hikui guild strikes preserve actual Worker isolation (#590)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await installFixedWorkerClock(page);
+  await page.goto(
+    "/?mode=normal&setup=territory_site_strike_guild_normalized&seed=1&territory_site_strike_guild_normalized=true",
+  );
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  expect((await starts(page))[0]!.setup?.territory_site_strike_guild_normalized).toBeUndefined();
+
+  await page.goto("/?mode=debug");
+  const chooserSetup = chooser(page).getByLabel("試遊する準備");
+  await expect(
+    chooserSetup.locator('option[value="territory_site_strike_guild_normalized"]'),
+  ).toContainText("本拠点射撃1/4");
+  await chooserSetup.selectOption("territory_site_strike_guild_normalized");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("1");
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  const trial = resolveSetupPreset("territory_site_strike_guild_normalized");
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ seed: 1, setup: trial, playMode: "debug" }]);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await assertIsolated(page);
+  const reference = new Session({ seed: 1, setup: trial, playMode: "debug" });
+  reference.setAllSquadAdjutants({
+    kind: adjutantKindForPreset("territory_site_strike_guild_normalized"),
+  });
+  let strike: SessionEvent | undefined;
+  let pre = structuredClone(reference.view());
+  while (!reference.over() && !strike) {
+    pre = structuredClone(reference.view());
+    strike = reference.stepOnce().events.find((e) => e.kind === EV_SITE_STRIKE && e.v2 === 0);
+  }
+  expect(strike).toBeDefined();
+  expect(strike!.v3).toBe(4);
+  expect(reference.view().guild_damage!.apex_loss - pre.guild_damage!.apex_loss).toBe(4);
+  expect(reference.view().site_strikes!.guild_hits).toBeGreaterThan(pre.site_strikes!.guild_hits);
+  expect(reference.view().guild_damage?.apex_pressure_per_second).toBe(0);
+  await menu(page).click();
+  await page.getByRole("button", { name: "アイオライト 全部隊 ON", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.adjutants))
+    .toEqual([true, true, true, true]);
+  await menu(page).click();
+  await page.evaluate((ms) => {
+    window.e2eMode.advance!(1);
+    window.e2eMode.advanceClockMs!(ms);
+  }, strike!.tick * MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(strike!.tick);
+  expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(pre);
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(strike!.tick + 1);
+  expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(reference.view());
+  await expect(page.locator(".info-alerts")).toContainText("灯喰い拠点攻撃");
+  await expect(page.locator(".info-alerts")).not.toContainText("灯喰い圧 0/秒");
+  await page.evaluate((ms) => window.e2eMode.advanceClockMs!(ms), 30_000 * MS_PER_TICK);
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const run = (await page.evaluate(() => window.e2eMode.ended))[0]!;
+  while (!reference.over()) reference.stepOnce();
+  expect(run.result).toEqual(reference.result());
+  expect(run.replay.setup).toEqual(trial);
+  expect(replaySession(run.replay).result).toEqual(run.result);
+  await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
+  await assertIsolated(page);
+  expect(errors).toEqual([]);
+});
+
 test("front renewal trial real Worker announces, drains, replenishes, and isolates save (#500)", async ({
   page,
 }) => {

@@ -84,6 +84,8 @@ export interface Setup {
   readonly territory_lamp_trial?: boolean;
   /** #583: replaces the global Hikui drain with site strikes in the territory trial. */
   readonly territory_site_strike_trial?: boolean;
+  /** #590: within the site-strike trial, only guild hits use the old single Hikui pressure. */
+  readonly territory_site_strike_guild_normalized?: boolean;
   /**
    * The kinds a Hikui (灯喰い) may take (#160): "fortress", "heavy", "boss".
    * Omitted means all three, drawn as before.
@@ -317,6 +319,7 @@ export interface ResolvedSetup {
   readonly cancelledWavePayoutTrial: boolean;
   readonly territoryLampTrial: boolean;
   readonly territorySiteStrikeTrial: boolean;
+  readonly territorySiteStrikeGuildNormalized: boolean;
   readonly frontRenewalTrial: boolean;
   readonly rangedStandoffTrial: RangedStandoffTrial | undefined;
   /** Explicit new candidate, only in an opt-in composition trial (#416). */
@@ -653,6 +656,18 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   if (st.territory_site_strike_trial === true && st.territory_lamp_trial !== true) {
     add("territory_site_strike_trial requires territory_lamp_trial");
   }
+  if (
+    st.territory_site_strike_guild_normalized !== undefined &&
+    typeof st.territory_site_strike_guild_normalized !== "boolean"
+  ) {
+    add("territory_site_strike_guild_normalized must be true or false");
+  }
+  if (
+    st.territory_site_strike_guild_normalized === true &&
+    st.territory_site_strike_trial !== true
+  ) {
+    add("territory_site_strike_guild_normalized requires territory_site_strike_trial");
+  }
   // Validate the original tuning before deriving trial values; do not mask
   // invalid input or silently override another reward experiment.
   const baseTuning = resolveTuning(st.tuning);
@@ -699,6 +714,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       cancelledWavePayoutTrial,
       territoryLampTrial: st.territory_lamp_trial === true,
       territorySiteStrikeTrial: st.territory_site_strike_trial === true,
+      territorySiteStrikeGuildNormalized: st.territory_site_strike_guild_normalized === true,
       frontRenewalTrial: st.front_renewal_trial === true,
       rangedStandoffTrial: st.ranged_standoff_trial,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,

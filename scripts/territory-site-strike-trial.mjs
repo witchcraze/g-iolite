@@ -5,6 +5,7 @@ import process from "node:process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { Session, resolveSetupPreset, replaySession } from "@g-iolite/session";
 import { createRunBot } from "@g-iolite/bots";
 import { botSeedStr } from "@g-iolite/batch";
@@ -21,20 +22,6 @@ import {
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const sha = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
-const old = JSON.parse(
-  readFileSync("packages/batch/records/measure-territory-lamp-trial.json", "utf8"),
-);
-const reproduced = JSON.parse(readFileSync(process.argv[2], "utf8"));
-assert.deepEqual(
-  reproduced.rows,
-  old.rows,
-  "the eight prior control rows must be exactly preserved",
-);
-const setup = resolveSetupPreset("territory_site_strike_trial");
-assert.deepEqual(setup, {
-  ...resolveSetupPreset("territory_lamp_trial"),
-  territory_site_strike_trial: true,
-});
 const stats = (s) => {
   const r = s.result(),
     v = s.view();
@@ -57,7 +44,7 @@ const stats = (s) => {
     rejected: r.record.rejected.length,
   };
 };
-function run(role, seed) {
+export function runTerritorySiteTrial(setup, role, seed) {
   const s = new Session({ seed, setup, playMode: "debug" });
   const botSeed = botSeedStr(1, role),
     bot = createRunBot(role, setup, botSeed);
@@ -198,33 +185,50 @@ function run(role, seed) {
   );
   return row;
 }
-const rows = [];
-for (const role of old.roles) for (const seed of old.seeds) rows.push(run(role, seed));
-const record = {
-  rules_version: RULES_VERSION,
-  source: {
-    commit: git("rev-parse", "HEAD"),
-    tree: git("rev-parse", "HEAD^{tree}"),
-    node: process.version,
-  },
-  purpose: "territory-site-strike trial (#583)",
-  reproduction: [
-    "npm ci && npx tsc -b",
-    "mkdir -p .cache && node scripts/territory-lamp-trial.mjs .cache/territory-old-reproduce.json",
-    "node scripts/territory-site-strike-trial.mjs .cache/territory-old-reproduce.json .cache/territory-site-strike.json",
-  ],
-  oldRecord: "packages/batch/records/measure-territory-lamp-trial.json",
-  oldRowsSha256: old.rowsSha256,
-  oldRowsExact: 8,
-  oldReplayExact: 8,
-  rows,
-  rowsSha256: sha(rows),
-  conclusion:
-    "Every candidate extinguished every conquered lamp, with all four guilds losing exactly 4000 effective HP to Hikui strikes and zero ordinary arrivals. The 72–75% lamp choice frequency while a lamp is active is consistent with the fixed 3:1 category setting. Despite no lasting defense equilibrium in these four runs, the loss was driven by Hikui site shots, not ordinary enemies reaching the guild. The result does not yet establish the desired ordinary-enemy pressure dynamic or an improvement from fast conquest. Skilled seed 101 in particular lost 92% of its #582 score; seed 1 destroyed one more nest but also scored less. No formal values adopted.",
-  notes: [
-    "Fixed same named preparations and seed/role as #582; eight old rows exactly reproduced, four candidate Session runs + their own replay. Old comparison values are stored in measure-territory-lamp-trial.json; no value or seed search.",
-    "Strikes and effective arrays are [guild,lamp]. categoryWithLamp counts only choices while at least one lamp was available immediately before selection; newly created inactive sites are excluded. RawHit/Count=[outgoing enemy, outgoing nest, incoming enemy]. These are not effective HP removed, ordinary heal lacks event; core fixed tests show actual healing scale. Unit ticks & distances use surviving adventurers in pre-step views; <=1600 guild distance is only a spatial indicator, not a safe or threatened zone.",
-    "Windows cumulative at 60/180/300 seconds only if alive. Max no-conquest gap begins after first conquest, max no-HP-change during pressure uses any visible standing apex and observed guild HP change only; not proof of strategic stalemate. Terminal runs have unequal duration; category frequency finite and adaptive because lamp extinction alters choices. Candidate is not formal balance or human play.",
-  ],
-};
-writeFileSync(process.argv[3], JSON.stringify(record) + "\n");
+if (fileURLToPath(import.meta.url) === process.argv[1]) {
+  const old = JSON.parse(
+    readFileSync("packages/batch/records/measure-territory-lamp-trial.json", "utf8"),
+  );
+  const reproduced = JSON.parse(readFileSync(process.argv[2], "utf8"));
+  assert.deepEqual(
+    reproduced.rows,
+    old.rows,
+    "the eight prior control rows must be exactly preserved",
+  );
+  const setup = resolveSetupPreset("territory_site_strike_trial");
+  assert.deepEqual(setup, {
+    ...resolveSetupPreset("territory_lamp_trial"),
+    territory_site_strike_trial: true,
+  });
+  const rows = [];
+  for (const role of old.roles)
+    for (const seed of old.seeds) rows.push(runTerritorySiteTrial(setup, role, seed));
+  const record = {
+    rules_version: RULES_VERSION,
+    source: {
+      commit: git("rev-parse", "HEAD"),
+      tree: git("rev-parse", "HEAD^{tree}"),
+      node: process.version,
+    },
+    purpose: "territory-site-strike trial (#583)",
+    reproduction: [
+      "npm ci && npx tsc -b",
+      "mkdir -p .cache && node scripts/territory-lamp-trial.mjs .cache/territory-old-reproduce.json",
+      "node scripts/territory-site-strike-trial.mjs .cache/territory-old-reproduce.json .cache/territory-site-strike.json",
+    ],
+    oldRecord: "packages/batch/records/measure-territory-lamp-trial.json",
+    oldRowsSha256: old.rowsSha256,
+    oldRowsExact: 8,
+    oldReplayExact: 8,
+    rows,
+    rowsSha256: sha(rows),
+    conclusion:
+      "Every candidate extinguished every conquered lamp, with all four guilds losing exactly 4000 effective HP to Hikui strikes and zero ordinary arrivals. The 72–75% lamp choice frequency while a lamp is active is consistent with the fixed 3:1 category setting. Despite no lasting defense equilibrium in these four runs, the loss was driven by Hikui site shots, not ordinary enemies reaching the guild. The result does not yet establish the desired ordinary-enemy pressure dynamic or an improvement from fast conquest. Skilled seed 101 in particular lost 92% of its #582 score; seed 1 destroyed one more nest but also scored less. No formal values adopted.",
+    notes: [
+      "Fixed same named preparations and seed/role as #582; eight old rows exactly reproduced, four candidate Session runs + their own replay. Old comparison values are stored in measure-territory-lamp-trial.json; no value or seed search.",
+      "Strikes and effective arrays are [guild,lamp]. categoryWithLamp counts only choices while at least one lamp was available immediately before selection; newly created inactive sites are excluded. RawHit/Count=[outgoing enemy, outgoing nest, incoming enemy]. These are not effective HP removed, ordinary heal lacks event; core fixed tests show actual healing scale. Unit ticks & distances use surviving adventurers in pre-step views; <=1600 guild distance is only a spatial indicator, not a safe or threatened zone.",
+      "Windows cumulative at 60/180/300 seconds only if alive. Max no-conquest gap begins after first conquest, max no-HP-change during pressure uses any visible standing apex and observed guild HP change only; not proof of strategic stalemate. Terminal runs have unequal duration; category frequency finite and adaptive because lamp extinction alters choices. Candidate is not formal balance or human play.",
+    ],
+  };
+  writeFileSync(process.argv[3], JSON.stringify(record) + "\n");
+}

@@ -283,6 +283,15 @@ const SETUP_PRESETS = {
     setup: () => stage4JobSetup(JobTier.Bronze),
     goddess: BotKind.ApprenticeGoddess,
   },
+  territory_site_strike_guild_normalized: {
+    setup: () => ({
+      ...stage4JobSetup(JobTier.Bronze),
+      territory_lamp_trial: true,
+      territory_site_strike_trial: true,
+      territory_site_strike_guild_normalized: true,
+    }),
+    goddess: BotKind.ApprenticeGoddess,
+  },
   territory_site_strike_trial: {
     setup: () => ({
       ...stage4JobSetup(JobTier.Bronze),

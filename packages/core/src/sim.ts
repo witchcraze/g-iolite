@@ -873,6 +873,8 @@ export class Sim {
     if (this.setup.territorySiteStrikeTrial) {
       fnvString(h, "territory_site_strike_trial");
       fnvInt(h, this.siteDraws);
+      if (this.setup.territorySiteStrikeGuildNormalized)
+        fnvString(h, "territory_site_strike_guild_normalized");
     }
     if (this.setup.rangedStandoffTrial !== undefined) {
       fnvString(h, "ranged_standoff_trial");
@@ -2422,7 +2424,10 @@ export class Sim {
         if (lamp.hp === 0) this.siteExtinguished++;
         this.event3(EV_SITE_STRIKE, e.id, lamp.id, effective);
       } else {
-        const effective = Math.min(this.guildHP, damage);
+        const effective = Math.min(
+          this.guildHP,
+          this.setup.territorySiteStrikeGuildNormalized ? Math.trunc(damage / 4) : damage,
+        );
         this.guildHP -= effective;
         this.guildApexLoss += effective;
         this.siteGuildHits++;
@@ -4374,6 +4379,9 @@ function cloneSetup(s: Setup): Setup {
       : {}),
     ...(s.territory_site_strike_trial !== undefined
       ? { territory_site_strike_trial: s.territory_site_strike_trial }
+      : {}),
+    ...(s.territory_site_strike_guild_normalized !== undefined
+      ? { territory_site_strike_guild_normalized: s.territory_site_strike_guild_normalized }
       : {}),
     ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
     ...(s.ranged_standoff_trial !== undefined
