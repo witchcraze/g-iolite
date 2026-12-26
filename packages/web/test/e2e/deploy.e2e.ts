@@ -1192,6 +1192,57 @@ function growthFixture(...items: string[]) {
   };
 }
 
+test("growth picker reveals other available targets before selecting them (#570)", async ({
+  page,
+}) => {
+  const prior = {
+    ...growthFixture("job_level_warrior_3", "job_knight", "ability_brace"),
+    stars: 3500,
+  };
+  await page.addInitScript((profile) => {
+    if (localStorage.getItem("g-iolite.profile") === null)
+      localStorage.setItem("g-iolite.profile", JSON.stringify(profile));
+  }, prior);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "編成画面" });
+  const disclosure = dialog.locator("#formation-growth-disclosure");
+  const picker = dialog.locator("#formation-growth-chart");
+  await expect(disclosure).toContainText("購入可 1件");
+  await expect(picker).toHaveCount(0);
+  await disclosure.click();
+  await expect(picker).toHaveValue("job_level:warrior");
+  const option = (value: string) => picker.locator(`option[value="${value}"]`);
+  await expect(option("job_level:warrior")).toContainText("Lv3/3・上限");
+  await expect(option("job_level:knight")).toContainText("あとMP 2000");
+  await expect(option("ultimate_level:knight")).toContainText("あとMP 2000");
+  await expect(option("ability_level:brace")).toContainText("次 MP 3500・購入可");
+  await picker.selectOption("ability_level:brace");
+  await dialog.locator('[data-item="ability_level_brace_1"]').getByRole("button").click();
+  await expect(disclosure).toContainText("購入可 0件");
+  await expect(picker).toHaveValue("ability_level:brace");
+  await expect(option("ability_level:brace")).toContainText("Lv1/3・あとMP 5500");
+  await expect(dialog.locator('[data-item="ability_level_brace_2"]')).toHaveAttribute(
+    "data-status",
+    "short",
+  );
+  for (const width of [360, 412, 1280]) {
+    await page.setViewportSize({ width, height: 640 });
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    for (const control of [disclosure, picker]) {
+      await control.scrollIntoViewIfNeeded();
+      const box = (await control.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(40);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+  }
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+  expect(saved.stars).toBe(0);
+  expect(saved.opened).toContain("ability_level_brace_1");
+  expect(saved.formation).toEqual(prior.formation);
+});
+
 test("ordinary growth disclosure shows only acquired selected next level and persists purchases (#486)", async ({
   page,
 }) => {

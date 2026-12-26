@@ -19,6 +19,11 @@ import {
   chartStateText,
   chartStatusLabel,
   goddessVisibleRows,
+  goddessChoiceStatus,
+  goddessReadyCount,
+  growthChoiceStatus,
+  growthNextRow,
+  readyCount,
   growthVisibleRow,
   type ChartGroup,
   type ChartRow,
@@ -172,7 +177,8 @@ export class FormationScreen {
     if (growthGroup !== undefined) nodes.push(this.growthChart(growthGroup, profile));
     const goddessGroup = groups.find((group) => group.kind === "goddess");
     const goddesses = openGoddesses(profile);
-    if (goddessGroup !== undefined) nodes.push(this.goddessChart(goddessGroup, goddesses));
+    if (goddessGroup !== undefined)
+      nodes.push(this.goddessChart(goddessGroup, goddesses, profile.stars));
     this.chartEl.replaceChildren(...nodes);
 
     const { squad_jobs, goddess_squads, goddess_ids, abilities } = formationOf(profile);
@@ -281,7 +287,9 @@ export class FormationScreen {
     details.open = this.growthChartOpen;
     const summary = document.createElement("summary");
     summary.id = "formation-growth-disclosure";
-    summary.textContent = "職・アビリティ・必殺技の育成";
+    const choices = growthChoices(profile);
+    const available = readyCount(choices.map((choice) => growthNextRow(group, choice)));
+    summary.textContent = `職・アビリティ・必殺技の育成（購入可 ${available}件）`;
     details.append(summary);
     details.addEventListener("toggle", () => {
       if (!details.isConnected || details.open === this.growthChartOpen) return;
@@ -290,7 +298,6 @@ export class FormationScreen {
       document.getElementById(summary.id)?.focus();
     });
     if (!this.growthChartOpen) return details;
-    const choices = growthChoices(profile);
     const key = (choice: GrowthChoice) => `${choice.kind}:${choice.id}`;
     const current = choices.find((choice) => key(choice) === this.growthChartId) ?? choices[0];
     if (current === undefined) return details;
@@ -312,7 +319,12 @@ export class FormationScreen {
       options.label = name;
       for (const choice of owned) {
         const title = kind === "ability_level" ? abilityLabel(choice.id) : jobLabel(choice.id);
-        options.append(new Option(`${title} Lv${choice.level}/${choice.cap}`, key(choice)));
+        options.append(
+          new Option(
+            `${title} Lv${choice.level}/${choice.cap}・${growthChoiceStatus(group, choice, profile.stars)}`,
+            key(choice),
+          ),
+        );
       }
       select.append(options);
     }
@@ -345,13 +357,19 @@ export class FormationScreen {
   private goddessChart(
     group: ChartGroup,
     goddesses: ReturnType<typeof openGoddesses>,
+    stars: number,
   ): HTMLElement {
     const details = document.createElement("details");
     details.className = "chart-group goddess-chart";
     details.open = this.goddessChartOpen;
     const summary = document.createElement("summary");
     summary.id = "formation-goddess-disclosure";
-    summary.textContent = `女神の開放・育成（${goddesses.length}/${goddessRoster().length}人）`;
+    const roster = goddessRoster();
+    const available = goddessReadyCount(
+      group,
+      roster.map((entry) => entry.id),
+    );
+    summary.textContent = `女神の開放・育成（${goddesses.length}/${roster.length}人・購入可 ${available.total}件${available.shared ? `・共通${available.shared}含む` : ""}）`;
     details.append(summary);
     details.addEventListener("toggle", () => {
       // Ignore a queued toggle from the previous redraw or initial setting.
@@ -368,11 +386,10 @@ export class FormationScreen {
     const select = document.createElement("select");
     select.id = "formation-goddess-chart";
     label.htmlFor = select.id;
-    for (const entry of goddessRoster()) {
-      const owned = goddesses.some((g) => g.id === entry.id);
+    for (const entry of roster) {
       select.add(
         new Option(
-          `${goddessIdentityLabel(entry.id)}・${goddessRoleLabel(entry.id)}${owned ? "" : "（未開放）"}`,
+          `${goddessIdentityLabel(entry.id)}・${goddessRoleLabel(entry.id)}・${goddessChoiceStatus(group, entry.id, stars)}`,
           entry.id,
         ),
       );

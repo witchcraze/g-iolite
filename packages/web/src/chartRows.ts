@@ -354,6 +354,42 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
   return groups;
 }
 
+/** The same next row used by the selected subject's detailed card. */
+export function growthNextRow(group: ChartGroup, selected: GrowthChoice): ChartRow | undefined {
+  return group.rows.find((it) => it.id === `${selected.kind}_${selected.id}_${selected.level + 1}`);
+}
+
+/** Status of one existing, individually judged purchase; no ordering or recommendation. */
+function nextPurchaseText(row: ChartRow | undefined, stars: number, compact = false): string {
+  if (row === undefined) return "上限";
+  switch (row.status) {
+    case "available":
+      return compact ? "購入可" : `次 MP ${row.price}・購入可`;
+    case "short":
+      return `あとMP ${Math.max(0, row.price - stars)}`;
+    case "locked":
+      return "前提あり";
+    case "open":
+      return "取得済み";
+  }
+}
+
+/** Each item is affordable against the current balance, not a basket purchase. */
+export function readyCount(rows: readonly (ChartRow | undefined)[]): number {
+  return new Set(rows.filter((row) => row?.status === "available").map((row) => row!.id)).size;
+}
+
+export function growthChoiceStatus(
+  group: ChartGroup,
+  selected: GrowthChoice,
+  stars: number,
+): string {
+  const row = growthNextRow(group, selected);
+  return row === undefined && selected.level < selected.cap
+    ? "対象なし"
+    : nextPurchaseText(row, stars);
+}
+
 /** One selected acquired item's next level. Definition values use the same core
  * resolvers as the actual Setup; never estimate live battle utility in Web. */
 export function growthVisibleRow(
@@ -361,9 +397,7 @@ export function growthVisibleRow(
   group: ChartGroup,
   selected: GrowthChoice,
 ): ChartRow | undefined {
-  const row = group.rows.find(
-    (it) => it.id === `${selected.kind}_${selected.id}_${selected.level + 1}`,
-  );
+  const row = growthNextRow(group, selected);
   if (row === undefined) return undefined;
   const preview = growthPreview(profile, selected.kind, selected.id);
   if (preview === undefined) return undefined;
@@ -385,9 +419,8 @@ export function growthVisibleRow(
   return { ...row, changes };
 }
 
-/** Keep the complete chart available for diagnostics and prerequisites, while
- * the formation renders only shared gates and one selected person's next steps. */
-export function goddessVisibleRows(group: ChartGroup, id: string): ChartRow[] {
+/** Same shared gates and individual unlock/next axes for the card and picker. */
+function goddessSelection(group: ChartGroup, id: string) {
   const effects = new Map(defaultChart().map((item) => [item.id, item.effect]));
   const shared = group.rows.filter((row) => effects.get(row.id)?.kind === "goddess_rank");
   const selected = group.rows.filter((row) => {
@@ -397,17 +430,54 @@ export function goddessVisibleRows(group: ChartGroup, id: string): ChartRow[] {
     );
   });
   const unlock = selected.find((row) => effects.get(row.id)?.kind === "goddess");
-  if (unlock !== undefined && unlock.status !== "open") return [...shared, unlock];
-  const next = (["capacity", "reaction"] as const).flatMap((axis) => {
-    const row = selected.find((candidate) => {
+  const axisRow = (axis: "capacity" | "reaction") =>
+    selected.find((candidate) => {
       const effect = effects.get(candidate.id);
       return (
         effect?.kind === "goddess_level" && effect.axis === axis && candidate.status !== "open"
       );
     });
-    return row === undefined ? [] : [row];
-  });
-  return [...shared, ...(unlock === undefined ? [] : [unlock]), ...next];
+  const capacity = axisRow("capacity");
+  const reaction = axisRow("reaction");
+  return { shared, unlock, capacity, reaction };
+}
+
+/** Keep the complete chart available for diagnostics and prerequisites, while
+ * the formation renders only shared gates and one selected person's next steps. */
+export function goddessVisibleRows(group: ChartGroup, id: string): ChartRow[] {
+  const { shared, unlock, capacity, reaction } = goddessSelection(group, id);
+  if (unlock !== undefined && unlock.status !== "open") return [...shared, unlock];
+  return [
+    ...shared,
+    ...[unlock, capacity, reaction].filter((row): row is ChartRow => row !== undefined),
+  ];
+}
+
+/** Individual choices only: a shared gate never makes a locked person's
+ * option say purchaseable. Each owned person's two axes remain independent. */
+export function goddessChoiceStatus(group: ChartGroup, id: string, stars: number): string {
+  const { unlock, capacity, reaction } = goddessSelection(group, id);
+  if (unlock !== undefined && unlock.status !== "open") {
+    return `未開放・${nextPurchaseText(unlock, stars)}`;
+  }
+  return `手数:${nextPurchaseText(capacity, stars, true)}／反応:${nextPurchaseText(reaction, stars, true)}`;
+}
+
+/** Shared rank gates are represented once, even though every person's card
+ * includes them. A locked person contributes their unlock, not later axes. */
+export function goddessReadyCount(
+  group: ChartGroup,
+  ids: readonly string[],
+): {
+  readonly total: number;
+  readonly shared: number;
+} {
+  const rows = ids.flatMap((id) => goddessVisibleRows(group, id));
+  const first = ids[0];
+  return {
+    total: readyCount(rows),
+    shared: first === undefined ? 0 : readyCount(goddessSelection(group, first).shared),
+  };
 }
 
 /** Playable items of the chart, in chart order. */
