@@ -149,6 +149,7 @@ export interface View {
   readonly loot: number;
   /** Absent in historical purchasing runs. */
   readonly economy_rules?: "none";
+  readonly ability_rules?: "lineage_passive";
   readonly guild: Vec;
   readonly guild_durability: number;
   /** Missing on older views: unknown, not zero. */
@@ -277,6 +278,7 @@ export interface MutableView {
   stage: number;
   loot: number;
   economy_rules?: "none";
+  ability_rules?: "lineage_passive";
   guild: MutableVec;
   guild_durability: number;
   guild_damage?: MutableGuildDamageView;

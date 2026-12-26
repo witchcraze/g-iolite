@@ -754,7 +754,16 @@ export class Sim {
     }
     // Opt-in multi-slot preparation is part of the state identity. Keep the
     // legacy one-slot hashes untouched, and use resolved table order.
-    if (this.setup.abilitySlots.some((cap) => cap > 1)) {
+    if (this.setup.abilityRules === "lineage_passive") {
+      fnvString(h, "ability_rules:lineage_passive");
+      for (const [job, abilities] of this.setup.abilityOf.entries()) {
+        if (abilities.length === 0) continue;
+        fnvInt(h, job);
+        fnvInt(h, abilities.length);
+        for (const ability of abilities) fnvInt(h, ability);
+      }
+      fnvInt(h, -1);
+    } else if (this.setup.abilitySlots.some((cap) => cap > 1)) {
       fnvString(h, "ability_slots");
       for (let j = 0; j < this.setup.abilitySlots.length; j++) {
         const cap = this.setup.abilitySlots[j]!;
@@ -965,6 +974,9 @@ export class Sim {
       adventurers: this.advs.length,
       loot: Math.trunc(this.loot / 100),
       ...(this.setup.economyRules === "none" ? { economy_rules: "none" as const } : {}),
+      ...(this.setup.abilityRules === "lineage_passive"
+        ? { ability_rules: "lineage_passive" as const }
+        : {}),
       hash: this.stateHashHex(),
       ...(this.contentHash !== "" ? { content_hash: this.contentHash } : {}),
       record: {
@@ -1177,6 +1189,9 @@ export class Sim {
       stage: this.stage(),
       loot: Math.trunc(this.loot / 100),
       ...(this.setup.economyRules === "none" ? { economy_rules: "none" as const } : {}),
+      ...(this.setup.abilityRules === "lineage_passive"
+        ? { ability_rules: "lineage_passive" as const }
+        : {}),
       guild: { x: this.guild.x, y: this.guild.y },
       guild_durability: this.guildHP,
       ...(this.setup.territoryLampTrial ? { territory_lamps: this.territoryLampViews() } : {}),
@@ -1472,6 +1487,8 @@ export class Sim {
     out.loot = Math.trunc(this.loot / 100);
     if (this.setup.economyRules === "none") out.economy_rules = "none";
     else delete out.economy_rules;
+    if (this.setup.abilityRules === "lineage_passive") out.ability_rules = "lineage_passive";
+    else delete out.ability_rules;
     out.guild.x = this.guild.x;
     out.guild.y = this.guild.y;
     out.guild_durability = this.guildHP;
@@ -1630,11 +1647,18 @@ export class Sim {
         else if (e.kind === EffectKind.QuickCast) quick += e.amount;
       }
     }
-    const cut = Math.min(quick * (a.stage - 1), this.tuning.quick_cast_cap);
     return {
       rng: this.scaled(rng),
-      interval: Math.max(Math.trunc((j.interval * (100 - cut)) / 100), 1),
+      interval: this.attackInterval(j.interval, quick, a.stage),
     };
+  }
+
+  private attackInterval(base: number, quick: number, stage: number): number {
+    // Legacy quick cast grows with in-run levels. Permanent passives apply
+    // the bonus once from the beginning, with the same cap and rounding.
+    const factor = this.setup.abilityRules === "lineage_passive" ? 1 : stage - 1;
+    const cut = Math.min(quick * factor, this.tuning.quick_cast_cap);
+    return Math.max(Math.trunc((base * (100 - cut)) / 100), 1);
   }
 
   private refreshAdvViewRange(a: Adventurer): void {
@@ -2973,7 +2997,16 @@ export class Sim {
       for (let i = 0; i < abEffs.length; i++) {
         const e = abEffs[i]!;
         if (this.holds(a, e.cond)) {
-          applyEffectToStats(st, e, this.speedPctRef);
+          if (this.setup.abilityRules === "lineage_passive" && e.kind === EffectKind.Heal) {
+            // Fixed priest-line ability strengthens its innate healing.
+            st.healPct += e.amount;
+            st.healR = Math.max(st.healR, e.radius);
+          } else if (this.setup.abilityRules === "lineage_passive" && e.kind === EffectKind.Taunt) {
+            // Fixed warrior-line ability extends its innate taunt radius.
+            st.tauntR += e.radius;
+          } else {
+            applyEffectToStats(st, e, this.speedPctRef);
+          }
         }
       }
     }
@@ -2991,8 +3024,7 @@ export class Sim {
       st.healR = this.scaled(st.healR);
       st.auraR = this.scaled(st.auraR);
     }
-    const cut = Math.min(st.quickPct * (a.stage - 1), this.tuning.quick_cast_cap);
-    st.interval = Math.max(Math.trunc((j.interval * (100 - cut)) / 100), 1);
+    st.interval = this.attackInterval(j.interval, st.quickPct, a.stage);
   }
 
   private computeStats(onlyMoved = false): void {
@@ -3372,6 +3404,7 @@ export class Sim {
    * Count every unlocked ability, not only the equipped ones, and no ability at all:
    * an ability that never does anything must not change a run when toggled (#223).
    * Adding an unreachable job to the content cannot change a stride (#391).
+   * Passive rules use exactly the fixed acquired abilities of reachable jobs (#599).
    */
   private reachBounds(): { range: number; speed: number } {
     const t = this.tuning;
@@ -3396,6 +3429,30 @@ export class Sim {
     for (let i = 0; i < tables.jobs.length; i++) {
       if (!reachable[i]) continue;
       const j = tables.jobs[i]!;
+      if (this.setup.abilityRules === "lineage_passive") {
+        // Only actual inherited acquired MP-initial effects can be active.
+        // Include all positive conditional contributions for an upper bound.
+        let hit = j.range;
+        let pct = 100;
+        let around = 0;
+        let taunt = 0;
+        const scan = (effects: readonly Effect[], passive: boolean): void => {
+          for (const e of effects) {
+            if (e.kind === EffectKind.Range) hit += Math.max(e.amount, 0);
+            else if (e.kind === EffectKind.Speed) pct += Math.max(e.amount, 0);
+            else if (e.kind === EffectKind.Taunt) {
+              taunt = passive ? taunt + e.radius : Math.max(taunt, e.radius);
+            } else if (e.kind === EffectKind.Splash || e.kind === EffectKind.KillBurst) {
+              around = Math.max(around, e.radius);
+            }
+          }
+        };
+        scan(j.effects, false);
+        for (const ability of this.setup.abilityOf[i]!) scan(this.maxAbilityEffects(ability), true);
+        range = Math.max(range, this.scaled(hit + around), this.scaled(taunt));
+        speed = Math.max(speed, Math.trunc((j.speed * t.adventurer_speed_percent * pct) / 10000));
+        continue;
+      }
       const slots = this.setup.abilitySlots[i]!;
       if (slots > 1) {
         // Upper bounds over all allowable sets (including unequipped abilities).
@@ -4382,6 +4439,7 @@ function cloneSetup(s: Setup): Setup {
     start: s.start.map((m) => ({ ...m })),
     abilities: s.abilities.map((a) => ({ ...a })),
     ...(s.ability_slots !== undefined ? { ability_slots: { ...s.ability_slots } } : {}),
+    ...(s.ability_rules !== undefined ? { ability_rules: s.ability_rules } : {}),
     ...(s.ultimate_jobs !== undefined ? { ultimate_jobs: [...s.ultimate_jobs] } : {}),
     ...(jobLevels !== undefined ? { job_levels: jobLevels } : {}),
     ...(abilityLevels !== undefined ? { ability_levels: abilityLevels } : {}),

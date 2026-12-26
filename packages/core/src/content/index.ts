@@ -31,3 +31,4 @@ export {
 } from "./content.js";
 export { BOSS_HP, defaultContent } from "./default.js";
 export { checkContent, strictUpgrades } from "./check.js";
+export { lineageAbilityRows, type LineageAbilityAssignment } from "./jobLineage.js";

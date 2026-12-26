@@ -1,4 +1,10 @@
-import { JobTier, abilityIndex, enemyIndex, jobIndex } from "./content/index.js";
+import {
+  JobTier,
+  abilityIndex,
+  enemyIndex,
+  jobIndex,
+  lineageAbilityRows,
+} from "./content/index.js";
 import {
   APEX_KINDS,
   ENEMY_FAST,
@@ -51,6 +57,8 @@ export interface Setup {
   readonly abilities: readonly JobAbility[];
   /** Opt-in per-job ability capacity (1–3 for the prototype). Omitted jobs have one slot. */
   readonly ability_slots?: Readonly<Record<string, number>>;
+  /** All acquired abilities of this lineage at or below the job rank are active. */
+  readonly ability_rules?: "lineage_passive";
   /** Technique permission by unlocked job ID (ordinary plan or explicit trial); absent/empty means none. */
   readonly ultimate_jobs?: readonly string[];
   /** Explicit debug trial technique MP levels by enabled job ID (#466). */
@@ -300,7 +308,9 @@ export interface ResolvedSetup {
   readonly squadLimit: number;
   readonly start: readonly Member[];
   readonly abilityOf: readonly (readonly number[])[];
+  /** Historical equipment capacity only. */
   readonly abilitySlots: readonly number[];
+  readonly abilityRules?: "lineage_passive";
   /** Validated technique permissions, in canonical job table order. */
   readonly ultimateJobs: readonly number[];
   /** Per-job absolute purchased levels and resolved enabled definitions. */
@@ -485,44 +495,72 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     }
   }
 
-  if (st.ability_slots !== undefined) {
+  if (st.ability_rules !== undefined && st.ability_rules !== "lineage_passive") {
+    add("ability_rules must be lineage_passive");
+  }
+  if (st.ability_rules === "lineage_passive") {
+    if (st.economy_rules !== "none" || st.territory_rules !== "normalized") {
+      add("ability_rules requires economy_rules none and normalized territory_rules");
+    }
+    if (st.ability_slots !== undefined || st.ability_tp_trial !== undefined) {
+      add("ability_rules cannot use equipment slots or ability_tp_trial");
+    }
+    const expected = lineageAbilityRows(st.unlocked.jobs, st.unlocked.abilities);
     if (
-      typeof st.ability_slots !== "object" ||
-      st.ability_slots === null ||
-      Array.isArray(st.ability_slots)
+      !Array.isArray(st.abilities) ||
+      st.abilities.length !== expected.length ||
+      !expected.every(({ job, ability }, i) => {
+        const row = st.abilities[i];
+        return (
+          row !== null && typeof row === "object" && row.job === job && row.ability === ability
+        );
+      })
     ) {
-      add("ability_slots must be an object");
-    } else {
-      for (const [name, cap] of Object.entries(st.ability_slots)) {
-        const { id, ok } = jobOf("ability_slots", name);
-        if (!Number.isSafeInteger(cap) || cap < 1 || cap > 3) {
-          add(`ability_slots: job "${name}" wants an integer from 1 to 3`);
-        } else if (ok) {
-          abilitySlots[id] = cap;
+      add("ability_rules requires exact lineage-passive ability rows in content order");
+    }
+    for (const { job, ability } of expected) {
+      abilityOf[jobIndex(tables, job)]!.push(abilityIndex(tables, ability));
+    }
+  } else {
+    if (st.ability_slots !== undefined) {
+      if (
+        typeof st.ability_slots !== "object" ||
+        st.ability_slots === null ||
+        Array.isArray(st.ability_slots)
+      ) {
+        add("ability_slots must be an object");
+      } else {
+        for (const [name, cap] of Object.entries(st.ability_slots)) {
+          const { id, ok } = jobOf("ability_slots", name);
+          if (!Number.isSafeInteger(cap) || cap < 1 || cap > 3) {
+            add(`ability_slots: job "${name}" wants an integer from 1 to 3`);
+          } else if (ok) {
+            abilitySlots[id] = cap;
+          }
         }
       }
     }
-  }
 
-  for (const ja of st.abilities) {
-    const { id: j, ok } = jobOf("abilities", ja.job);
-    const a = abilityIndex(tables, ja.ability);
-    if (a < 0) {
-      add(`unknown ability "${ja.ability}"`);
-    } else if (!abUnlocked[a]) {
-      add(`ability "${ja.ability}" is not unlocked`);
-    } else if (ok) {
-      const selected = abilityOf[j]!;
-      if (selected.includes(a)) {
-        add(`job "${ja.job}" has ability "${ja.ability}" twice`);
-      } else if (selected.length >= abilitySlots[j]!) {
-        add(
-          abilitySlots[j] === 1
-            ? `job "${ja.job}" has two abilities`
-            : `job "${ja.job}" exceeds ability_slots ${abilitySlots[j]}`,
-        );
-      } else {
-        selected.push(a);
+    for (const ja of st.abilities) {
+      const { id: j, ok } = jobOf("abilities", ja.job);
+      const a = abilityIndex(tables, ja.ability);
+      if (a < 0) {
+        add(`unknown ability "${ja.ability}"`);
+      } else if (!abUnlocked[a]) {
+        add(`ability "${ja.ability}" is not unlocked`);
+      } else if (ok) {
+        const selected = abilityOf[j]!;
+        if (selected.includes(a)) {
+          add(`job "${ja.job}" has ability "${ja.ability}" twice`);
+        } else if (selected.length >= abilitySlots[j]!) {
+          add(
+            abilitySlots[j] === 1
+              ? `job "${ja.job}" has two abilities`
+              : `job "${ja.job}" exceeds ability_slots ${abilitySlots[j]}`,
+          );
+        } else {
+          selected.push(a);
+        }
       }
     }
   }
@@ -749,6 +787,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       start: st.start.map((m) => ({ squad: m.squad, job: m.job })),
       abilityOf,
       abilitySlots,
+      abilityRules: st.ability_rules,
       ultimateJobs,
       ultimateLevels: tables.jobs.map((job) => techniqueLevels?.[job.name] ?? 0),
       ultimateDefinitions: tables.jobs.map((job) => ultimateGrowth.definitions.get(job.name)),

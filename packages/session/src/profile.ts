@@ -227,6 +227,7 @@ export function isCurrentNormalReplay(replay: SessionReplay): boolean {
     replay.setup.territory_rules === "normalized" &&
     // The new economy is not connected to the normal planner yet (#595).
     replay.setup.economy_rules === undefined &&
+    replay.setup.ability_rules === undefined &&
     replay.play_mode === "normal" &&
     replay.normal_ability_schema_version === 3 &&
     replay.normal_goddess_schema_version === 1 &&
