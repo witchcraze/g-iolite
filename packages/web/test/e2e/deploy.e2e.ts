@@ -329,7 +329,7 @@ test("normal stage-three chart opens member growth and starts all squads at full
   await expect(formation.locator('[data-item="start_loot_up_1"]')).toHaveCount(0);
   await expect(formation.locator('[data-item="income_up_1"]')).toHaveCount(0);
   await expect(formation.getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
-    "MP：1950",
+    "MP：2985",
   );
   await expect(formation.locator("#formation-party-summary")).toHaveText(
     "開始編成：4部隊 × 3人・合計12人",
@@ -737,7 +737,7 @@ test("opens and saves upper jobs through normal MP, starts full squads and casts
         "g-iolite.profile",
         JSON.stringify({
           schema_version: 2,
-          stars: 15000,
+          stars: 11810,
           opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
           formation: null,
         }),
@@ -1158,7 +1158,7 @@ test("rank-conditioned purchase and legacy ability survive normal Worker and rel
  * reading; test-only startup does not alter growth or Worker behavior. */
 function growthFixture(...items: string[]) {
   const chart = defaultChart();
-  const ids = new Set(items);
+  const ids = new Set([...items, "squads_4", "squad_limit_up_3"]);
   for (const id of ids)
     chart.find((row) => row.id === id)!.requires.forEach((need) => ids.add(need));
   return {
@@ -1179,7 +1179,7 @@ test("growth picker reveals other available targets before selecting them (#570)
 }) => {
   const prior = {
     ...growthFixture("job_level_warrior_3", "job_knight", "ability_brace"),
-    stars: 3500,
+    stars: 12,
   };
   await page.addInitScript((profile) => {
     if (localStorage.getItem("g-iolite.profile") === null)
@@ -1196,14 +1196,14 @@ test("growth picker reveals other available targets before selecting them (#570)
   await expect(picker).toHaveValue("job_level:warrior");
   const option = (value: string) => picker.locator(`option[value="${value}"]`);
   await expect(option("job_level:warrior")).toContainText("Lv3/3・上限");
-  await expect(option("job_level:knight")).toContainText("あとMP 2000");
-  await expect(option("ultimate_level:knight")).toContainText("あとMP 2000");
-  await expect(option("ability_level:brace")).toContainText("次 MP 3500・購入可");
+  await expect(option("job_level:knight")).toContainText("あとMP 5488");
+  await expect(option("ultimate_level:knight")).toContainText("あとMP 5488");
+  await expect(option("ability_level:brace")).toContainText("次 MP 12・購入可");
   await picker.selectOption("ability_level:brace");
   await dialog.locator('[data-item="ability_level_brace_1"]').getByRole("button").click();
   await expect(disclosure).toContainText("購入可 0件");
   await expect(picker).toHaveValue("ability_level:brace");
-  await expect(option("ability_level:brace")).toContainText("Lv1/3・あとMP 5500");
+  await expect(option("ability_level:brace")).toContainText("Lv1/3・あとMP 24");
   await expect(dialog.locator('[data-item="ability_level_brace_2"]')).toHaveAttribute(
     "data-status",
     "short",
@@ -1286,7 +1286,7 @@ test("ordinary growth disclosure shows only acquired selected next level and per
   }
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
   expect(saved.schema_version).toBe(6);
-  expect(saved.stars).toBe(35500);
+  expect(saved.stars).toBe(38988);
   expect(saved.opened).toEqual(
     expect.arrayContaining([
       "job_level_knight_1",
@@ -1319,7 +1319,7 @@ test("normal purchased MP ability improves a passive ability in the real Worker,
   await expect(dialog.locator('[data-item="ability_level_brace_2"]')).toBeVisible();
   await page.reload();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
-  expect(saved.stars).toBe(46500);
+  expect(saved.stars).toBe(49988);
   await dialog.getByRole("button", { name: "ランを始める" }).click();
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
   const initial = await page.evaluate(() => window.e2eDeploy.state!);
@@ -1358,14 +1358,14 @@ test("normal purchased MP ability improves a passive ability in the real Worker,
     playMode: "normal",
     normalOrigin: normalOriginFromProfile(prior),
   });
-  // At first contact the trained knight takes one less HP of damage than
-  // the same party with acquired but untrained Brace (seed 9, tick 133).
+  // At the fixed early contact window the trained knight has taken two
+  // fewer HP of damage than the same party with untrained Brace (seed 9, tick 133).
   while (oracle.tick() < 133) {
     oracle.stepOnce();
     noGrowth.stepOnce();
   }
-  expect(oracle.view().adventurers[0]!.hp).toBe(485);
-  expect(noGrowth.view().adventurers[0]!.hp).toBe(484);
+  expect(oracle.view().adventurers[0]!.hp).toBe(466);
+  expect(noGrowth.view().adventurers[0]!.hp).toBe(464);
   await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), 133 * MS_PER_TICK);
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.tick)).toBe(133);
   expect(await page.evaluate(() => window.e2eDeploy.state!.view)).toEqual(oracle.view());

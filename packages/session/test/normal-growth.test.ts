@@ -170,22 +170,26 @@ describe("ordinary growth entitlement boundary (#486)", () => {
     for (const s of sessions) while (s.tick() < 1069 && !s.over()) s.stepOnce();
     const offers = sessions.map((s) => s.view().squads[0]!.ultimate!);
     expect(offers).toEqual([
-      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 12, effective_total: 5641 },
-      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 12, effective_total: 6002 },
+      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 12, effective_total: 2640 },
+      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 12, effective_total: 2904 },
     ]);
     for (const s of sessions) {
       expect(s.enqueue({ type: CommandType.Ultimate, squad: 1 }).queued).toBe(true);
       expect(s.stepOnce().rejections).toEqual([]);
     }
     expect(sessions.map((s) => s.result().record.ultimates?.[0]?.effective_total)).toEqual([
-      5641, 6002,
+      2640, 2904,
     ]);
     expect(sessions.map((s) => s.result().record.ultimates?.[0]?.target_count)).toEqual([12, 12]);
     expect(sessions.map((s) => s.view().squads[0]!.ultimate?.remaining_ticks)).toEqual([599, 599]);
   });
 
   it("preserves old roster replay metadata without granting new MP entitlement or accepting new purchased IDs", () => {
-    const normalOrigin = normalOriginFromProfile(earlier);
+    // The old replay must actually meet the old acquisition graph, which
+    // required all four squads before opening the member and job branches.
+    const normalOrigin = normalOriginFromProfile(
+      acquired("job_knight", "ability_brace", "squads_4"),
+    );
     const session = createSession({ ...config, normalOrigin });
     while (!session.over()) session.advanceBy(60_000);
     const current = session.replay();

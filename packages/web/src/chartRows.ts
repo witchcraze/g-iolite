@@ -300,9 +300,13 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
 
   // For each trunk item, every non-trunk child starts a branch whose items stay
   // in chart order (so requirements always come first).
-  for (const parent of trunk) {
+  for (const parent of [null, ...trunk]) {
     const branchRoots = visible.filter(
-      (it) => !assigned.has(it.id) && it.requires.length === 1 && it.requires[0] === parent.id,
+      (it) =>
+        !assigned.has(it.id) &&
+        (parent === null
+          ? it.requires.length === 0
+          : it.requires.length === 1 && it.requires[0] === parent.id),
     );
     for (const branchRoot of branchRoots) {
       const members = new Set<string>([branchRoot.id]);
@@ -332,7 +336,7 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
         id: `branch:${branchRoot.id}`,
         kind: "branch",
         title: branchTitle(branchRoot),
-        from: chartItemName(parent),
+        from: parent === null ? null : chartItemName(parent),
         rows: items.map((it) => toRow(it, depthOf.get(it.id) ?? 0)),
       });
     }

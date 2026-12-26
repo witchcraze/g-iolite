@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { planNormalRun } from "../src/meta/index.js";
 import {
   CommandType,
   NodeName,
@@ -115,4 +116,30 @@ describe("enemy_kinds and apex_kinds in the setup (#160)", () => {
     expect(normal.length).toBeGreaterThan(0);
     expect(normal).not.toContain("strong");
   });
+});
+
+it("normal permanent progression adds existing Hikui kinds by forecast depth, not bought soldiers (#597)", () => {
+  const plan = planNormalRun(
+    { stars: 0, opened: [] },
+    {
+      squad_jobs: ["warrior"],
+      abilities: [],
+      goddess_squads: [],
+    },
+  );
+  if (!plan.ok) throw new Error(JSON.stringify(plan.errors));
+  const setup = plan.value.setup;
+  const forecast = (seed: number, setup: Setup) => {
+    const sim = newSim({ seed, setup });
+    const access = sim as unknown as { announceApex(tier: number, ahead: number): void };
+    for (const tier of [4, 7, 10]) access.announceApex(tier, 0);
+    return sim.result().record.apexes.map(({ kind }) => kind);
+  };
+  for (const seed of [1, 101]) {
+    const kinds = forecast(seed, setup);
+    expect(kinds[0]).toBe("fortress");
+    expect(["fortress", "heavy"]).toContain(kinds[1]);
+    expect(["fortress", "heavy", "boss"]).toContain(kinds[2]);
+    expect(forecast(seed, setup)).toEqual(kinds);
+  }
 });

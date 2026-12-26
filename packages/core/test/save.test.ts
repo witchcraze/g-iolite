@@ -387,11 +387,12 @@ describe("saves of every version stay readable", () => {
     expect(V4_REQUIREMENTS).toEqual(fixtures[3]!.requires);
   });
 
-  it("lists every item that can be opened now in the newest fixture", () => {
+  it("preserves every v6 acquisition ID and only relaxes its historical prerequisites", () => {
     const now = defaultChart().filter(isAvailable);
-    expect(
-      fixtures.at(-1)!.requires,
-      `add new items to profile-v${PROFILE_SCHEMA_VERSION}.json`,
-    ).toEqual(Object.fromEntries(now.map((i) => [i.id, i.requires])));
+    const previous = fixtures.at(-1)!.requires;
+    expect(now.map((row) => row.id)).toEqual(Object.keys(previous));
+    for (const row of now) {
+      expect(previous[row.id], row.id).toEqual(expect.arrayContaining([...row.requires]));
+    }
   });
 });

@@ -3,6 +3,7 @@ import { NORMAL_MAX_SQUADS, tables } from "../params.js";
 import { firstStateSetup, validateSetup } from "../setup.js";
 import {
   FIRST_ITEM_STAGE,
+  defaultChart,
   JOB_BRANCHES,
   LAST_STAGE,
   abilityOwner,
@@ -161,6 +162,17 @@ export function checkChart(chart: Chart, legacy = false): string[] {
         add(`price ${it.price} is not above ${chart[at]!.price}, the price of "${id}"`);
       }
     }
+    if (!legacy) {
+      const expected = defaultChart().find((row) => row.id === it.id);
+      if (
+        expected === undefined ||
+        expected.stage !== it.stage ||
+        expected.requires.length !== it.requires.length ||
+        expected.requires.some((id) => !it.requires.includes(id))
+      ) {
+        add("invalid normal progression stage or dependency");
+      }
+    }
     const { all, cycle } = requirementsOf(chart, it);
     if (cycle) {
       add("requires itself (cycle)");
@@ -210,6 +222,7 @@ export function checkChart(chart: Chart, legacy = false): string[] {
       }
     }
     if (
+      legacy &&
       it.stage > FIRST_ITEM_STAGE &&
       !isStarterAbility &&
       !isGoddessRow &&
@@ -262,7 +275,7 @@ export function checkChart(chart: Chart, legacy = false): string[] {
     // Branch ownership checks (prototype-spec §4.4, #316).
     if (e.kind === "ability" && owner !== undefined) {
       if (starterJobs.includes(owner)) {
-        if (!all.some((c) => c.stage === 3 && c.effect.kind === "squad_limit")) {
+        if (legacy && !all.some((c) => c.stage === 3 && c.effect.kind === "squad_limit")) {
           add("requires no stage 3 squad_limit item");
         }
       } else if (!all.some((c) => c.effect.kind === "job" && c.effect.job === owner)) {

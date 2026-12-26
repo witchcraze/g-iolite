@@ -44,6 +44,7 @@ describe("runFromProfile (#207)", () => {
         territory_rules: "normalized",
         economy_rules: "none",
         ability_rules: "lineage_passive",
+        apex_kinds: ["fortress", "heavy", "boss"],
         tuning: { ...firstStateSetup().tuning, start_loot: 0, loot_per_tick: 0 },
       },
       goddess: "apprentice_goddess",
@@ -70,7 +71,13 @@ describe("runFromProfile (#207)", () => {
       territory_rules: "normalized",
       economy_rules: "none",
       ability_rules: "lineage_passive",
-      tuning: { ...moreSquadsSetup(2).tuning, start_loot: 0, loot_per_tick: 0 },
+      apex_kinds: ["fortress", "heavy", "boss"],
+      tuning: {
+        ...moreSquadsSetup(2).tuning,
+        spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
+        start_loot: 0,
+        loot_per_tick: 0,
+      },
     });
   });
 
@@ -92,7 +99,13 @@ describe("runFromProfile (#207)", () => {
       territory_rules: "normalized",
       economy_rules: "none",
       ability_rules: "lineage_passive",
-      tuning: { ...three.tuning, start_loot: 0, loot_per_tick: 0 },
+      apex_kinds: ["fortress", "heavy", "boss"],
+      tuning: {
+        ...three.tuning,
+        spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
+        start_loot: 0,
+        loot_per_tick: 0,
+      },
     });
     const session = new Session({
       seed: 1,
@@ -116,7 +129,7 @@ describe("the first profile, and opening items (#168)", () => {
   });
 
   it("keeps historical ?setup= plans and verifies ordinary core parity for the same items", () => {
-    let profile: SavedProfile = { ...firstProfile(), stars: 3 + 150 + 300 };
+    let profile: SavedProfile = { ...firstProfile(), stars: 3 + 9 + 18 };
     const steps: [string | null, SetupPresetName][] = [
       [null, "first_state"],
       ["squads_2", "squads_2"],
@@ -250,7 +263,13 @@ describe("jobs and abilities chosen in formation (#270)", () => {
     territory_rules: "normalized",
     economy_rules: "none",
     ability_rules: "lineage_passive",
-    tuning: { ...moreMembersSetup(3).tuning, start_loot: 0, loot_per_tick: 0 },
+    apex_kinds: ["fortress", "heavy", "boss"],
+    tuning: {
+      ...moreMembersSetup(3).tuning,
+      spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
+      start_loot: 0,
+      loot_per_tick: 0,
+    },
   };
   it.each(Array.from({ length: 10 }, (_, i) => i + 1))(
     "matches a directly prepared run at seed %i",

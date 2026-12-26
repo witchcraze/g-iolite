@@ -73,21 +73,36 @@ export function goddessChartItems(legacy = false): readonly GoddessChartItem[] {
       const gate = tierGate[tier];
       const unlockId = `goddess_${id}`;
       const prerequisite = id === INITIAL_GODDESS_ID ? gate : unlockId;
+      const early = !legacy && tier === "apprentice";
       const growth = GODDESS_GROWTH_AXES.flatMap((axis) =>
         Array.from({ length: MAX_GODDESS_GROWTH_LEVEL }, (_, index) => {
           const level = index + 1;
           const prefix = `goddess_level_${id}_${axis}`;
           return item(
             `${prefix}_${level}`,
-            unlockPrice[tier] + level * 1000,
-            [index === 0 ? prerequisite : `${prefix}_${index}`],
+            early
+              ? id === INITIAL_GODDESS_ID
+                ? (axis === "capacity" ? [6, 18, 54] : [9, 27, 81])[index]!
+                : [18, 36, 72][index]!
+              : unlockPrice[tier] + level * 1000,
+            index === 0
+              ? early && id === INITIAL_GODDESS_ID
+                ? []
+                : [prerequisite]
+              : [`${prefix}_${index}`],
             { kind: "goddess_level", goddess: id, axis, level },
           );
         }),
       );
       return id === INITIAL_GODDESS_ID
         ? growth
-        : [item(unlockId, unlockPrice[tier], [gate], { kind: "goddess", goddess: id }), ...growth];
+        : [
+            item(unlockId, early ? 12 : unlockPrice[tier], early ? [] : [gate], {
+              kind: "goddess",
+              goddess: id,
+            }),
+            ...growth,
+          ];
     }),
   ];
 }

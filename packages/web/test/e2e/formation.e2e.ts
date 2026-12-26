@@ -104,45 +104,40 @@ test("a new player earns stars from the first state until the second squad opens
   await expect(page.locator(".squad-btn.goddess-on")).toHaveAccessibleName(/部隊1/);
 });
 
-test("unlocks in order from the second squad to a new job, showing branch states and requirements (#317)", async ({
+test("offers independent first team-size branches and affordable basic jobs (#597)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => {
-    const save = { schema_version: 2, stars: 3000, opened: [], formation: null };
+    const save = { schema_version: 6, stars: 9, opened: [], formation: null };
     localStorage.setItem("g-iolite.profile", JSON.stringify(save));
   });
   await page.goto("/");
-
-  // Locked item cannot be opened and names its missing prerequisite.
-  const archerItem = screen(page).locator('[data-item="job_archer"]');
-  await expect(archerItem).toHaveAttribute("data-status", "locked");
-  await expect(archerItem).toContainText("先に「部隊の人数：3人」が要る");
-  await expect(archerItem.getByRole("button", { name: /開ける/ })).toBeDisabled();
-
-  // Open the trunk up to 3 adventurers per squad.
-  for (const id of ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"]) {
-    const btn = screen(page)
-      .locator(`[data-item="${id}"]`)
-      .getByRole("button", { name: /開ける/ });
-    await btn.click();
+  const row = (id: string) => screen(page).locator(`[data-item="${id}"]`);
+  for (const id of ["squads_2", "squad_limit_up_1"]) {
+    await expect(row(id)).toHaveAttribute("data-status", "available");
+    await expect(row(id)).toContainText("MP 3 で開けられる");
   }
-
-  // After opening 3 per squad (cost 1503, leaving 1497 stars), all 3 jobs are available with price 1200.
+  await expect(row("squads_3")).toHaveAttribute("data-status", "locked");
+  await expect(row("squads_3")).toContainText("先に「部隊の数：2つ」が要る");
+  await row("squads_2")
+    .getByRole("button", { name: /開ける/ })
+    .click();
+  await expect(row("squads_2")).toHaveAttribute("data-status", "open");
+  await expect(row("squads_3")).toHaveAttribute("data-status", "short");
   for (const jobId of ["job_archer", "job_mage", "job_priest"]) {
-    const item = screen(page).locator(`[data-item="${jobId}"]`);
-    await expect(item).toHaveAttribute("data-status", "available");
-    await expect(item).toContainText("MP 1200");
+    await expect(row(jobId)).toHaveAttribute("data-status", "available");
+    await expect(row(jobId)).toContainText("MP 6");
   }
-
-  // Opening archer leaves 297 stars: the other two jobs turn into "not enough stars" with their price.
-  await archerItem.getByRole("button", { name: /開ける/ }).click();
-  await expect(archerItem).toHaveAttribute("data-status", "open");
+  await page.waitForTimeout(500); // existing purchase double-press guard
+  await row("job_archer")
+    .getByRole("button", { name: /開ける/ })
+    .click();
+  await expect(row("job_archer")).toHaveAttribute("data-status", "open");
   for (const jobId of ["job_mage", "job_priest"]) {
-    const item = screen(page).locator(`[data-item="${jobId}"]`);
-    await expect(item).toHaveAttribute("data-status", "short");
-    await expect(item).toContainText("MP 1200・MPが足りない");
-    await expect(item.getByRole("button", { name: /開ける/ })).toBeDisabled();
+    await expect(row(jobId)).toHaveAttribute("data-status", "short");
+    await expect(row(jobId)).toContainText("MP 6・MPが足りない");
+    await expect(row(jobId).getByRole("button", { name: /開ける/ })).toBeDisabled();
   }
 });
 

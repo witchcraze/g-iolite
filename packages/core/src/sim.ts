@@ -2371,7 +2371,20 @@ export class Sim {
       this.rngBoss,
     );
     const kinds = this.setup.apexKinds;
-    const kind = kinds[this.rngMid.intn(kinds.length)]!;
+    // Ordinary permanent progression does not unlock stronger enemies via
+    // purchases. On the first announced depth only the fortress is possible;
+    // the second and third add the existing heavy and boss to the random pool.
+    // The old selected-kind trials and legacy TP runs keep their uniform pool.
+    const kindCount =
+      this.setup.economyRules === "none" &&
+      this.setup.abilityRules === "lineage_passive" &&
+      kinds.length === 3
+        ? Math.min(
+            kinds.length,
+            Math.max(1, Math.trunc((tier - 1) / this.tuning.apex_depth_interval)),
+          )
+        : kinds.length;
+    const kind = kinds[this.rngMid.intn(kindCount)]!;
     const rec: ApexRecord = {
       tier,
       kind: enemyKindName(kind),
