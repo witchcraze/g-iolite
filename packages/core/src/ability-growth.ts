@@ -1,4 +1,5 @@
 import { EffectKind, type Ability, type Effect } from "./content/index.js";
+import type { GrowthRules } from "./growthRules.js";
 
 /** #467 comparison inputs only, not normal MP prices or adopted balance. */
 export const ABILITY_GROWTH_MAX_MP_LEVEL = 3;
@@ -60,10 +61,37 @@ function trialEffect(e: Effect, mp: number, tp: number): Effect | undefined {
   }
 }
 
+/** Normal-only definitions chosen at real integer simulation boundaries.
+ * Index 0 is the acquired, untrained effect; levels 1–3 keep their purchase IDs.
+ * Other abilities retain the relative MP growth policy and existing caps. */
+const NORMAL_AMOUNTS: Readonly<
+  Record<
+    string,
+    {
+      readonly kind: Effect["kind"];
+      readonly levels: readonly [number, number, number, number];
+    }
+  >
+> = {
+  quick_cast: { kind: EffectKind.QuickCast, levels: [3, 10, 19, 28] },
+  pin: { kind: EffectKind.SlowOnHit, levels: [50, 51, 56, 63] },
+  retreat: { kind: EffectKind.Speed, levels: [50, 54, 58, 62] },
+};
+
+function normalEffect(name: string, effect: Effect, level: number): Effect | undefined {
+  const row = Object.hasOwn(NORMAL_AMOUNTS, name) ? NORMAL_AMOUNTS[name] : undefined;
+  if (row !== undefined && effect.kind === row.kind) {
+    // Do not silently use a stale growth table if the content baseline changes.
+    return effect.amount === row.levels[0] ? { ...effect, amount: row.levels[level]! } : undefined;
+  }
+  return trialEffect(effect, level, 0);
+}
+
 export function resolveAbilityGrowth(
   abilities: readonly Ability[],
   unlockedAbilities: readonly string[],
   raw: unknown,
+  rules: GrowthRules = "legacy",
 ): AbilityGrowthResult {
   const levels = new Array<number>(abilities.length).fill(0);
   const errors: string[] = [];
@@ -112,12 +140,16 @@ export function resolveAbilityGrowth(
       resolved.push({ tpCap: 0, effectsByTpLevel: [ability.effects] });
       continue;
     }
-    const tpCap = mp + 1;
+    // Ordinary abilities are permanent passives, not a TP purchasing line.
+    const tpCap = rules === "normal" ? 0 : mp + 1;
     const effectsByTpLevel: Effect[][] = [];
     for (let tp = 0; tp <= tpCap; tp++) {
       const effects: Effect[] = [];
       for (const original of ability.effects) {
-        const grown = trialEffect(original, mp, tp);
+        const grown =
+          rules === "normal"
+            ? normalEffect(ability.name, original, mp)
+            : trialEffect(original, mp, tp);
         if (grown === undefined) {
           return {
             ok: false,

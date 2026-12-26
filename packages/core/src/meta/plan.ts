@@ -1,3 +1,4 @@
+import { NORMAL_QUICK_CAST_CAP } from "../growthRules.js";
 import { NORMAL_MAX_SQUADS, tables } from "../params.js";
 import {
   MORE_MEMBERS_APEX_KINDS,
@@ -378,6 +379,7 @@ export function planNormalRun(
     tuning: {
       ...base.tuning,
       spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
+      quick_cast_cap: NORMAL_QUICK_CAST_CAP,
       start_loot: 0,
       loot_per_tick: 0,
     },

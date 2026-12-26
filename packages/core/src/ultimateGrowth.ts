@@ -1,4 +1,5 @@
 import { ultimateForJob, type UltimateDef } from "./ultimate.js";
+import { NORMAL_ULTIMATE_GROWTH_MAX_LEVEL, type GrowthRules } from "./growthRules.js";
 
 /** #466 trial values only; normal MP purchase is a separate feature. */
 export const ULTIMATE_GROWTH_MAX_LEVEL = 3;
@@ -20,7 +21,9 @@ export function resolveUltimateGrowth(
   growth: unknown,
   unlockedJobs: readonly string[],
   ultimateJobs: readonly string[],
+  rules: GrowthRules = "legacy",
 ): ResolvedUltimateGrowth {
+  const cap = rules === "normal" ? NORMAL_ULTIMATE_GROWTH_MAX_LEVEL : ULTIMATE_GROWTH_MAX_LEVEL;
   const enabled = [...new Set(ultimateJobs)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const definitions = new Map<string, UltimateDef>();
   for (const job of enabled) {
@@ -52,11 +55,9 @@ export function resolveUltimateGrowth(
       typeof level !== "number" ||
       !Number.isSafeInteger(level) ||
       level < 0 ||
-      level > ULTIMATE_GROWTH_MAX_LEVEL
+      level > cap
     ) {
-      errors.push(
-        `ultimate_levels: job "${job}" wants an integer from 0 to ${ULTIMATE_GROWTH_MAX_LEVEL}`,
-      );
+      errors.push(`ultimate_levels: job "${job}" wants an integer from 0 to ${cap}`);
     } else {
       levels.set(job, level);
     }

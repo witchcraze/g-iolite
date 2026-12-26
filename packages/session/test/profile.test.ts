@@ -46,7 +46,12 @@ describe("runFromProfile (#207)", () => {
         economy_rules: "none",
         ability_rules: "lineage_passive",
         apex_kinds: ["fortress", "heavy", "boss"],
-        tuning: { ...firstStateSetup().tuning, start_loot: 0, loot_per_tick: 0 },
+        tuning: {
+          ...firstStateSetup().tuning,
+          quick_cast_cap: 30,
+          start_loot: 0,
+          loot_per_tick: 0,
+        },
       },
       goddess: "apprentice_goddess",
       adjutants: {},
@@ -77,6 +82,7 @@ describe("runFromProfile (#207)", () => {
       tuning: {
         ...moreSquadsSetup(2).tuning,
         spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
+        quick_cast_cap: 30,
         start_loot: 0,
         loot_per_tick: 0,
       },
@@ -106,6 +112,7 @@ describe("runFromProfile (#207)", () => {
       tuning: {
         ...three.tuning,
         spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
+        quick_cast_cap: 30,
         start_loot: 0,
         loot_per_tick: 0,
       },
@@ -271,6 +278,7 @@ describe("jobs and abilities chosen in formation (#270)", () => {
     tuning: {
       ...moreMembersSetup(3).tuning,
       spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
+      quick_cast_cap: 30,
       start_loot: 0,
       loot_per_tick: 0,
     },

@@ -65,18 +65,33 @@ export function growthPreview(
   if (selected === undefined || selected.level >= selected.cap) return undefined;
   const next = selected.level + 1;
   if (kind === "job_level") {
-    const before = resolveJobGrowth(tables.jobs, range.jobs, range.jobLevels);
-    const after = resolveJobGrowth(tables.jobs, range.jobs, { ...range.jobLevels, [id]: next });
+    const before = resolveJobGrowth(tables.jobs, range.jobs, range.jobLevels, "normal");
+    const after = resolveJobGrowth(
+      tables.jobs,
+      range.jobs,
+      { ...range.jobLevels, [id]: next },
+      "normal",
+    );
     const i = tables.jobs.findIndex((job) => job.name === id);
     if (!before.ok || !after.ok) throw new RangeError("core: invalid job growth preview");
     return { kind, before: before.baseStats[i]!, after: after.baseStats[i]! };
   }
   if (kind === "ability_level") {
-    const before = resolveAbilityGrowth(tables.abilities, range.abilities, range.abilityLevels);
-    const after = resolveAbilityGrowth(tables.abilities, range.abilities, {
-      ...range.abilityLevels,
-      [id]: next,
-    });
+    const before = resolveAbilityGrowth(
+      tables.abilities,
+      range.abilities,
+      range.abilityLevels,
+      "normal",
+    );
+    const after = resolveAbilityGrowth(
+      tables.abilities,
+      range.abilities,
+      {
+        ...range.abilityLevels,
+        [id]: next,
+      },
+      "normal",
+    );
     const i = tables.abilities.findIndex((ability) => ability.name === id);
     if (!before.ok || !after.ok) throw new RangeError("core: invalid ability growth preview");
     const oldRow = before.abilities[i]!;
@@ -91,8 +106,8 @@ export function growthPreview(
       tpCapAfter: newRow.tpCap,
     };
   }
-  const before = resolveUltimateGrowth({ [id]: selected.level }, range.jobs, [id]);
-  const after = resolveUltimateGrowth({ [id]: next }, range.jobs, [id]);
+  const before = resolveUltimateGrowth({ [id]: selected.level }, range.jobs, [id], "normal");
+  const after = resolveUltimateGrowth({ [id]: next }, range.jobs, [id], "normal");
   if (before.errors.length > 0 || after.errors.length > 0)
     throw new RangeError("core: invalid technique growth preview");
   return { kind, before: before.definitions.get(id)!.pct, after: after.definitions.get(id)!.pct };

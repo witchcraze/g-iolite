@@ -14,7 +14,7 @@ import {
   type Vec,
 } from "../src/index.js";
 import type { AdvStats } from "../src/effects.js";
-import { ENEMY_NORMAL } from "../src/params.js";
+import { ENEMY_FAST, ENEMY_NORMAL } from "../src/params.js";
 
 const all = defaultContent();
 const jobs = all.jobs.map(({ name }) => name);
@@ -293,5 +293,91 @@ describe("canonical lineage-passive foundation (#599)", () => {
     expect(result.record.loot_spent.every((x) => x.count === 0)).toBe(true);
     expect(replay.setup).toEqual(setup);
     expect(runSim({ seed: replay.seed, setup: replay.setup }, replay.commands)).toEqual(result);
+  });
+});
+
+describe("ordinary effective ability growth (#604)", () => {
+  it("QuickCast paid levels reach four real cooldowns, not four labels", () => {
+    const actual = [0, 1, 2, 3].map((level) => {
+      const setup = prep(["sorcerer"], ["quick_cast"], ["mage", "sorcerer"], {
+        ability_levels: { quick_cast: level },
+        tuning: { ...prep(["sorcerer"], []).tuning, quick_cast_cap: 30 },
+      });
+      const hits: number[] = [];
+      const sim = newSim({ seed: 1, setup }, (tick, kind) => {
+        if (kind === EV_ADV_HIT) hits.push(tick);
+      });
+      const c = inner(sim),
+        guild = sim.view().guild;
+      c.addEnemy(ENEMY_NORMAL, 0, { x: guild.x + 100, y: guild.y });
+      const preview = sim.view().adventurers[0]!.interval;
+      sim.step();
+      expect(hits).toEqual([0]);
+      expect(c.st[0]!.interval).toBe(preview);
+      expect(c.advs[0]!.cooldown).toBe(preview);
+      return preview;
+    });
+    expect(actual).toEqual([10, 9, 8, 7]);
+  });
+
+  it("Pin paid levels slow a struck fast enemy by distinct actual movement distances", () => {
+    const movement = [0, 1, 2, 3].map((level) => {
+      const setup = prep(["ranger"], ["pin"], ["archer", "ranger"], {
+        ability_levels: { pin: level },
+      });
+      const sim = newSim({ seed: 1, setup }),
+        guild = sim.view().guild;
+      inner(sim).addEnemy(ENEMY_FAST, 0, { x: guild.x + 150, y: guild.y });
+      sim.step();
+      const before = sim.view().enemies[0]!.pos;
+      sim.step();
+      const after = sim.view().enemies[0]!.pos;
+      expect(after.y).toBe(before.y);
+      return before.x - after.x;
+    });
+    expect(movement).toEqual([9, 8, 7, 6]);
+  });
+
+  it("Retreat improves the real Saint run movement at every paid level", () => {
+    const movement = [0, 1, 2, 3].map((level) => {
+      const setup = prep(["saint"], ["retreat"], ["priest", "bishop", "saint"], {
+        ability_levels: { retreat: level },
+        tuning: { ...prep(["saint"], []).tuning, adventurer_speed_percent: 200 },
+      });
+      const sim = newSim({ seed: 1, setup }),
+        before = sim.view().adventurers[0]!.pos;
+      sim.step([
+        { tick: 0, type: CommandType.Run, squad: 1, point: { x: before.x + 500, y: before.y } },
+      ]);
+      const after = sim.view().adventurers[0]!.pos;
+      expect(after.y).toBe(before.y);
+      return after.x - before.x;
+    });
+    expect(movement).toEqual([39, 40, 41, 42]);
+  });
+
+  it("new normal technique levels increase actual cast damage before target saturation", () => {
+    const actual = [3, 4, 5, 6].map((level) => {
+      const setup = prep(["ranger"], [], ["archer", "ranger"], {
+        ultimate_jobs: ["ranger"],
+        ultimate_levels: { ranger: level },
+      });
+      const sim = newSim({ seed: 1, setup }),
+        guild = sim.view().guild;
+      const c = sim as unknown as Inner & {
+        tickNum: number;
+        enemies: { hp: number; maxHP: number }[];
+      };
+      c.tickNum = 600;
+      const index = c.addEnemy(ENEMY_NORMAL, 0, { x: guild.x + 100, y: guild.y });
+      c.enemies[index]!.hp = c.enemies[index]!.maxHP = 100000;
+      const offer = sim.view().squads[0]!.ultimate!;
+      expect(offer.ready).toBe(true);
+      sim.step([{ tick: 600, type: CommandType.Ultimate, squad: 1 }]);
+      const hit = sim.result().record.ultimates?.[0];
+      expect(hit?.effective_total).toBe(offer.effective_total);
+      return hit?.effective_total;
+    });
+    expect(actual).toEqual([780, 840, 900, 960]);
   });
 });

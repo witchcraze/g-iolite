@@ -18,6 +18,7 @@ import {
 } from "./params.js";
 import { resolveAbilityGrowth, type AbilityGrowthRow } from "./ability-growth.js";
 import { resolveJobGrowth } from "./job-growth.js";
+import type { GrowthRules } from "./growthRules.js";
 import { ultimateForJob, type UltimateDef } from "./ultimate.js";
 import { resolveUltimateGrowth } from "./ultimateGrowth.js";
 import { resolveTuning, type Tuning, type TuningOverrides } from "./tuning.js";
@@ -664,7 +665,15 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     add("front_renewal_trial and nest_reward_trial are separate playtests");
   }
 
-  const jobGrowth = resolveJobGrowth(tables.jobs, st.unlocked.jobs, st.job_levels);
+  // Normal growth is inferred only from the existing canonical permanent
+  // rules, never from raw level values or a caller-supplied growth switch.
+  const growthRules: GrowthRules =
+    st.economy_rules === "none" &&
+    st.ability_rules === "lineage_passive" &&
+    st.territory_rules === "normalized"
+      ? "normal"
+      : "legacy";
+  const jobGrowth = resolveJobGrowth(tables.jobs, st.unlocked.jobs, st.job_levels, growthRules);
   if (!jobGrowth.ok) {
     for (const err of jobGrowth.errors) add(err);
   }
@@ -673,6 +682,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     tables.abilities,
     st.unlocked.abilities,
     st.ability_levels,
+    growthRules,
   );
   if (!abilityGrowth.ok) {
     for (const err of abilityGrowth.errors) add(err);
@@ -682,6 +692,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     st.ultimate_levels,
     st.unlocked.jobs,
     ultimateJobs.map((job) => tables.jobs[job]!.name),
+    growthRules,
   );
   for (const err of ultimateGrowth.errors) add(err);
   const techniqueLevels =

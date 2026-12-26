@@ -322,7 +322,7 @@ describe("ordinary stage-6 selected growth (#486)", () => {
   };
   it("lists only acquired subjects and derives a single next-level row with actual effect and cost", () => {
     const first = firstProfile();
-    expect(growthChoices(first)).toEqual([{ kind: "job_level", id: "warrior", level: 0, cap: 3 }]);
+    expect(growthChoices(first)).toEqual([{ kind: "job_level", id: "warrior", level: 0, cap: 8 }]);
     const groupOf = (profile: SavedProfile) =>
       chartGroups(profile).find((g) => g.kind === "growth")!;
     const locked = growthVisibleRow(first, groupOf(first), growthChoices(first)[0]!);
@@ -364,7 +364,7 @@ describe("ordinary stage-6 selected growth (#486)", () => {
     expect(growthChoiceStatus(g(first), starter, first.stars)).toBe("あとMP 1");
     expect(readyCount([growthNextRow(g(first), starter)])).toBe(0);
     const profile = {
-      ...p(["job_level_warrior_3", "job_knight", "ability_brace", "squad_limit_up_3"]),
+      ...p(["job_level_warrior_8", "job_knight", "ability_brace", "squad_limit_up_3"]),
       stars: 12,
     };
     const choices = growthChoices(profile);

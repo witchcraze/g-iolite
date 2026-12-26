@@ -1,3 +1,4 @@
+import { NORMAL_JOB_GROWTH_MAX_LEVEL, NORMAL_ULTIMATE_GROWTH_MAX_LEVEL } from "../growthRules.js";
 import { JOB_GROWTH_MAX_LEVEL } from "../job-growth.js";
 import { ABILITY_GROWTH_MAX_MP_LEVEL } from "../ability-growth.js";
 import { ULTIMATE_GROWTH_MAX_LEVEL } from "../ultimateGrowth.js";
@@ -189,10 +190,17 @@ const EARLY_PACING: Readonly<Record<string, EarlyPacing>> = {
   ability_snipe: { stage: 3, price: 9 },
   ability_fireball: { stage: 3, price: 9 },
   ability_blessing: { stage: 3, price: 9 },
-  job_level_warrior_1: { price: 1, requires: [] },
-  job_level_warrior_2: { price: 4 },
-  job_level_warrior_3: { price: 12 },
 };
+
+const STARTER_JOB_PRICES = [1, 4, 12, 24, 48, 96, 180, 360] as const;
+const BASIC_JOB_PRICES = [9, 18, 36, 72, 144, 288, 576, 1152] as const;
+const BASIC_ABILITY_PRICES = [12, 24, 48] as const;
+
+function levelPrice(prices: readonly number[], level: number): number {
+  const price = prices[level - 1];
+  if (price === undefined) throw new RangeError("core: normal growth price is missing");
+  return price;
+}
 
 function normalPacing(row: ChartItem): ChartItem {
   const early = EARLY_PACING[row.id];
@@ -208,14 +216,14 @@ function normalPacing(row: ChartItem): ChartItem {
   if (basic !== undefined && e.kind === "job_level") {
     return {
       ...row,
-      price: [9, 18, 36][e.level - 1]!,
-      ...(e.level === 1 ? { requires: [`job_${basic.job}`] } : {}),
+      price: levelPrice(basic.starter ? STARTER_JOB_PRICES : BASIC_JOB_PRICES, e.level),
+      ...(e.level === 1 ? { requires: basic.starter ? [] : [`job_${basic.job}`] } : {}),
     };
   }
   if (basic !== undefined && e.kind === "ability_level") {
     return {
       ...row,
-      price: [12, 24, 48][e.level - 1]!,
+      price: levelPrice(BASIC_ABILITY_PRICES, e.level),
       ...(e.level === 1 ? { requires: [`ability_${basic.first}`] } : {}),
     };
   }
@@ -251,7 +259,7 @@ export function growthChartItems(legacy = false): Chart {
         growthLine(
           `job_level_${job}`,
           5500,
-          JOB_GROWTH_MAX_LEVEL,
+          legacy ? JOB_GROWTH_MAX_LEVEL : NORMAL_JOB_GROWTH_MAX_LEVEL,
           b.starter && job === b.job ? [] : [`job_${job}`],
           (level) => ({ kind: "job_level", job, level }),
           gate,
@@ -275,7 +283,7 @@ export function growthChartItems(legacy = false): Chart {
         growthLine(
           `ultimate_level_${job}`,
           5500,
-          ULTIMATE_GROWTH_MAX_LEVEL,
+          legacy ? ULTIMATE_GROWTH_MAX_LEVEL : NORMAL_ULTIMATE_GROWTH_MAX_LEVEL,
           [`job_${job}`],
           (level) => ({ kind: "ultimate_level", job, level }),
           gate,
@@ -341,17 +349,30 @@ const LEGACY_V5_CHART: Chart = [
   ...goddessChartItems(true),
 ];
 
-const NORMAL_GODDESS_ROWS = new Map(goddessChartItems().map((row) => [row.id, row]));
-const NORMAL_CHART: Chart = LEGACY_V5_CHART.filter(
-  (row) => row.id !== "ability_slots_2" && !Object.hasOwn(RETIRED_MP_REFUNDS, row.id),
-).map(
-  (row) =>
-    NORMAL_GODDESS_ROWS.get(row.id) ??
+// The historical chart is frozen. Rebuild only ordinary growth rows so
+// its longer lines do not add or reprice purchases in the old V2/V5 tables.
+const NORMAL_CHART: Chart = [
+  ...LEGACY_V5_CHART.filter(
+    (row) =>
+      row.id !== "ability_slots_2" &&
+      !Object.hasOwn(RETIRED_MP_REFUNDS, row.id) &&
+      ![
+        "job_level",
+        "ability_level",
+        "ultimate_level",
+        "goddess",
+        "goddess_level",
+        "goddess_rank",
+      ].includes(row.effect.kind),
+  ).map((row) =>
     normalPacing({
       ...row,
       requires: row.requires.filter((id) => !Object.hasOwn(RETIRED_MP_REFUNDS, id)),
     }),
-);
+  ),
+  ...growthChartItems(),
+  ...goddessChartItems(),
+];
 
 export function defaultChart(): Chart {
   return NORMAL_CHART;

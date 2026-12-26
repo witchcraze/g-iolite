@@ -1,4 +1,5 @@
 import { Tag, type Job } from "./content/index.js";
+import { NORMAL_JOB_GROWTH_MAX_LEVEL, type GrowthRules } from "./growthRules.js";
 
 /** Trial values only (#175): no chart purchase or production price is enabled. */
 export const JOB_GROWTH_MAX_LEVEL = 3;
@@ -34,7 +35,9 @@ export function resolveJobGrowth(
   jobs: readonly Job[],
   unlockedJobs: readonly string[],
   raw: unknown,
+  rules: GrowthRules = "legacy",
 ): JobGrowthResult {
+  const cap = rules === "normal" ? NORMAL_JOB_GROWTH_MAX_LEVEL : JOB_GROWTH_MAX_LEVEL;
   const levels = new Array<number>(jobs.length).fill(0);
   const errors: string[] = [];
   if (raw !== undefined) {
@@ -60,13 +63,8 @@ export function resolveJobGrowth(
         continue;
       }
       const level = record[name];
-      if (
-        typeof level !== "number" ||
-        !Number.isSafeInteger(level) ||
-        level < 0 ||
-        level > JOB_GROWTH_MAX_LEVEL
-      ) {
-        errors.push(`job_levels: job "${name}" wants an integer from 0 to ${JOB_GROWTH_MAX_LEVEL}`);
+      if (typeof level !== "number" || !Number.isSafeInteger(level) || level < 0 || level > cap) {
+        errors.push(`job_levels: job "${name}" wants an integer from 0 to ${cap}`);
         continue;
       }
       if (level !== 0 && !FAMILY_TAGS.includes(jobs[index]!.tag)) {

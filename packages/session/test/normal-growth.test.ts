@@ -8,8 +8,13 @@ import {
   firstProfile,
   isCurrentNormalReplay,
   normalOriginFromProfile,
+  normalRunStars,
+  applyNormalRunResult,
+  readProfile,
+  writeProfile,
   openItem,
   replaySession,
+  resolveSetupPreset,
   runFromProfile,
   type SavedProfile,
   type SessionReplay,
@@ -238,4 +243,70 @@ describe("ordinary growth entitlement boundary (#486)", () => {
     ).toThrow(/historical V4 ownership/);
     expect(isCurrentNormalReplay({ ...old, play_mode: "debug" })).toBe(false);
   });
+});
+
+it("normal purchases beyond level three pass exact origin, save, actual run and replay while old rules cannot (#604)", () => {
+  const prior = {
+    ...acquired("job_level_knight_3", "ultimate_level_knight_3"),
+    stars: 100000,
+    formation: {
+      squad_jobs: ["knight"],
+      abilities: [],
+      goddess_ids: ["iolite"] as const,
+      goddess_squads: [1],
+    },
+  };
+  const buy = (p: SavedProfile, id: string) => {
+    const next = openItem(p, id);
+    if (!next.ok) throw new Error(JSON.stringify(next.errors));
+    return next.value;
+  };
+  const paid = buy(buy(prior, "job_level_knight_4"), "ultimate_level_knight_4");
+  expect(paid.stars).toBe(prior.stars - 23000);
+  const restored = readProfile(writeProfile(paid));
+  expect(restored).toEqual({ ok: true, value: paid });
+  const plan = runFromProfile(paid);
+  expect(plan.setup).toMatchObject({
+    job_levels: { knight: 4 },
+    ultimate_levels: { knight: 4 },
+    economy_rules: "none",
+    ability_rules: "lineage_passive",
+    tuning: { quick_cast_cap: 30 },
+  });
+  const config = {
+    seed: 1,
+    playMode: "normal" as const,
+    normalOrigin: normalOriginFromProfile(paid),
+  };
+  const s = createSession({ ...config, adjutants: plan.adjutants });
+  const previous = createSession({ ...config, normalOrigin: normalOriginFromProfile(prior) });
+  expect(s.view().adventurers[0]!.max_hp).toBeGreaterThan(previous.view().adventurers[0]!.max_hp);
+  expect(s.view().adventurers[0]!.attack).toBeGreaterThan(previous.view().adventurers[0]!.attack);
+  expect(() =>
+    createSession({ ...config, setup: { ...plan.setup, job_levels: { knight: 5 } } }),
+  ).toThrow(/normal plan/);
+  expect(() => createSession({ seed: 1, setup: plan.setup, playMode: "debug" })).toThrow(
+    /requires.*normal origin/,
+  );
+  // Supply an independently legal legacy debug preparation to test the old cap.
+  const historical = resolveSetupPreset("jobs_silver");
+  expect(() =>
+    createSession({
+      seed: 1,
+      playMode: "debug",
+      setup: {
+        ...historical,
+        job_levels: { knight: 4 },
+      },
+    }),
+  ).toThrow(/integer from 0 to 3/);
+  while (!s.over()) s.stepOnce();
+  const result = s.result(),
+    replay = s.replay();
+  expect(isCurrentNormalReplay(replay)).toBe(true);
+  expect(replaySession(replay)).toEqual({ replay, result });
+  expect(normalRunStars(result, replay)!.total).toBeGreaterThanOrEqual(3);
+  expect(applyNormalRunResult(paid, result, replay).stars).toBe(
+    paid.stars + normalRunStars(result, replay)!.total,
+  );
 });

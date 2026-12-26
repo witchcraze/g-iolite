@@ -1196,7 +1196,7 @@ test("growth picker reveals other available targets before selecting them (#570)
   await disclosure.click();
   await expect(picker).toHaveValue("job_level:warrior");
   const option = (value: string) => picker.locator(`option[value="${value}"]`);
-  await expect(option("job_level:warrior")).toContainText("Lv3/3・上限");
+  await expect(option("job_level:warrior")).toContainText("Lv3/8・あとMP 12");
   await expect(option("job_level:knight")).toContainText("あとMP 5488");
   await expect(option("ultimate_level:knight")).toContainText("あとMP 5488");
   await expect(option("ability_level:brace")).toContainText("次 MP 12・購入可");
@@ -1831,4 +1831,80 @@ test("group Move control stays absent outside explicit eight-seat debug", async 
   await page.goto("/?mode=debug&seed=2&setup=first_state");
   await expect(page.locator(".squad-btn").first()).toBeVisible();
   await expect(page.locator(".group-move-toggle")).toHaveCount(0);
+});
+
+test("normal level four job and technique purchases survive real Worker and reward (#604)", async ({
+  page,
+}) => {
+  const prior = {
+    ...growthFixture("job_level_warrior_3", "ultimate_level_knight_3"),
+    stars: 11524,
+  };
+  await page.addInitScript((profile) => {
+    if (localStorage.getItem("g-iolite.profile") === null)
+      localStorage.setItem("g-iolite.profile", JSON.stringify(profile));
+  }, prior);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await installFixedWorkerClock(page);
+  await page.addInitScript(traceDeployment, { fixedClock: true, seed: 1 });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "編成画面" });
+  await dialog.locator("#formation-growth-disclosure").click();
+  const picker = dialog.locator("#formation-growth-chart");
+  await picker.selectOption("job_level:warrior");
+  await expect(picker.locator('option[value="job_level:warrior"]')).toContainText(
+    "Lv3/8・次 MP 24",
+  );
+  await dialog.locator('[data-item="job_level_warrior_4"]').getByRole("button").click();
+  await expect(picker.locator('option[value="job_level:warrior"]')).toContainText("Lv4/8");
+  await page.waitForTimeout(500); // existing purchase double-press guard
+  await picker.selectOption("ultimate_level:knight");
+  await expect(picker.locator('option[value="ultimate_level:knight"]')).toContainText(
+    "Lv3/6・次 MP 11500",
+  );
+  await dialog.locator('[data-item="ultimate_level_knight_4"]').getByRole("button").click();
+  await expect(picker.locator('option[value="ultimate_level:knight"]')).toContainText("Lv4/6");
+  await page.reload();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+  expect(saved.stars).toBe(0);
+  expect(saved.opened).toEqual(
+    expect.arrayContaining(["job_level_warrior_4", "ultimate_level_knight_4"]),
+  );
+  await dialog.getByRole("button", { name: "ランを始める" }).click();
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
+  const initial = await page.evaluate(() => window.e2eDeploy.state!);
+  if (initial.type !== "started") throw new Error("normal Worker initial view missing");
+  expect(initial.setup).toMatchObject({
+    job_levels: { warrior: 4 },
+    ultimate_levels: { knight: 4 },
+    economy_rules: "none",
+    ability_rules: "lineage_passive",
+  });
+  const oracle = new Session({
+    seed: 1,
+    playMode: "normal",
+    normalOrigin: normalOriginFromProfile(saved),
+  });
+  expect(initial.view).toEqual(oracle.view());
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), RUN_TICKS * MS_PER_TICK);
+  const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
+  await expect(result).toBeVisible({ timeout: 30000 });
+  const finished = await page.evaluate(() => window.e2eDeploy.finished!);
+  while (!oracle.over()) oracle.advanceBy(60_000);
+  expect(finished.result).toEqual(oracle.result());
+  expect(finished.replay).toEqual(oracle.replay());
+  expect(replaySession(finished.replay)).toEqual({
+    replay: finished.replay,
+    result: finished.result,
+  });
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).stars),
+  ).toBe(normalRunStars(finished.result, finished.replay)!.total);
+  // Historical debug preparations cannot import these purchased levels.
+  await page.goto("/?mode=debug&setup=jobs_silver&seed=1");
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
+  const debug = await page.evaluate(() => window.e2eDeploy.state!);
+  if (debug.type !== "started") throw new Error("debug Worker initial view missing");
+  expect(debug.setup).toEqual(resolveSetupPreset("jobs_silver"));
+  expect(debug.setup.job_levels).toBeUndefined();
 });

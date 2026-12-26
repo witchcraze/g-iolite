@@ -390,9 +390,18 @@ describe("saves of every version stay readable", () => {
   it("preserves every v6 acquisition ID and only relaxes its historical prerequisites", () => {
     const now = defaultChart().filter(isAvailable);
     const previous = fixtures.at(-1)!.requires;
-    expect(now.map((row) => row.id)).toEqual(Object.keys(previous));
-    for (const row of now) {
+    const old = now.filter((row) => Object.hasOwn(previous, row.id));
+    expect(old.map((row) => row.id)).toEqual(Object.keys(previous));
+    for (const row of old) {
       expect(previous[row.id], row.id).toEqual(expect.arrayContaining([...row.requires]));
     }
+    expect(now).toHaveLength(274);
+    const all = {
+      schema_version: PROFILE_SCHEMA_VERSION,
+      stars: 7,
+      opened: now.map((row) => row.id),
+      formation: null,
+    };
+    expect(value(readProfile(writeProfile(all)))).toEqual(all);
   });
 });
