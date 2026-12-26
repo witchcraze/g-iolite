@@ -29,6 +29,10 @@ describe("native grouped debug choices", () => {
         value: "ranged_standoff_trial",
         label: "遠撃ち5%早期露出・射程内索敵の候補（段4銅・試遊）",
       },
+      {
+        value: "ranged_standoff_cancelled_wave_payout",
+        label: "遠撃ち・射程内索敵＋確定取消波TP（段4銅・試遊）",
+      },
     ]);
     expect(parseRunUrl("?mode=debug&ranged_standoff_trial=standoff")).toMatchObject({
       autoStart: false,
@@ -51,7 +55,11 @@ describe("native grouped debug choices", () => {
     const group = setupLaunchGroups().find((g) => g.label === "敵・闇だまり・攻略報酬")!;
     expect(
       group.options.filter((x) => x.value.endsWith("_cancelled_wave_payout")).map((x) => x.value),
-    ).toEqual(["stage4_bronze_cancelled_wave_payout", "stage5_slots_1_cancelled_wave_payout"]);
+    ).toEqual([
+      "ranged_standoff_cancelled_wave_payout",
+      "stage4_bronze_cancelled_wave_payout",
+      "stage5_slots_1_cancelled_wave_payout",
+    ]);
     expect(parseRunUrl("?mode=debug&seed=1&cancelled_wave_payout_trial=true")).toMatchObject({
       setupPreset: "default",
     });
@@ -65,6 +73,12 @@ describe("native grouped debug choices", () => {
     expect(
       parseRunUrl("?mode=debug&setup=stage4_bronze&cancelled_wave_payout_trial=true"),
     ).toMatchObject({ setupPreset: "stage4_bronze" });
+    expect(
+      parseRunUrl("?mode=debug&setup=ranged_standoff_trial&cancelled_wave_payout_trial=true"),
+    ).toMatchObject({ setupPreset: "ranged_standoff_trial" });
+    expect(
+      parseRunUrl("?mode=normal&setup=ranged_standoff_cancelled_wave_payout&seed=1"),
+    ).toMatchObject({ mode: "normal", setupPreset: "default", ignoredDebugParams: true });
   });
 
   it("retains exactly every goddess trial and roster ID and the unselected default", () => {

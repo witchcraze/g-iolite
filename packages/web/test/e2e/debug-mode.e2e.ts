@@ -1777,3 +1777,130 @@ for (const preset of ["ranged_early_trial", "ranged_standoff_trial"] as const)
     await assertIsolated(page);
     expect(errors).toEqual([]);
   });
+
+// #579: send the exact #577 early control policy through the real Worker
+// protocol with its newly legal paired cancellation preparation. This is
+// deterministic input, not a faster test-only enemy/payout configuration.
+test("standoff plus booked-wave payout reproduces actual measured credit and ranged combat (#579)", async ({
+  page,
+}) => {
+  const preset = "ranged_standoff_cancelled_wave_payout";
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { status: "guest", providers: ["google"] } }),
+  );
+  await installFixedWorkerClock(page);
+  await page.goto(`/?mode=normal&setup=${preset}&seed=1`);
+  await expect(formation(page)).toBeVisible();
+  await expect(formation(page).getByRole("status")).toContainText("試遊URLの指定を使用しません");
+  await formation(page).getByRole("button", { name: "ランを始める" }).click();
+  await expect
+    .poll(() => starts(page))
+    .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
+  const normal = (await starts(page))[0]!.setup!;
+  expect(normal.ranged_standoff_trial).toBeUndefined();
+  expect(normal.cancelled_wave_payout_trial).toBeUndefined();
+  await page.goto("/?mode=debug");
+  const select = chooser(page).getByLabel("試遊する準備");
+  await expect(
+    select.locator(`optgroup[label="敵・闇だまり・攻略報酬"] option[value="${preset}"]`),
+  ).toContainText("確定取消波TP");
+  await select.selectOption(preset);
+  await expect(chooser(page)).toContainText("確定済み取消波の名目TPだけ追加");
+  await chooser(page)
+    .getByLabel(/シード/)
+    .fill("1");
+  const details = chooser(page).getByLabel(/詳細デバッグ表示/);
+  await expect(details).not.toBeChecked();
+  await details.check();
+  await chooser(page).getByRole("button", { name: "試遊を始める" }).click();
+  const setup = resolveSetupPreset(preset);
+  expect(setup).toEqual({
+    ...resolveSetupPreset("ranged_standoff_trial"),
+    cancelled_wave_payout_trial: true,
+  });
+  await expect.poll(() => starts(page)).toMatchObject([{ seed: 1, setup, playMode: "debug" }]);
+  await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
+  await expect(page.locator(".debug-mode-badge")).toHaveText("デバッグ・MPなし");
+  await assertIsolated(page);
+  const reference = new Session({ seed: 1, setup, playMode: "debug" });
+  const bot = createRunBot("skilled_human", setup, "11008297452310979733");
+  bot.useTerrain?.(reference.terrainView());
+  let reward: SessionEvent | undefined;
+  let pre: ReturnType<Session["view"]> | undefined, post: ReturnType<Session["view"]> | undefined;
+  while (!reference.over()) {
+    const before = reference.view();
+    for (const c of bot.act(before)) expect(reference.enqueue(c, "agent").queued).toBe(true);
+    const step = reference.stepOnce();
+    const first = step.events.find((e) => e.kind === EV_NEST_DESTROY && e.v3 > 0);
+    if (!reward && first) {
+      reward = first;
+      pre = structuredClone(before);
+      post = structuredClone(step.view);
+    }
+  }
+  expect(reward).toMatchObject({ tick: 264, v1: 1, v3: 10400 });
+  expect(pre!.tick).toBe(264);
+  expect(post!.tick).toBe(265);
+  const tape = reference.replay().commands;
+  await page.evaluate(
+    ({ commands, tick, ms }) => {
+      window.e2eMode.advance!(1);
+      window.e2eMode.runRangedTape!(commands, tick, ms);
+    },
+    { commands: tape.filter((c) => c.tick < reward!.tick), tick: reward!.tick, ms: MS_PER_TICK },
+  );
+  await expect
+    .poll(() => page.evaluate(() => window.e2eMode.latestTick), { timeout: 15_000 })
+    .toBe(reward!.tick);
+  expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(pre);
+  await page.evaluate(
+    ({ commands, tick, ms }) => window.e2eMode.runRangedTape!(commands, tick, ms),
+    {
+      commands: tape.filter((c) => c.tick === reward!.tick),
+      tick: reward!.tick + 1,
+      ms: MS_PER_TICK,
+    },
+  );
+  await expect.poll(() => page.evaluate(() => window.e2eMode.latestTick)).toBe(reward!.tick + 1);
+  const observed = await page.evaluate(() => window.e2eMode.latestState);
+  expect(observed!.events).toContainEqual(reward);
+  expect(observed!.view).toEqual(post);
+  await expect(page.getByText("闇だまり攻略 +104 TP", { exact: true }).first()).toBeVisible();
+  await page.evaluate(
+    ({ commands, tick, ms }) => window.e2eMode.runRangedTape!(commands, tick, ms),
+    {
+      commands: tape.filter((c) => c.tick > reward!.tick),
+      tick: reference.view().tick + 60_000 / MS_PER_TICK,
+      ms: MS_PER_TICK,
+    },
+  );
+  await expect(result(page)).toBeVisible({ timeout: 30_000 });
+  const trace = await page.evaluate(() => ({
+    ended: window.e2eMode.ended,
+    rewards: window.e2eMode.nestRewardEvents ?? [],
+    born: window.e2eMode.rangedTrialBorn,
+    hits: window.e2eMode.rangedTrialHits,
+  }));
+  expect(trace.ended).toHaveLength(1);
+  const run = trace.ended[0]!;
+  expect(run.result).toEqual(reference.result());
+  expect(run.result.score).toBe(8288);
+  expect(run.result.end_tick).toBe(4128);
+  expect(trace.born).toBe(388);
+  expect(trace.hits).toBe(14991);
+  expect(trace.rewards).toHaveLength(run.result.nests_destroyed);
+  expect(trace.rewards[0]!.v3).toBe(0);
+  expect(trace.rewards.reduce((n, e) => n + e.v3, 0)).toBe(108800);
+  expect(run.result.record.loot_nests_centi).toBe(108800);
+  expect(run.replay.commands).toEqual(tape);
+  expect(run.replay.setup).toEqual(setup);
+  expect(run.replay.play_mode).toBe("debug");
+  expect(run.replay.command_sources.every((s) => s === "agent")).toBe(true);
+  expect(replaySession(run.replay).result).toEqual(run.result);
+  await expect(result(page)).toContainText("闇だまり攻略獲得");
+  await expect(result(page)).toContainText("デバッグ（MP・保存なし）");
+  await assertIsolated(page);
+  expect(errors).toEqual([]);
+});
