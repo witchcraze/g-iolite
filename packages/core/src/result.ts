@@ -9,7 +9,7 @@ export const FORMAT_VERSION = 5;
  * Integer version of the simulation rules and default content.
  * Bump whenever the same inputs produce a different result (docs/architecture/0002 §3.5).
  */
-export const RULES_VERSION = 35;
+export const RULES_VERSION = 36;
 
 export interface Rejection {
   readonly tick: number;
@@ -159,6 +159,9 @@ export const EV_GUILD_HIT = 26; // (tick, kind, enemyId, rawDamage, effectiveDam
 export const EV_NEST_RENEWAL_NOTICE = 27; // (tick, kind, nestId, stopReservationsAt)
 export const EV_NEST_RETIRE = 28; // (tick, kind, nestId)
 
+// #583: actual effective harm at one site; target 0 is the guild, otherwise lamp id.
+export const EV_SITE_STRIKE = 29; // (tick, kind, enemyId, siteId, effectiveDamage)
+
 export type EventKindValue =
   | typeof EV_START
   | typeof EV_NEST_FORECAST
@@ -186,7 +189,8 @@ export type EventKindValue =
   | typeof EV_ULTIMATE_HEAL
   | typeof EV_GUILD_HIT
   | typeof EV_NEST_RENEWAL_NOTICE
-  | typeof EV_NEST_RETIRE;
+  | typeof EV_NEST_RETIRE
+  | typeof EV_SITE_STRIKE;
 
 /**
  * Primitive-argument callback for presentation events.

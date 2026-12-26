@@ -2,6 +2,7 @@ import {
   EV_ADV_HIT,
   EV_ARRIVE,
   EV_GUILD_HIT,
+  EV_SITE_STRIKE,
   EV_ADV_HIT_NEST,
   EV_DOWN,
   EV_ENEMY_HIT,
@@ -507,5 +508,36 @@ describe("Crowd (#131)", () => {
       expect(at(x + 10)).toBeGreaterThan(at(x));
       expect(at(x + 10) - at(x)).toBeLessThan(11);
     }
+  });
+});
+
+describe("direct Hikui site attacks (#583)", () => {
+  it("shows a ranged hit to the actual extinguished lamp and the guild separately, counts effective damage once", () => {
+    const lamp = { id: 4, pos: { x: 10, y: 20 }, hp: 16, max_hp: 400, radius: 64 };
+    const before = {
+      ...viewOf(0, [], [enemy(1, 200, "fortress")]),
+      guild_durability: 100,
+      territory_lamps: [lamp],
+    };
+    const after = {
+      ...before,
+      tick: 1,
+      guild_durability: 80,
+      territory_lamps: [{ ...lamp, hp: 0, radius: 0 }],
+    };
+    const effects = afterTick(before, after, [
+      event(EV_SITE_STRIKE, 1, 4, 16),
+      event(EV_SITE_STRIKE, 1, 0, 20),
+    ]);
+    expect(effects.attacks).toMatchObject([
+      { attacker: 1, style: "ranged", targetSide: "lamp", target: 4, to: lamp.pos },
+      { attacker: 1, style: "ranged", targetSide: "guild", target: 0, to: before.guild },
+    ]);
+    expect(effects.numbers.map((n) => [n.side, n.amount])).toEqual([
+      ["lamp", 16],
+      ["guild", 20],
+    ]);
+    expect(effects.isHit("lamp", 4)).toBe(true);
+    expect(effects.falls).toEqual([]);
   });
 });
