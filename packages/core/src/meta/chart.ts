@@ -4,6 +4,7 @@ import { ULTIMATE_GROWTH_MAX_LEVEL } from "../ultimateGrowth.js";
 import type { TuningKey } from "../tuning.js";
 import { goddessChartItems, type GoddessChartEffect } from "./goddessChart.js";
 import { V2_REQUIREMENTS } from "./legacy.js";
+import { JOB_BRANCHES, abilityOwner, abilityRankJob } from "../content/jobLineage.js";
 
 /**
  * What an opened item changes in the next run. Values are absolute, not
@@ -53,79 +54,14 @@ export type Chart = readonly ChartItem[];
 export const FIRST_ITEM_STAGE = 2;
 export const LAST_STAGE = 7;
 
-/**
- * Job branches of prototype-spec §4.4 ("開放チャートの幹と枝", "アビリティと枠の順"):
- * each lineage opens its Bronze ability, then Silver and Gold abilities when
- * the matching jobs open. Warrior is
- * open from stage 1, so its branch starts directly from the trunk (3 per squad).
- */
-export interface JobBranch {
-  readonly job: string;
-  readonly starter: boolean;
-  /** The next two ranks of this lineage, not separate ability branches. */
-  readonly upper: readonly [string, string];
-  readonly first: string;
-  readonly rest: readonly [string, string];
-}
-
-export const JOB_BRANCHES: readonly JobBranch[] = [
-  {
-    job: "warrior",
-    starter: true,
-    upper: ["knight", "paladin"],
-    first: "brace",
-    rest: ["charge", "taunt"],
-  },
-  {
-    job: "archer",
-    starter: false,
-    upper: ["ranger", "bowmaster"],
-    first: "snipe",
-    rest: ["pin", "high_ground"],
-  },
-  {
-    job: "mage",
-    starter: false,
-    upper: ["sorcerer", "archmage"],
-    first: "fireball",
-    rest: ["burst", "quick_cast"],
-  },
-  {
-    job: "priest",
-    starter: false,
-    upper: ["bishop", "saint"],
-    first: "blessing",
-    rest: ["heal", "retreat"],
-  },
-];
-
-/** Ordered job IDs by acquisition lineage, from basic to highest.
- * A fresh read-only projection for presentation, not an unlock or selection rule. */
-export function jobLineages(): readonly (readonly string[])[] {
-  return JOB_BRANCHES.map((branch) => [branch.job, ...branch.upper]);
-}
-
-/** The job whose branch opens `ability`, or undefined if unknown. */
-export function abilityOwner(ability: string): string | undefined {
-  for (const branch of JOB_BRANCHES) {
-    if (branch.first === ability || branch.rest.includes(ability)) {
-      return branch.job;
-    }
-  }
-  return undefined;
-}
-
-/** The job rank required to purchase an ability, not an equipment restriction.
- * Keep the lineage's original display/trial equipment ordering separately.
- */
-export function abilityRankJob(ability: string): string | undefined {
-  const silver = ["taunt", "pin", "quick_cast", "heal"];
-  for (const branch of JOB_BRANCHES) {
-    if (branch.first === ability) return branch.job;
-    if (branch.rest.includes(ability)) return branch.upper[silver.includes(ability) ? 0 : 1];
-  }
-  return undefined;
-}
+// Keep the historical chart API while the content layer owns lineage/rank data.
+export {
+  JOB_BRANCHES,
+  abilityOwner,
+  abilityRankJob,
+  jobLineages,
+  type JobBranch,
+} from "../content/jobLineage.js";
 
 /** The extra prerequisite introduced in profile schema 3. */
 export function abilityRankRequirement(id: string): string | undefined {
