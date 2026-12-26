@@ -620,6 +620,26 @@ export class TopDownRenderer {
   }
 
   private drawNestHits(view: View, interpolator: SnapshotInterpolator): void {
+    if (view.site_strikes !== undefined) {
+      for (const lamp of view.territory_lamps ?? []) {
+        if (lamp.radius > 0 && lamp.hp < lamp.max_hp) {
+          this.drawHpBar(
+            this.hpBarsLayer,
+            lamp.pos.x,
+            lamp.pos.y - 300,
+            600,
+            65,
+            lamp.hp / Math.max(1, lamp.max_hp),
+            COLOR_HP_FRIENDLY,
+          );
+        }
+        if (interpolator.combat.isHit("lamp", lamp.id)) {
+          this.nestsLayer
+            .circle(lamp.pos.x, lamp.pos.y, 130)
+            .fill({ color: COLOR_ATTACK_ENEMY, alpha: 0.65 });
+        }
+      }
+    }
     for (const nest of view.nests) {
       if (nest.open && nest.max_hp > 0 && nest.hp < nest.max_hp) {
         const ratio = nest.hp / nest.max_hp;
@@ -790,7 +810,13 @@ export class TopDownRenderer {
       if (attack.style === "ranged") {
         const arrow = layer.show(this.shapes.arrow, x, y, r);
         arrow.rotation = angle;
-        arrow.tint = COLOR_ATTACK_RANGED;
+        arrow.tint =
+          targetSide === "lamp" ||
+          (side === "enemy" &&
+            targetSide === "guild" &&
+            interpolator.getCurrentView()?.site_strikes !== undefined)
+            ? COLOR_ATTACK_ENEMY
+            : COLOR_ATTACK_RANGED;
         arrow.alpha = 1 - landed;
       } else if (landed === 0) {
         layer.show(this.shapes.disc, x, y, r * 0.5).tint = COLOR_ATTACK_AREA;
@@ -848,7 +874,8 @@ export class TopDownRenderer {
       const t = progress(number.atMs, NUMBER_MS, nowMs);
       const point = this.posScratch;
       this.figurePoint(number.side, number.id, number.pos, interpolator, alpha, point);
-      const taken = number.side === "adventurer" || number.side === "guild";
+      const taken =
+        number.side === "adventurer" || number.side === "guild" || number.side === "lamp";
       const text = layer.show(number.amount, point.x, point.y - r * (1.6 + 1.6 * t), r * 1.45);
       text.tint = taken ? COLOR_NUMBER_TAKEN : COLOR_NUMBER_DEALT;
       text.alpha = Math.min(1, 2 - 2 * t);

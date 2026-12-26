@@ -62,6 +62,7 @@ export {
   EV_NEST_OPEN,
   EV_NEST_RENEWAL_NOTICE,
   EV_NEST_RETIRE,
+  EV_SITE_STRIKE,
   EV_RECRUIT,
   EV_REJECT,
   EV_REVIVE,
@@ -175,6 +176,7 @@ export {
   type ViewBuffer,
   type GuildDamageView,
   type TerritoryLampView,
+  type SiteStrikeView,
 } from "./view.js";
 
 export {

@@ -13,6 +13,7 @@ export const STREAM_TERRAIN = 6;
 /** Fixed nest profiles and composition draws, separate from the legacy spawn stream. */
 export const STREAM_NEST_PROFILE = 7;
 export const STREAM_NEST_MIX = 8;
+export const STREAM_SITE_STRIKE = 9;
 
 const TWO_32 = 4294967296;
 

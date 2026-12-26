@@ -124,6 +124,7 @@ const SETUP_KEYS: Readonly<Record<keyof Setup, true>> = {
   front_renewal_trial: true,
   ranged_standoff_trial: true,
   territory_lamp_trial: true,
+  territory_site_strike_trial: true,
   apex_kinds: true,
   no_boss: true,
   tuning: true,

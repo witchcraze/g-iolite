@@ -21,7 +21,13 @@ export function alertsOf(view: View, guildMax: number): string[] {
   if (percent <= GUILD_DANGER_PERCENT) causes.push(`出張所の耐久 残り${percent}%`);
   const damage = view.guild_damage;
   if (damage !== undefined) {
-    if (damage.apex_pressure_per_second > 0 || view.depth_stopped) {
+    if (view.site_strikes !== undefined) {
+      if (view.apexes.some((a) => a.present) || view.depth_stopped) {
+        causes.push(
+          `灯喰い拠点攻撃：消灯${view.site_strikes.extinguished} / 本拠点被害${damage.apex_loss}${view.depth_stopped ? "（過密・深度停止）" : ""}`,
+        );
+      }
+    } else if (damage.apex_pressure_per_second > 0 || view.depth_stopped) {
       const overflow = view.depth_stopped ? "（予告含む過密・深度停止）" : "";
       causes.push(`灯喰い圧 ${damage.apex_pressure_per_second}/秒${overflow}`);
     }

@@ -136,6 +136,13 @@ export interface TerritoryLampView {
   readonly radius: number;
 }
 
+export interface SiteStrikeView {
+  readonly guild_hits: number;
+  readonly lamp_hits: number;
+  readonly lamp_loss: number;
+  readonly extinguished: number;
+  readonly last_hit_tick: number;
+}
 export interface View {
   readonly tick: number;
   readonly stage: number;
@@ -145,6 +152,8 @@ export interface View {
   /** Missing on older views: unknown, not zero. */
   readonly guild_damage?: GuildDamageView;
   readonly territory_lamps?: TerritoryLampView[];
+  /** #583: direct site strikes, not global drain. Effective damage only. */
+  readonly site_strikes?: SiteStrikeView;
   readonly nests: NestView[];
   readonly markers: MarkerView[];
   readonly enemies: EnemyView[];
@@ -269,6 +278,7 @@ export interface MutableView {
   guild_durability: number;
   guild_damage?: MutableGuildDamageView;
   territory_lamps?: TerritoryLampView[];
+  site_strikes?: SiteStrikeView;
   nests: MutableNestView[];
   markers: MutableMarkerView[];
   enemies: MutableEnemyView[];

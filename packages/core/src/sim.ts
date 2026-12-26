@@ -64,6 +64,7 @@ import {
   STREAM_MID_BOSS,
   STREAM_NEST_PROFILE,
   STREAM_NEST_MIX,
+  STREAM_SITE_STRIKE,
   STREAM_PLACEMENT,
   STREAM_SPAWN,
   STREAM_TERRAIN,
@@ -134,6 +135,7 @@ import {
   EV_NEST_OPEN,
   EV_NEST_RENEWAL_NOTICE,
   EV_NEST_RETIRE,
+  EV_SITE_STRIKE,
   EV_RECRUIT,
   EV_REJECT,
   EV_REVIVE,
@@ -364,6 +366,13 @@ export class Sim {
   private readonly rngBoss: Rng;
   private readonly rngProfile?: Rng;
   private readonly rngMix?: Rng;
+  private readonly rngSite?: Rng;
+  private siteDraws = 0;
+  private siteGuildHits = 0;
+  private siteLampHits = 0;
+  private siteLampLoss = 0;
+  private siteExtinguished = 0;
+  private siteLastHit = -1;
   private compositionPhase: CompositionPhase = 0;
   private exposedRangedPhase: CompositionPhase = 0;
   private earlyRangedActive = false;
@@ -547,6 +556,8 @@ export class Sim {
       this.rngMix = new Rng(seedU64, STREAM_NEST_MIX);
     }
 
+    if (this.setup.territorySiteStrikeTrial) this.rngSite = new Rng(seedU64, STREAM_SITE_STRIKE);
+
     const lootSpent: NodeSpend[] = tables.nodes.map((n) => ({
       node: n.name,
       count: 0,
@@ -690,7 +701,8 @@ export class Sim {
     this.coolDown();
     this.move();
     this.attack();
-    this.apexPressure();
+    if (this.setup.territorySiteStrikeTrial) this.siteStrike();
+    else this.apexPressure();
     if (this.arrive()) {
       return;
     }
@@ -857,6 +869,10 @@ export class Sim {
         fnvInt(h, lamp.hp);
         fnvInt(h, lamp.maxHP);
       }
+    }
+    if (this.setup.territorySiteStrikeTrial) {
+      fnvString(h, "territory_site_strike_trial");
+      fnvInt(h, this.siteDraws);
     }
     if (this.setup.rangedStandoffTrial !== undefined) {
       fnvString(h, "ranged_standoff_trial");
@@ -1155,8 +1171,11 @@ export class Sim {
       guild: { x: this.guild.x, y: this.guild.y },
       guild_durability: this.guildHP,
       ...(this.setup.territoryLampTrial ? { territory_lamps: this.territoryLampViews() } : {}),
+      ...(this.setup.territorySiteStrikeTrial ? { site_strikes: this.siteStrikeView() } : {}),
       guild_damage: {
-        apex_pressure_per_second: apexDrain(this.apexStanding, this.overflowing(), this.tuning),
+        apex_pressure_per_second: this.setup.territorySiteStrikeTrial
+          ? 0
+          : apexDrain(this.apexStanding, this.overflowing(), this.tuning),
         apex_loss: this.guildApexLoss,
         intrusion_loss: this.guildIntrusionLoss,
         last_intrusion_tick: this.lastGuildIntrusionTick,
@@ -1453,7 +1472,11 @@ export class Sim {
       intrusion_loss: 0,
       last_intrusion_tick: -1,
     });
-    damage.apex_pressure_per_second = apexDrain(this.apexStanding, this.overflowing(), this.tuning);
+    damage.apex_pressure_per_second = this.setup.territorySiteStrikeTrial
+      ? 0
+      : apexDrain(this.apexStanding, this.overflowing(), this.tuning);
+    if (this.setup.territorySiteStrikeTrial) out.site_strikes = this.siteStrikeView();
+    else delete out.site_strikes;
     damage.apex_loss = this.guildApexLoss;
     damage.intrusion_loss = this.guildIntrusionLoss;
     damage.last_intrusion_tick = this.lastGuildIntrusionTick;
@@ -2350,6 +2373,63 @@ export class Sim {
       this.rec.apexes[a.rec]!.appear_tick = this.tickNum;
     }
     this.announced.length = write;
+  }
+
+  private siteStrikeView() {
+    return {
+      guild_hits: this.siteGuildHits,
+      lamp_hits: this.siteLampHits,
+      lamp_loss: this.siteLampLoss,
+      extinguished: this.siteExtinguished,
+      last_hit_tick: this.siteLastHit,
+    };
+  }
+
+  /** #583: one active site per surviving Hikui per second. The timing and seeded
+   * target stream do not consume its ordinary combat cooldown or spawn draws. */
+  private siteStrike(): void {
+    if (this.apexStanding === 0 || this.guildHP <= 0) return;
+    const damage = 4 * apexDrain(1, this.overflowing(), this.tuning);
+    if (damage === 0) return;
+    // Enemy array is in ascending creation-id order (stable removal).
+    // Gather/sort live lamps only if this tick has a ready attacker.
+    let lamps: TerritoryLamp[] | undefined;
+    for (const e of this.enemies) {
+      if (e.tier === 0 || e.hp <= 0) continue;
+      const elapsed = this.tickNum - this.rec.apexes[e.apexRec]!.appear_tick;
+      if (elapsed < TICKS_PER_SECOND || elapsed % TICKS_PER_SECOND !== 0) continue;
+      lamps ??= this.territoryLamps
+        .filter((l) => l.hp > 0 && this.tickNum >= l.activeAt)
+        .sort((a, b) => a.id - b.id);
+      // Category draw then uniform target within category; adding more lamps
+      // does not make the guild immune. No lamp means a certain guild attack.
+      let lamp: TerritoryLamp | undefined;
+      if (lamps.length > 0) {
+        this.siteDraws++;
+        if (this.rngSite!.intn(4) !== 0) {
+          this.siteDraws++;
+          const i = this.rngSite!.intn(lamps.length);
+          lamp = lamps[i]!;
+          if (lamp.hp <= damage) lamps.splice(i, 1);
+        }
+      }
+      this.siteLastHit = this.tickNum;
+      if (lamp !== undefined) {
+        const effective = Math.min(lamp.hp, damage);
+        lamp.hp -= effective;
+        this.siteLampHits++;
+        this.siteLampLoss += effective;
+        if (lamp.hp === 0) this.siteExtinguished++;
+        this.event3(EV_SITE_STRIKE, e.id, lamp.id, effective);
+      } else {
+        const effective = Math.min(this.guildHP, damage);
+        this.guildHP -= effective;
+        this.guildApexLoss += effective;
+        this.siteGuildHits++;
+        this.event3(EV_SITE_STRIKE, e.id, 0, effective);
+        if (this.guildHP === 0) break;
+      }
+    }
   }
 
   /** Standing Hikui drain the guild once a second, more while the map overflows. */
@@ -4291,6 +4371,9 @@ function cloneSetup(s: Setup): Setup {
       : {}),
     ...(s.territory_lamp_trial !== undefined
       ? { territory_lamp_trial: s.territory_lamp_trial }
+      : {}),
+    ...(s.territory_site_strike_trial !== undefined
+      ? { territory_site_strike_trial: s.territory_site_strike_trial }
       : {}),
     ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
     ...(s.ranged_standoff_trial !== undefined

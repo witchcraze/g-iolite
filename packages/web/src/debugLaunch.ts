@@ -45,6 +45,7 @@ const PRESET_LABELS: Readonly<Record<SetupPresetName, readonly [SetupGroup, stri
   jobs_silver: ["jobs", "シルバー4職の試遊"],
   jobs_gold: ["jobs", "ゴールド4職の試遊"],
   nest_reward_trial: ["enemies", "闇だまり攻略TP前倒し（ゴールド4職・試遊）"],
+  territory_site_strike_trial: ["enemies", "灯喰いの灯火・本拠点攻撃（段4銅・試遊）"],
   territory_lamp_trial: ["enemies", "攻略した灯火による領域強化（段4銅・試遊）"],
   stage4_bronze_cancelled_wave_payout: ["enemies", "確定取消波TP（段4銅・試遊）"],
   stage5_slots_1_cancelled_wave_payout: ["enemies", "確定取消波TP（段5金1枠・試遊）"],
@@ -100,6 +101,8 @@ export function setupLaunchGroups(): LaunchGroup[] {
 }
 
 const SETUP_NOTES: Partial<Record<SetupPresetName, string>> = {
+  territory_site_strike_trial:
+    "対照：領域強化。全域圧を廃し、灯喰いの単一拠点への遠距離攻撃で灯火を失う試遊。",
   territory_lamp_trial:
     "段4銅と同準備。攻略灯火が次tickから味方の攻撃・防御・回復を強化。重複相乗、値は仮。灯喰いの従来圧は維持。",
   stage4_bronze: "通常由来の開放準備。固定試遊のブロンズ4職とは別です。",

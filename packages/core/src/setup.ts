@@ -82,6 +82,8 @@ export interface Setup {
   readonly ranged_standoff_trial?: RangedStandoffTrial;
   /** Explicit debugging-only territory combat candidate. */
   readonly territory_lamp_trial?: boolean;
+  /** #583: replaces the global Hikui drain with site strikes in the territory trial. */
+  readonly territory_site_strike_trial?: boolean;
   /**
    * The kinds a Hikui (灯喰い) may take (#160): "fortress", "heavy", "boss".
    * Omitted means all three, drawn as before.
@@ -314,6 +316,7 @@ export interface ResolvedSetup {
   readonly nestRewardTrial: boolean;
   readonly cancelledWavePayoutTrial: boolean;
   readonly territoryLampTrial: boolean;
+  readonly territorySiteStrikeTrial: boolean;
   readonly frontRenewalTrial: boolean;
   readonly rangedStandoffTrial: RangedStandoffTrial | undefined;
   /** Explicit new candidate, only in an opt-in composition trial (#416). */
@@ -641,6 +644,15 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   ) {
     add("territory_lamp_trial is a separate playtest");
   }
+  if (
+    st.territory_site_strike_trial !== undefined &&
+    typeof st.territory_site_strike_trial !== "boolean"
+  ) {
+    add("territory_site_strike_trial must be true or false");
+  }
+  if (st.territory_site_strike_trial === true && st.territory_lamp_trial !== true) {
+    add("territory_site_strike_trial requires territory_lamp_trial");
+  }
   // Validate the original tuning before deriving trial values; do not mask
   // invalid input or silently override another reward experiment.
   const baseTuning = resolveTuning(st.tuning);
@@ -686,6 +698,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       nestRewardTrial,
       cancelledWavePayoutTrial,
       territoryLampTrial: st.territory_lamp_trial === true,
+      territorySiteStrikeTrial: st.territory_site_strike_trial === true,
       frontRenewalTrial: st.front_renewal_trial === true,
       rangedStandoffTrial: st.ranged_standoff_trial,
       fastAllowed: enemyOn === undefined || enemyOn[ENEMY_FAST] === true,

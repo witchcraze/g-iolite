@@ -16,6 +16,7 @@ export const EV_ULTIMATE_HIT_KIND = 23;
 export const EV_ULTIMATE_HIT_NEST_KIND = 24;
 export const EV_ULTIMATE_HEAL_KIND = 25;
 export const EV_GUILD_HIT_KIND = 26;
+export const EV_SITE_STRIKE_KIND = 29;
 export const ULTIMATE_MS = 650;
 export const MAX_ULTIMATE_EFFECTS = 24;
 
@@ -30,7 +31,7 @@ export const MAX_FALLS = 32;
 export const MAX_NUMBERS = 24;
 
 /** The guild has no id of its own; it goes by 0. */
-export type Side = "adventurer" | "enemy" | "nest" | "guild";
+export type Side = "adventurer" | "enemy" | "nest" | "guild" | "lamp";
 
 /** One blow, from the one that strikes to the one it hits. */
 export interface Attack {
@@ -104,13 +105,15 @@ export class CombatEffects {
   private readonly enemyHitAt = new Map<number, number>();
   private readonly nestHitAt = new Map<number, number>();
   private readonly guildHitAt = new Map<number, number>();
+  private readonly lampHitAt = new Map<number, number>();
   private readonly hits: Record<Side, Map<number, number>> = {
     adventurer: this.advHitAt,
     enemy: this.enemyHitAt,
     nest: this.nestHitAt,
     guild: this.guildHitAt,
+    lamp: this.lampHitAt,
   };
-  private readonly damage: Record<Exclude<Side, "guild">, Map<number, number>> = {
+  private readonly damage: Record<Exclude<Side, "guild" | "lamp">, Map<number, number>> = {
     adventurer: new Map(),
     enemy: new Map(),
     nest: new Map(),
@@ -125,6 +128,7 @@ export class CombatEffects {
     this.enemyHitAt.clear();
     this.nestHitAt.clear();
     this.guildHitAt.clear();
+    this.lampHitAt.clear();
     for (const damage of Object.values(this.damage)) damage.clear();
   }
 
@@ -135,6 +139,7 @@ export class CombatEffects {
     toEnemies.clear();
     toNests.clear();
 
+    const toLamps = new Map<number, number>();
     let guildStrike = false;
     let guildEffective = 0;
     for (const ev of events) {
@@ -204,6 +209,29 @@ export class CombatEffects {
             atMs: nowMs,
           });
         }
+      } else if (ev.kind === EV_SITE_STRIKE_KIND) {
+        const targetSide = ev.v2 === 0 ? "guild" : "lamp";
+        const target =
+          targetSide === "guild"
+            ? view.guild
+            : view.territory_lamps?.find((l) => l.id === ev.v2)?.pos;
+        if (targetSide === "guild") {
+          guildStrike = true;
+          guildEffective += ev.v3;
+        } else if (ev.v3 > 0) add(toLamps, ev.v2, ev.v3);
+        const enemy = scene.enemy(ev.v1);
+        if (enemy !== undefined && target !== undefined && ev.v3 > 0) {
+          this.addAttack({
+            side: "enemy",
+            attacker: enemy.id,
+            style: "ranged",
+            targetSide,
+            target: ev.v2,
+            from: enemy.pos,
+            to: target,
+            atMs: nowMs,
+          });
+        }
       } else if (ev.kind === EV_GUILD_HIT_KIND) {
         // Contact alone does not strike or remove the enemy in the trial.
         // Use the explicit hit event, never infer an attacker from lost HP.
@@ -264,6 +292,16 @@ export class CombatEffects {
       this.nestHitAt.set(id, nowMs);
       this.addNumber("nest", id, scene.nest(id), amount, nowMs);
     }
+    for (const [id, amount] of toLamps) {
+      this.lampHitAt.set(id, nowMs);
+      this.addNumber(
+        "lamp",
+        id,
+        view.territory_lamps?.find((l) => l.id === id)?.pos,
+        amount,
+        nowMs,
+      );
+    }
     const before = scene.guildBefore();
     // The tick's guild number includes standing Hikui pressure as before.
     // Trial strikes are explicit, and lethal overflow is not actual damage.
@@ -283,7 +321,13 @@ export class CombatEffects {
     dropBefore(this.ultimates, nowMs - ULTIMATE_MS);
     dropBefore(this.falls, nowMs - FALL_MS);
     dropBefore(this.numbers, nowMs - NUMBER_MS);
-    for (const hits of [this.advHitAt, this.enemyHitAt, this.nestHitAt, this.guildHitAt]) {
+    for (const hits of [
+      this.advHitAt,
+      this.enemyHitAt,
+      this.nestHitAt,
+      this.guildHitAt,
+      this.lampHitAt,
+    ]) {
       for (const [id, atMs] of hits) {
         if (atMs <= nowMs - FLASH_MS) {
           hits.delete(id);
