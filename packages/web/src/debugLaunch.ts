@@ -121,7 +121,8 @@ const SETUP_NOTES: Partial<Record<SetupPresetName, string>> = {
   ability_tp_trial: "対照：能力MP改修・TP上限候補。同じ固定MP育成で部隊別TP購入を有効化。",
   ultimate_growth_trial: "対照：ゴールド4職・女神の必殺技判断。技のMP育成あり。",
   squads_8_trial: "技術試遊：8枠を順番に出撃。通常上限は4部隊。",
-  squads_20_trial: "技術試遊：20枠。採用規模・実端末の動作保証ではありません。",
+  squads_20_trial:
+    "技術試遊：20枠・横スクロールと複数選択で一括移動。通常上限は4部隊。採用規模・実端末の動作保証ではありません。",
   stage7_goddess_trial: "段5戦力・構成で女神を比較する固定準備。段6育成なし。",
 };
 

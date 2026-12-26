@@ -1169,7 +1169,7 @@ body,
   }
 }
 
-/* #532: eight-slot debug trial only; never introduces a normal control. */
+/* #532/#573: named 8/20-slot debug trials only; no normal control. */
 .group-move-row {
   display: flex;
   flex: 1 0 100%;

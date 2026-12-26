@@ -87,7 +87,9 @@ async function bootstrap(): Promise<void> {
 
   const parsedUrl = parseRunUrl(window.location.search);
   const isDebug = parsedUrl.mode === "debug";
-  const groupMoveTrial = isDebug && parsedUrl.setupPreset === "squads_8_trial";
+  const groupMoveTrial =
+    isDebug &&
+    (parsedUrl.setupPreset === "squads_8_trial" || parsedUrl.setupPreset === "squads_20_trial");
   const path = window.location.pathname;
   if (isDebug && !parsedUrl.autoStart) {
     // No game worker, renderer, profile or account until a trial starts.
