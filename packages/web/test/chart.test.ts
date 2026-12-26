@@ -45,21 +45,13 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     const trunk = groups.find((g) => g.kind === "trunk");
     const branches = groups.filter((g) => g.kind === "branch");
     expect(trunk).toBeDefined();
-    expect(trunk!.rows.map((r) => r.id)).toEqual([
-      "squads_2",
-      "squads_3",
-      "squads_4",
-      "squad_limit_up_1",
-      "squad_limit_up_2",
-      "squad_limit_up_3",
-      "squad_limit_up_4",
-    ]);
+    expect(trunk!.rows.map((r) => r.id)).toEqual(["squads_2", "squads_3", "squads_4"]);
     // Branches fork from the trunk, and inside every group each item appears after its prerequisites.
     expect(branches.map((b) => b.rows[0]!.id)).toEqual([
+      "squad_limit_up_1",
       "job_archer",
       "job_mage",
       "job_priest",
-      "job_knight",
       "ability_brace",
       "ability_charge",
     ]);
@@ -118,7 +110,8 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     const after = tuning(["squads_2"]);
     expect(before.start_loot).toBe(0);
     expect(after.start_loot).toBe(0);
-    expect(rows[0]!.changes).toEqual(["敵の数 1.2倍"]);
+    expect(before.spawn_per_window).toBe(after.spawn_per_window);
+    expect(rows[0]!.changes).toEqual([]);
     expect(rows.slice(1, 3).map((row) => row.changes)).toEqual([[], []]);
     expect(rows.find((row) => row.id === "squad_limit_up_4")?.name).toBe("部隊の人数：5人");
     for (const id of ["start_loot_up_1", "start_loot_up_2", "income_up_1", "income_up_2"]) {
@@ -138,20 +131,20 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     }
   });
 
-  it("distinguishes the four item states and shows job prices once 3 per squad is open", () => {
+  it("distinguishes the four item states and shows independent early branches", () => {
     expect(texts({ stars: 2 }).slice(0, 3)).toEqual([
       "MP 3・MPが足りない",
-      "MP 150・先に「部隊の数：2つ」が要る",
-      "MP 300・先に「部隊の数：3つ」が要る",
+      "MP 9・先に「部隊の数：2つ」が要る",
+      "MP 18・先に「部隊の数：3つ」が要る",
     ]);
-    expect(texts({ stars: 150, opened: ["squads_2"] }).slice(0, 3)).toEqual([
+    expect(texts({ stars: 9, opened: ["squads_2"] }).slice(0, 3)).toEqual([
       "開いている",
-      "MP 150 で開けられる",
-      "MP 300・先に「部隊の数：3つ」が要る",
+      "MP 9 で開けられる",
+      "MP 18・先に「部隊の数：3つ」が要る",
     ]);
 
     const upToThree = ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"];
-    const shortRows = chartRows({ ...firstProfile(), stars: 500, opened: upToThree });
+    const shortRows = chartRows({ ...firstProfile(), stars: 5, opened: upToThree });
     for (const jobId of ["job_archer", "job_mage", "job_priest"]) {
       const row = shortRows.find((r) => r.id === jobId)!;
       expect(row.status).toBe("short");
@@ -159,7 +152,7 @@ describe("the unlock chart on the screen (#168, #317)", () => {
       expect(chartStateText(row)).toBe(`MP ${row.price}・MPが足りない`);
     }
 
-    const readyRows = chartRows({ ...firstProfile(), stars: 2000, opened: upToThree });
+    const readyRows = chartRows({ ...firstProfile(), stars: 6, opened: upToThree });
     for (const jobId of ["job_archer", "job_mage", "job_priest"]) {
       const row = readyRows.find((r) => r.id === jobId)!;
       expect(row.status).toBe("available");
@@ -168,7 +161,7 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     }
 
     // Opening in order from squads_2 reaches the first new job.
-    let profile: SavedProfile = { ...firstProfile(), stars: 5000 };
+    let profile: SavedProfile = { ...firstProfile(), stars: 100 };
     for (const id of [...upToThree, "job_archer"]) {
       const row = chartRows(profile).find((r) => r.id === id)!;
       expect(row.status, id).toBe("available");
@@ -284,7 +277,7 @@ describe("ordinary goddess chart disclosure (#319)", () => {
     // gate; rank-3, higher individual unlocks, and later axes are locked.
     expect(goddessReadyCount(g, ids)).toEqual({ total: 5, shared: 1 });
     expect(goddessChoiceStatus(g, "selenite", before.stars)).toBe("未開放・前提あり");
-    expect(goddessChoiceStatus(g, "pyrite", before.stars)).toBe("未開放・次 MP 1200・購入可");
+    expect(goddessChoiceStatus(g, "pyrite", before.stars)).toBe("未開放・次 MP 12・購入可");
     expect(goddessChoiceStatus(g, "iolite", before.stars)).toBe("手数:購入可／反応:購入可");
     const bought = openForNextRun(before, "goddess_rank_2");
     expect(bought.stars).toBe(0);
@@ -304,16 +297,14 @@ describe("ordinary goddess chart disclosure (#319)", () => {
       expect(next, id).not.toBe(p);
       p = next;
     }
-    const balanced = { ...p, stars: 2200 };
-    expect(goddessChoiceStatus(groupOf(balanced), "iolite", 2200)).toBe("手数:上限／反応:購入可");
-    expect(goddessChoiceStatus(groupOf(balanced), "pyrite", 2200)).toBe(
-      "手数:あとMP 1000／反応:購入可",
+    const balanced = { ...p, stars: 18 };
+    expect(goddessChoiceStatus(groupOf(balanced), "iolite", 18)).toBe("手数:上限／反応:購入可");
+    expect(goddessChoiceStatus(groupOf(balanced), "pyrite", 18)).toBe(
+      "手数:あとMP 18／反応:購入可",
     );
     const spent = openForNextRun(balanced, "goddess_level_pyrite_reaction_1");
     expect(spent.stars).toBe(0);
-    expect(goddessChoiceStatus(groupOf(spent), "pyrite", 0)).toBe(
-      "手数:あとMP 3200／反応:あとMP 3200",
-    );
+    expect(goddessChoiceStatus(groupOf(spent), "pyrite", 0)).toBe("手数:あとMP 36／反応:あとMP 36");
   });
 });
 
@@ -336,8 +327,8 @@ describe("ordinary stage-6 selected growth (#486)", () => {
       chartGroups(profile).find((g) => g.kind === "growth")!;
     const locked = growthVisibleRow(first, groupOf(first), growthChoices(first)[0]!);
     expect(locked).toMatchObject({
-      status: "locked",
-      missing: ["部隊の人数：4人"],
+      status: "short",
+      missing: [],
     });
     const acquired = p(["job_level_knight_1", "ability_brace", "ultimate_level_knight_1"]);
     const choices = growthChoices(acquired);
@@ -349,7 +340,7 @@ describe("ordinary stage-6 selected growth (#486)", () => {
     ]);
     const brace = choices.find((c) => c.id === "brace")!;
     const row = growthVisibleRow(acquired, groupOf(acquired), brace);
-    expect(row).toMatchObject({ id: "ability_level_brace_1", price: 3500, status: "available" });
+    expect(row).toMatchObject({ id: "ability_level_brace_1", price: 12, status: "available" });
     expect(row?.changes.join(" ")).toContain("次のランから常時有効");
     expect(row?.changes.join(" ")).not.toContain("TP");
     const technique = choices.find((c) => c.kind === "ultimate_level")!;
@@ -370,17 +361,20 @@ describe("ordinary stage-6 selected growth (#486)", () => {
     const g = (profile: SavedProfile) => chartGroups(profile).find((r) => r.kind === "growth")!;
     const first = firstProfile();
     const starter = growthChoices(first)[0]!;
-    expect(growthChoiceStatus(g(first), starter, first.stars)).toBe("前提あり");
+    expect(growthChoiceStatus(g(first), starter, first.stars)).toBe("あとMP 1");
     expect(readyCount([growthNextRow(g(first), starter)])).toBe(0);
-    const profile = { ...p(["job_level_warrior_3", "job_knight", "ability_brace"]), stars: 3500 };
+    const profile = {
+      ...p(["job_level_warrior_3", "job_knight", "ability_brace", "squad_limit_up_3"]),
+      stars: 12,
+    };
     const choices = growthChoices(profile);
     expect(
       choices.map((c) => [c.kind, c.id, growthChoiceStatus(g(profile), c, profile.stars)]),
     ).toEqual([
       ["job_level", "warrior", "上限"],
-      ["job_level", "knight", "あとMP 2000"],
-      ["ability_level", "brace", "次 MP 3500・購入可"],
-      ["ultimate_level", "knight", "あとMP 2000"],
+      ["job_level", "knight", "あとMP 5488"],
+      ["ability_level", "brace", "次 MP 12・購入可"],
+      ["ultimate_level", "knight", "あとMP 5488"],
     ]);
     expect(readyCount(choices.map((c) => growthNextRow(g(profile), c)))).toBe(1);
     const bought = openForNextRun(profile, "ability_level_brace_1");
@@ -389,7 +383,7 @@ describe("ordinary stage-6 selected growth (#486)", () => {
     expect(readyCount(updated.map((c) => growthNextRow(g(bought), c)))).toBe(0);
     const brace = updated.find((c) => c.kind === "ability_level" && c.id === "brace")!;
     expect(growthNextRow(g(bought), brace)?.id).toBe("ability_level_brace_2");
-    expect(growthChoiceStatus(g(bought), brace, bought.stars)).toBe("あとMP 5500");
+    expect(growthChoiceStatus(g(bought), brace, bought.stars)).toBe("あとMP 24");
     expect(growthVisibleRow(bought, g(bought), brace)?.changes.join(" ")).toContain(
       "次のランから常時有効",
     );

@@ -371,7 +371,15 @@ export function planNormalRun(
       Array.from({ length: base.squad_limit! }, () => ({ squad: index + 1, job })),
     ),
     abilities: lineageAbilityRows(base.unlocked.jobs, base.unlocked.abilities),
-    tuning: { ...base.tuning, start_loot: 0, loot_per_tick: 0 },
+    // Purchase of more allies must not itself strengthen enemies in normal play.
+    // Retain the old TP-era tuning and species gates only in planRun/debug.
+    apex_kinds: [...MORE_MEMBERS_APEX_KINDS],
+    tuning: {
+      ...base.tuning,
+      spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
+      start_loot: 0,
+      loot_per_tick: 0,
+    },
   };
   return { ok: true, value: { ...plan.value, setup } };
 }

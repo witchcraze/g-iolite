@@ -56,14 +56,11 @@ const formation: Formation = {
 describe("normal stage-6 MP growth (#486)", () => {
   it("keeps the common gate separate from acquired content and other optional branches", () => {
     const beforeGate = acquired("job_knight", "ability_brace");
-    for (const id of [
-      "job_level_warrior_1",
-      "job_level_knight_1",
-      "ability_level_brace_1",
-      "ultimate_level_knight_1",
-    ]) {
+    for (const id of ["job_level_knight_1", "ultimate_level_knight_1"]) {
       expect(refusal(beforeGate, id)).toBe(MetaReason.MissingRequirement);
     }
+    expect(openItem(beforeGate, "job_level_warrior_1").ok).toBe(true);
+    expect(openItem(beforeGate, "ability_level_brace_1").ok).toBe(true);
     expect(refusal(gate, "job_level_knight_1")).toBe(MetaReason.MissingRequirement);
     expect(refusal(gate, "ability_level_brace_1")).toBe(MetaReason.MissingRequirement);
     expect(refusal(gate, "ultimate_level_knight_1")).toBe(MetaReason.MissingRequirement);

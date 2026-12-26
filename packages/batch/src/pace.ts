@@ -383,7 +383,8 @@ export function drawPace(
       });
       profile = applyRunResult(profile, run);
       while (at < items.length) {
-        const next = openItem(profile, items[at]!.id);
+        // The TP-era pace driver must buy from the same historical chart as its played states.
+        const next = openItem(profile, items[at]!.id, legacyChartV5());
         if (!next.ok) {
           break;
         }

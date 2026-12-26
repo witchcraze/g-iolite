@@ -54,13 +54,8 @@ describe("goddess identity and acquisition candidate (#319)", () => {
     for (const { id, tier } of goddessIdentities()) {
       if (id === INITIAL_GODDESS_ID) continue;
       const needs = ancestors(`goddess_${id}`);
-      expect(needs).toContain(
-        tier === "apprentice"
-          ? "squad_limit_up_2"
-          : tier === "upper"
-            ? "goddess_rank_2"
-            : "goddess_rank_3",
-      );
+      if (tier === "apprentice") expect(needs).toEqual([]);
+      else expect(needs).toContain(tier === "upper" ? "goddess_rank_2" : "goddess_rank_3");
     }
   });
 
@@ -84,13 +79,11 @@ describe("goddess identity and acquisition candidate (#319)", () => {
             axis,
             level: index + 1,
           });
-          expect(row.requires).toEqual([
-            index === 0
-              ? id === INITIAL_GODDESS_ID
-                ? "squad_limit_up_2"
-                : `goddess_${id}`
-              : `${prefix}_${index}`,
-          ]);
+          expect(row.requires).toEqual(
+            index === 0 && id === INITIAL_GODDESS_ID
+              ? []
+              : [index === 0 ? `goddess_${id}` : `${prefix}_${index}`],
+          );
         }
       }
     }

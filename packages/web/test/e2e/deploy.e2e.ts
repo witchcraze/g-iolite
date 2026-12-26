@@ -1158,7 +1158,7 @@ test("rank-conditioned purchase and legacy ability survive normal Worker and rel
  * reading; test-only startup does not alter growth or Worker behavior. */
 function growthFixture(...items: string[]) {
   const chart = defaultChart();
-  const ids = new Set(items);
+  const ids = new Set([...items, "squads_4", "squad_limit_up_3"]);
   for (const id of ids)
     chart.find((row) => row.id === id)!.requires.forEach((need) => ids.add(need));
   return {
@@ -1179,7 +1179,7 @@ test("growth picker reveals other available targets before selecting them (#570)
 }) => {
   const prior = {
     ...growthFixture("job_level_warrior_3", "job_knight", "ability_brace"),
-    stars: 3500,
+    stars: 12,
   };
   await page.addInitScript((profile) => {
     if (localStorage.getItem("g-iolite.profile") === null)
@@ -1196,14 +1196,14 @@ test("growth picker reveals other available targets before selecting them (#570)
   await expect(picker).toHaveValue("job_level:warrior");
   const option = (value: string) => picker.locator(`option[value="${value}"]`);
   await expect(option("job_level:warrior")).toContainText("Lv3/3・上限");
-  await expect(option("job_level:knight")).toContainText("あとMP 2000");
-  await expect(option("ultimate_level:knight")).toContainText("あとMP 2000");
-  await expect(option("ability_level:brace")).toContainText("次 MP 3500・購入可");
+  await expect(option("job_level:knight")).toContainText("あとMP 5488");
+  await expect(option("ultimate_level:knight")).toContainText("あとMP 5488");
+  await expect(option("ability_level:brace")).toContainText("次 MP 12・購入可");
   await picker.selectOption("ability_level:brace");
   await dialog.locator('[data-item="ability_level_brace_1"]').getByRole("button").click();
   await expect(disclosure).toContainText("購入可 0件");
   await expect(picker).toHaveValue("ability_level:brace");
-  await expect(option("ability_level:brace")).toContainText("Lv1/3・あとMP 5500");
+  await expect(option("ability_level:brace")).toContainText("Lv1/3・あとMP 24");
   await expect(dialog.locator('[data-item="ability_level_brace_2"]')).toHaveAttribute(
     "data-status",
     "short",
@@ -1286,7 +1286,7 @@ test("ordinary growth disclosure shows only acquired selected next level and per
   }
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
   expect(saved.schema_version).toBe(6);
-  expect(saved.stars).toBe(35500);
+  expect(saved.stars).toBe(38988);
   expect(saved.opened).toEqual(
     expect.arrayContaining([
       "job_level_knight_1",

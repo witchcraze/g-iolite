@@ -93,7 +93,7 @@ for (const viewport of [
       await unlockButton.tap();
       await expect(balance).toHaveText("MP：0");
       const next = formation.locator('[data-item="squads_3"]');
-      await expect(next).toContainText("MP 150・MPが足りない");
+      await expect(next).toContainText("MP 9・MPが足りない");
       await expect(next.getByRole("button", { name: /開ける/ })).toBeDisabled();
       const saved = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
       const imported = readProfile(JSON.stringify(START_SAVE));

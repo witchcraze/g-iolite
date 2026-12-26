@@ -172,6 +172,56 @@ const abilityItems: Chart = JOB_BRANCHES.flatMap((b) => {
 export const GROWTH_GATE_REQUIRES = ["squad_limit_up_3"] as const;
 const LEGACY_GROWTH_GATE = ["squad_limit_up_3", "income_up_1"] as const;
 
+// #597: normal-only early pacing. IDs and their effects are unchanged so
+// previously acquired rows remain acquired; historical chart prices/gates stay frozen.
+type EarlyPacing = Pick<ChartItem, "price"> & Partial<Pick<ChartItem, "stage" | "requires">>;
+const EARLY_PACING: Readonly<Record<string, EarlyPacing>> = {
+  squads_3: { price: 9 },
+  squads_4: { price: 18 },
+  squad_limit_up_1: { stage: 2, price: 3, requires: [] },
+  squad_limit_up_2: { price: 12 },
+  squad_limit_up_3: { price: 36 },
+  squad_limit_up_4: { price: 72 },
+  job_archer: { stage: 2, price: 6, requires: [] },
+  job_mage: { stage: 2, price: 6, requires: [] },
+  job_priest: { stage: 2, price: 6, requires: [] },
+  ability_brace: { stage: 2, price: 4, requires: [] },
+  ability_snipe: { stage: 3, price: 9 },
+  ability_fireball: { stage: 3, price: 9 },
+  ability_blessing: { stage: 3, price: 9 },
+  job_level_warrior_1: { price: 1, requires: [] },
+  job_level_warrior_2: { price: 4 },
+  job_level_warrior_3: { price: 12 },
+};
+
+function normalPacing(row: ChartItem): ChartItem {
+  const early = EARLY_PACING[row.id];
+  if (early !== undefined) return { ...row, ...early };
+  const e = row.effect;
+  const basic = JOB_BRANCHES.find((b) =>
+    e.kind === "job_level"
+      ? b.job === e.job
+      : e.kind === "ability_level"
+        ? b.first === e.ability
+        : false,
+  );
+  if (basic !== undefined && e.kind === "job_level") {
+    return {
+      ...row,
+      price: [9, 18, 36][e.level - 1]!,
+      ...(e.level === 1 ? { requires: [`job_${basic.job}`] } : {}),
+    };
+  }
+  if (basic !== undefined && e.kind === "ability_level") {
+    return {
+      ...row,
+      price: [12, 24, 48][e.level - 1]!,
+      ...(e.level === 1 ? { requires: [`ability_${basic.first}`] } : {}),
+    };
+  }
+  return row;
+}
+
 function growthLine(
   idPrefix: string,
   basePrice: number,
@@ -195,7 +245,7 @@ function growthLine(
 /** Each acquired item has its own MP line; prices and gate are trial values. */
 export function growthChartItems(legacy = false): Chart {
   const gate = legacy ? LEGACY_GROWTH_GATE : GROWTH_GATE_REQUIRES;
-  return [
+  const rows = [
     ...JOB_BRANCHES.flatMap((b) =>
       [b.job, ...b.upper].flatMap((job) =>
         growthLine(
@@ -233,6 +283,7 @@ export function growthChartItems(legacy = false): Chart {
       ),
     ),
   ];
+  return legacy ? rows : rows.map(normalPacing);
 }
 
 function ids(items: Chart): string[] {
@@ -290,12 +341,17 @@ const LEGACY_V5_CHART: Chart = [
   ...goddessChartItems(true),
 ];
 
+const NORMAL_GODDESS_ROWS = new Map(goddessChartItems().map((row) => [row.id, row]));
 const NORMAL_CHART: Chart = LEGACY_V5_CHART.filter(
   (row) => row.id !== "ability_slots_2" && !Object.hasOwn(RETIRED_MP_REFUNDS, row.id),
-).map((row) => ({
-  ...row,
-  requires: row.requires.filter((id) => !Object.hasOwn(RETIRED_MP_REFUNDS, id)),
-}));
+).map(
+  (row) =>
+    NORMAL_GODDESS_ROWS.get(row.id) ??
+    normalPacing({
+      ...row,
+      requires: row.requires.filter((id) => !Object.hasOwn(RETIRED_MP_REFUNDS, id)),
+    }),
+);
 
 export function defaultChart(): Chart {
   return NORMAL_CHART;
