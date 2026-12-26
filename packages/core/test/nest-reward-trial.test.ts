@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultSetup,
+  JobTier,
   EV_NEST_DESTROY,
   newSim,
   runSim,
@@ -8,8 +9,9 @@ import {
   type Setup,
   type Vec,
 } from "../src/index.js";
-import { ENEMY_NORMAL, tables } from "../src/params.js";
+import { ENEMY_NORMAL, ENEMY_RANGED, ENEMY_STRONG, ENEMY_FAST, tables } from "../src/params.js";
 import { resolveSetup } from "../src/setup.js";
+import { stage4JobSetup } from "../src/meta/index.js";
 import { resolveTuning } from "../src/tuning.js";
 
 interface Nest {
@@ -293,5 +295,107 @@ describe("cancelled booked-wave payout trial (#561)", () => {
         expect(s.result().record.loot_kills_centi).toBe(0);
         expect(c.pending).toEqual([]);
       }
+  });
+});
+
+// #579: the named standoff condition is the only newly valid pairing.
+describe("standoff + booked-wave payout comparison", () => {
+  const control: Setup = {
+    ...stage4JobSetup(JobTier.Bronze),
+    nest_composition: true,
+    enemy_kinds: ["normal", "strong", "fast", "ranged"],
+    ranged_standoff_trial: "standoff",
+  };
+  const combined: Setup = { ...control, cancelled_wave_payout_trial: true };
+  it("opens only the standoff pairing and preserves individual controls", () => {
+    expect(validateSetup(control)).toEqual([]);
+    expect(validateSetup(combined)).toEqual([]);
+    expect(resolveSetup(combined).resolved.tuning).toEqual(resolveSetup(control).resolved.tuning);
+    for (const conflict of [
+      { ranged_standoff_trial: "early" },
+      { ranged_standoff_trial: undefined },
+      { nest_composition: false },
+      { enemy_kinds: ["normal"] },
+      { guild_attack_trial: true },
+      { front_renewal_trial: true },
+      { nest_reward_trial: true },
+      { ability_tp_trial: true },
+    ] as const)
+      expect(validateSetup({ ...combined, ...conflict })).toContain(
+        "core: setup: cancelled_wave_payout_trial is a separate playtest",
+      );
+    expect(newSim({ seed: 1, setup: control }).stateHashHex()).not.toBe(
+      newSim({ seed: 1, setup: combined }).stateHashHex(),
+    );
+  });
+
+  it("credits weighted actual mixed bookings before credit changes stage/counter; existing foes/other origin/zero/duplicate unchanged", () => {
+    type Probe = Inside & {
+      depth: number;
+      destroyed: number;
+      tickNum: number;
+      guild: Vec;
+      stage(): number;
+      spawnDue(): void;
+    };
+    const seeded = (setup: Setup) => {
+      const events: number[][] = [];
+      const sim = newSim({ seed: 1, setup }, (...e) => events.push(e));
+      const c = sim as unknown as Probe;
+      c.depth = 7;
+      c.destroyed = 2;
+      c.tickNum = 40;
+      return { sim, c, events };
+    };
+    const kinds = [ENEMY_NORMAL, ENEMY_RANGED, ENEMY_STRONG, ENEMY_FAST],
+      weight = 1333;
+    const reference = seeded(control);
+    const amounts = kinds.map((kind) => {
+      const before = reference.sim.result().record.loot_kills_centi;
+      const e = reference.c.enemies[reference.c.addEnemy(kind, 6, reference.c.guild, weight)]!;
+      reference.c.kill(e);
+      return reference.sim.result().record.loot_kills_centi - before;
+    });
+    const expected = amounts.reduce((n, x) => n + x, 0);
+    expect(expected).toBeGreaterThan(0);
+    const arms = [control, combined].map((setup) => {
+      const { sim, c, events } = seeded(setup);
+      const [target, other, empty] = c.nests;
+      const already = c.enemies[c.addEnemy(ENEMY_RANGED, 6, c.guild, 1000)]!;
+      already.nest = target!.id;
+      const due = c.newSpawn(target!, 41, true, kinds.length, 0, weight);
+      due.kinds = kinds.slice();
+      const otherDue = c.newSpawn(other!, 42, false, 1, 0, 1000);
+      c.pending.push(due, otherDue);
+      const before = c.loot;
+      c.destroyNest(target!);
+      expect(c.pending).toEqual([otherDue]);
+      expect(c.pending[0]).toBe(otherDue);
+      expect(c.enemies).toContain(already);
+      expect(c.destroyed).toBe(3);
+      const payout = setup.cancelled_wave_payout_trial ? expected : 0;
+      expect(c.loot - before).toBe(payout);
+      c.destroyNest(target!);
+      expect(c.loot - before).toBe(payout);
+      c.destroyNest(empty!);
+      expect(c.loot - before).toBe(payout);
+      expect(c.destroyed).toBe(4);
+      expect(events.filter((e) => e[1] === EV_NEST_DESTROY).map((e) => e[4])).toEqual([payout, 0]);
+      const result = sim.result();
+      expect(result.record.loot_nests_centi ?? 0).toBe(payout);
+      return {
+        result,
+        events: events.map((e) => (e[1] === EV_NEST_DESTROY ? [...e.slice(0, 4), 0] : e)),
+        loot: c.loot,
+      };
+    });
+    expect(arms[0]!.events).toEqual(arms[1]!.events);
+    const [a, b] = arms.map((x) => x.result);
+    const { loot_nests_centi: _payout, ...bRecord } = b!.record;
+    expect(_payout).toBe(expected);
+    expect(bRecord).toEqual(a!.record);
+    for (const key of ["score", "depth", "kills", "nests_destroyed", "apex_kills"] as const)
+      expect(b![key]).toBe(a![key]);
+    expect(arms[1]!.loot - arms[0]!.loot).toBe(expected);
   });
 });

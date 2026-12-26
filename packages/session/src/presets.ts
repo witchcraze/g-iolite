@@ -154,6 +154,11 @@ const SETUP_PRESETS = {
     setup: () => rangedStandoffTrialSetup("standoff"),
     goddess: BotKind.CompositionGoddess,
   },
+  // #579: exactly the existing standoff comparison plus cancelled-wave payout.
+  ranged_standoff_cancelled_wave_payout: {
+    setup: () => ({ ...rangedStandoffTrialSetup("standoff"), cancelled_wave_payout_trial: true }),
+    goddess: BotKind.CompositionGoddess,
+  },
   jobs_silver: {
     setup: () => jobTierTrial(SILVER_JOBS),
     goddess: DEFAULT_ADJUTANT_KIND,

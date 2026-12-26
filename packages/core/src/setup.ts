@@ -74,7 +74,7 @@ export interface Setup {
   readonly guild_attack_trial?: boolean;
   /** Explicit reward-timing playtest (#495), not a normal tuning or unlock. */
   readonly nest_reward_trial?: boolean;
-  /** #561: actual pending cancelled heads paid nominal TP only, explicit debug comparison. */
+  /** #561/#579: actual pending cancelled heads paid nominal TP only, explicit debug comparison. */
   readonly cancelled_wave_payout_trial?: boolean;
   /** Explicit front renewal playtest (#500) on the guild-attack control. */
   readonly front_renewal_trial?: boolean;
@@ -607,13 +607,18 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     add("cancelled_wave_payout_trial must be true or false");
   }
   const cancelledWavePayoutTrial = st.cancelled_wave_payout_trial === true;
+  // #579: only the measured standoff combination may share the existing
+  // composition/early-exposure machinery. The separate early and composition
+  // controls remain isolated; their flags alone do not unlock this pairing.
+  const standoffPayout =
+    st.ranged_standoff_trial === "standoff" && st.nest_composition === true && rangedAllowed;
   if (
     cancelledWavePayoutTrial &&
     (st.nest_reward_trial === true ||
-      st.nest_composition === true ||
+      (!standoffPayout &&
+        (st.nest_composition === true || st.ranged_standoff_trial !== undefined)) ||
       st.guild_attack_trial === true ||
       st.front_renewal_trial === true ||
-      st.ranged_standoff_trial !== undefined ||
       st.ability_tp_trial === true)
   ) {
     add("cancelled_wave_payout_trial is a separate playtest");

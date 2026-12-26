@@ -162,6 +162,7 @@ docker compose run --rm node npm run build:web
 - [旧内側の闇だまり更新](http://localhost:4173/?mode=debug&setup=front_renewal_trial)：速敵の拠点優先・残留を対照に、輪の拡張時に最古内側1つを予告し60秒後から新規出現予約を停止、予約済みを排出し自然終了する仮候補（#500）。能動撃破は既存の報酬、自然終了は報酬なし。
 - [闇だまり攻略TP前倒し](http://localhost:4173/?mode=debug&setup=nest_reward_trial)：ゴールド4職の試遊と同じ初期編成・敵・女神判断seedで、巣撃破時に80 TPをすぐ受け取り、その後の普通敵報酬の巣ボーナスを65→64%とする仮候補（#495）。通常の報酬・MP・保存は変更しない。
 - 確定済み取消波の名目TP追加（#561、別候補）：[段4銅・対照](http://localhost:4173/?mode=debug&setup=stage4_bronze&seed=1) / [段4銅・候補](http://localhost:4173/?mode=debug&setup=stage4_bronze_cancelled_wave_payout&seed=1)、[段5金1枠・対照](http://localhost:4173/?mode=debug&setup=stage5_slots_1&seed=1) / [段5金1枠・候補](http://localhost:4173/?mode=debug&setup=stage5_slots_1_cancelled_wave_payout&seed=1)。女神OFFの初期状態で同じシード・編成を手動比較し、闇だまり破壊直後に何を買えるか、その後の攻守を確認。名目TPは確定済み未出現敵だけの追加払い（予算中立・将来全敵の報酬ではない）。金の早攻めで悪化した測定例もあり、正式採用前の試遊。通常MP・保存なし。
+- 遠撃ち・実射程索敵と確定取消波TPの組合せ（#579）：[対照](http://localhost:4173/?mode=debug&setup=ranged_standoff_trial&seed=1) / [候補](http://localhost:4173/?mode=debug&setup=ranged_standoff_cancelled_wave_payout&seed=1)（101も比較済み）。同じ段4銅・女神既定OFFで、確定済み取消波だけ名目TPを追加。#577の隔離比較では早攻め2シードで得点増、初巣TPは0、被害・生存が悪化した例もあります。正式採用前の試遊、通常MP・保存なし。
 - [敵拠点別の構成・相性女神](http://localhost:4173/?mode=debug&setup=nest_composition_trial)：群れ・強敵・速敵の構成、出現予告と派遣先の判断を試す。
 - [複数アビリティ枠](http://localhost:4173/?mode=debug&setup=ability_slots_trial)：1〜3枠の固定装備を試す。
 - [職基礎MP改修](http://localhost:4173/?mode=debug&setup=job_growth_trial)：階級別の購入段を同系統の基礎HP/攻撃へ共有する試遊。このURLは通常購入・保存に影響しない。
@@ -258,6 +259,7 @@ TRUSTED_PROXIES=1
   - `front_renewal_trial`：対照 `guild_attack_trial` にflagのみ追加（同じ女神派生seed）。地図の更新予告は60秒後の予約停止を示し、消滅時刻の保証ではない。既予約を排出した次のtick以降に自然終了し、現ringへ通常補充。攻撃で先に破壊した場合は従来の攻略報酬、自然終了は撃破・点・TP・深度・敵強化なし。通常セーブ/MPなし、攻略TP前倒し候補とは独立。正式採用前の試遊。
   - `ranged_enemy_trial`：進行早送り・新種確認（#416）。基本4職の試遊で巣/深さ・敵の成長などをデバッグ用に変更し、遠距離の強敵が少数から増える段階を短時間で確認する。射程170の候補は通常準備に出ず、MP・保存なし。通常のバランス値ではない。
   - `ranged_early_trial` / `ranged_standoff_trial`：#534で測定した対照と候補の同じ段4ブロンズ通常由来準備（4職・3人まで、初期戦士1人、TP600・毎秒TP5、灯喰いあり）。両方とも深さ4以降に決定する次の波から遠撃ちを普通枠の5%と置換し、候補だけ巣由来の遠撃ちの索敵を実射程まで広げる。例：`/?mode=debug&setup=ranged_early_trial&seed=1` と `/?mode=debug&setup=ranged_standoff_trial&seed=1`（101も比較済み）。女神は既定OFF、弓部隊を出撃させ、遠撃ちに対して待つ場合と前進して射程に入る場合を見比べる。両腕とも既存通常の出現条件ではなく、旧早送り試遊とは別。通常セーブ・MPへの影響なし。正式採用・人の試遊は未済。
+  - `ranged_standoff_cancelled_wave_payout`：対照 `ranged_standoff_trial` に `cancelled_wave_payout_trial` のみ追加した明示比較。既存2候補の仕様・価格・出現波・索敵・女神設定は同一、他の試遊との混合は禁止。詳細デバッグ表示をONにすると攻略TPログ、結果画面で実獲得量を確認できます。早期攻略の得点増と生存・被害悪化が混在するため正式採用は未決。
   - `first_play`：初回の状態（戦士と弓使いだけ・アビリティなし。M1 の測り方のためのもの、試作仕様 §5.2.6）
   - `first_state`：開放前の最初の状態（部隊1つ・1人まで・戦士だけ、値は仮、試作仕様 §4.4）
   - `squads_2`・`squads_3`・`squads_4`：開放の段2。最初の状態の部隊を2〜4つに増やし、最初のともしびを変えたもの（名前と値は仮、#143、#134）
