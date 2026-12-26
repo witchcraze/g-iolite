@@ -946,6 +946,7 @@ test("guild attack trial isolates the real Worker and distinguishes surviving co
     .poll(() => starts(page))
     .toMatchObject([{ setup: runFromProfile(SAVE).setup, playMode: "normal" }]);
   expect((await starts(page))[0]!.setup?.guild_attack_trial).toBeUndefined();
+  expect((await starts(page))[0]!.setup?.guild_attack_rules).toBe("persistent");
   await page.goto("/?mode=debug");
   const setup = chooser(page).getByLabel("試遊する準備");
   await expect(setup.locator('option[value="guild_attack_trial"]')).toContainText("速敵の拠点優先");

@@ -223,6 +223,7 @@ export function isCurrentNormalReplay(replay: SessionReplay): boolean {
     replay.rules_version === RULES_VERSION &&
     replay.setup.territory_rules === "normalized" &&
     replay.setup.nest_composition_rules === "profiled" &&
+    replay.setup.guild_attack_rules === "persistent" &&
     replay.setup.economy_rules === "none" &&
     replay.setup.ability_rules === "lineage_passive" &&
     replay.normal_economy_schema_version === 1 &&
@@ -260,6 +261,7 @@ export function normalRunStars(result: Result, replay: SessionReplay): RunStars 
   if (
     !isCurrentNormalReplay(replay) ||
     result.economy_rules !== "none" ||
+    result.guild_attack_rules !== "persistent" ||
     result.ability_rules !== "lineage_passive" ||
     result.seed !== replay.seed ||
     result.hash !== replay.hash ||

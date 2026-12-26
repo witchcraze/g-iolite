@@ -1,3 +1,4 @@
+import { planNormalRun, firstFormation, openRange, newProfile } from "../src/meta/index.js";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TUNING } from "../src/tuning.js";
 import {
@@ -88,15 +89,31 @@ const base: Setup = {
   tuning: { terrain_land_count: 0, spawn_per_window: 0, guild_durability: 10000 },
 };
 const trial = { ...base, guild_attack_trial: true };
-function fixed(seed: number, on = true, taunt = false, tuning: Setup["tuning"] = {}) {
+function fixed(
+  seed: number,
+  on: boolean | "normal" = true,
+  taunt = false,
+  tuning: Setup["tuning"] = {},
+) {
+  const profile = newProfile();
+  const range = openRange(profile);
+  if (!range.ok) throw new Error("initial range");
+  const plan = planNormalRun(profile, firstFormation(range.value));
+  if (!plan.ok) throw new Error("initial plan");
+  const candidate = on === "normal" ? plan.value.setup : on ? trial : base;
   const events: number[][] = [];
   const sim = newSim(
     {
       seed,
       setup: {
-        ...(on ? trial : base),
+        ...candidate,
         abilities: taunt ? [{ job: "warrior", ability: "taunt" }] : [],
-        tuning: { ...base.tuning, ...tuning },
+        tuning: {
+          ...candidate.tuning,
+          ...base.tuning,
+          ...(on === "normal" ? { guild_damage_ratio: 1 } : {}),
+          ...tuning,
+        },
       },
     },
     (...event) => events.push(event),
@@ -118,8 +135,8 @@ function fixed(seed: number, on = true, taunt = false, tuning: Setup["tuning"] =
     a.hp = 0;
     a.reviveAt = 1000;
   };
-  const spawn = (kind: number, x = 0, y = 0, nest = 1, weight = 1000) => {
-    const e = c.enemies[c.addEnemy(kind, 0, at(x, y), weight)]!;
+  const spawn = (kind: number, x = 0, y = 0, nest = 1, weight = 1000, stage = 0) => {
+    const e = c.enemies[c.addEnemy(kind, stage, at(x, y), weight)]!;
     e.nest = nest;
     return e;
   };
@@ -478,4 +495,52 @@ describe("guild attack trial (#463)", () => {
       }
     });
   }
+});
+
+describe("canonical ordinary persistent strikes (#606)", () => {
+  it("uses a unique contact and repeated strikes, with the shared enemy interval", () => {
+    const f = fixed(1, "normal");
+    f.down();
+    const e = f.spawn(ENEMY_FAST);
+    f.run(21);
+    const raw = tables.enemies[ENEMY_FAST]!.attack;
+    expect(f.events.filter((x) => x[1] === EV_ARRIVE)).toHaveLength(1);
+    expect(f.events.filter((x) => x[1] === EV_GUILD_HIT)).toEqual(
+      [0, 10, 20].map((t) => [t, EV_GUILD_HIT, e.id, raw, raw]),
+    );
+    expect(f.c.enemies).toContain(e);
+    expect(f.sim.view().guild_durability).toBe(10000 - 3 * raw);
+  });
+  it("linear late structure damage counts represented bodies rather than exponential individual attack", () => {
+    const f = fixed(1, "normal", false, { guild_durability: 2228 });
+    f.down();
+    const a = f.spawn(ENEMY_FAST, 0, 0, 1, 1000, 28);
+    const b = f.spawn(ENEMY_FAST, 0, 0, 1, 1000, 28);
+    expect(a.attack).toBeGreaterThan(488);
+    f.run(1);
+    expect(f.events.filter((x) => x[1] === EV_GUILD_HIT)).toEqual([
+      [0, EV_GUILD_HIT, a.id, 488, 488],
+      [0, EV_GUILD_HIT, b.id, 488, 488],
+    ]);
+    expect(f.sim.view().guild_durability).toBe(1252);
+    expect(f.sim.over()).toBe(false);
+    const g = fixed(1, "normal", false, { guild_durability: 4000 });
+    g.down();
+    for (let i = 0; i < 40; i++) g.spawn(ENEMY_FAST, 0, 0, 1, 1000, 28);
+    g.run(1);
+    const hits = g.events.filter((x) => x[1] === EV_GUILD_HIT);
+    expect(hits).toHaveLength(40);
+    expect(hits.every((x) => x[3] === 488)).toBe(true);
+    expect(hits.reduce((n, x) => n + x[4]!, 0)).toBe(4000);
+    expect(g.sim.view().guild_durability).toBe(0);
+    expect(g.sim.over()).toBe(true);
+    expect(g.c.enemies.filter((e) => e.nest === 1)).toHaveLength(40);
+    const w = fixed(1, "normal");
+    w.down();
+    const enemy = w.spawn(ENEMY_FAST, 0, 0, 1, 3000, 28);
+    w.run(1);
+    expect(w.events.filter((x) => x[1] === EV_GUILD_HIT)).toEqual([
+      [0, EV_GUILD_HIT, enemy.id, 1464, 1464],
+    ]);
+  });
 });

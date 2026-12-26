@@ -869,6 +869,7 @@ export class Sim {
       fnvInt(h, a.arrived ? 1 : 0);
     }
     if (this.setup.guildAttackTrial) fnvString(h, "guild_attack_trial");
+    if (this.setup.guildAttackRules) fnvString(h, "guild_attack_rules:persistent");
     if (this.setup.nestRewardTrial) fnvString(h, "nest_reward_trial");
     if (this.setup.cancelledWavePayoutTrial) fnvString(h, "cancelled_wave_payout_trial");
     if (this.setup.territoryRules !== undefined) fnvString(h, "territory_rules:normalized");
@@ -905,7 +906,7 @@ export class Sim {
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i]!;
       fnvInt(h, e.id);
-      if (this.setup.guildAttackTrial) fnvInt(h, e.guildContact ? 1 : 0);
+      if (this.setup.guildAttackEnabled) fnvInt(h, e.guildContact ? 1 : 0);
       if (this.setup.rangedAllowed) fnvInt(h, e.kind);
       fnvInt(h, e.pos.x);
       fnvInt(h, e.pos.y);
@@ -980,6 +981,7 @@ export class Sim {
       adventurers: this.advs.length,
       loot: Math.trunc(this.loot / 100),
       ...(this.setup.economyRules === "none" ? { economy_rules: "none" as const } : {}),
+      ...(this.setup.guildAttackRules ? { guild_attack_rules: this.setup.guildAttackRules } : {}),
       ...(this.setup.abilityRules === "lineage_passive"
         ? { ability_rules: "lineage_passive" as const }
         : {}),
@@ -3634,7 +3636,7 @@ export class Sim {
    * picker, which may have different chase and attack ranges. */
   private prefersGuild(e: Enemy, t: number): boolean {
     return (
-      this.setup.guildAttackTrial &&
+      this.setup.guildAttackEnabled &&
       e.nest !== 0 &&
       e.kind === ENEMY_FAST &&
       !(t >= 0 && this.st[t]!.tauntR > 0 && within(e.pos, this.advs[t]!.pos, this.st[t]!.tauntR))
@@ -4396,7 +4398,7 @@ export class Sim {
         if (dx <= r && dx >= -r) {
           const dy = e.pos.y - gy;
           if (dy <= r && dy >= -r && dx * dx + dy * dy < lim) {
-            if (!this.setup.guildAttackTrial) {
+            if (!this.setup.guildAttackEnabled) {
               const damage = e.attack * this.tuning.guild_damage_ratio;
               this.recordGuildIntrusion(Math.min(Math.max(0, this.guildHP), damage));
               this.guildHP -= damage;
@@ -4413,10 +4415,21 @@ export class Sim {
             // already absent from this list; an enemy who attacked an adventurer
             // cannot attack the guild again in the same tick.
             if (e.cooldown === 0) {
-              const damage = e.attack * this.tuning.guild_damage_ratio;
+              // Individual combat keeps exponential growth. Structure pressure grows
+              // linearly with the spawn stage and represented enemy count (#606).
+              const persistent = this.setup.guildAttackRules === "persistent";
+              const damage = persistent
+                ? Math.trunc(
+                    (tables.enemies[e.kind]!.attack *
+                      (100 + e.stage * this.tuning.stat_step_percent) *
+                      e.weight *
+                      this.tuning.guild_damage_ratio) /
+                      100000,
+                  )
+                : e.attack * this.tuning.guild_damage_ratio;
               const effective = Math.min(Math.max(0, this.guildHP), damage);
               this.recordGuildIntrusion(effective);
-              this.guildHP -= damage;
+              this.guildHP -= persistent ? effective : damage;
               e.cooldown = tables.enemies[e.kind]!.interval;
               this.event3(EV_GUILD_HIT, e.id, damage, effective);
             }
@@ -4481,6 +4494,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.nest_composition_rules !== undefined
       ? { nest_composition_rules: s.nest_composition_rules }
       : {}),
+    ...(s.guild_attack_rules !== undefined ? { guild_attack_rules: s.guild_attack_rules } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
     ...(s.cancelled_wave_payout_trial !== undefined

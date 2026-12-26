@@ -132,6 +132,8 @@ export function deriveAdjutantSeed(setup: Setup, squad: number): number {
   if (setup.nest_composition === true) {
     h = fnv1aUpdate(h, "nest_composition:1|");
   }
+  if (setup.guild_attack_rules === "persistent")
+    h = fnv1aUpdate(h, "guild_attack_rules:persistent|");
   if (setup.guild_attack_trial === true) {
     h = fnv1aUpdate(h, "guild_attack_trial:1|");
   }
@@ -205,6 +207,7 @@ function cloneSetup(s: Setup): Setup {
     ...(s.nest_composition_rules !== undefined
       ? { nest_composition_rules: s.nest_composition_rules }
       : {}),
+    ...(s.guild_attack_rules !== undefined ? { guild_attack_rules: s.guild_attack_rules } : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
     ...(s.cancelled_wave_payout_trial !== undefined
@@ -513,6 +516,9 @@ export class Session {
     }
     if (this.setup.territory_rules !== undefined && this.normalOrigin === undefined) {
       throw new RangeError("session: territory_rules requires an exact normal origin");
+    }
+    if (this.setup.guild_attack_rules !== undefined && this.normalOrigin === undefined) {
+      throw new RangeError("session: guild_attack_rules requires an exact normal origin");
     }
     if (this.setup.nest_composition_rules !== undefined && this.normalOrigin === undefined) {
       throw new RangeError("session: nest_composition_rules requires an exact normal origin");

@@ -82,6 +82,8 @@ export interface Setup {
   readonly nest_composition_rules?: "profiled";
   /** Explicit composition playtest (#463): nest-born enemies keep attacking the guild after contact. */
   readonly guild_attack_trial?: boolean;
+  /** Canonical normal recurring structure attacks (#606). */
+  readonly guild_attack_rules?: "persistent";
   /** Explicit reward-timing playtest (#495), not a normal tuning or unlock. */
   readonly nest_reward_trial?: boolean;
   /** #561/#579: actual pending cancelled heads paid nominal TP only, explicit debug comparison. */
@@ -332,6 +334,8 @@ export interface ResolvedSetup {
   readonly nestComposition: boolean;
   readonly nestCompositionRules?: "profiled";
   readonly guildAttackTrial: boolean;
+  readonly guildAttackRules?: "persistent";
+  readonly guildAttackEnabled: boolean;
   readonly nestRewardTrial: boolean;
   readonly cancelledWavePayoutTrial: boolean;
   readonly territoryRules?: "normalized";
@@ -648,6 +652,19 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
     add("nest_composition must be true or false");
   }
 
+  if (st.guild_attack_rules !== undefined && st.guild_attack_rules !== "persistent") {
+    add("guild_attack_rules must be persistent");
+  }
+  if (
+    st.guild_attack_rules === "persistent" &&
+    (st.nest_composition_rules !== "profiled" ||
+      st.territory_rules !== "normalized" ||
+      st.economy_rules !== "none" ||
+      st.ability_rules !== "lineage_passive" ||
+      st.guild_attack_trial !== undefined)
+  ) {
+    add("guild_attack_rules requires canonical ordinary rules, not debug flags");
+  }
   if (st.guild_attack_trial !== undefined && typeof st.guild_attack_trial !== "boolean") {
     add("guild_attack_trial must be true or false");
   }
@@ -821,6 +838,8 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       nestComposition: st.nest_composition === true || st.nest_composition_rules === "profiled",
       nestCompositionRules: st.nest_composition_rules,
       guildAttackTrial: st.guild_attack_trial === true,
+      guildAttackRules: st.guild_attack_rules,
+      guildAttackEnabled: st.guild_attack_trial === true || st.guild_attack_rules === "persistent",
       nestRewardTrial,
       cancelledWavePayoutTrial,
       territoryRules: st.territory_rules,

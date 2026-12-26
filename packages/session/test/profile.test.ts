@@ -43,10 +43,16 @@ describe("runFromProfile (#207)", () => {
         ...firstStateSetup(),
         territory_rules: "normalized",
         nest_composition_rules: "profiled",
+        guild_attack_rules: "persistent",
         economy_rules: "none",
         ability_rules: "lineage_passive",
         apex_kinds: ["fortress", "heavy", "boss"],
-        tuning: { ...firstStateSetup().tuning, start_loot: 0, loot_per_tick: 0 },
+        tuning: {
+          ...firstStateSetup().tuning,
+          start_loot: 0,
+          loot_per_tick: 0,
+          guild_damage_ratio: 1,
+        },
       },
       goddess: "apprentice_goddess",
       adjutants: {},
@@ -71,6 +77,7 @@ describe("runFromProfile (#207)", () => {
       ],
       territory_rules: "normalized",
       nest_composition_rules: "profiled",
+      guild_attack_rules: "persistent",
       economy_rules: "none",
       ability_rules: "lineage_passive",
       apex_kinds: ["fortress", "heavy", "boss"],
@@ -79,6 +86,7 @@ describe("runFromProfile (#207)", () => {
         spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
         start_loot: 0,
         loot_per_tick: 0,
+        guild_damage_ratio: 1,
       },
     });
   });
@@ -100,6 +108,7 @@ describe("runFromProfile (#207)", () => {
       ],
       territory_rules: "normalized",
       nest_composition_rules: "profiled",
+      guild_attack_rules: "persistent",
       economy_rules: "none",
       ability_rules: "lineage_passive",
       apex_kinds: ["fortress", "heavy", "boss"],
@@ -108,6 +117,7 @@ describe("runFromProfile (#207)", () => {
         spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
         start_loot: 0,
         loot_per_tick: 0,
+        guild_damage_ratio: 1,
       },
     });
     const session = new Session({
@@ -265,6 +275,7 @@ describe("jobs and abilities chosen in formation (#270)", () => {
     ],
     territory_rules: "normalized",
     nest_composition_rules: "profiled",
+    guild_attack_rules: "persistent",
     economy_rules: "none",
     ability_rules: "lineage_passive",
     apex_kinds: ["fortress", "heavy", "boss"],
@@ -273,6 +284,7 @@ describe("jobs and abilities chosen in formation (#270)", () => {
       spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
       start_loot: 0,
       loot_per_tick: 0,
+      guild_damage_ratio: 1,
     },
   };
   it.each(Array.from({ length: 10 }, (_, i) => i + 1))(

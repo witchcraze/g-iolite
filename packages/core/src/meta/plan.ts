@@ -366,6 +366,7 @@ export function planNormalRun(
     ...base,
     territory_rules: "normalized",
     nest_composition_rules: "profiled",
+    guild_attack_rules: "persistent",
     economy_rules: "none",
     ability_rules: "lineage_passive",
     start: formation.squad_jobs.flatMap((job, index) =>
@@ -380,6 +381,7 @@ export function planNormalRun(
       spawn_per_window: firstStateSetup().tuning!.spawn_per_window,
       start_loot: 0,
       loot_per_tick: 0,
+      guild_damage_ratio: 1,
     },
   };
   return { ok: true, value: { ...plan.value, setup } };
