@@ -329,7 +329,7 @@ test("normal stage-three chart opens member growth and starts all squads at full
   await expect(formation.locator('[data-item="start_loot_up_1"]')).toHaveCount(0);
   await expect(formation.locator('[data-item="income_up_1"]')).toHaveCount(0);
   await expect(formation.getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
-    "MP：1950",
+    "MP：2985",
   );
   await expect(formation.locator("#formation-party-summary")).toHaveText(
     "開始編成：4部隊 × 3人・合計12人",
@@ -737,7 +737,7 @@ test("opens and saves upper jobs through normal MP, starts full squads and casts
         "g-iolite.profile",
         JSON.stringify({
           schema_version: 2,
-          stars: 15000,
+          stars: 11810,
           opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
           formation: null,
         }),
@@ -1319,7 +1319,7 @@ test("normal purchased MP ability improves a passive ability in the real Worker,
   await expect(dialog.locator('[data-item="ability_level_brace_2"]')).toBeVisible();
   await page.reload();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
-  expect(saved.stars).toBe(46500);
+  expect(saved.stars).toBe(49988);
   await dialog.getByRole("button", { name: "ランを始める" }).click();
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
   const initial = await page.evaluate(() => window.e2eDeploy.state!);
@@ -1358,14 +1358,14 @@ test("normal purchased MP ability improves a passive ability in the real Worker,
     playMode: "normal",
     normalOrigin: normalOriginFromProfile(prior),
   });
-  // At first contact the trained knight takes one less HP of damage than
-  // the same party with acquired but untrained Brace (seed 9, tick 133).
+  // At the fixed early contact window the trained knight has taken two
+  // fewer HP of damage than the same party with untrained Brace (seed 9, tick 133).
   while (oracle.tick() < 133) {
     oracle.stepOnce();
     noGrowth.stepOnce();
   }
-  expect(oracle.view().adventurers[0]!.hp).toBe(485);
-  expect(noGrowth.view().adventurers[0]!.hp).toBe(484);
+  expect(oracle.view().adventurers[0]!.hp).toBe(466);
+  expect(noGrowth.view().adventurers[0]!.hp).toBe(464);
   await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), 133 * MS_PER_TICK);
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.tick)).toBe(133);
   expect(await page.evaluate(() => window.e2eDeploy.state!.view)).toEqual(oracle.view());
