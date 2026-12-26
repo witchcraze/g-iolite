@@ -74,7 +74,7 @@ describe("Session determinism and core parity", () => {
     expect(runSim({ seed: 2, setup: canonical }, replay.commands)).toEqual(normal.result());
     for (const playMode of [undefined, "debug", "normal"] as const) {
       expect(() => createSession({ seed: 2, playMode, setup: canonical })).toThrow(
-        /territory_rules requires an exact normal origin/,
+        /ability_rules requires an exact normal origin/,
       );
     }
     expect(() => createSession({ seed: 2, playMode: "normal", normalOrigin, setup })).toThrow(

@@ -14,7 +14,15 @@ import {
   type View,
 } from "@g-iolite/core";
 import { BotRng } from "./rand.js";
-import { buyCheapest, commandsLeft, recruit, upgrade, type Bot, type Purchase } from "./types.js";
+import {
+  buyCheapest,
+  commandsLeft,
+  hasPurchasingEconomy,
+  recruit,
+  upgrade,
+  type Bot,
+  type Purchase,
+} from "./types.js";
 
 export interface ReactiveParams {
   readonly dangerSeconds: number;
@@ -458,6 +466,7 @@ export function createReactiveOpts(
       if (m !== undefined) {
         cmds.push(m);
       }
+      if (!hasPurchasingEconomy(v)) return cmds;
       const guard = v.squads[GUARD_SQUAD - 1]!.members;
       const raid = hasRaid ? v.squads[RAID_SQUAD - 1]!.members : 0;
       const to =

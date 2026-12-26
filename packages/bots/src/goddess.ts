@@ -649,7 +649,8 @@ export function createGoddess(
     // A profiled seat without admission does not make or consume pending decisions.
     if (budget !== undefined && left <= 0) {
       trace?.({ phase: "move", purpose: budget.capacityReason, tick: v.tick });
-      trace?.({ phase: "buy", purpose: budget.capacityReason, tick: v.tick });
+      if (v.economy_rules !== "none")
+        trace?.({ phase: "buy", purpose: budget.capacityReason, tick: v.tick });
       return cmds;
     }
     const m = v.squads[squad - 1]!.deployed ? move(v, left, budget) : undefined;
@@ -658,6 +659,7 @@ export function createGoddess(
     } else if (!v.squads[squad - 1]!.deployed) {
       trace?.({ phase: "move", purpose: "not_deployed", tick: v.tick });
     }
+    if (v.economy_rules === "none") return cmds;
     const b = buy(v, left - cmds.length, budget);
     if (b !== undefined) {
       cmds.push(b);

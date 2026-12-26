@@ -65,7 +65,7 @@ test("a new player earns stars from the first state until the second squad opens
   });
   await page.goto("/");
   // The items, and one squad.
-  await expect(screen(page).getByRole("listitem")).toHaveCount(ITEMS + 1);
+  await expect(screen(page).getByRole("listitem")).toHaveCount(ITEMS + 2);
   await expect(screen(page).getByRole("listitem").first()).toBeInViewport({ ratio: 1 });
   expect(await stars(page)).toBe(0);
 
@@ -86,7 +86,7 @@ test("a new player earns stars from the first state until the second squad opens
     const earned = await result.getByText("もらったMP").locator("+ *").textContent();
     await result.getByRole("button", { name: "編成画面へ" }).click();
     const after = await stars(page);
-    expect(after).toBeGreaterThan(before);
+    expect(after - before).toBeGreaterThanOrEqual(3);
     expect(`+${after - before}`).toBe(earned);
     before = after;
   }
@@ -117,7 +117,7 @@ test("unlocks in order from the second squad to a new job, showing branch states
   // Locked item cannot be opened and names its missing prerequisite.
   const archerItem = screen(page).locator('[data-item="job_archer"]');
   await expect(archerItem).toHaveAttribute("data-status", "locked");
-  await expect(archerItem).toContainText("先に「部隊の人数：3人まで」が要る");
+  await expect(archerItem).toContainText("先に「部隊の人数：3人」が要る");
   await expect(archerItem.getByRole("button", { name: /開ける/ })).toBeDisabled();
 
   // Open the trunk up to 3 adventurers per squad.
@@ -293,7 +293,7 @@ test("the second press is blocked at 499ms, and a new one is accepted at 500ms (
   ]);
 });
 
-test("chooses unlocked jobs and shared abilities, then starts two runs with the saved picks (#270)", async ({
+test("chooses unlocked jobs and acquires lineage abilities, then starts two runs with the saved picks (#270)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
@@ -323,7 +323,6 @@ test("chooses unlocked jobs and shared abilities, then starts two runs with the 
   await page.goto("/");
   const dialog = screen(page);
   const job = dialog.getByRole("combobox", { name: "部隊1の職", exact: true });
-  const ability = dialog.getByRole("combobox", { name: "弓使いのアビリティ", exact: true });
   // Wait for the current formation to render before asserting absent unlock pickers.
   for (let squad = 1; squad <= 4; squad++) {
     await expect(
@@ -350,11 +349,11 @@ test("chooses unlocked jobs and shared abilities, then starts two runs with the 
     "open",
   );
   const afterBrace = await page.evaluate(() => performance.now() + 500);
-  await expect(ability.locator("option")).toHaveText(["なし", "踏ん張り"]);
-  await ability.selectOption("brace");
-  await ability.selectOption("");
-  await expect(ability).toHaveValue("");
-  await ability.selectOption("brace");
+  const warriorAbility = dialog.locator("#formation-active-ability-warrior");
+  const archerAbility = dialog.locator("#formation-active-ability-archer");
+  await expect(warriorAbility).toContainText("踏ん張り");
+  await expect(archerAbility).not.toContainText("踏ん張り");
+  await expect(dialog.getByRole("combobox", { name: /アビリティ/ })).toHaveCount(0);
   for (const width of [360, 412]) {
     await page.setViewportSize({ width, height: 640 });
     expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
@@ -370,21 +369,29 @@ test("chooses unlocked jobs and shared abilities, then starts two runs with the 
   await page.waitForFunction((at) => performance.now() >= at, afterBrace);
   for (let run = 0; run < 2; run++) {
     await expect(job).toHaveValue("archer");
-    await expect(ability).toHaveValue("brace");
+    await expect(warriorAbility).toContainText("踏ん張り");
     await dialog.getByRole("button", { name: "ランを始める" }).click();
     const setup = await page.evaluate(
       () => JSON.parse(sessionStorage.getItem("test-loadout") ?? "null") as unknown,
     );
     expect(setup).toMatchObject({
       squad_jobs: ["archer", "warrior", "warrior", "warrior"],
-      start: [{ squad: 1, job: "archer" }],
-      abilities: [{ job: "archer", ability: "brace" }],
+      economy_rules: "none",
+      ability_rules: "lineage_passive",
+      territory_rules: "normalized",
+      start: [
+        ...Array.from({ length: 3 }, () => ({ squad: 1, job: "archer" })),
+        ...[2, 3, 4].flatMap((squad) =>
+          Array.from({ length: 3 }, () => ({ squad, job: "warrior" })),
+        ),
+      ],
+      abilities: [{ job: "warrior", ability: "brace" }],
     });
     if (run === 0) {
       const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
       await expect(result).toBeVisible({ timeout: 30_000 });
       await result.getByRole("button", { name: "編成画面へ" }).click();
-      await expect(ability).toHaveValue("brace");
+      await expect(warriorAbility).toContainText("踏ん張り");
       await page.reload();
       await page.evaluate(() => sessionStorage.removeItem("test-loadout"));
     }
@@ -428,7 +435,7 @@ test("Iolite's named assignment is saved and replays with the ordinary roster id
   await assignment.click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
   expect(saved).toEqual({
-    schema_version: 5,
+    schema_version: 6,
     stars: 0,
     opened: [],
     formation: {
@@ -501,12 +508,10 @@ test("Snipe explains its all-Hikui targets from the formation screen (#205)", as
     item.getByText("闇だまり・灯喰い全型へのダメージ2倍", { exact: true }),
   ).toBeVisible();
   await item.getByRole("button", { name: "アビリティ：狙い撃ち を開ける", exact: true }).click();
-  const ability = dialog.getByRole("combobox", { name: "弓使いのアビリティ", exact: true });
-  await expect(ability.locator('option[value="snipe"]')).toHaveText(
-    "狙い撃ち（闇だまり・灯喰い全型へのダメージ2倍）",
-  );
-  await ability.selectOption("snipe");
-  await expect(ability).toHaveValue("snipe");
+  await dialog.getByRole("combobox", { name: "部隊1の職", exact: true }).selectOption("archer");
+  const ability = dialog.locator("#formation-active-ability-archer");
+  await expect(ability).toContainText("狙い撃ち");
+  await expect(dialog.getByRole("combobox", { name: /アビリティ/ })).toHaveCount(0);
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   const box = (await ability.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);

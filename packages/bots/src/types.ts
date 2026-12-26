@@ -141,11 +141,16 @@ export function commandsLeft(v: View): number {
   return v.command_cap - v.commands_used;
 }
 
+export function hasPurchasingEconomy(v: View): boolean {
+  return v.economy_rules !== "none";
+}
+
 export function buyCheapest(
   v: View,
   left: number,
   cands: readonly Purchase[],
 ): Command | undefined {
+  if (!hasPurchasingEconomy(v)) return undefined;
   let best = -1;
   for (let i = 0; i < cands.length; i++) {
     const c = cands[i]!;
@@ -170,6 +175,7 @@ export function buyCheapest(
 export function canRecruit(v: View, squad: number): boolean {
   const sq = v.squads[squad - 1];
   return (
+    hasPurchasingEconomy(v) &&
     sq !== undefined &&
     (sq.deployed || v.next_deploy_squad === squad) &&
     (v.squad_limit === undefined || sq.members < v.squad_limit)
@@ -194,6 +200,6 @@ export function recruit(v: View, squad: number): Purchase {
 export function upgrade(v: View, squad: number): Purchase {
   return {
     cmd: { tick: v.tick, type: CommandType.Buy, squad, node: NodeName.Upgrade },
-    cost: v.squads[squad - 1]?.upgrade_cost ?? 0,
+    cost: hasPurchasingEconomy(v) ? (v.squads[squad - 1]?.upgrade_cost ?? 0) : 0,
   };
 }

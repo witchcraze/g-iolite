@@ -31,6 +31,8 @@ export {
   type GrowthChoice,
   type GrowthPreview,
   applyRunResult,
+  applyNormalRunResult,
+  normalRunStars,
   defaultChart,
   firstProfile,
   formationOf,

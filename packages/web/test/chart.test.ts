@@ -11,6 +11,7 @@ import {
   type SavedProfile,
 } from "@g-iolite/session";
 import { describe, expect, it } from "vitest";
+import { jobLabel } from "../src/labels.js";
 import {
   availableChartItems,
   chartGroups,
@@ -55,8 +56,6 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     ]);
     // Branches fork from the trunk, and inside every group each item appears after its prerequisites.
     expect(branches.map((b) => b.rows[0]!.id)).toEqual([
-      "start_loot_up_1",
-      "income_up_1",
       "job_archer",
       "job_mage",
       "job_priest",
@@ -111,34 +110,23 @@ describe("the unlock chart on the screen (#168, #317)", () => {
     expect(groups[1]!.rows.map((r) => r.depth)).toEqual([0, 1]);
   });
 
-  it("tells what else an item changes, with the values of the runs it gives", () => {
+  it("advertises actual remaining battle changes, not retired TP or purchase effects", () => {
     const rows = chartRows(firstProfile());
     const tuning = (opened: string[]) =>
       runFromProfile({ ...firstProfile(), opened }).setup.tuning!;
     const before = tuning([]);
     const after = tuning(["squads_2"]);
-    expect(rows[0]!.changes).toEqual([
-      "敵の数 1.2倍",
-      `初期TP ${before.start_loot}→${after.start_loot}`,
-    ]);
-    // The third and the fourth squad slow the rise of upgrade prices (#135).
-    const growth = [
-      ["squads_2"],
-      ["squads_2", "squads_3"],
-      ["squads_2", "squads_3", "squads_4"],
-    ].map((opened) => tuning(opened).upgrade_cost_growth_percent);
-    expect(rows.slice(1, 3).map((row) => row.changes)).toEqual([
-      [`強化の値上がり ${growth[0]}%→${growth[1]}%`],
-      [`強化の値上がり ${growth[1]}%→${growth[2]}%`],
-    ]);
-  });
-
-  it("tells the starting TP and the income of step 3 (#145)", () => {
-    const changes = (id: string) => chartRows(firstProfile()).find((r) => r.id === id)!.changes;
-    expect(changes("start_loot_up_1")).toEqual(["初期TP 300→600"]);
-    expect(changes("start_loot_up_2")).toEqual(["初期TP 600→1000"]);
-    expect(changes("income_up_1")).toEqual(["毎秒のTP収入 0→5"]);
-    expect(changes("income_up_2")).toEqual(["毎秒のTP収入 5→10"]);
+    expect(before.start_loot).toBe(0);
+    expect(after.start_loot).toBe(0);
+    expect(rows[0]!.changes).toEqual(["敵の数 1.2倍"]);
+    expect(rows.slice(1, 3).map((row) => row.changes)).toEqual([[], []]);
+    expect(rows.find((row) => row.id === "squad_limit_up_4")?.name).toBe("部隊の人数：5人");
+    for (const id of ["start_loot_up_1", "start_loot_up_2", "income_up_1", "income_up_2"]) {
+      expect(rows.some((row) => row.id === id)).toBe(false);
+    }
+    expect(rows.flatMap((row) => row.changes).join(" ")).not.toMatch(
+      /TP|強化の値上がり|強化の値段/,
+    );
   });
 
   it("has readable names and words for every value that a shown item changes", () => {
@@ -206,8 +194,8 @@ describe("the unlock chart on the screen (#168, #317)", () => {
   });
 });
 
-describe("ordinary lineage slot rows (#174)", () => {
-  it("shows the two tier requirements and only same-lineage sharing", () => {
+describe("ordinary passive lineage abilities (#596)", () => {
+  it("does not advertise retired equipment slots and explains automatic application by rank", () => {
     const profile = {
       ...firstProfile(),
       stars: 40000,
@@ -221,20 +209,14 @@ describe("ordinary lineage slot rows (#174)", () => {
       ],
     };
     const rows = chartRows(profile);
-    expect(rows.find((r) => r.id === "ability_slots_2")).toBeUndefined();
-    expect(rows.find((r) => r.id === "ability_slots_warrior_2")).toMatchObject({
-      price: 6000,
-      status: "available",
-      changes: ["同系統のシルバー・ゴールドで共有"],
-    });
-    expect(rows.find((r) => r.id === "ability_slots_warrior_3")).toMatchObject({
-      price: 9000,
-      status: "locked",
-      changes: ["同系統のゴールドのみ"],
-    });
-    expect(rows.find((r) => r.id === "ability_slots_archer_2")).toMatchObject({
-      status: "locked",
-    });
+    expect(rows.filter((row) => row.id.startsWith("ability_slots_"))).toEqual([]);
+    expect(rows.find((row) => row.id === "ability_brace")?.changes).toContain(
+      `取得条件：${jobLabel("warrior")}・同系統の上位職にも常時有効`,
+    );
+    expect(rows.find((row) => row.id === "ability_taunt")?.changes).toContain(
+      `取得条件：${jobLabel("knight")}・同系統の上位職にも常時有効`,
+    );
+    expect(rows.flatMap((row) => row.changes).join(" ")).not.toContain("他職装備可");
   });
 });
 
@@ -290,7 +272,6 @@ describe("ordinary goddess chart disclosure (#319)", () => {
       "squad_limit_up_1",
       "squad_limit_up_2",
       "squad_limit_up_3",
-      "income_up_1",
     ]) {
       const next = openForNextRun(p, id);
       expect(next, id).not.toBe(p);
@@ -356,7 +337,7 @@ describe("ordinary stage-6 selected growth (#486)", () => {
     const locked = growthVisibleRow(first, groupOf(first), growthChoices(first)[0]!);
     expect(locked).toMatchObject({
       status: "locked",
-      missing: ["部隊の人数：4人まで", "毎秒のTP収入：1段目"],
+      missing: ["部隊の人数：4人"],
     });
     const acquired = p(["job_level_knight_1", "ability_brace", "ultimate_level_knight_1"]);
     const choices = growthChoices(acquired);
@@ -369,7 +350,8 @@ describe("ordinary stage-6 selected growth (#486)", () => {
     const brace = choices.find((c) => c.id === "brace")!;
     const row = growthVisibleRow(acquired, groupOf(acquired), brace);
     expect(row).toMatchObject({ id: "ability_level_brace_1", price: 3500, status: "available" });
-    expect(row?.changes.join(" ")).toContain("ラン中TP強化上限 Lv0→2");
+    expect(row?.changes.join(" ")).toContain("次のランから常時有効");
+    expect(row?.changes.join(" ")).not.toContain("TP");
     const technique = choices.find((c) => c.kind === "ultimate_level")!;
     expect(growthVisibleRow(acquired, groupOf(acquired), technique)?.changes.join(" ")).toContain(
       "必殺技係数 330→360%",
@@ -409,7 +391,7 @@ describe("ordinary stage-6 selected growth (#486)", () => {
     expect(growthNextRow(g(bought), brace)?.id).toBe("ability_level_brace_2");
     expect(growthChoiceStatus(g(bought), brace, bought.stars)).toBe("あとMP 5500");
     expect(growthVisibleRow(bought, g(bought), brace)?.changes.join(" ")).toContain(
-      "ラン中TP強化上限 Lv2→3",
+      "次のランから常時有効",
     );
   });
 });

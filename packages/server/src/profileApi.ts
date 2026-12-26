@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { checkProfile } from "@g-iolite/core/meta";
+import { readProfile, type SavedProfile } from "@g-iolite/core/meta";
 import { allowMethod, isRead, readBody, sendJson } from "./http.js";
 import { describeError } from "./log.js";
 import type { LoginApi } from "./login/loginApi.js";
@@ -37,7 +37,8 @@ export class ProfileApi {
         sendJson(res, 401, { error: "not_logged_in" });
       } else if (reading) {
         // null: nothing saved yet, so the browser may bring its own (#209).
-        sendJson(res, 200, { profile: await this.store.loadProfile(userId) });
+        const stored = await this.store.loadProfile(userId);
+        sendJson(res, 200, { profile: decodeProfile(stored) ?? stored });
       } else {
         await this.save(req, res, userId);
       }
@@ -59,12 +60,12 @@ export class ProfileApi {
       sendJson(res, 413, { error: "too_large" }, { Connection: "close" });
       return;
     }
-    const profile = parseJson(body);
-    if (checkProfile(profile).length > 0) {
+    const profile = decodeProfile(parseJson(body));
+    if (profile === undefined) {
       sendJson(res, 400, { error: "bad_profile" });
       return;
     }
-    await this.store.saveProfile(userId, profile as object);
+    await this.store.saveProfile(userId, profile);
     sendJson(res, 200, { saved: true });
   }
 }
@@ -76,4 +77,18 @@ function parseJson(text: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** The old API accepted bare ownership without a schema. Interpret only that
+ * shape as v5, then return the same canonical save as a versioned upload. */
+function decodeProfile(value: unknown): SavedProfile | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  if (raw["schema_version"] === undefined) {
+    if (!Object.keys(raw).every((key) => ["stars", "opened", "legacy_abilities"].includes(key)))
+      return undefined;
+    value = { ...raw, schema_version: 5, formation: null };
+  }
+  const result = readProfile(JSON.stringify(value));
+  return result.ok ? result.value : undefined;
 }

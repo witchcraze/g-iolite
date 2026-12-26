@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { planRun, readLegacyProfileV5 } from "@g-iolite/core/meta";
 import { runSim } from "@g-iolite/core";
 import {
   Session,
@@ -41,7 +42,7 @@ const run = runFromProfile(profile);
 const config = { seed: 2, playMode: "normal" as const, setup: run.setup, normalOrigin: origin };
 const legacyOrigin = {
   opened: origin.opened,
-  formation: { squad_jobs: origin.formation.squad_jobs, abilities: origin.formation.abilities },
+  formation: { squad_jobs: origin.formation.squad_jobs, abilities: oldProfile.formation.abilities },
 };
 
 describe("normal ability acquisition origin (#453)", () => {
@@ -54,7 +55,10 @@ describe("normal ability acquisition origin (#453)", () => {
     expect(origin).not.toHaveProperty("stars");
     expect(run.setup.unlocked.jobs).toEqual(["warrior", "knight"]);
     expect(run.setup.ultimate_jobs).toEqual(["knight"]);
-    expect(run.setup.abilities).toEqual([{ job: "knight", ability: "charge" }]);
+    expect(run.setup.abilities).toEqual([
+      { job: "warrior", ability: "brace" },
+      { job: "knight", ability: "brace" },
+    ]);
     expect(new Session(config).getSetup()).toEqual(run.setup);
     expect(() => new Session({ ...config, normalOrigin: legacyOrigin })).toThrow(/schema 3/);
     expect(
@@ -96,7 +100,7 @@ describe("normal ability acquisition origin (#453)", () => {
   });
 
   it("rejects a raw new normal run, but accepts the historic one-slot normal replay", () => {
-    const legacy = readProfile(
+    const legacy = readLegacyProfileV5(
       JSON.stringify({
         ...oldProfile,
         opened: opened.filter((id) => id !== "job_knight"),
@@ -108,8 +112,9 @@ describe("normal ability acquisition origin (#453)", () => {
       }),
     );
     if (!legacy.ok) throw new Error(JSON.stringify(legacy.errors));
-    const { territory_rules, ...setup } = runFromProfile(legacy.value).setup;
-    expect(territory_rules).toBe("normalized");
+    const plan = planRun(legacy.value, legacy.value.formation!);
+    if (!plan.ok) throw new Error("legacy plan");
+    const setup = plan.value.setup;
     expect(setup.ultimate_jobs).toBeUndefined();
     expect(setup.ability_slots).toBeUndefined();
     expect(setup.unlocked.jobs).toEqual(["warrior"]);
@@ -137,16 +142,21 @@ describe("normal ability acquisition origin (#453)", () => {
         normal_ability_schema_version: _schema,
         normal_goddess_schema_version: _goddessSchema,
         normal_growth_schema_version: _growthSchema,
+        normal_economy_schema_version: _economySchema,
         ...current
       } = completed.replay();
       void _schema;
       void _goddessSchema;
       void _growthSchema;
+      void _economySchema;
       expect(() => replaySession({ ...current, normal_origin: legacyOrigin })).toThrow(
         /normal plan/,
       );
-      const { territory_rules: _, ...setup } = current.setup;
-      void _;
+      const old = readLegacyProfileV5(JSON.stringify(oldProfile));
+      if (!old.ok) throw new Error("old profile");
+      const plan = planRun(old.value, old.value.formation!);
+      if (!plan.ok) throw new Error("old plan");
+      const setup = plan.value.setup;
       const historical = new Session({ seed: config.seed, setup, playMode: "debug" });
       while (!historical.over()) historical.advanceBy(60_000);
       const replay = {
@@ -166,6 +176,7 @@ describe("normal ability acquisition origin (#453)", () => {
         normal_ability_schema_version: undefined,
         normal_goddess_schema_version: undefined,
         normal_growth_schema_version: undefined,
+        normal_economy_schema_version: undefined,
       };
       expect(() => replaySession({ ...replay, normal_origin: undefined })).toThrow(
         /schema 3.*normal origin/,

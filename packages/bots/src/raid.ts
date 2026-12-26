@@ -26,6 +26,7 @@ export function createRaid(count: number): Bot {
         cmds.push({ tick: v.tick, type: CommandType.Move, squad: 1, point: { x: p.x, y: p.y } });
         left--;
       }
+      if (v.economy_rules === "none") return cmds;
       const buy = buyCheapest(v, left, [recruit(v, 1), upgrade(v, 1)]);
       if (buy !== undefined) {
         cmds.push(buy);

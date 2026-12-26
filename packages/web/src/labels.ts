@@ -76,9 +76,13 @@ export function goddessIdentityLabel(id: string): string {
   const entry = goddessRoster().find((candidate) => candidate.id === id);
   return entry === undefined ? "女神" : `${entry.name}${entry.proposedName ? "【仮名】" : ""}`;
 }
-export function goddessRoleLabel(id: string): string {
+export function goddessRoleLabel(id: string, economyRules?: "none"): string {
   const entry = goddessRoster().find((candidate) => candidate.id === id);
-  return entry === undefined ? "" : TRIAL_ROLE_LABELS[entry.role];
+  if (entry === undefined) return "";
+  // Citrine retains the existing coordinated, short-raid judgment, but her
+  // purchase specialization does not describe an economy-free normal run.
+  if (economyRules === "none" && entry.role === "economy") return "戦線調整（仮）";
+  return TRIAL_ROLE_LABELS[entry.role];
 }
 export function rosterEntryLabel(entry: GoddessRosterEntry): string {
   return `${entry.name}${entry.proposedName ? "【仮名】" : ""}（${TRIAL_TIER_LABELS[entry.tier]}・${TRIAL_ROLE_LABELS[entry.role]}）`;
@@ -126,6 +130,7 @@ const REJECT_REASON_META: Readonly<
     label: "手数の上限に達しました（毎分の上限超過）",
     level: "error",
   },
+  economy_disabled: { label: "ラン中の購入はできません", level: "warn" },
   not_enough_loot: {
     label: `${RESOURCE_LABELS.loot.short}が足りません`,
     level: "warn",

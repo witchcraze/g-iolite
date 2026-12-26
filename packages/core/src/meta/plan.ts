@@ -11,13 +11,14 @@ import {
   type Setup,
 } from "../setup.js";
 import type { TuningOverrides } from "../tuning.js";
-import { JobTier } from "../content/index.js";
+import { JobTier, lineageAbilityRows } from "../content/index.js";
 import { ultimateForJob } from "../ultimate.js";
 import {
   JOB_BRANCHES,
   defaultChart,
   jobAbilitySlotCapacity,
   legacyChartV2,
+  legacyChartV5,
   type Chart,
 } from "./chart.js";
 import {
@@ -210,13 +211,14 @@ export function normalJobHasUltimate(name: string): boolean {
 }
 
 /**
- * Builds the run plan of a profile and a formation. Every pick outside what is
- * open is refused with its reason, and then there is no plan.
+ * Builds the historical equipment-based run plan of a profile and formation.
+ * Current ordinary callers use planNormalRun; legacy trials remain explicit.
+ * Every pick outside what is open is refused.
  */
 export function planRun(
   profile: Profile,
   formation: Formation,
-  chart: Chart = defaultChart(),
+  chart: Chart = legacyChartV5(),
 ): MetaResult<RunPlan> {
   const range = openRange(profile, chart);
   if (!range.ok) {
@@ -347,12 +349,31 @@ export function planNormalRun(
   formation: Formation,
   chart: Chart = defaultChart(),
 ): MetaResult<RunPlan> {
+  if (!Array.isArray(formation.abilities) || formation.abilities.length !== 0) {
+    return {
+      ok: false,
+      errors: [
+        { reason: MetaReason.BadProfile, detail: "normal abilities are passive, not equipment" },
+      ],
+    };
+  }
   const plan = planRun(profile, formation, chart);
   if (!plan.ok) return plan;
-  return {
-    ok: true,
-    value: { ...plan.value, setup: { ...plan.value.setup, territory_rules: "normalized" } },
+  const { ability_slots, ability_tp_trial, ...base } = plan.value.setup;
+  void ability_slots;
+  void ability_tp_trial;
+  const setup: Setup = {
+    ...base,
+    territory_rules: "normalized",
+    economy_rules: "none",
+    ability_rules: "lineage_passive",
+    start: formation.squad_jobs.flatMap((job, index) =>
+      Array.from({ length: base.squad_limit! }, () => ({ squad: index + 1, job })),
+    ),
+    abilities: lineageAbilityRows(base.unlocked.jobs, base.unlocked.abilities),
+    tuning: { ...base.tuning, start_loot: 0, loot_per_tick: 0 },
   };
+  return { ok: true, value: { ...plan.value, setup } };
 }
 
 /**
@@ -366,7 +387,7 @@ export function stage4JobSetup(tier: number): Setup {
   if (tier !== JobTier.Bronze && tier !== JobTier.Silver && tier !== JobTier.Gold) {
     throw new RangeError(`core: unknown stage-4 job tier ${tier}`);
   }
-  const chart = defaultChart();
+  const chart = legacyChartV5();
   const jobs = JOB_BRANCHES.map((branch) =>
     tier === JobTier.Bronze ? branch.job : branch.upper[tier - JobTier.Silver]!,
   );
@@ -401,7 +422,7 @@ export function stage4JobSetup(tier: number): Setup {
  * technique-free. Prices and equipment are comparison candidates only.
  */
 export function stage5AbilitySetup(slots: 1 | 2 | 3): Setup {
-  const chart = defaultChart();
+  const chart = legacyChartV5();
   const jobs = JOB_BRANCHES.map((branch) => branch.upper[1]);
   const needed = new Set<string>();
   const include = (id: string): void => {

@@ -152,6 +152,12 @@ body,
   font-size: 14px;
 }
 
+.info-item[hidden],
+.resource-help > span[hidden],
+.breakdown-section[hidden] {
+  display: none;
+}
+
 .info-loot {
   color: #fdba74;
   font-size: 18px;

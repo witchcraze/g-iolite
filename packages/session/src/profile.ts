@@ -1,9 +1,11 @@
+import { sameData } from "./sameData.js";
 import { BotKind, GODDESS_ROSTER_VERSION, type BotKindValue } from "@g-iolite/bots";
 import {
   RULES_VERSION,
   TUNING_KEYS,
   resolveTuning,
   type Setup,
+  type Result,
   type TuningKey,
 } from "@g-iolite/core";
 import {
@@ -16,10 +18,11 @@ import {
   newProfile,
   openItem,
   openRange,
-  planRun,
   planNormalRun,
   type Formation,
   type SavedProfile,
+  starsForRun,
+  type RunStars,
 } from "@g-iolite/core/meta";
 import { normalRosterAdjutant } from "./goddessProfiles.js";
 import type { AdjutantConfig, NormalRunOrigin, SessionConfig, SessionReplay } from "./types.js";
@@ -88,7 +91,7 @@ export function formationOf(profile: SavedProfile): AssignedFormation {
 
 /** Changes a pick only when the core accepts the entire resulting formation. */
 function withFormation(profile: SavedProfile, formation: Formation): SavedProfile {
-  return planRun(profile, formation).ok ? { ...profile, formation } : profile;
+  return planNormalRun(profile, formation).ok ? { ...profile, formation } : profile;
 }
 
 /** Picks an open job for one squad; other squads, including those of this job, stay as they are. */
@@ -99,31 +102,22 @@ export function withSquadJob(profile: SavedProfile, squad: number, job: string):
   return withFormation(profile, { ...formation, squad_jobs });
 }
 
-/** Edits the ordered picks of one job; gaps are not meaningful in a flat
- * formation. Clearing a slot compacts later picks. The core rejects locked,
- * duplicate and excess equipment and all squads of a job share the result. */
+/** Deprecated compatibility operation: normal abilities are acquired passives,
+ * not editable equipment. Historical editing is not a current purchase path. */
 export function withJobAbilityAt(
   profile: SavedProfile,
   job: string,
   slot: number,
   ability: string | null,
 ): SavedProfile {
-  const formation = formationOf(profile);
-  const picks = formation.abilities.filter((pick) => pick.job === job);
-  if (!Number.isSafeInteger(slot) || slot < 1 || slot > picks.length + 1) return profile;
-  if (ability === null) {
-    if (slot > picks.length) return profile;
-    picks.splice(slot - 1, 1);
-  } else if (slot === picks.length + 1) {
-    picks.push({ job, ability });
-  } else {
-    picks[slot - 1] = { job, ability };
-  }
-  const abilities = [...formation.abilities.filter((pick) => pick.job !== job), ...picks];
-  return withFormation(profile, { ...formation, abilities });
+  // Kept for compatibility with callers; normal skills no longer have slots.
+  void job;
+  void slot;
+  void ability;
+  return profile;
 }
 
-/** The first-slot operation remains compatible with earlier one-slot callers. */
+/** Deprecated compatibility operation, retained as a no-op. */
 export function withJobAbility(
   profile: SavedProfile,
   job: string,
@@ -201,11 +195,14 @@ export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin 
     );
   }
   const formation = formationOf(profile);
+  if (!planNormalRun(profile, formation).ok)
+    throw new RangeError("session: invalid normal profile formation");
   return {
     ability_schema_version: 3,
     goddess_schema_version: 1,
     goddess_profile_version: GODDESS_ROSTER_VERSION,
     growth_schema_version: 1,
+    economy_schema_version: 1,
     opened: [...profile.opened],
     ...(profile.legacy_abilities !== undefined
       ? { legacy_abilities: [...profile.legacy_abilities] }
@@ -222,12 +219,13 @@ export function normalOriginFromProfile(profile: SavedProfile): NormalRunOrigin 
  * format evidence only, not server-authenticated proof of purchases or score.
  * Older replay reconstruction does not turn historical records into new runs. */
 export function isCurrentNormalReplay(replay: SessionReplay): boolean {
-  return (
+  const current =
     replay.rules_version === RULES_VERSION &&
     replay.setup.territory_rules === "normalized" &&
-    // The new economy is not connected to the normal planner yet (#595).
-    replay.setup.economy_rules === undefined &&
-    replay.setup.ability_rules === undefined &&
+    replay.setup.economy_rules === "none" &&
+    replay.setup.ability_rules === "lineage_passive" &&
+    replay.normal_economy_schema_version === 1 &&
+    replay.normal_origin?.economy_schema_version === 1 &&
     replay.play_mode === "normal" &&
     replay.normal_ability_schema_version === 3 &&
     replay.normal_goddess_schema_version === 1 &&
@@ -235,8 +233,53 @@ export function isCurrentNormalReplay(replay: SessionReplay): boolean {
     replay.normal_origin?.ability_schema_version === 3 &&
     replay.normal_origin.goddess_schema_version === 1 &&
     replay.normal_origin.goddess_profile_version === GODDESS_ROSTER_VERSION &&
-    replay.normal_origin.growth_schema_version === 1
-  );
+    replay.normal_origin.growth_schema_version === 1;
+  if (!current || replay.normal_origin === undefined) return false;
+  const origin = replay.normal_origin;
+  try {
+    const plan = planNormalRun(
+      {
+        stars: 0,
+        opened: origin.opened,
+        ...(origin.legacy_abilities !== undefined
+          ? { legacy_abilities: origin.legacy_abilities }
+          : {}),
+      },
+      { ...origin.formation, goddess_squads: [] },
+    );
+    return plan.ok && sameData(replay.setup, plan.value.setup);
+  } catch {
+    return false;
+  }
+}
+
+/** Ordinary finished runs earn at least the cost of the first additional
+ * squad. Keep the normal-only completion bonus distinct from score sources. */
+export function normalRunStars(result: Result, replay: SessionReplay): RunStars | null {
+  if (
+    !isCurrentNormalReplay(replay) ||
+    result.economy_rules !== "none" ||
+    result.ability_rules !== "lineage_passive" ||
+    result.seed !== replay.seed ||
+    result.hash !== replay.hash ||
+    !(result.won || result.fell_tick >= 0)
+  )
+    return null;
+  const score = starsForRun(result);
+  const completion_bonus = Math.max(0, 3 - score.total);
+  return completion_bonus === 0
+    ? score
+    : { ...score, total: score.total + completion_bonus, completion_bonus };
+}
+export function applyNormalRunResult(
+  profile: SavedProfile,
+  result: Result,
+  replay: SessionReplay,
+): SavedProfile {
+  const reward = normalRunStars(result, replay);
+  return reward === null
+    ? profile
+    : { ...profile, stars: Math.min(Number.MAX_SAFE_INTEGER, profile.stars + reward.total) };
 }
 
 /** Expects a profile that readProfile accepted. */

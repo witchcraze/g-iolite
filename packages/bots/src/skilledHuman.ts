@@ -231,7 +231,7 @@ export function createSkilledHuman(seed: U64 | number | bigint | string): Bot {
           left--;
         }
       }
-      if (left > 0) {
+      if (left > 0 && v.economy_rules !== "none") {
         const c = buy(v);
         if (c !== undefined) out.push(c);
       }

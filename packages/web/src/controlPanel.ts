@@ -24,6 +24,7 @@ import {
   squadPower,
   RESOURCE_LABELS,
   resourceName,
+  resourceExplanation,
 } from "./labels.js";
 
 export type SquadNumber = number;
@@ -134,7 +135,7 @@ export function purchaseStates(
   squad: number,
 ): Readonly<Record<Purchase, PurchaseState>> | null {
   const sq = view.squads[squad - 1];
-  if (sq === undefined) {
+  if (sq === undefined || view.economy_rules === "none") {
     return null;
   }
   if (!sq.deployed) {
@@ -226,6 +227,7 @@ export class ControlPanel {
   private readonly wholeMap: PictureButton;
   private readonly menu: PictureButton;
   private readonly menuEl = element("div", "control-menu");
+  private readonly resourceHelpEl: HTMLElement;
   private readonly allGoddessBtn: HTMLButtonElement;
   private readonly resultBtn: HTMLButtonElement;
   private selectedSquad: SquadNumber = 1;
@@ -263,7 +265,10 @@ export class ControlPanel {
       const part = pictureButton(
         nodePresentation(node)?.icon ?? node,
         "buy-btn",
-        () => callbacks.onBuyNode(node === "recruit" ? this.recruitIntent : node),
+        () => {
+          if (!part.slot.hidden && !part.btn.disabled)
+            callbacks.onBuyNode(node === "recruit" ? this.recruitIntent : node);
+        },
         RESOURCE_LABELS.loot.short,
       );
       if (node === "recruit")
@@ -309,6 +314,8 @@ export class ControlPanel {
 
     this.allGoddessBtn = button("全女神 ON", callbacks.onToggleAllAdjutants);
     this.menuEl.hidden = true;
+    this.resourceHelpEl =
+      callbacks.onNormalMode === undefined ? resourceHelp("loot", "stars") : resourceHelp("loot");
     this.menuEl.append(
       this.allGoddessBtn,
       button("新しいラン", () => {
@@ -316,7 +323,7 @@ export class ControlPanel {
         callbacks.onRestart();
       }),
       groundLegend(),
-      callbacks.onNormalMode === undefined ? resourceHelp("loot", "stars") : resourceHelp("loot"),
+      this.resourceHelpEl,
     );
     if (callbacks.onDebugSettings !== undefined) {
       this.menuEl.append(button("試遊の設定へ", callbacks.onDebugSettings));
@@ -370,6 +377,12 @@ export class ControlPanel {
 
   update(state: RunClientState, ui: ControlUiState): void {
     const { view, adjutantSquads } = state;
+    const economy = view?.economy_rules !== "none";
+    const lootHelp = this.resourceHelpEl.children[0] as HTMLElement | undefined;
+    if (lootHelp !== undefined) {
+      lootHelp.hidden = !economy;
+      lootHelp.textContent = economy ? resourceExplanation("loot") : "";
+    }
     const running = isRunCommandReady(state);
     const grouping = ui.groupSelection !== undefined;
     const canSingle = running && !grouping;
@@ -396,13 +409,22 @@ export class ControlPanel {
       }
       const power = squadPower(view, squad);
       const next = view.next_deploy_squad === squad;
-      part.textEl.textContent = sq.deployed ? (power?.level ?? "—") : next ? "出撃待" : "未出撃";
+      part.textEl.textContent = sq.deployed
+        ? economy
+          ? (power?.level ?? "—")
+          : ""
+        : next
+          ? "出撃待"
+          : "未出撃";
       part.btn.classList.toggle("next-deploy", next);
       countEl.textContent = sq.members > 1 ? `×${sq.members}` : "";
       part.btn.classList.toggle("all-down", sq.members > 0 && sq.downed >= sq.members);
-      const { recruit } = purchaseStates(view, squad)!;
+      const recruit = purchaseStates(view, squad)?.recruit;
       const canFill = running && !goddessOn && !sq.deployed && next;
-      part.btn.classList.toggle("can-fill", canFill && recruit.possible && recruit.affordable);
+      part.btn.classList.toggle(
+        "can-fill",
+        canFill && recruit?.possible === true && recruit.affordable,
+      );
       setJob(part.btn, sq.job);
       describe(
         part,
@@ -412,6 +434,7 @@ export class ControlPanel {
           power,
           goddessOn ? runGoddessName(state, squad, this.goddessName) : null,
           next,
+          economy,
         ),
       );
     });
@@ -440,6 +463,7 @@ export class ControlPanel {
     // Ordinary entitlement is set only by an accepted Worker launch; debug
     // still needs the explicit trial and actual Worker View.
     const trial =
+      economy &&
       (this.callbacks.onDebugSettings !== undefined || state.normalGrowthEntitled === true) &&
       state.setup?.ability_tp_trial === true &&
       sq?.ability_upgrades !== undefined;
@@ -465,6 +489,7 @@ export class ControlPanel {
     this.recruitIntent = sq?.deployed === false && !trial ? "deploy" : "recruit";
     this.recruitLabel.textContent = nodeLabel(this.recruitIntent);
     for (const [node, part] of this.buys) {
+      part.slot.hidden = !economy;
       const buy =
         trial && node === "recruit" && sq?.deployed === false
           ? states?.upgrade // The separate deploy button owns this intent in the trial.
@@ -638,6 +663,7 @@ function squadText(
   power: ReturnType<typeof squadPower>,
   goddessName: string | null,
   next: boolean,
+  economy: boolean,
 ): string {
   const parts = [
     `部隊${squad}・${jobLabel(sq.job)}`,
@@ -647,7 +673,8 @@ function squadText(
     parts.push(`倒れている冒険者: ${sq.downed}人`);
   }
   if (power !== undefined) {
-    parts.push(power.level, power.stats);
+    if (economy) parts.push(power.level);
+    parts.push(power.stats);
   }
   if (goddessName !== null) {
     parts.push(`${goddessName}が操作中`);

@@ -1,11 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { JOB_BRANCHES, defaultChart, jobAbilitySlotCapacity } from "../src/meta/chart.js";
-import { MetaReason, openItem, type Profile } from "../src/meta/profile.js";
+import {
+  JOB_BRANCHES,
+  legacyChartV5 as defaultChart,
+  jobAbilitySlotCapacity as historicalSlotCapacity,
+} from "../src/meta/chart.js";
+import { MetaReason, openItem as historicalOpenItem, type Profile } from "../src/meta/profile.js";
 
-import { checkChart, planRun, stage5AbilitySetup, type Formation } from "../src/meta/index.js";
+import {
+  checkChart as historicalCheckChart,
+  planRun,
+  stage5AbilitySetup,
+  type Formation,
+} from "../src/meta/index.js";
 import { runSim, validateSetup } from "../src/index.js";
 
+const checkChart = (chart: Parameters<typeof historicalCheckChart>[0]) =>
+  historicalCheckChart(chart, true);
+const openItem = (
+  profile: Parameters<typeof historicalOpenItem>[0],
+  id: string,
+  chart = defaultChart(),
+) => historicalOpenItem(profile, id, chart);
+
 const chart = defaultChart();
+const jobAbilitySlotCapacity = (job: string, opened: readonly string[]) =>
+  historicalSlotCapacity(job, opened, chart);
 
 function withRequirements(ids: readonly string[]): Profile {
   const opened = new Set<string>();

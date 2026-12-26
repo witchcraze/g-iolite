@@ -2,7 +2,7 @@ import {
   replaySession,
   normalOriginFromProfile,
   runFromProfile,
-  starsForRun,
+  normalRunStars,
   type SessionConfig,
   type WorkerRequest,
   type WorkerResponse,
@@ -175,6 +175,8 @@ test("normal mode ignores roster and levels, retains schema3 ability and schema1
   const cfg = await page.evaluate(() => window.roster154.starts[0]!);
   expect(cfg.playMode).toBe("normal");
   expect(cfg.normalOrigin?.ability_schema_version).toBe(3);
+  expect(cfg.normalOrigin?.economy_schema_version).toBe(1);
+  expect(cfg.setup).toMatchObject({ economy_rules: "none", ability_rules: "lineage_passive" });
   expect(cfg.traceGoddessDecisions).toBeUndefined();
   expect(cfg.normalOrigin?.goddess_schema_version).toBe(1);
   expect(cfg.normalOrigin?.formation.goddess_ids).toEqual(["iolite"]);
@@ -310,7 +312,7 @@ test("ordinary mixed goddess assignments survive real Worker toggles, result and
   ).toEqual(ended.result);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!))).toEqual({
     ...saved,
-    stars: saved.stars + starsForRun(ended.result).total,
+    stars: saved.stars + normalRunStars(ended.result, ended.replay)!.total,
   });
   await page.getByRole("button", { name: "編成画面へ" }).click();
   await page.reload();

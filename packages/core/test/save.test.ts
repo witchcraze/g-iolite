@@ -14,7 +14,7 @@ import {
   type SavedProfile,
 } from "../src/meta/index.js";
 
-import { V2_REQUIREMENTS, V4_REQUIREMENTS } from "../src/meta/legacy.js";
+import { V2_REQUIREMENTS, V4_REQUIREMENTS, RETIRED_MP_REFUNDS } from "../src/meta/legacy.js";
 
 // The saved form of a profile and its versions (0002 §4.4, #207).
 
@@ -202,7 +202,7 @@ describe("saved profile (#207)", () => {
   it.each([
     ["a missing formation", undefined],
     ["a formation of another shape", { squad_jobs: "warrior" }],
-    ["a broken ability", { ...SAVE.formation, abilities: [null] }],
+
     [
       "a job that is not open",
       { ...SAVE.formation, squad_jobs: ["mage"], goddess_ids: ["iolite"], goddess_squads: [] },
@@ -229,6 +229,14 @@ describe("saved profile (#207)", () => {
       ...SAVE,
       formation: null,
     });
+  });
+
+  it("refuses equipment selections in a current profile", () => {
+    for (const abilities of [[null], [{ job: "warrior", ability: "brace" }], undefined]) {
+      expect(
+        refusal(JSON.stringify({ ...SAVE, formation: { ...SAVE.formation, abilities } })),
+      ).toBe(MetaReason.BadProfile);
+    }
   });
 
   it("leaves out what the decided form does not have", () => {
@@ -292,9 +300,17 @@ describe("saves of every version stay readable", () => {
       ).toBe(true);
       if (res.ok) {
         expect(res.value.schema_version).toBe(PROFILE_SCHEMA_VERSION);
-        expect(res.value.stars).toBe(5);
+        expect(res.value.stars).toBe(
+          5 +
+            opened.reduce(
+              (sum, id) =>
+                sum + (Object.hasOwn(RETIRED_MP_REFUNDS, id) ? RETIRED_MP_REFUNDS[id]! : 0),
+              0,
+            ),
+        );
         for (const kept of opened) {
-          expect(res.value.opened, `${id} keeps ${kept}`).toContain(kept);
+          if (Object.hasOwn(RETIRED_MP_REFUNDS, kept)) expect(res.value.opened).not.toContain(kept);
+          else expect(res.value.opened, `${id} keeps ${kept}`).toContain(kept);
         }
       }
     }
@@ -332,6 +348,35 @@ describe("saves of every version stay readable", () => {
     expect(
       refusal(JSON.stringify({ schema_version: 1, stars: 0, opened: ["ability_charge"] })),
     ).toBe(MetaReason.BadProfile);
+  });
+
+  it("refunds the 12 historical purchases just once, preserves lawful dependents, rejects invalid ownership", () => {
+    const opened = Object.keys(fixtures[4]!.requires);
+    const old = {
+      schema_version: 5,
+      stars: 7,
+      opened,
+      formation: {
+        squad_jobs: ["paladin"],
+        abilities: [{ job: "paladin", ability: "brace" }],
+        goddess_squads: [1],
+        goddess_ids: ["mica"],
+      },
+    };
+    const current = value(readProfile(JSON.stringify(old)));
+    expect(current.stars).toBe(64107);
+    expect(current.opened).toEqual(opened.filter((id) => !Object.hasOwn(RETIRED_MP_REFUNDS, id)));
+    expect(current.formation).toEqual({ ...old.formation, abilities: [] });
+    expect(value(readProfile(writeProfile(current)))).toEqual(current);
+    for (const damaged of [
+      { ...old, opened: [...opened, "income_up_1"] },
+      { ...old, opened: opened.filter((id) => id !== "income_up_1") },
+      { ...old, opened: [...opened, "ability_slots_2"] },
+      { ...old, stars: Number.MAX_SAFE_INTEGER },
+      { ...current, opened: [...current.opened, "income_up_1"] },
+      { ...current, schema_version: 5 },
+    ])
+      expect(readProfile(JSON.stringify(damaged)).ok).toBe(false);
   });
 
   it("keeps the V2 migration ownership graph fixed to the V2 fixture", () => {

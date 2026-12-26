@@ -345,7 +345,7 @@ describe("the saved profile", () => {
       opened.push(item.id);
     }
   }
-  const PROFILE = { stars: 7, opened };
+  const PROFILE = { schema_version: 6, stars: 7, opened, formation: null };
 
   const read = async (browser: Browser): Promise<unknown> => {
     const res = await browser.send(`${origin}/api/profile`);
@@ -415,6 +415,46 @@ describe("the saved profile", () => {
     }
     expect((await browser.post("/api/profile")).status).toBe(405);
     expect(await read(browser)).toEqual(PROFILE);
+  });
+
+  it("decodes legacy stored ownership without mutating it and saves canonical v6 once", async () => {
+    const browser = new Browser();
+    await browser.signUp();
+    const old = {
+      stars: 7,
+      opened: ["squads_2", "squads_3", "squads_4", "start_loot_up_1", "income_up_1"],
+    };
+    const expected = {
+      schema_version: 6,
+      stars: 1307,
+      opened: old.opened.slice(0, 3),
+      formation: null,
+    };
+    vi.spyOn(store, "loadProfile").mockResolvedValueOnce(old);
+    const write = vi.spyOn(store, "saveProfile");
+    expect(await read(browser)).toEqual(expected);
+    expect(write).not.toHaveBeenCalled();
+    for (const payload of [old, { ...old, schema_version: 5, formation: null }, expected]) {
+      expect((await save(browser, JSON.stringify(payload))).status).toBe(200);
+      expect(await read(browser)).toEqual(expected);
+    }
+    expect(write).toHaveBeenLastCalledWith(expect.any(Number), expected);
+    for (const damaged of [
+      { ...old, opened: [...old.opened, "income_up_1"] },
+      { ...expected, opened: old.opened },
+      { ...expected, schema_version: 7 },
+      {
+        ...expected,
+        formation: {
+          squad_jobs: ["warrior"],
+          abilities: [{ job: "warrior", ability: "brace" }],
+          goddess_squads: [],
+          goddess_ids: ["iolite"],
+        },
+      },
+    ])
+      expect((await save(browser, JSON.stringify(damaged))).status).toBe(400);
+    expect(await read(browser)).toEqual(expected);
   });
 
   it("says so when the store is down, instead of looking empty", async () => {
@@ -491,7 +531,9 @@ describe("too many tries (#261)", () => {
     expect(refused.headers.get("retry-after")).toBe(String(PROFILE_LIMIT.seconds));
     expect(write).not.toHaveBeenCalled();
     const kept = await browser.send(`${origin}/api/profile`);
-    expect(await kept.json()).toEqual({ profile: { stars: PROFILE_LIMIT.max, opened: [] } });
+    expect(await kept.json()).toEqual({
+      profile: { schema_version: 6, stars: PROFILE_LIMIT.max, opened: [], formation: null },
+    });
 
     provider.subject = "subject-2";
     const other = new Browser();

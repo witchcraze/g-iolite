@@ -76,7 +76,7 @@ describe("debug-only ability TP command boundary (#477)", () => {
     });
     normal.enqueue(buy(1));
     expect(normal.stepOnce().rejections).toContainEqual(
-      expect.objectContaining({ reason: "unknown_node" }),
+      expect.objectContaining({ reason: "economy_disabled" }),
     );
   });
 

@@ -15,7 +15,7 @@ import {
   type ChartItem,
 } from "./chart.js";
 import { goddessChartItems } from "./goddessChart.js";
-import { firstFormation, openRange, planNormalRun } from "./plan.js";
+import { firstFormation, openRange, planNormalRun, planRun } from "./plan.js";
 
 /** The thing an effect sets. Items with the same target form one line of steps. */
 function target(e: ChartEffect): string {
@@ -103,11 +103,11 @@ function checkBranchIsolation(
 }
 
 /** Reports every problem of an unlock chart. Run by the tests on every CI run (0002 §5.2). */
-export function checkChart(chart: Chart): string[] {
+export function checkChart(chart: Chart, legacy = false): string[] {
   const errs: string[] = [];
   const starterJobs = firstStateSetup().unlocked.jobs;
-  const goddessRows = goddessChartItems();
-  const growthRows = growthChartItems();
+  const goddessRows = goddessChartItems(legacy);
+  const growthRows = growthChartItems(legacy);
 
   for (let i = 0; i < chart.length; i++) {
     const it = chart[i]!;
@@ -325,7 +325,7 @@ export function checkChart(chart: Chart): string[] {
       errs.push(...range.errors.map((x) => `item "${it.id}": ${x.detail}`));
       continue;
     }
-    const plan = planNormalRun(profile, firstFormation(range.value), chart);
+    const plan = (legacy ? planRun : planNormalRun)(profile, firstFormation(range.value), chart);
     const problems = plan.ok ? validateSetup(plan.value.setup) : plan.errors.map((x) => x.detail);
     errs.push(...problems.map((p) => `item "${it.id}": ${p}`));
   }

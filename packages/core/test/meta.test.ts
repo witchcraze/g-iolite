@@ -14,13 +14,13 @@ import {
 import {
   MetaReason,
   applyRunResult,
-  checkChart,
-  checkProfile,
-  defaultChart,
+  checkChart as historicalCheckChart,
+  checkProfile as historicalCheckProfile,
+  legacyChartV5 as defaultChart,
   isAvailable,
   newProfile,
-  openItem,
-  openRange,
+  openItem as historicalOpenItem,
+  openRange as historicalOpenRange,
   planRun,
   setupUpTo,
   stage4JobSetup,
@@ -33,6 +33,20 @@ import {
   type Profile,
   type RunPlan,
 } from "../src/meta/index.js";
+
+const checkChart = (chart: Parameters<typeof historicalCheckChart>[0]) =>
+  historicalCheckChart(chart, true);
+const checkProfile = (
+  profile: Parameters<typeof historicalCheckProfile>[0],
+  chart = defaultChart(),
+) => historicalCheckProfile(profile, chart);
+const openItem = (
+  profile: Parameters<typeof historicalOpenItem>[0],
+  id: string,
+  chart = defaultChart(),
+) => historicalOpenItem(profile, id, chart);
+const openRange = (profile: Parameters<typeof historicalOpenRange>[0], chart = defaultChart()) =>
+  historicalOpenRange(profile, chart);
 
 // The unlock chart and the way from a profile to a run setup (#167).
 

@@ -7,6 +7,7 @@ export {
   abilityRankJob,
   jobLineages,
   defaultChart,
+  legacyChartV5,
   isAvailable,
   type Chart,
   type ChartEffect,
@@ -44,6 +45,7 @@ export {
 export {
   PROFILE_SCHEMA_VERSION,
   readProfile,
+  readLegacyProfileV5,
   writeProfile,
   type ProfileUpgrade,
   type SavedProfile,
@@ -61,7 +63,7 @@ export {
 } from "../content/goddessCatalog.js";
 export type { GoddessEntitlement } from "./plan.js";
 
-export { validV4Ownership } from "./legacy.js";
+export { validV4Ownership, validV5Ownership } from "./legacy.js";
 
 export {
   growthChoices,

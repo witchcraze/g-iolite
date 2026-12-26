@@ -191,6 +191,8 @@ export interface RunStars {
   readonly kills: number;
   readonly nests: number;
   readonly apexes: number;
+  /** Ordinary completed-run minimum shortfall, absent for historical rewards. */
+  readonly completion_bonus?: number;
 }
 
 /** 星章 earned by a finished run: one for every SCORE_PER_STAR points of its score. */

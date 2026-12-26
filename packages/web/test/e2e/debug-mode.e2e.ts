@@ -26,8 +26,8 @@ import {
   resolveSetupPreset,
   runFromProfile,
   readProfile,
-  starsForRun,
-  applyRunResult,
+  normalRunStars,
+  applyNormalRunResult,
   normalOriginFromProfile,
   type SavedProfile,
   type SessionConfig,
@@ -1313,12 +1313,12 @@ test("ordinary territory battle through migrated profile, Worker, replay and MP 
   expect(run!.result).toEqual(reference.result());
   expect(run!.replay).toEqual(reference.replay());
   expect(replaySession(run!.replay)).toEqual({ replay: run!.replay, result: run!.result });
-  const earned = starsForRun(run!.result);
+  const earned = normalRunStars(run!.result, run!.replay)!;
   expect(earned.total).toBeGreaterThan(0);
   await expect(result(page)).not.toContainText("デバッグ（MP・保存なし）");
   await result(page).getByRole("button", { name: "編成画面へ" }).click();
   await expect(formation(page)).toBeVisible();
-  const expected = applyRunResult(profile, run!.result);
+  const expected = applyNormalRunResult(profile, run!.result, run!.replay);
   expect(JSON.parse((await page.evaluate(() => window.e2eMode.saved()))!)).toEqual(expected);
   expect((await page.evaluate(() => window.e2eMode.ended)).length).toBe(1);
   expect(errors).toEqual([]);

@@ -240,6 +240,7 @@ export class RunClient {
     if (this.disposed || !isRunCommandReady(this.state)) {
       return false;
     }
+    if (this.state.view.economy_rules === "none" && command.type === "buy") return false;
     const requestId = this.nextRequestId++;
     this.port.postMessage({
       type: "command",

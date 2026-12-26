@@ -2,16 +2,19 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { validateSetup } from "@g-iolite/core";
 import {
-  defaultChart,
+  legacyChartV5 as defaultChart,
   firstFormation,
   isAvailable,
-  openItem,
-  openRange,
+  openItem as oldOpenItem,
+  openRange as oldOpenRange,
   planRun,
   setupUpTo,
   type ChartItem,
   type Profile,
 } from "@g-iolite/core/meta";
+const openRange = (p: Parameters<typeof oldOpenRange>[0]) => oldOpenRange(p, defaultChart());
+const openItem = (p: Parameters<typeof oldOpenItem>[0], id: string) =>
+  oldOpenItem(p, id, defaultChart());
 import {
   chartStates,
   drawPace,

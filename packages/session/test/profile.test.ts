@@ -6,7 +6,7 @@ import {
   runSim,
   type Setup,
 } from "@g-iolite/core";
-import { stage4JobSetup, stage5AbilitySetup } from "@g-iolite/core/meta";
+import { stage4JobSetup, stage5AbilitySetup, planRun } from "@g-iolite/core/meta";
 import { describe, expect, it } from "vitest";
 import {
   Session,
@@ -39,7 +39,13 @@ function saved(data: object): SavedProfile {
 describe("runFromProfile (#207)", () => {
   it("starts from the first state when nothing is open", () => {
     expect(runFromProfile(saved({}))).toEqual({
-      setup: { ...firstStateSetup(), territory_rules: "normalized" },
+      setup: {
+        ...firstStateSetup(),
+        territory_rules: "normalized",
+        economy_rules: "none",
+        ability_rules: "lineage_passive",
+        tuning: { ...firstStateSetup().tuning, start_loot: 0, loot_per_tick: 0 },
+      },
       goddess: "apprentice_goddess",
       adjutants: {},
       assignedAdjutants: {
@@ -57,7 +63,14 @@ describe("runFromProfile (#207)", () => {
   it("brings every open squad before the first pick", () => {
     expect(runFromProfile(saved({ opened: ["squads_2"] })).setup).toEqual({
       ...moreSquadsSetup(2),
+      start: [
+        { squad: 1, job: "warrior" },
+        { squad: 2, job: "warrior" },
+      ],
       territory_rules: "normalized",
+      economy_rules: "none",
+      ability_rules: "lineage_passive",
+      tuning: { ...moreSquadsSetup(2).tuning, start_loot: 0, loot_per_tick: 0 },
     });
   });
 
@@ -72,7 +85,14 @@ describe("runFromProfile (#207)", () => {
     expect(run.setup).toEqual({
       ...three,
       squad_jobs: three.squad_jobs.slice(1),
+      start: [
+        { squad: 1, job: "warrior" },
+        { squad: 2, job: "warrior" },
+      ],
       territory_rules: "normalized",
+      economy_rules: "none",
+      ability_rules: "lineage_passive",
+      tuning: { ...three.tuning, start_loot: 0, loot_per_tick: 0 },
     });
     const session = new Session({
       seed: 1,
@@ -113,9 +133,14 @@ describe("the first profile, and opening items (#168)", () => {
           }
           return JSON.stringify(session.result());
         };
-        const { territory_rules, ...legacy } = runFromProfile(profile).setup;
-        expect(territory_rules).toBe("normalized");
-        expect(end(legacy)).toBe(end());
+        const legacy = planRun(profile, {
+          squad_jobs: resolveSetupPreset(preset).squad_jobs,
+          abilities: [],
+          goddess_squads: [],
+        });
+        expect(legacy.ok).toBe(true);
+        if (!legacy.ok) throw new Error("legacy plan rejected");
+        expect(end(legacy.value.setup)).toBe(end());
         // Preserve all ten historical comparisons; the ordinary path is a
         // separate fixed smoke check, not a new balance sweep.
         if (seed === 1) {
@@ -188,32 +213,21 @@ describe("jobs and abilities chosen in formation (#270)", () => {
   ];
   const profile = saved({ opened });
 
-  it("keeps one ability per job, even across job branches, and allows none", () => {
-    const selected = withJobAbility(
-      withJobAbility(withGoddess(profile, 2, true), "warrior", "snipe"),
-      "archer",
-      "brace",
-    );
+  it("derives abilities by lineage and never saves equipment", () => {
+    const selected = withGoddess(profile, 2, true);
+    expect(withJobAbility(selected, "warrior", "snipe")).toBe(selected);
     const picked = withSquadJob(withSquadJob(selected, 1, "archer"), 2, "archer");
     expect(picked.formation).toEqual({
       squad_jobs: ["archer", "archer", "warrior", "warrior"],
       goddess_ids: ["iolite", "iolite", "iolite", "iolite"],
       goddess_squads: [2],
-      abilities: [
-        { job: "warrior", ability: "snipe" },
-        { job: "archer", ability: "brace" },
-      ],
+      abilities: [],
     });
-    const replaced = withJobAbility(picked, "archer", "snipe");
-    expect(replaced.formation?.abilities).toEqual([
-      { job: "warrior", ability: "snipe" },
-      { job: "archer", ability: "snipe" },
-    ]);
-    expect(withJobAbility(replaced, "warrior", null).formation?.abilities).toEqual([
+    expect(runFromProfile(picked).setup.abilities).toEqual([
+      { job: "warrior", ability: "brace" },
       { job: "archer", ability: "snipe" },
     ]);
   });
-
   it("cannot select a locked job or ability or edit an absent squad", () => {
     expect(withSquadJob(profile, 1, "mage")).toBe(profile);
     expect(withSquadJob(profile, 5, "warrior")).toBe(profile);
@@ -221,27 +235,28 @@ describe("jobs and abilities chosen in formation (#270)", () => {
     expect(withJobAbility(profile, "warrior", "fireball")).toBe(profile);
   });
 
-  const picked = withJobAbility(withSquadJob(profile, 1, "archer"), "archer", "brace");
+  const picked = withSquadJob(profile, 1, "archer");
   const direct: Setup = {
     ...moreMembersSetup(3),
     unlocked: { jobs: ["warrior", "archer"], abilities: ["brace", "snipe"] },
     squad_jobs: ["archer", "warrior", "warrior", "warrior"],
-    start: [{ squad: 1, job: "archer" }],
-    abilities: [{ job: "archer", ability: "brace" }],
+    start: ["archer", "warrior", "warrior", "warrior"].flatMap((job, i) =>
+      Array.from({ length: 3 }, () => ({ squad: i + 1, job })),
+    ),
+    abilities: [
+      { job: "warrior", ability: "brace" },
+      { job: "archer", ability: "snipe" },
+    ],
+    territory_rules: "normalized",
+    economy_rules: "none",
+    ability_rules: "lineage_passive",
+    tuning: { ...moreMembersSetup(3).tuning, start_loot: 0, loot_per_tick: 0 },
   };
   it.each(Array.from({ length: 10 }, (_, i) => i + 1))(
     "matches a directly prepared run at seed %i",
     (seed) => {
-      const end = (setup: Setup) => {
-        const session = new Session({ seed, setup });
-        while (!session.over()) session.stepOnce();
-        return session.result();
-      };
       const setup = runFromProfile(picked).setup;
-      const { territory_rules, ...legacy } = setup;
-      expect(territory_rules).toBe("normalized");
-      expect(legacy).toEqual(direct);
-      expect(end(legacy)).toEqual(end(direct));
+      expect(setup).toEqual(direct);
       const session = new Session({
         seed,
         setup,
@@ -249,9 +264,7 @@ describe("jobs and abilities chosen in formation (#270)", () => {
         normalOrigin: normalOriginFromProfile(picked),
       });
       while (!session.over()) session.stepOnce();
-      expect(session.result()).toEqual(
-        runSim({ seed, setup: { ...direct, territory_rules } }, session.replay().commands),
-      );
+      expect(session.result()).toEqual(runSim({ seed, setup: direct }, session.replay().commands));
     },
   );
 });
@@ -314,8 +327,10 @@ describe("ordinary upper job unlock and stage-4 trial parity (#173)", () => {
     const run = runFromProfile(restored.value);
     expect(run.setup).toMatchObject({
       squad_jobs: ["paladin", "warrior", "warrior", "warrior"],
-      start: [{ squad: 1, job: "paladin" }],
-      abilities: [{ job: "paladin", ability: "brace" }],
+      start: ["paladin", "warrior", "warrior", "warrior"].flatMap((job, i) =>
+        Array.from({ length: 3 }, () => ({ squad: i + 1, job })),
+      ),
+      abilities: ["warrior", "knight", "paladin"].map((job) => ({ job, ability: "brace" })),
     });
     expect(run.setup.unlocked.jobs).toEqual(["warrior", "knight", "paladin"]);
     expect(run.setup.ultimate_jobs).toEqual(["paladin"]);
@@ -344,7 +359,7 @@ describe("ordinary lineage slots (#174)", () => {
           .map((item) => item.id),
         formation: {
           squad_jobs: comparison.squad_jobs,
-          abilities: comparison.abilities,
+          abilities: [],
           goddess_squads: [1, 2, 3, 4],
           goddess_ids: ["iolite", "iolite", "iolite", "iolite"],
         },
@@ -376,7 +391,7 @@ describe("ordinary lineage slots (#174)", () => {
         }
         if (playMode === "debug" && trace) expect(observed).toBeGreaterThan(0);
         const replay = session.replay();
-        expect(replay.setup.ability_slots?.paladin).toBe(3);
+        expect(replay.setup.ability_slots?.paladin).toBe(playMode === "debug" ? 3 : undefined);
         expect(replay.commands.length).toBeGreaterThan(0);
         expect(replay).not.toHaveProperty("goddessDecisions");
         if (playMode === "normal") expect(replay.normal_origin).toEqual(config.normalOrigin);
@@ -400,7 +415,7 @@ describe("ordinary lineage slots (#174)", () => {
       opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
     });
 
-  it("purchases shared slots, edits and reloads flat distinct cross-job equipment", () => {
+  it("refuses removed slots and equipment, keeps owned lineage abilities and exact origin", () => {
     let profile = base();
     for (const id of [
       "job_knight",
@@ -409,33 +424,20 @@ describe("ordinary lineage slots (#174)", () => {
       "ability_brace",
       "ability_charge",
       "ability_snipe",
-    ]) {
+    ])
       profile = openForNextRun(profile, id);
-    }
     profile = withSquadJob(profile, 1, "paladin");
-    profile = withJobAbility(profile, "paladin", "snipe");
+    expect(withJobAbility(profile, "paladin", "snipe")).toBe(profile);
     expect(withJobAbilityAt(profile, "paladin", 2, "brace")).toBe(profile);
-    profile = openForNextRun(profile, "ability_slots_warrior_2");
-    expect(runFromProfile(profile).setup.ability_slots).toEqual({ knight: 2, paladin: 2 });
-    profile = withJobAbilityAt(profile, "paladin", 2, "brace");
-    expect(withJobAbilityAt(profile, "paladin", 2, "snipe")).toBe(profile);
-    expect(withJobAbilityAt(profile, "paladin", 3, "charge")).toBe(profile);
-    profile = openForNextRun(profile, "ability_slots_warrior_3");
-    profile = withJobAbilityAt(profile, "paladin", 3, "charge");
-    expect(profile.formation?.abilities).toEqual([
-      { job: "paladin", ability: "snipe" },
-      { job: "paladin", ability: "brace" },
-      { job: "paladin", ability: "charge" },
-    ]);
+    expect(openForNextRun(profile, "ability_slots_warrior_2")).toBe(profile);
+    expect(openForNextRun(profile, "ability_slots_warrior_3")).toBe(profile);
     expect(readProfile(writeProfile(profile))).toEqual({ ok: true, value: profile });
-    expect(withJobAbilityAt(profile, "paladin", 2, null).formation?.abilities).toEqual([
-      { job: "paladin", ability: "snipe" },
-      { job: "paladin", ability: "charge" },
-    ]);
     expect(runFromProfile(profile).setup.abilities).toEqual([
+      { job: "warrior", ability: "brace" },
+      { job: "archer", ability: "snipe" },
+      { job: "knight", ability: "brace" },
       { job: "paladin", ability: "brace" },
       { job: "paladin", ability: "charge" },
-      { job: "paladin", ability: "snipe" },
     ]);
     const cfg = {
       seed: 2,
@@ -457,18 +459,16 @@ describe("ordinary lineage slots (#174)", () => {
 
   it("requires normal origin even with all Bronze selected and preserves old headless and debug trials", () => {
     let profile = base();
-    for (const id of ["job_knight", "ability_slots_warrior_2"])
-      profile = openForNextRun(profile, id);
+    profile = openForNextRun(profile, "job_knight");
     const { setup } = runFromProfile(profile);
-    expect(setup.ability_slots).toEqual({ knight: 2 });
+    expect(setup.ability_slots).toBeUndefined();
     expect(setup.ultimate_jobs).toBeUndefined();
     expect(() => new Session({ seed: 1, setup, playMode: "normal" })).toThrow(/normal origin/);
-    const { territory_rules, ...legacy } = setup;
-    expect(territory_rules).toBe("normalized");
+    const legacy = resolveSetupPreset("stage4_bronze");
     expect(() => new Session({ seed: 1, setup: legacy })).not.toThrow();
     expect(() => new Session({ seed: 1, setup: legacy, playMode: "debug" })).not.toThrow();
-    expect(() => new Session({ seed: 1, setup })).toThrow(/territory_rules/);
-    expect(() => new Session({ seed: 1, setup, playMode: "debug" })).toThrow(/territory_rules/);
+    expect(() => new Session({ seed: 1, setup })).toThrow(/normal origin/);
+    expect(() => new Session({ seed: 1, setup, playMode: "debug" })).toThrow(/normal origin/);
     const session = new Session({
       seed: 1,
       setup,

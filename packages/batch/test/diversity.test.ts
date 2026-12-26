@@ -9,7 +9,7 @@ import {
   validateSetup,
   type Ability,
 } from "@g-iolite/core";
-import { defaultChart, setupUpTo } from "@g-iolite/core/meta";
+import { legacyChartV5 as defaultChart, setupUpTo } from "@g-iolite/core/meta";
 import { BotKind } from "@g-iolite/bots";
 import {
   checkAddition,

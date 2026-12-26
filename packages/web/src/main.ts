@@ -14,12 +14,11 @@ import {
   debugRosterAdjutants,
   resolveRosterGoddess,
   GODDESS_ROSTER_VERSION,
-  applyRunResult,
+  applyNormalRunResult,
   normalOriginFromProfile,
-  isCurrentNormalReplay,
   resolveSetupPreset,
   runFromProfile,
-  starsForRun,
+  normalRunStars,
   type GoddessTraceEntry,
   type NormalRunOrigin,
   type ProfileRun,
@@ -361,9 +360,7 @@ async function bootstrap(): Promise<void> {
     resultModal.show(
       result,
       replay,
-      store !== null && replay !== null && isCurrentNormalReplay(replay)
-        ? starsForRun(result)
-        : null,
+      store !== null && replay !== null ? normalRunStars(result, replay) : null,
       damage,
     );
 
@@ -378,7 +375,11 @@ async function bootstrap(): Promise<void> {
       onWholeMap: () => renderer.goHome(),
       onBuyNode: (node) => {
         const state = client.getState();
-        if (uiState.groupSelection !== undefined || !isRunCommandReady(state)) {
+        if (
+          uiState.groupSelection !== undefined ||
+          !isRunCommandReady(state) ||
+          state.view.economy_rules === "none"
+        ) {
           return;
         }
         const squad = uiState.selectedSquad;
@@ -494,8 +495,8 @@ async function bootstrap(): Promise<void> {
       onEnded: (result, replay, view) => {
         uiState = { ...uiState, groupSelection: undefined, groupLastSubmission: undefined };
         renderer.setSelectedSquad(uiState.selectedSquad);
-        if (store !== null && isCurrentNormalReplay(replay)) {
-          const problem = store.update((profile) => applyRunResult(profile, result));
+        if (store !== null && normalRunStars(result, replay) !== null) {
+          const problem = store.update((profile) => applyNormalRunResult(profile, result, replay));
           if (problem !== null) {
             noticeLog.push("warn", result.end_tick, SAVE_PROBLEM_LABELS[problem]);
           }

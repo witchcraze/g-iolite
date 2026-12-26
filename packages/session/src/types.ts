@@ -135,6 +135,7 @@ export interface NormalRunOrigin {
   readonly goddess_profile_version?: 1;
   /** Absent only in records from before normal stage-6 MP growth. */
   readonly growth_schema_version?: 1;
+  readonly economy_schema_version?: 1;
   readonly legacy_abilities?: readonly string[];
   readonly opened: readonly string[];
   readonly formation: Pick<Formation, "squad_jobs" | "abilities" | "goddess_ids">;
@@ -154,6 +155,7 @@ export interface SessionReplay extends Replay {
   readonly normal_goddess_schema_version?: 1;
   /** Current normal growth entitlement schema, including runs at MP level zero. */
   readonly normal_growth_schema_version?: 1;
+  readonly normal_economy_schema_version?: 1;
   /** Required in new ordinary replays; older recordings may omit this. */
   readonly normal_origin?: NormalRunOrigin;
 }

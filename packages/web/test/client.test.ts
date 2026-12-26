@@ -472,6 +472,14 @@ it("keeps the normal assigned IDs across Worker ON/OFF, result and restart witho
   });
   expect(client.getState().assignedGoddessIds).toEqual(["pyrite", "pyrite", null, "iolite"]);
   expect(client.getState().adjutantSquads).toEqual([true, false, false, false]);
+  expect(client.getState().view?.economy_rules).toBe("none");
+  expect(client.getState().setup?.ability_rules).toBe("lineage_passive");
+  expect(client.getState().view?.squads.map((s) => s.members)).toEqual([3, 3, 3, 3]);
+  expect(client.getState().view?.adventurers.length).toBe(12);
+  expect(client.sendCommand({ type: "buy", squad: 3, node: "upgrade" })).toBe(false);
+  expect(client.sendCommand({ type: "move", squad: 3, point: client.getState().view!.guild })).toBe(
+    true,
+  );
   expect(client.setSquadAdjutant(3, true)).toBe(false);
   expect(client.setAllAdjutants(true)).toBe(true);
   expect(client.getState().adjutantSquads).toEqual([true, true, false, true]);
@@ -484,6 +492,11 @@ it("keeps the normal assigned IDs across Worker ON/OFF, result and restart witho
   expect(client.getState().status).toBe("ended");
   expect(client.getState().assignedGoddessIds).toEqual(["pyrite", "pyrite", null, "iolite"]);
   expect(client.getState().replay?.normal_goddess_schema_version).toBe(1);
+  expect(client.getState().replay?.normal_economy_schema_version).toBe(1);
+  expect(client.getState().replay?.commands.some((c) => c.type === "buy")).toBe(false);
+  expect(client.getState().replay?.commands.some((c) => c.type === "move" && c.squad === 3)).toBe(
+    true,
+  );
   expect(
     client
       .getState()

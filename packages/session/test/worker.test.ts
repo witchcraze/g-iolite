@@ -170,7 +170,7 @@ describe("SessionWorkerHost", () => {
     const clock = new FakeClock();
     const host = attachSessionWorker(port, clock);
     const chart = defaultChart();
-    const ids = new Set(["ability_level_brace_1", "start_loot_up_2"]);
+    const ids = new Set(["ability_level_brace_1"]);
     for (const id of ids)
       chart.find((row) => row.id === id)!.requires.forEach((need) => ids.add(need));
     const profile = {
@@ -178,7 +178,7 @@ describe("SessionWorkerHost", () => {
       opened: chart.filter((row) => ids.has(row.id)).map((row) => row.id),
       formation: {
         squad_jobs: ["warrior"],
-        abilities: [{ job: "warrior", ability: "brace" }],
+        abilities: [],
         goddess_ids: ["iolite"] as const,
         goddess_squads: [],
       },
@@ -188,7 +188,11 @@ describe("SessionWorkerHost", () => {
     const started = port.sent.at(-1);
     expect(started).toMatchObject({
       type: "started",
-      setup: { ability_levels: { brace: 1 }, ability_tp_trial: true },
+      setup: {
+        ability_levels: { brace: 1 },
+        economy_rules: "none",
+        ability_rules: "lineage_passive",
+      },
     });
     if (started?.type !== "started") throw new Error("Worker start failed");
     port.receive({
@@ -201,7 +205,8 @@ describe("SessionWorkerHost", () => {
     clock.fireIntervals();
     drainCatchUp(clock);
     expect(latestTick(port)).toMatchObject({
-      view: { squads: [{ ability_upgrades: [{ ability: "brace", level: 1, cap: 2 }] }] },
+      view: { economy_rules: "none", loot: 0 },
+      rejections: [expect.objectContaining({ reason: "economy_disabled" })],
     });
     port.receive({
       type: "start",
