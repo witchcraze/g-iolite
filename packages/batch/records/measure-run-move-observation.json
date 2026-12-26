@@ -1,0 +1,2342 @@
+{
+  "measurement_format": 1,
+  "purpose": "existing Run versus Run-only Move substitution (#126; partial observation, final spec undecided)",
+  "measured_at": "2026-12-26T00:10:42Z",
+  "sources": {
+    "trial": {
+      "commit": "3c1085e3dc4a25a13f376d345f52964b929f5322",
+      "tree": "45bcbcd34f26fdeefc0e1e609105310ccd57f77e",
+      "input_objects": {
+        "packages/core/src": "aad1d82f8f2f036c94eebb46ef91378a08c9df3e",
+        "packages/bots/src": "b3ccfcc59512de394f47272fa15c8d45f0413c9c",
+        "packages/batch/src": "bc5e4f5fca3fd098d767327745692db942c8026c",
+        "packages/batch/configs": "6476dd4841903191c5e37148dd889584fd9ea0a5",
+        "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+        "package.json": "3e996aa304c0ace8422f9a518197b47433fa29c7",
+        "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+        "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+        "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+        "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+        "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+        "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+        "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+        "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+        "packages/session/src/presets.ts": "3e816f156d14a48a0212d4d96da693c57c484b56",
+        "packages/session/src/index.ts": "a43ee74f2261882e42d02085bfd7ab890953c689",
+        "packages/session/src/session.ts": "d9c7f6ef82a2b4ade2653dc1bebbb82b2efb8655",
+        "packages/session/package.json": "ef9b0796edbc32b38604491f044472a6e0321c59",
+        "packages/session/tsconfig.json": "52ae5ca071bd51287ecbf39e518fba74bca497ae",
+        "packages/session/src": "f656d8d0fa2c7c9ee09b27c3f6a7d73698c53b06",
+        "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db",
+        "scripts/run-move-observation.mjs": "20aad32bcbda9062b9bd092d258a3693b78ea7a7"
+      },
+      "rules": 33,
+      "runtime": {
+        "node": "v24.24.0",
+        "npm": "11.21.3",
+        "platform": "Linux cloud",
+        "runner": "local public Session API, not Docker",
+        "workers": 1
+      },
+      "kind": "experiment"
+    }
+  },
+  "reproduction": "git checkout --detach 3c1085e3dc4a25a13f376d345f52964b929f5322 && npm ci && npx tsc -b packages/core packages/bots packages/session && node scripts/run-move-observation.mjs",
+  "full_observation_sha256": "dc128fb200d9ecc6405c15bb8d00222d2272ab46e68b9a17e8146111f5d64133",
+  "rows_sha256": "95560a3df553cfa7ea225bce22ef1d943d4b1ab1eb29976ed132edc9dc0992fa",
+  "actual_full_runs": 12,
+  "exact_replays": 12,
+  "shared_setup": {
+    "unlocked": {
+      "jobs": [
+        "warrior",
+        "archer",
+        "mage",
+        "priest"
+      ],
+      "abilities": []
+    },
+    "squad_jobs": [
+      "warrior",
+      "archer",
+      "mage",
+      "priest"
+    ],
+    "squad_limit": 3,
+    "start": [
+      {
+        "squad": 1,
+        "job": "warrior"
+      }
+    ],
+    "abilities": [],
+    "apex_kinds": [
+      "fortress",
+      "heavy",
+      "boss"
+    ],
+    "tuning": {
+      "upgrade_step_percent": 0,
+      "upgrade_growth_percent": 50,
+      "upgrade_cost_growth_percent": 17,
+      "upgrade_member_cost_percent": 25,
+      "recruit_stage_percent": 100,
+      "start_loot": 600,
+      "kill_loot_percent": 1000,
+      "carry_max_targets": 8,
+      "spawn_per_window": 12000,
+      "spawn_growth_percent": 50,
+      "stat_step_percent": 40,
+      "depth_need": 600,
+      "depth_need_step_percent": 5,
+      "depth_per_kill": 1,
+      "apex_depth_interval": 3,
+      "apex_drain_per_second": 4,
+      "guild_durability": 4000,
+      "adventurer_hp_percent": 40,
+      "revive_ticks": 80,
+      "adventurer_speed_percent": 200,
+      "small_nest_hp": 3000,
+      "nest_base_hp": 9000,
+      "nest_score": 50,
+      "nest_loot_bonus": 30,
+      "range_percent": 400,
+      "aggro_range": 600,
+      "nest_attack_range": 250,
+      "guild_reach_range": 80,
+      "loot_per_tick": 50
+    }
+  },
+  "historical_reference": {
+    "pr": 286,
+    "reference_commit": "adc8716 (as reported in PR #286)",
+    "conditions": "Earlier seeds 1–50 / 101–150, all positions forced to Run or Move, post-terrain/speed but before range/aggro changes. Mostly Move score better; default reactive medians favored Run but same-seed wins 21/50 and 24/50. UI Run removed; #126 remained open. Not same paired condition or current score scale."
+  },
+  "cases": [
+    {
+      "name": "existing",
+      "role": "baseline",
+      "source": "trial",
+      "config": {
+        "setup": "shared_setup",
+        "seeds": [
+          1,
+          101
+        ],
+        "bots": [
+          "reactive",
+          "skilled_human",
+          "gather_mix_goddess"
+        ],
+        "bot_seed": 1,
+        "input": "unchanged existing policy proposals"
+      },
+      "sample_count": 6,
+      "reproduction": "Use fixed twelve-run command, no extra individual cases.",
+      "metrics": [
+        {
+          "bot": "reactive",
+          "seed": 1,
+          "arm": "existing",
+          "terminal": {
+            "tick": 3541,
+            "score": 21831,
+            "depth": 24,
+            "kills": 2654,
+            "nests": 12,
+            "apex": 6,
+            "arrivals": 20,
+            "commandsAccepted": 86,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 22,
+              "home": 5
+            },
+            "runIntentsAccepted": {
+              "field": 22,
+              "home": 5
+            },
+            "fellTick": 3541,
+            "won": false,
+            "tpTimeCenti": 177050,
+            "tpKillsCenti": 70278550,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 61872400,
+            "viewTp": 86432,
+            "guild": -5032078,
+            "guildApexLoss": 968,
+            "guildIntrusionLoss": 3032,
+            "live": 3,
+            "hp": 32527170,
+            "enemyRaw": 111550057,
+            "enemyHits": 3545,
+            "allyHits": 2732,
+            "allyNestHits": 82,
+            "downs": 11,
+            "netHpLoss": 111063522,
+            "netHpGain": 143586198
+          },
+          "intents": {
+            "submitted": {
+              "buy": 59,
+              "run": 27
+            },
+            "accepted": {
+              "buy": 59,
+              "run": 27
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {
+                "field": 22,
+                "home": 5
+              },
+              "accepted": {
+                "field": 22,
+                "home": 5
+              },
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "d778f20fd657dca29cfe1d2798d05cdd36edee500603f2ceebdcc26d5c45bd3e",
+          "episodes": {
+            "groups": {
+              "field": {
+                "n": 22,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 19,
+                "allLivingAt": 19,
+                "sumAnyAtTicks": 1949,
+                "sumAllLivingAtTicks": 1962,
+                "durationTicks": 2914,
+                "walked": 199164,
+                "movedMemberTicks": 6506,
+                "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                "enemyRaw": 4811470,
+                "enemyHits": 344,
+                "allyHits": 267,
+                "allyNestHits": 82,
+                "downs": 1,
+                "closed": {
+                  "superseded": 22
+                },
+                "first": {
+                  "tick": 157,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -2900,
+                    "y": 1900
+                  },
+                  "point": {
+                    "x": -2900,
+                    "y": 1900
+                  },
+                  "snapped": false,
+                  "actualType": "run",
+                  "purpose": "field",
+                  "startAlive": 2,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 185,
+                  "firstAllLivingAt": 198,
+                  "walked": 2624,
+                  "movedMemberTicks": 83,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 56,
+                  "enemyHits": 1,
+                  "allyHits": 5,
+                  "allyNestHits": 9,
+                  "downs": 0,
+                  "closeTick": 243,
+                  "closeReason": "superseded"
+                }
+              },
+              "home": {
+                "n": 5,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 1,
+                "allLivingAt": 1,
+                "sumAnyAtTicks": 151,
+                "sumAllLivingAtTicks": 151,
+                "durationTicks": 470,
+                "walked": 32022,
+                "movedMemberTicks": 1167,
+                "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                "enemyRaw": 157611,
+                "enemyHits": 19,
+                "allyHits": 239,
+                "allyNestHits": 0,
+                "downs": 0,
+                "closed": {
+                  "superseded": 4,
+                  "terminal": 1
+                },
+                "first": {
+                  "tick": 1680,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -3456,
+                    "y": 1209
+                  },
+                  "point": {
+                    "x": -3456,
+                    "y": 1209
+                  },
+                  "snapped": false,
+                  "actualType": "run",
+                  "purpose": "home",
+                  "startAlive": 3,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": null,
+                  "firstAllLivingAt": null,
+                  "walked": 3906,
+                  "movedMemberTicks": 168,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 24285,
+                  "enemyHits": 15,
+                  "allyHits": 0,
+                  "allyNestHits": 0,
+                  "downs": 0,
+                  "closeTick": 1736,
+                  "closeReason": "superseded"
+                }
+              }
+            },
+            "episodeRowsSha256": "f35de88bd13dd754e967a39034bb64b07227dc47f6d60a09b165e5d636403ea1"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 3541,
+            "score": 21831,
+            "resultSha": "9b4d512df1fac981a5ebbd01f84f66820ded34f164b8c6bf2842133f96f306b4",
+            "replaySha": "f19e05b9d9e0110b28cc9048cc38ce0d836aca2998662d729f014d5d502111e8",
+            "resultHash": "ace6a04f5ef34904",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 3000,
+            "score": 20808,
+            "depth": 22,
+            "kills": 1681,
+            "nests": 11,
+            "apex": 6,
+            "arrivals": 0,
+            "commandsAccepted": 76,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 19,
+              "home": 3
+            },
+            "runIntentsAccepted": {
+              "field": 19,
+              "home": 3
+            },
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 150000,
+            "tpKillsCenti": 35944850,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 33600900,
+            "viewTp": 25539,
+            "guild": 3252,
+            "guildApexLoss": 748,
+            "guildIntrusionLoss": 0,
+            "live": 6,
+            "hp": 24746988,
+            "enemyRaw": 16577141,
+            "enemyHits": 1823,
+            "allyHits": 1758,
+            "allyNestHits": 78,
+            "downs": 5,
+            "netHpLoss": 16347879,
+            "netHpGain": 41090373
+          },
+          "commonTick": 3000
+        },
+        {
+          "bot": "reactive",
+          "seed": 101,
+          "arm": "existing",
+          "terminal": {
+            "tick": 4279,
+            "score": 17943,
+            "depth": 22,
+            "kills": 3568,
+            "nests": 6,
+            "apex": 5,
+            "arrivals": 1,
+            "commandsAccepted": 108,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 36,
+              "home": 14
+            },
+            "runIntentsAccepted": {
+              "field": 36,
+              "home": 14
+            },
+            "fellTick": 4279,
+            "won": false,
+            "tpTimeCenti": 213950,
+            "tpKillsCenti": 55770075,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 55165700,
+            "viewTp": 8783,
+            "guild": -71628,
+            "guildApexLoss": 3952,
+            "guildIntrusionLoss": 48,
+            "live": 3,
+            "hp": 34053155,
+            "enemyRaw": 83461382,
+            "enemyHits": 9851,
+            "allyHits": 3641,
+            "allyNestHits": 43,
+            "downs": 38,
+            "netHpLoss": 82843946,
+            "netHpGain": 116892607
+          },
+          "intents": {
+            "submitted": {
+              "buy": 58,
+              "run": 50
+            },
+            "accepted": {
+              "buy": 58,
+              "run": 50
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {
+                "field": 36,
+                "home": 14
+              },
+              "accepted": {
+                "field": 36,
+                "home": 14
+              },
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "9aa549ae2f050ded3b85129993d24ef40c087dfc6a9a6b51d31424462f90234f",
+          "episodes": {
+            "groups": {
+              "field": {
+                "n": 36,
+                "startAllAtPoint": 0,
+                "snapped": 2,
+                "anyAt": 16,
+                "allLivingAt": 14,
+                "sumAnyAtTicks": 1115,
+                "sumAllLivingAtTicks": 1104,
+                "durationTicks": 2715,
+                "walked": 188770,
+                "movedMemberTicks": 6062,
+                "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                "enemyRaw": 15714048,
+                "enemyHits": 3739,
+                "allyHits": 207,
+                "allyNestHits": 43,
+                "downs": 23,
+                "closed": {
+                  "superseded": 36
+                },
+                "first": {
+                  "tick": 157,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -3100,
+                    "y": -1100
+                  },
+                  "point": {
+                    "x": -3100,
+                    "y": -1100
+                  },
+                  "snapped": false,
+                  "actualType": "run",
+                  "purpose": "field",
+                  "startAlive": 2,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 179,
+                  "firstAllLivingAt": 192,
+                  "walked": 1985,
+                  "movedMemberTicks": 65,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 520,
+                  "enemyHits": 13,
+                  "allyHits": 8,
+                  "allyNestHits": 10,
+                  "downs": 0,
+                  "closeTick": 239,
+                  "closeReason": "superseded"
+                }
+              },
+              "home": {
+                "n": 14,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 13,
+                "allLivingAt": 10,
+                "sumAnyAtTicks": 431,
+                "sumAllLivingAtTicks": 579,
+                "durationTicks": 1407,
+                "walked": 30606,
+                "movedMemberTicks": 981,
+                "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                "enemyRaw": 9849951,
+                "enemyHits": 1652,
+                "allyHits": 1019,
+                "allyNestHits": 0,
+                "downs": 9,
+                "closed": {
+                  "superseded": 13,
+                  "terminal": 1
+                },
+                "first": {
+                  "tick": 591,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -2673,
+                    "y": -577
+                  },
+                  "point": {
+                    "x": -2673,
+                    "y": -577
+                  },
+                  "snapped": false,
+                  "actualType": "run",
+                  "purpose": "home",
+                  "startAlive": 2,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 635,
+                  "firstAllLivingAt": 655,
+                  "walked": 4030,
+                  "movedMemberTicks": 128,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 436,
+                  "enemyHits": 4,
+                  "allyHits": 1,
+                  "allyNestHits": 0,
+                  "downs": 0,
+                  "closeTick": 656,
+                  "closeReason": "superseded"
+                }
+              }
+            },
+            "episodeRowsSha256": "b562d98a60cf7726c79512fd8afb2c27c77e02e3883f865e27fccb39314d5cb4"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 4279,
+            "score": 17943,
+            "resultSha": "2cf2c5be3518c40fe550bf9a3ad1e9c6c0b670ad8403e38a88c6a5cfa9980033",
+            "replaySha": "53d3f927cf6d4925144f886e84596c57867a6b48189ab167e03ce780441a7e4f",
+            "resultHash": "d15f0c9525028c3c",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 3600,
+            "score": 3614,
+            "depth": 18,
+            "kills": 2147,
+            "nests": 6,
+            "apex": 3,
+            "arrivals": 0,
+            "commandsAccepted": 89,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 24,
+              "home": 13
+            },
+            "runIntentsAccepted": {
+              "field": 24,
+              "home": 13
+            },
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 180000,
+            "tpKillsCenti": 28699625,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 26065000,
+            "viewTp": 28746,
+            "guild": 1072,
+            "guildApexLoss": 2928,
+            "guildIntrusionLoss": 0,
+            "live": 5,
+            "hp": 13196607,
+            "enemyRaw": 30253049,
+            "enemyHits": 6545,
+            "allyHits": 2220,
+            "allyNestHits": 43,
+            "downs": 33,
+            "netHpLoss": 30087262,
+            "netHpGain": 43279375
+          },
+          "commonTick": 3600
+        },
+        {
+          "bot": "skilled_human",
+          "seed": 1,
+          "arm": "existing",
+          "terminal": {
+            "tick": 5490,
+            "score": 29893,
+            "depth": 28,
+            "kills": 7847,
+            "nests": 8,
+            "apex": 6,
+            "arrivals": 0,
+            "commandsAccepted": 170,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 28,
+              "home": 9
+            },
+            "runIntentsAccepted": {
+              "field": 28,
+              "home": 9
+            },
+            "fellTick": 5490,
+            "won": false,
+            "tpTimeCenti": 274500,
+            "tpKillsCenti": 288034990,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 285575900,
+            "viewTp": 27935,
+            "guild": -20,
+            "guildApexLoss": 4000,
+            "guildIntrusionLoss": 0,
+            "live": 1,
+            "hp": 6671242,
+            "enemyRaw": 557852114,
+            "enemyHits": 2473,
+            "allyHits": 8103,
+            "allyNestHits": 81,
+            "downs": 39,
+            "netHpLoss": 509556880,
+            "netHpGain": 516217649
+          },
+          "intents": {
+            "submitted": {
+              "buy": 133,
+              "run": 37
+            },
+            "accepted": {
+              "buy": 133,
+              "run": 37
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {
+                "field": 28,
+                "home": 9
+              },
+              "accepted": {
+                "field": 28,
+                "home": 9
+              },
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "c4d2dbf69c1bd495a7872b5015b6051c4c312bf9db9c08ac643b7ed48aaf728e",
+          "episodes": {
+            "groups": {
+              "field": {
+                "n": 28,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 18,
+                "allLivingAt": 14,
+                "sumAnyAtTicks": 2365,
+                "sumAllLivingAtTicks": 1908,
+                "durationTicks": 3724,
+                "walked": 200924,
+                "movedMemberTicks": 8583,
+                "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                "enemyRaw": 73372507,
+                "enemyHits": 1590,
+                "allyHits": 193,
+                "allyNestHits": 81,
+                "downs": 21,
+                "closed": {
+                  "superseded": 28
+                },
+                "first": {
+                  "tick": 18,
+                  "squad": 1,
+                  "requestedPoint": {
+                    "x": -2900,
+                    "y": 1900
+                  },
+                  "point": {
+                    "x": -2900,
+                    "y": 1900
+                  },
+                  "snapped": false,
+                  "actualType": "run",
+                  "purpose": "field",
+                  "startAlive": 2,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 51,
+                  "firstAllLivingAt": 51,
+                  "walked": 2360,
+                  "movedMemberTicks": 88,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 40,
+                  "enemyHits": 1,
+                  "allyHits": 1,
+                  "allyNestHits": 7,
+                  "downs": 0,
+                  "closeTick": 84,
+                  "closeReason": "superseded"
+                }
+              },
+              "home": {
+                "n": 9,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 9,
+                "allLivingAt": 9,
+                "sumAnyAtTicks": 400,
+                "sumAllLivingAtTicks": 503,
+                "durationTicks": 11941,
+                "walked": 3777,
+                "movedMemberTicks": 201,
+                "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                "enemyRaw": 484479607,
+                "enemyHits": 883,
+                "allyHits": 7399,
+                "allyNestHits": 0,
+                "downs": 18,
+                "closed": {
+                  "superseded": 5,
+                  "terminal": 4
+                },
+                "first": {
+                  "tick": 2031,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -3456,
+                    "y": 1209
+                  },
+                  "point": {
+                    "x": -3456,
+                    "y": 1209
+                  },
+                  "snapped": false,
+                  "actualType": "run",
+                  "purpose": "home",
+                  "startAlive": 1,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 2086,
+                  "firstAllLivingAt": 2086,
+                  "walked": 31,
+                  "movedMemberTicks": 2,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 19038,
+                  "enemyHits": 6,
+                  "allyHits": 268,
+                  "allyNestHits": 0,
+                  "downs": 1,
+                  "closeTick": 2322,
+                  "closeReason": "superseded"
+                }
+              }
+            },
+            "episodeRowsSha256": "165ef36d5e629651b992047d8208abc9cb2fb830374b497d24637e60c6e19844"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 5490,
+            "score": 29893,
+            "resultSha": "f4678665452e44a0db9682fd73b7c8d67e0d06bfc34a1c2d4061eb0cae5ca5b5",
+            "replaySha": "4b6bd0c9bda3e94a640cfa77b41aa4e0f046d65bf4b19805da036288804b65a8",
+            "resultHash": "5508ed4b1df7d71f",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 4800,
+            "score": 25919,
+            "depth": 26,
+            "kills": 6027,
+            "nests": 8,
+            "apex": 6,
+            "arrivals": 0,
+            "commandsAccepted": 160,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 28,
+              "home": 9
+            },
+            "runIntentsAccepted": {
+              "field": 28,
+              "home": 9
+            },
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 240000,
+            "tpKillsCenti": 166491861,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 157479500,
+            "viewTp": 93123,
+            "guild": 1144,
+            "guildApexLoss": 2856,
+            "guildIntrusionLoss": 0,
+            "live": 12,
+            "hp": 270953463,
+            "enemyRaw": 87017331,
+            "enemyHits": 1806,
+            "allyHits": 6256,
+            "allyNestHits": 81,
+            "downs": 27,
+            "netHpLoss": 84785107,
+            "netHpGain": 355728097
+          },
+          "commonTick": 4800
+        },
+        {
+          "bot": "skilled_human",
+          "seed": 101,
+          "arm": "existing",
+          "terminal": {
+            "tick": 5420,
+            "score": 28045,
+            "depth": 28,
+            "kills": 7297,
+            "nests": 7,
+            "apex": 6,
+            "arrivals": 0,
+            "commandsAccepted": 193,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 44,
+              "home": 22
+            },
+            "runIntentsAccepted": {
+              "field": 44,
+              "home": 22
+            },
+            "fellTick": 5420,
+            "won": false,
+            "tpTimeCenti": 271000,
+            "tpKillsCenti": 212405069,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 199739900,
+            "viewTp": 129961,
+            "guild": -28,
+            "guildApexLoss": 4000,
+            "guildIntrusionLoss": 0,
+            "live": 3,
+            "hp": 40083203,
+            "enemyRaw": 526998420,
+            "enemyHits": 6426,
+            "allyHits": 7318,
+            "allyNestHits": 57,
+            "downs": 84,
+            "netHpLoss": 494268132,
+            "netHpGain": 534340862
+          },
+          "intents": {
+            "submitted": {
+              "buy": 127,
+              "run": 66
+            },
+            "accepted": {
+              "buy": 127,
+              "run": 66
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {
+                "field": 44,
+                "home": 22
+              },
+              "accepted": {
+                "field": 44,
+                "home": 22
+              },
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "7c72405a7dd079a95c747fd2571afe8c0db3ff20092cfac6fe706e9b9f52c6ee",
+          "episodes": {
+            "groups": {
+              "field": {
+                "n": 44,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 14,
+                "allLivingAt": 11,
+                "sumAnyAtTicks": 1178,
+                "sumAllLivingAtTicks": 862,
+                "durationTicks": 3554,
+                "walked": 193295,
+                "movedMemberTicks": 6731,
+                "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                "enemyRaw": 81627938,
+                "enemyHits": 4703,
+                "allyHits": 122,
+                "allyNestHits": 57,
+                "downs": 62,
+                "closed": {
+                  "superseded": 44
+                },
+                "first": {
+                  "tick": 18,
+                  "squad": 1,
+                  "requestedPoint": {
+                    "x": -3100,
+                    "y": -1100
+                  },
+                  "point": {
+                    "x": -3100,
+                    "y": -1100
+                  },
+                  "snapped": false,
+                  "actualType": "run",
+                  "purpose": "field",
+                  "startAlive": 2,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 43,
+                  "firstAllLivingAt": 43,
+                  "walked": 1989,
+                  "movedMemberTicks": 74,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 40,
+                  "enemyHits": 1,
+                  "allyHits": 1,
+                  "allyNestHits": 7,
+                  "downs": 0,
+                  "closeTick": 84,
+                  "closeReason": "superseded"
+                }
+              },
+              "home": {
+                "n": 22,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 22,
+                "allLivingAt": 22,
+                "sumAnyAtTicks": 1142,
+                "sumAllLivingAtTicks": 1412,
+                "durationTicks": 14131,
+                "walked": 11602,
+                "movedMemberTicks": 411,
+                "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                "enemyRaw": 445370482,
+                "enemyHits": 1723,
+                "allyHits": 7038,
+                "allyNestHits": 0,
+                "downs": 22,
+                "closed": {
+                  "superseded": 18,
+                  "terminal": 4
+                },
+                "first": {
+                  "tick": 1278,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -2673,
+                    "y": -577
+                  },
+                  "point": {
+                    "x": -2673,
+                    "y": -577
+                  },
+                  "snapped": false,
+                  "actualType": "run",
+                  "purpose": "home",
+                  "startAlive": 0,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 1334,
+                  "firstAllLivingAt": 1334,
+                  "walked": 0,
+                  "movedMemberTicks": 0,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 0,
+                  "enemyHits": 0,
+                  "allyHits": 13,
+                  "allyNestHits": 0,
+                  "downs": 0,
+                  "closeTick": 1359,
+                  "closeReason": "superseded"
+                }
+              }
+            },
+            "episodeRowsSha256": "2b135c6762afcf7e3321a98442b9b158c268d419a8c04c4c0890f8a05b9b287d"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 5420,
+            "score": 28045,
+            "resultSha": "8c0d91cc8faaf5df36c51f8be1baaab6b73004fc4093f24c544b6981c78cd723",
+            "replaySha": "06bd6bb849e6ae4cae5601ac82838bb2f350cfa7975f57645aad21ca823144a7",
+            "resultHash": "363046b57098efa9",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 4200,
+            "score": 22778,
+            "depth": 24,
+            "kills": 3851,
+            "nests": 7,
+            "apex": 6,
+            "arrivals": 0,
+            "commandsAccepted": 171,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 42,
+              "home": 20
+            },
+            "runIntentsAccepted": {
+              "field": 42,
+              "home": 20
+            },
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 210000,
+            "tpKillsCenti": 71065450,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 67224100,
+            "viewTp": 41113,
+            "guild": 1108,
+            "guildApexLoss": 2892,
+            "guildIntrusionLoss": 0,
+            "live": 9,
+            "hp": 54026589,
+            "enemyRaw": 56274693,
+            "enemyHits": 4941,
+            "allyHits": 3638,
+            "allyNestHits": 57,
+            "downs": 67,
+            "netHpLoss": 54335260,
+            "netHpGain": 108351376
+          },
+          "commonTick": 4200
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "seed": 1,
+          "arm": "existing",
+          "terminal": {
+            "tick": 3030,
+            "score": 812,
+            "depth": 10,
+            "kills": 812,
+            "nests": 0,
+            "apex": 0,
+            "arrivals": 0,
+            "commandsAccepted": 55,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {},
+            "runIntentsAccepted": {},
+            "fellTick": 3030,
+            "won": false,
+            "tpTimeCenti": 151500,
+            "tpKillsCenti": 2542000,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 2587000,
+            "viewTp": 1665,
+            "guild": -20,
+            "guildApexLoss": 4000,
+            "guildIntrusionLoss": 0,
+            "live": 10,
+            "hp": 614746,
+            "enemyRaw": 0,
+            "enemyHits": 0,
+            "allyHits": 871,
+            "allyNestHits": 0,
+            "downs": 0,
+            "netHpLoss": 0,
+            "netHpGain": 607782
+          },
+          "intents": {
+            "submitted": {
+              "buy": 55
+            },
+            "accepted": {
+              "buy": 55
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {},
+              "accepted": {},
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "episodes": {
+            "groups": {},
+            "episodeRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 3030,
+            "score": 812,
+            "resultSha": "0bb3a61af82044c196396e3986db4bfdd6206f48c76a333a1c8ac5cd9cd2e311",
+            "replaySha": "37187378ca577536d54410eab919a9bd72012af9e0a023854618c79874d6a5ab",
+            "resultHash": "37a8619d18cffc06",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 3000,
+            "score": 793,
+            "depth": 10,
+            "kills": 793,
+            "nests": 0,
+            "apex": 0,
+            "arrivals": 0,
+            "commandsAccepted": 55,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {},
+            "runIntentsAccepted": {},
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 150000,
+            "tpKillsCenti": 2467000,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 2587000,
+            "viewTp": 900,
+            "guild": 124,
+            "guildApexLoss": 3876,
+            "guildIntrusionLoss": 0,
+            "live": 10,
+            "hp": 614746,
+            "enemyRaw": 0,
+            "enemyHits": 0,
+            "allyHits": 851,
+            "allyNestHits": 0,
+            "downs": 0,
+            "netHpLoss": 0,
+            "netHpGain": 607782
+          },
+          "commonTick": 3000
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "seed": 101,
+          "arm": "existing",
+          "terminal": {
+            "tick": 3030,
+            "score": 839,
+            "depth": 10,
+            "kills": 839,
+            "nests": 0,
+            "apex": 0,
+            "arrivals": 0,
+            "commandsAccepted": 55,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {},
+            "runIntentsAccepted": {},
+            "fellTick": 3030,
+            "won": false,
+            "tpTimeCenti": 151500,
+            "tpKillsCenti": 2654000,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 2587000,
+            "viewTp": 2785,
+            "guild": -20,
+            "guildApexLoss": 4000,
+            "guildIntrusionLoss": 0,
+            "live": 10,
+            "hp": 614746,
+            "enemyRaw": 0,
+            "enemyHits": 0,
+            "allyHits": 896,
+            "allyNestHits": 0,
+            "downs": 0,
+            "netHpLoss": 0,
+            "netHpGain": 607782
+          },
+          "intents": {
+            "submitted": {
+              "buy": 55
+            },
+            "accepted": {
+              "buy": 55
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {},
+              "accepted": {},
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "episodes": {
+            "groups": {},
+            "episodeRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 3030,
+            "score": 839,
+            "resultSha": "e0c33e9790eeaf91fa5ce71646d79c6f05eed0c60556cfe39f81ba5b592c5b3c",
+            "replaySha": "c96655df94b33dc67a3351b717180ed0f772f35c4767108aa95295ffd6e9fbe6",
+            "resultHash": "66fad84fab1370a1",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 3000,
+            "score": 821,
+            "depth": 10,
+            "kills": 821,
+            "nests": 0,
+            "apex": 0,
+            "arrivals": 0,
+            "commandsAccepted": 55,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {},
+            "runIntentsAccepted": {},
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 150000,
+            "tpKillsCenti": 2582000,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 2587000,
+            "viewTp": 2050,
+            "guild": 124,
+            "guildApexLoss": 3876,
+            "guildIntrusionLoss": 0,
+            "live": 10,
+            "hp": 614746,
+            "enemyRaw": 0,
+            "enemyHits": 0,
+            "allyHits": 877,
+            "allyNestHits": 0,
+            "downs": 0,
+            "netHpLoss": 0,
+            "netHpGain": 607782
+          },
+          "commonTick": 3000
+        }
+      ]
+    },
+    {
+      "name": "run_to_move",
+      "role": "candidate",
+      "source": "trial",
+      "config": {
+        "setup": "shared_setup",
+        "seeds": [
+          1,
+          101
+        ],
+        "bots": [
+          "reactive",
+          "skilled_human",
+          "gather_mix_goddess"
+        ],
+        "bot_seed": 1,
+        "input": "same existing policy called on own evolving public View; only proposed Run type converted to Move; tick, seat, requested point and all other proposals unchanged"
+      },
+      "sample_count": 6,
+      "reproduction": "Use fixed twelve-run command, no extra individual cases.",
+      "metrics": [
+        {
+          "bot": "reactive",
+          "seed": 1,
+          "arm": "run_to_move",
+          "terminal": {
+            "tick": 3733,
+            "score": 33778,
+            "depth": 26,
+            "kills": 3816,
+            "nests": 17,
+            "apex": 6,
+            "arrivals": 1,
+            "commandsAccepted": 100,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 28,
+              "home": 6
+            },
+            "runIntentsAccepted": {
+              "field": 28,
+              "home": 6
+            },
+            "fellTick": 3733,
+            "won": false,
+            "tpTimeCenti": 186650,
+            "tpKillsCenti": 148000279,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 142776800,
+            "viewTp": 54701,
+            "guild": -426276,
+            "guildApexLoss": 2368,
+            "guildIntrusionLoss": 1632,
+            "live": 3,
+            "hp": 65994831,
+            "enemyRaw": 159994464,
+            "enemyHits": 3186,
+            "allyHits": 3868,
+            "allyNestHits": 112,
+            "downs": 7,
+            "netHpLoss": 159540524,
+            "netHpGain": 225530861
+          },
+          "intents": {
+            "submitted": {
+              "buy": 66,
+              "move": 34
+            },
+            "accepted": {
+              "buy": 66,
+              "move": 34
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {
+                "field": 28,
+                "home": 6
+              },
+              "accepted": {
+                "field": 28,
+                "home": 6
+              },
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "e11e1220ad8ffbeb657e517a6ab0d81dd16a2beca1d6d97f43fa5c4a3e94f882",
+          "episodes": {
+            "groups": {
+              "field": {
+                "n": 28,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 9,
+                "allLivingAt": 9,
+                "sumAnyAtTicks": 644,
+                "sumAllLivingAtTicks": 651,
+                "durationTicks": 3317,
+                "walked": 218546,
+                "movedMemberTicks": 7253,
+                "stillOutOfPointInEnemyRangeMemberTicks": 1902,
+                "enemyRaw": 5169,
+                "enemyHits": 7,
+                "allyHits": 1105,
+                "allyNestHits": 112,
+                "downs": 0,
+                "closed": {
+                  "superseded": 28
+                },
+                "first": {
+                  "tick": 157,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -2900,
+                    "y": 1900
+                  },
+                  "point": {
+                    "x": -2900,
+                    "y": 1900
+                  },
+                  "snapped": false,
+                  "actualType": "move",
+                  "purpose": "field",
+                  "startAlive": 2,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 191,
+                  "firstAllLivingAt": 198,
+                  "walked": 2624,
+                  "movedMemberTicks": 83,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 12,
+                  "enemyRaw": 0,
+                  "enemyHits": 0,
+                  "allyHits": 4,
+                  "allyNestHits": 11,
+                  "downs": 0,
+                  "closeTick": 221,
+                  "closeReason": "superseded"
+                }
+              },
+              "home": {
+                "n": 6,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 0,
+                "allLivingAt": 0,
+                "sumAnyAtTicks": 0,
+                "sumAllLivingAtTicks": 0,
+                "durationTicks": 259,
+                "walked": 15288,
+                "movedMemberTicks": 486,
+                "stillOutOfPointInEnemyRangeMemberTicks": 270,
+                "enemyRaw": 0,
+                "enemyHits": 0,
+                "allyHits": 126,
+                "allyNestHits": 0,
+                "downs": 0,
+                "closed": {
+                  "superseded": 5,
+                  "terminal": 1
+                },
+                "first": {
+                  "tick": 895,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -3456,
+                    "y": 1209
+                  },
+                  "point": {
+                    "x": -3456,
+                    "y": 1209
+                  },
+                  "snapped": false,
+                  "actualType": "move",
+                  "purpose": "home",
+                  "startAlive": 3,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": null,
+                  "firstAllLivingAt": null,
+                  "walked": 4278,
+                  "movedMemberTicks": 138,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 0,
+                  "enemyHits": 0,
+                  "allyHits": 7,
+                  "allyNestHits": 0,
+                  "downs": 0,
+                  "closeTick": 941,
+                  "closeReason": "superseded"
+                }
+              }
+            },
+            "episodeRowsSha256": "057a2a3fabc5c784fdd390ab59e49af51dde1178bda68a9e642e9a9f0ba2ffea"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 3733,
+            "score": 33778,
+            "resultSha": "727e815c8fb62d57a6a5d4419faed63a32fdbf683ca7cb20a8833b0e23bbcafd",
+            "replaySha": "69b7c660b27b8ff232a63cfa75bb86d5c21f4d5848b168bbb40e7598bd1519d9",
+            "resultHash": "031656e94af63446",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 3000,
+            "score": 10312,
+            "depth": 23,
+            "kills": 2063,
+            "nests": 15,
+            "apex": 5,
+            "arrivals": 0,
+            "commandsAccepted": 80,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 20,
+              "home": 3
+            },
+            "runIntentsAccepted": {
+              "field": 20,
+              "home": 3
+            },
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 150000,
+            "tpKillsCenti": 55866315,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 48459000,
+            "viewTp": 76173,
+            "guild": 2772,
+            "guildApexLoss": 1228,
+            "guildIntrusionLoss": 0,
+            "live": 6,
+            "hp": 53976336,
+            "enemyRaw": 14077643,
+            "enemyHits": 1278,
+            "allyHits": 2101,
+            "allyNestHits": 110,
+            "downs": 2,
+            "netHpLoss": 13954666,
+            "netHpGain": 67926508
+          },
+          "commonTick": 3000
+        },
+        {
+          "bot": "reactive",
+          "seed": 101,
+          "arm": "run_to_move",
+          "terminal": {
+            "tick": 3792,
+            "score": 23959,
+            "depth": 25,
+            "kills": 4279,
+            "nests": 16,
+            "apex": 6,
+            "arrivals": 15,
+            "commandsAccepted": 116,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 47,
+              "home": 2
+            },
+            "runIntentsAccepted": {
+              "field": 47,
+              "home": 2
+            },
+            "fellTick": 3792,
+            "won": false,
+            "tpTimeCenti": 189600,
+            "tpKillsCenti": 178499818,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 159267400,
+            "viewTp": 194820,
+            "guild": -7240358,
+            "guildApexLoss": 3780,
+            "guildIntrusionLoss": 220,
+            "live": 3,
+            "hp": 65184658,
+            "enemyRaw": 231194408,
+            "enemyHits": 4256,
+            "allyHits": 4349,
+            "allyNestHits": 126,
+            "downs": 8,
+            "netHpLoss": 230509511,
+            "netHpGain": 295689675
+          },
+          "intents": {
+            "submitted": {
+              "buy": 67,
+              "move": 49
+            },
+            "accepted": {
+              "buy": 67,
+              "move": 49
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {
+                "field": 47,
+                "home": 2
+              },
+              "accepted": {
+                "field": 47,
+                "home": 2
+              },
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "bb7965de61f20fca798a595ee5df56a07a7f292dd46099cf68f938b157d7f8c0",
+          "episodes": {
+            "groups": {
+              "field": {
+                "n": 47,
+                "startAllAtPoint": 0,
+                "snapped": 1,
+                "anyAt": 11,
+                "allLivingAt": 11,
+                "sumAnyAtTicks": 916,
+                "sumAllLivingAtTicks": 919,
+                "durationTicks": 3526,
+                "walked": 200138,
+                "movedMemberTicks": 6422,
+                "stillOutOfPointInEnemyRangeMemberTicks": 3263,
+                "enemyRaw": 815342,
+                "enemyHits": 60,
+                "allyHits": 1728,
+                "allyNestHits": 126,
+                "downs": 0,
+                "closed": {
+                  "superseded": 47
+                },
+                "first": {
+                  "tick": 157,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -3100,
+                    "y": -1100
+                  },
+                  "point": {
+                    "x": -3100,
+                    "y": -1100
+                  },
+                  "snapped": false,
+                  "actualType": "move",
+                  "purpose": "field",
+                  "startAlive": 2,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 189,
+                  "firstAllLivingAt": 192,
+                  "walked": 1985,
+                  "movedMemberTicks": 65,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 20,
+                  "enemyRaw": 0,
+                  "enemyHits": 0,
+                  "allyHits": 8,
+                  "allyNestHits": 11,
+                  "downs": 0,
+                  "closeTick": 219,
+                  "closeReason": "superseded"
+                }
+              },
+              "home": {
+                "n": 2,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 0,
+                "allLivingAt": 0,
+                "sumAnyAtTicks": 0,
+                "sumAllLivingAtTicks": 0,
+                "durationTicks": 109,
+                "walked": 6789,
+                "movedMemberTicks": 219,
+                "stillOutOfPointInEnemyRangeMemberTicks": 111,
+                "enemyRaw": 0,
+                "enemyHits": 0,
+                "allyHits": 64,
+                "allyNestHits": 0,
+                "downs": 0,
+                "closed": {
+                  "superseded": 1,
+                  "terminal": 1
+                },
+                "first": {
+                  "tick": 3502,
+                  "squad": 2,
+                  "requestedPoint": {
+                    "x": -2673,
+                    "y": -577
+                  },
+                  "point": {
+                    "x": -2673,
+                    "y": -577
+                  },
+                  "snapped": false,
+                  "actualType": "move",
+                  "purpose": "home",
+                  "startAlive": 3,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": null,
+                  "firstAllLivingAt": null,
+                  "walked": 1767,
+                  "movedMemberTicks": 57,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 0,
+                  "enemyHits": 0,
+                  "allyHits": 1,
+                  "allyNestHits": 0,
+                  "downs": 0,
+                  "closeTick": 3521,
+                  "closeReason": "superseded"
+                }
+              }
+            },
+            "episodeRowsSha256": "c4444cccbf3e29d61d9bdc30cb92a91530d7851ef4c7da1deb123f7d8da2d6f2"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 3792,
+            "score": 23959,
+            "resultSha": "6ff47eba44042cf16577bb957b29aa1bfd45287b25cd77b89ce1641cfa937341",
+            "replaySha": "bd6c1e22dc5535d809f1445a4602074b59946fec65f9233068ef06a8b2f9a63c",
+            "resultHash": "96a6a676014bc497",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 3600,
+            "score": 23326,
+            "depth": 24,
+            "kills": 3845,
+            "nests": 16,
+            "apex": 6,
+            "arrivals": 0,
+            "commandsAccepted": 114,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 47,
+              "home": 1
+            },
+            "runIntentsAccepted": {
+              "field": 47,
+              "home": 1
+            },
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 180000,
+            "tpKillsCenti": 149084122,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 142776800,
+            "viewTp": 65473,
+            "guild": 304,
+            "guildApexLoss": 3696,
+            "guildIntrusionLoss": 0,
+            "live": 6,
+            "hp": 123131969,
+            "enemyRaw": 100908002,
+            "enemyHits": 2740,
+            "allyHits": 3915,
+            "allyNestHits": 126,
+            "downs": 3,
+            "netHpLoss": 100562200,
+            "netHpGain": 223689675
+          },
+          "commonTick": 3600
+        },
+        {
+          "bot": "skilled_human",
+          "seed": 1,
+          "arm": "run_to_move",
+          "terminal": {
+            "tick": 5084,
+            "score": 49378,
+            "depth": 29,
+            "kills": 6482,
+            "nests": 10,
+            "apex": 7,
+            "arrivals": 28,
+            "commandsAccepted": 169,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 32,
+              "home": 5
+            },
+            "runIntentsAccepted": {
+              "field": 32,
+              "home": 5
+            },
+            "fellTick": 5084,
+            "won": false,
+            "tpTimeCenti": 254200,
+            "tpKillsCenti": 276658687,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 269085300,
+            "viewTp": 78875,
+            "guild": -99477620,
+            "guildApexLoss": 2316,
+            "guildIntrusionLoss": 1684,
+            "live": 0,
+            "hp": 0,
+            "enemyRaw": 683373567,
+            "enemyHits": 2691,
+            "allyHits": 6861,
+            "allyNestHits": 87,
+            "downs": 25,
+            "netHpLoss": 641175231,
+            "netHpGain": 641164758
+          },
+          "intents": {
+            "submitted": {
+              "buy": 132,
+              "move": 37
+            },
+            "accepted": {
+              "buy": 132,
+              "move": 37
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {
+                "field": 32,
+                "home": 5
+              },
+              "accepted": {
+                "field": 32,
+                "home": 5
+              },
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "da47feaba9df4949c8bcffb6c26d5066733d3b61a4ddf5d63113e0f187034494",
+          "episodes": {
+            "groups": {
+              "field": {
+                "n": 32,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 10,
+                "allLivingAt": 10,
+                "sumAnyAtTicks": 1095,
+                "sumAllLivingAtTicks": 1109,
+                "durationTicks": 4245,
+                "walked": 235998,
+                "movedMemberTicks": 9016,
+                "stillOutOfPointInEnemyRangeMemberTicks": 1939,
+                "enemyRaw": 150692581,
+                "enemyHits": 1644,
+                "allyHits": 934,
+                "allyNestHits": 87,
+                "downs": 12,
+                "closed": {
+                  "superseded": 32
+                },
+                "first": {
+                  "tick": 18,
+                  "squad": 1,
+                  "requestedPoint": {
+                    "x": -2900,
+                    "y": 1900
+                  },
+                  "point": {
+                    "x": -2900,
+                    "y": 1900
+                  },
+                  "snapped": false,
+                  "actualType": "move",
+                  "purpose": "field",
+                  "startAlive": 2,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 51,
+                  "firstAllLivingAt": 51,
+                  "walked": 2333,
+                  "movedMemberTicks": 87,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 40,
+                  "enemyHits": 1,
+                  "allyHits": 1,
+                  "allyNestHits": 7,
+                  "downs": 0,
+                  "closeTick": 84,
+                  "closeReason": "superseded"
+                }
+              },
+              "home": {
+                "n": 5,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 4,
+                "allLivingAt": 4,
+                "sumAnyAtTicks": 177,
+                "sumAllLivingAtTicks": 204,
+                "durationTicks": 4343,
+                "walked": 19527,
+                "movedMemberTicks": 696,
+                "stillOutOfPointInEnemyRangeMemberTicks": 2379,
+                "enemyRaw": 467669296,
+                "enemyHits": 976,
+                "allyHits": 1509,
+                "allyNestHits": 0,
+                "downs": 10,
+                "closed": {
+                  "superseded": 2,
+                  "terminal": 3
+                },
+                "first": {
+                  "tick": 3389,
+                  "squad": 4,
+                  "requestedPoint": {
+                    "x": -3456,
+                    "y": 1209
+                  },
+                  "point": {
+                    "x": -3456,
+                    "y": 1209
+                  },
+                  "snapped": false,
+                  "actualType": "move",
+                  "purpose": "home",
+                  "startAlive": 0,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 3433,
+                  "firstAllLivingAt": 3433,
+                  "walked": 0,
+                  "movedMemberTicks": 0,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 0,
+                  "enemyHits": 0,
+                  "allyHits": 41,
+                  "allyNestHits": 0,
+                  "downs": 0,
+                  "closeTick": 4076,
+                  "closeReason": "superseded"
+                }
+              }
+            },
+            "episodeRowsSha256": "2226b5a7a91945875efcbd295ba751cb839dce0cf568cde4c2497871e242a13e"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 5084,
+            "score": 49378,
+            "resultSha": "ff2a568cee13a67221d0198645affa808da5fcbabc887373da1b38b9cddbb462",
+            "replaySha": "58eabc0dedfcc4aa741c3e3c4aa419805c7d924116bff8c1183cd9187d9204f2",
+            "resultHash": "1116eb3f8eb7b0bb",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 4800,
+            "score": 47960,
+            "depth": 28,
+            "kills": 5889,
+            "nests": 10,
+            "apex": 7,
+            "arrivals": 0,
+            "commandsAccepted": 165,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 32,
+              "home": 5
+            },
+            "runIntentsAccepted": {
+              "field": 32,
+              "home": 5
+            },
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 240000,
+            "tpKillsCenti": 222817463,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 212953600,
+            "viewTp": 101638,
+            "guild": 1916,
+            "guildApexLoss": 2084,
+            "guildIntrusionLoss": 0,
+            "live": 12,
+            "hp": 318000000,
+            "enemyRaw": 209930989,
+            "enemyHits": 2065,
+            "allyHits": 6157,
+            "allyNestHits": 87,
+            "downs": 13,
+            "netHpLoss": 194469798,
+            "netHpGain": 512459325
+          },
+          "commonTick": 4800
+        },
+        {
+          "bot": "skilled_human",
+          "seed": 101,
+          "arm": "run_to_move",
+          "terminal": {
+            "tick": 4650,
+            "score": 27544,
+            "depth": 27,
+            "kills": 6181,
+            "nests": 14,
+            "apex": 6,
+            "arrivals": 0,
+            "commandsAccepted": 174,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 38,
+              "home": 2
+            },
+            "runIntentsAccepted": {
+              "field": 38,
+              "home": 2
+            },
+            "fellTick": 4650,
+            "won": false,
+            "tpTimeCenti": 232500,
+            "tpKillsCenti": 316290056,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 302066500,
+            "viewTp": 145160,
+            "guild": -4,
+            "guildApexLoss": 4000,
+            "guildIntrusionLoss": 0,
+            "live": 11,
+            "hp": 291573527,
+            "enemyRaw": 87880071,
+            "enemyHits": 515,
+            "allyHits": 5696,
+            "allyNestHits": 121,
+            "downs": 6,
+            "netHpLoss": 86458964,
+            "netHpGain": 378022018
+          },
+          "intents": {
+            "submitted": {
+              "buy": 134,
+              "move": 40
+            },
+            "accepted": {
+              "buy": 134,
+              "move": 40
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {
+                "field": 38,
+                "home": 2
+              },
+              "accepted": {
+                "field": 38,
+                "home": 2
+              },
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "0a3061e722b160959eb4b77e6ad2919426766a06808ea7dbe9f4d961118858d9",
+          "episodes": {
+            "groups": {
+              "field": {
+                "n": 38,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 14,
+                "allLivingAt": 14,
+                "sumAnyAtTicks": 1504,
+                "sumAllLivingAtTicks": 1505,
+                "durationTicks": 4605,
+                "walked": 184680,
+                "movedMemberTicks": 6366,
+                "stillOutOfPointInEnemyRangeMemberTicks": 5145,
+                "enemyRaw": 85330466,
+                "enemyHits": 445,
+                "allyHits": 2928,
+                "allyNestHits": 121,
+                "downs": 4,
+                "closed": {
+                  "superseded": 37,
+                  "terminal": 1
+                },
+                "first": {
+                  "tick": 18,
+                  "squad": 1,
+                  "requestedPoint": {
+                    "x": -3100,
+                    "y": -1100
+                  },
+                  "point": {
+                    "x": -3100,
+                    "y": -1100
+                  },
+                  "snapped": false,
+                  "actualType": "move",
+                  "purpose": "field",
+                  "startAlive": 2,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 43,
+                  "firstAllLivingAt": 43,
+                  "walked": 1641,
+                  "movedMemberTicks": 61,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 0,
+                  "enemyRaw": 40,
+                  "enemyHits": 1,
+                  "allyHits": 1,
+                  "allyNestHits": 7,
+                  "downs": 0,
+                  "closeTick": 66,
+                  "closeReason": "superseded"
+                }
+              },
+              "home": {
+                "n": 2,
+                "startAllAtPoint": 0,
+                "snapped": 0,
+                "anyAt": 2,
+                "allLivingAt": 2,
+                "sumAnyAtTicks": 65,
+                "sumAllLivingAtTicks": 75,
+                "durationTicks": 2771,
+                "walked": 0,
+                "movedMemberTicks": 0,
+                "stillOutOfPointInEnemyRangeMemberTicks": 26,
+                "enemyRaw": 2549605,
+                "enemyHits": 70,
+                "allyHits": 54,
+                "allyNestHits": 0,
+                "downs": 2,
+                "closed": {
+                  "terminal": 2
+                },
+                "first": {
+                  "tick": 1949,
+                  "squad": 1,
+                  "requestedPoint": {
+                    "x": -2673,
+                    "y": -577
+                  },
+                  "point": {
+                    "x": -2673,
+                    "y": -577
+                  },
+                  "snapped": false,
+                  "actualType": "move",
+                  "purpose": "home",
+                  "startAlive": 1,
+                  "startAllAtPoint": false,
+                  "firstAnyAt": 1966,
+                  "firstAllLivingAt": 1976,
+                  "walked": 0,
+                  "movedMemberTicks": 0,
+                  "stillOutOfPointInEnemyRangeMemberTicks": 26,
+                  "enemyRaw": 2198079,
+                  "enemyHits": 69,
+                  "allyHits": 29,
+                  "allyNestHits": 0,
+                  "downs": 1,
+                  "closeTick": 4650,
+                  "closeReason": "terminal"
+                }
+              }
+            },
+            "episodeRowsSha256": "b685b01d2010991656061b154d356dd059cf4c16d87d96bcb93a2eabee3375c8"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 4650,
+            "score": 27544,
+            "resultSha": "33ca767ff2773a3c243865987d25b7b745567700e9ed05fe9bd3e314b8a4e116",
+            "replaySha": "9831a59f04cce924339b6d326f74477e5840634337227be1ffd34531e82f90d8",
+            "resultHash": "57316b896e2341e7",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 4200,
+            "score": 25077,
+            "depth": 25,
+            "kills": 4997,
+            "nests": 14,
+            "apex": 6,
+            "arrivals": 0,
+            "commandsAccepted": 165,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {
+              "field": 37,
+              "home": 1
+            },
+            "runIntentsAccepted": {
+              "field": 37,
+              "home": 1
+            },
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 210000,
+            "tpKillsCenti": 204306367,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 199739900,
+            "viewTp": 48364,
+            "guild": 364,
+            "guildApexLoss": 3636,
+            "guildIntrusionLoss": 0,
+            "live": 12,
+            "hp": 318000000,
+            "enemyRaw": 3846695,
+            "enemyHits": 333,
+            "allyHits": 4625,
+            "allyNestHits": 121,
+            "downs": 3,
+            "netHpLoss": 3357023,
+            "netHpGain": 321346550
+          },
+          "commonTick": 4200
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "seed": 1,
+          "arm": "run_to_move",
+          "terminal": {
+            "tick": 3030,
+            "score": 812,
+            "depth": 10,
+            "kills": 812,
+            "nests": 0,
+            "apex": 0,
+            "arrivals": 0,
+            "commandsAccepted": 55,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {},
+            "runIntentsAccepted": {},
+            "fellTick": 3030,
+            "won": false,
+            "tpTimeCenti": 151500,
+            "tpKillsCenti": 2542000,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 2587000,
+            "viewTp": 1665,
+            "guild": -20,
+            "guildApexLoss": 4000,
+            "guildIntrusionLoss": 0,
+            "live": 10,
+            "hp": 614746,
+            "enemyRaw": 0,
+            "enemyHits": 0,
+            "allyHits": 871,
+            "allyNestHits": 0,
+            "downs": 0,
+            "netHpLoss": 0,
+            "netHpGain": 607782
+          },
+          "intents": {
+            "submitted": {
+              "buy": 55
+            },
+            "accepted": {
+              "buy": 55
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {},
+              "accepted": {},
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "episodes": {
+            "groups": {},
+            "episodeRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 3030,
+            "score": 812,
+            "resultSha": "0bb3a61af82044c196396e3986db4bfdd6206f48c76a333a1c8ac5cd9cd2e311",
+            "replaySha": "37187378ca577536d54410eab919a9bd72012af9e0a023854618c79874d6a5ab",
+            "resultHash": "37a8619d18cffc06",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 3000,
+            "score": 793,
+            "depth": 10,
+            "kills": 793,
+            "nests": 0,
+            "apex": 0,
+            "arrivals": 0,
+            "commandsAccepted": 55,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {},
+            "runIntentsAccepted": {},
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 150000,
+            "tpKillsCenti": 2467000,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 2587000,
+            "viewTp": 900,
+            "guild": 124,
+            "guildApexLoss": 3876,
+            "guildIntrusionLoss": 0,
+            "live": 10,
+            "hp": 614746,
+            "enemyRaw": 0,
+            "enemyHits": 0,
+            "allyHits": 851,
+            "allyNestHits": 0,
+            "downs": 0,
+            "netHpLoss": 0,
+            "netHpGain": 607782
+          },
+          "commonTick": 3000
+        },
+        {
+          "bot": "gather_mix_goddess",
+          "seed": 101,
+          "arm": "run_to_move",
+          "terminal": {
+            "tick": 3030,
+            "score": 839,
+            "depth": 10,
+            "kills": 839,
+            "nests": 0,
+            "apex": 0,
+            "arrivals": 0,
+            "commandsAccepted": 55,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {},
+            "runIntentsAccepted": {},
+            "fellTick": 3030,
+            "won": false,
+            "tpTimeCenti": 151500,
+            "tpKillsCenti": 2654000,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 2587000,
+            "viewTp": 2785,
+            "guild": -20,
+            "guildApexLoss": 4000,
+            "guildIntrusionLoss": 0,
+            "live": 10,
+            "hp": 614746,
+            "enemyRaw": 0,
+            "enemyHits": 0,
+            "allyHits": 896,
+            "allyNestHits": 0,
+            "downs": 0,
+            "netHpLoss": 0,
+            "netHpGain": 607782
+          },
+          "intents": {
+            "submitted": {
+              "buy": 55
+            },
+            "accepted": {
+              "buy": 55
+            },
+            "rejected": {},
+            "runIntent": {
+              "submitted": {},
+              "accepted": {},
+              "rejected": {}
+            }
+          },
+          "intentRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "episodes": {
+            "groups": {},
+            "episodeRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "fullReplay": {
+            "rules": 33,
+            "endTick": 3030,
+            "score": 839,
+            "resultSha": "e0c33e9790eeaf91fa5ce71646d79c6f05eed0c60556cfe39f81ba5b592c5b3c",
+            "replaySha": "c96655df94b33dc67a3351b717180ed0f772f35c4767108aa95295ffd6e9fbe6",
+            "resultHash": "66fad84fab1370a1",
+            "replayExact": true
+          },
+          "common": {
+            "tick": 3000,
+            "score": 821,
+            "depth": 10,
+            "kills": 821,
+            "nests": 0,
+            "apex": 0,
+            "arrivals": 0,
+            "commandsAccepted": 55,
+            "commandsRejected": 0,
+            "runIntentsSubmitted": {},
+            "runIntentsAccepted": {},
+            "fellTick": -1,
+            "won": false,
+            "tpTimeCenti": 150000,
+            "tpKillsCenti": 2582000,
+            "tpNestsCenti": 0,
+            "tpSpentCenti": 2587000,
+            "viewTp": 2050,
+            "guild": 124,
+            "guildApexLoss": 3876,
+            "guildIntrusionLoss": 0,
+            "live": 10,
+            "hp": 614746,
+            "enemyRaw": 0,
+            "enemyHits": 0,
+            "allyHits": 877,
+            "allyNestHits": 0,
+            "downs": 0,
+            "netHpLoss": 0,
+            "netHpGain": 607782
+          },
+          "commonTick": 3000
+        }
+      ]
+    }
+  ],
+  "metric_notes": {
+    "setup": "Current regular stage4 bronze-derived four-job preparation, rules33, no retreat or other equipped abilities, no ranged-standoff or cancelled-wave TP trial. All bot outputs are external agent commands in public debug Session; no real human, no actual normal account/save/roster. gather_mix_goddess is historical standard goddess seat1 plus gather-mix other seats, not the purchased normal Iolite or profiled same-ID policy.",
+    "policy": "Within each pair identical seed, setup, bot seed and unchanged existing decision implementation; only candidate Run command kind becomes Move. Decisions and subsequent inputs adapt to each arm’s own View, so the command streams and numbers of intents may diverge. Not a fixed tape or Run-to-Move swap inside core.",
+    "command": "Core EV_COMMAND/EV_REJECT final tick indices; every queued agent input is checked against actual replay command, all full replays exact. Intent purpose is requested point exactly equals guild (home) or any other point (field); not inferred private intent or guaranteed nest/Hikui target.",
+    "movement": "For each accepted original Run intent, actual order point read from post-View (terrain snap counted), independently of requested point. Track until next accepted positional command for that seat or end of run. firstAnyAt / firstAllLivingAt are earliest post-View actual coordinate equality for any/all living selected adventurers (at least one), not internal arrived flag or survival of original members. startAllAtPoint tags already-there cases. walked sums floor per-tick displacement over surviving member samples; movedMemberTicks counts these members. stillOutOfPointInEnemyRangeMemberTicks counts living member samples with unchanged position away from actual order point and enemy within own public range in previous View; not proof why stopped (terrain/cooldown etc not isolated). Episodes include time after arrival up to supersession/end. First representative is first episode in aggregation/closure order per purpose, not chosen by outcome. All episode and intent rows are hashed without publishing raw traces or event logs. Different denominators are policy consequences, not identical movement tasks.",
+    "combat": "enemyRaw after current mitigation before target HP cap, not effective loss; allyHits / allyNestHits are actual event counts. Net HP loss/gain sums adjacent per-tick HP differences for adventurers present in both Views; simultaneous healing, growth/revival included and not source-attributed. Guild View durability may be negative on final overkill; effective actual apex/intrusion HP loss separately tracked and capped. Ordinary arrivals do not necessarily equal damage.",
+    "time": "commonTick is latest complete minute multiple reached by both arms (600 simulation ticks each); compare within the same pair only. Terminal summaries are complete natural-end values at potentially different ticks, not common-time utility. All ended by fall; full terminal replays for determinism.",
+    "tp": "Cumulative time, kill, direct nest income and spend in centi-TP from public Result record. viewTp is displayed integer TP. Compare paired same-time before interpreting growth or endpoint effects."
+  },
+  "conclusion": [
+    "Four pairs had actual Run intent submissions (both reactive and skilled_human seeds); gather_mix_goddess submitted none in either arm and all known results/replays matched within each seed. These two pairs are non-exposed, not evidence for movement equivalence.",
+    "Terminal score existing→substituted: reactive seed1 21831→33778, 101 17943→23959; skilled_human 1 29893→49378, 101 28045→27544. Latest shared complete minute score likewise improved in 3/4 exposed pairs but not same seed: reactive 1 tick3000 20808→10312, reactive101 tick3600 3614→23326, skilled1 tick4800 25919→47960, skilled101 tick4200 22778→25077. Terminal fall ticks 3541→3733, 4279→3792, 5490→5084, 5420→4650 respectively. No universal score/survival increase.",
+    "All original Run-intent submissions were accepted. Existing field arrival all living / accepted count: 19/22, 14/36, 14/28, 11/44; conversion 9/28, 11/47, 10/32, 14/38. HOME: 1/5, 10/14, 9/9, 22/22 vs 0/6, 0/2, 4/5, 2/2. The substituted policies show nonzero stationary-away member samples with enemies in range (all four exposed pairs; base zero). Different command counts, target sequences and horizons prohibit treating the pooled fractions as matched individual trips. The actual distinct ability to move through enemies remains relevant even when score rises.",
+    "Observed full-run downs existing→substituted 11→7, 38→8, 39→25, 84→6 in exposed pairs. TP, damage, nests and time trade off; no ordinary intrusion loss at common checkpoints, terminal effective intrusion 3032→1632, 48→220, 0→1684, 0→0. Net HP/actual attack counts and effective guild loss remain separate from raw hit magnitudes; no claim that any removal improves overall safety.",
+    "Keep current internal Run and current ordinary UI without separate Run control while #126 remains for user/human evaluation. No new rule, UI, skill, AI or price change. The movement difference is material while score utility is contextual; do not remove or adopt a formal alternative from these small observations."
+  ],
+  "limitations": [
+    "Fixed 2 seeds × 3 existing policy types only; two non-exposed goddess pairs. This does not satisfy the original #126 broad 200-seed plus actual human acceptance and does not resolve the final decision. No extra seed, bot profile or ability variant selected after observing.",
+    "Retreat skill not equipped in stage4 Bronze; this measures command form only, not value or rework of the +speed retreat ability. Actual normal roster goddess and human manual use not measured.",
+    "Candidate policies respond to their modified View and may redirect, cancel or buy differently; no attribution of score difference to each individual movement episode. Same-time snapshots are latest whole minute not exact common terminal tick; endpoint utility is different.",
+    "Ordinary UI is unchanged. Human trial not performed, formal specification decision pending; no removal of core or replay contract."
+  ],
+  "playtest": {
+    "status": "not_run",
+    "observations": [],
+    "decision": "undecided"
+  }
+}
