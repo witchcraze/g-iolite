@@ -147,6 +147,8 @@ export interface View {
   readonly tick: number;
   readonly stage: number;
   readonly loot: number;
+  /** Absent in historical purchasing runs. */
+  readonly economy_rules?: "none";
   readonly guild: Vec;
   readonly guild_durability: number;
   /** Missing on older views: unknown, not zero. */
@@ -274,6 +276,7 @@ export interface MutableView {
   tick: number;
   stage: number;
   loot: number;
+  economy_rules?: "none";
   guild: MutableVec;
   guild_durability: number;
   guild_damage?: MutableGuildDamageView;

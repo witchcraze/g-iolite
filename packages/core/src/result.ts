@@ -9,7 +9,7 @@ export const FORMAT_VERSION = 5;
  * Integer version of the simulation rules and default content.
  * Bump whenever the same inputs produce a different result (docs/architecture/0002 §3.5).
  */
-export const RULES_VERSION = 38;
+export const RULES_VERSION = 39;
 
 export interface Rejection {
   readonly tick: number;
@@ -108,6 +108,8 @@ export interface Result {
   readonly nests_destroyed: number;
   readonly adventurers: number;
   readonly loot: number;
+  /** Absent in historical purchasing runs. */
+  readonly economy_rules?: "none";
   readonly hash: string;
   readonly content_hash?: string;
   readonly record: RunRecord;

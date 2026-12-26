@@ -82,6 +82,8 @@ export interface Setup {
   readonly ranged_standoff_trial?: RangedStandoffTrial;
   /** Canonical ordinary territory mechanics (not a debug preparation). */
   readonly territory_rules?: "normalized";
+  /** Canonical no-TP run. The absence retains the historical purchasing economy. */
+  readonly economy_rules?: "none";
   /** Explicit debugging-only territory combat candidate. */
   readonly territory_lamp_trial?: boolean;
   /** #583: replaces the global Hikui drain with site strikes in the territory trial. */
@@ -320,6 +322,7 @@ export interface ResolvedSetup {
   readonly nestRewardTrial: boolean;
   readonly cancelledWavePayoutTrial: boolean;
   readonly territoryRules?: "normalized";
+  readonly economyRules?: "none";
   readonly territoryLampTrial: boolean;
   readonly territorySiteStrikeTrial: boolean;
   readonly territorySiteStrikeGuildNormalized: boolean;
@@ -449,6 +452,36 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
   for (let q = 0; q < perSquad.length; q++) {
     if (squadLimit > 0 && perSquad[q]! > squadLimit) {
       add(`squad ${q + 1} starts with ${perSquad[q]} adventurers, over squad_limit ${squadLimit}`);
+    }
+  }
+
+  if (st.economy_rules !== undefined && st.economy_rules !== "none") {
+    add("economy_rules must be none");
+  }
+  if (st.economy_rules === "none") {
+    if (st.territory_rules !== "normalized") {
+      add("economy_rules requires normalized territory_rules");
+    }
+    if (st.ability_tp_trial !== undefined) {
+      add("economy_rules cannot use ability_tp_trial");
+    }
+    if (squadLimit === 0) {
+      add("economy_rules requires an explicit squad_limit");
+    }
+    for (let q = 0; q < perSquad.length; q++) {
+      if (perSquad[q] !== squadLimit) {
+        add(`economy_rules requires squad ${q + 1} to start with squad_limit members`);
+      }
+    }
+    for (const m of st.start) {
+      if (
+        Number.isSafeInteger(m.squad) &&
+        m.squad >= 1 &&
+        m.squad <= squadJob.length &&
+        m.job !== st.squad_jobs[m.squad - 1]
+      ) {
+        add("economy_rules requires starting members to match the prepared job");
+      }
     }
   }
 
@@ -733,6 +766,7 @@ export function resolveSetup(st: Setup): { resolved: ResolvedSetup; errors: stri
       nestRewardTrial,
       cancelledWavePayoutTrial,
       territoryRules: st.territory_rules,
+      economyRules: st.economy_rules,
       territoryLampTrial: st.territory_rules === "normalized" || st.territory_lamp_trial === true,
       territorySiteStrikeTrial:
         st.territory_rules === "normalized" || st.territory_site_strike_trial === true,
