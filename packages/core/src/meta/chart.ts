@@ -3,7 +3,7 @@ import { ABILITY_GROWTH_MAX_MP_LEVEL } from "../ability-growth.js";
 import { ULTIMATE_GROWTH_MAX_LEVEL } from "../ultimateGrowth.js";
 import type { TuningKey } from "../tuning.js";
 import { goddessChartItems, type GoddessChartEffect } from "./goddessChart.js";
-import { V2_REQUIREMENTS } from "./legacy.js";
+import { RETIRED_MP_REFUNDS, V2_REQUIREMENTS } from "./legacy.js";
 import { JOB_BRANCHES, abilityOwner, abilityRankJob } from "../content/jobLineage.js";
 
 /**
@@ -169,7 +169,8 @@ const abilityItems: Chart = JOB_BRANCHES.flatMap((b) => {
 });
 
 /** Trial common progression gate (#486), independent of job/ability branches. */
-export const GROWTH_GATE_REQUIRES = ["squad_limit_up_3", "income_up_1"] as const;
+export const GROWTH_GATE_REQUIRES = ["squad_limit_up_3"] as const;
+const LEGACY_GROWTH_GATE = ["squad_limit_up_3", "income_up_1"] as const;
 
 function growthLine(
   idPrefix: string,
@@ -177,6 +178,7 @@ function growthLine(
   cap: number,
   ownership: readonly string[],
   effect: (level: number) => ChartEffect,
+  gate: readonly string[],
 ): Chart {
   return Array.from({ length: cap }, (_, i) => {
     const level = i + 1;
@@ -184,14 +186,15 @@ function growthLine(
       6,
       `${idPrefix}_${level}`,
       basePrice + i * 2000,
-      i === 0 ? [...GROWTH_GATE_REQUIRES, ...ownership] : [`${idPrefix}_${i}`],
+      i === 0 ? [...gate, ...ownership] : [`${idPrefix}_${i}`],
       effect(level),
     );
   });
 }
 
 /** Each acquired item has its own MP line; prices and gate are trial values. */
-export function growthChartItems(): Chart {
+export function growthChartItems(legacy = false): Chart {
+  const gate = legacy ? LEGACY_GROWTH_GATE : GROWTH_GATE_REQUIRES;
   return [
     ...JOB_BRANCHES.flatMap((b) =>
       [b.job, ...b.upper].flatMap((job) =>
@@ -201,6 +204,7 @@ export function growthChartItems(): Chart {
           JOB_GROWTH_MAX_LEVEL,
           b.starter && job === b.job ? [] : [`job_${job}`],
           (level) => ({ kind: "job_level", job, level }),
+          gate,
         ),
       ),
     ),
@@ -212,6 +216,7 @@ export function growthChartItems(): Chart {
           ABILITY_GROWTH_MAX_MP_LEVEL,
           [`ability_${ability}`],
           (level) => ({ kind: "ability_level", ability, level }),
+          gate,
         ),
       ),
     ),
@@ -223,6 +228,7 @@ export function growthChartItems(): Chart {
           ULTIMATE_GROWTH_MAX_LEVEL,
           [`job_${job}`],
           (level) => ({ kind: "ultimate_level", job, level }),
+          gate,
         ),
       ),
     ),
@@ -241,7 +247,7 @@ function ids(items: Chart): string[] {
  * of each stage replaces.
  * An item is listed after the items it requires.
  */
-const DEFAULT_CHART: Chart = [
+const LEGACY_V5_CHART: Chart = [
   // Stage 2: number of squads (#143).
   item(2, "squads_2", 3, [], { kind: "squads", count: 2 }),
   item(2, "squads_3", 150, ["squads_2"], { kind: "squads", count: 3 }),
@@ -278,14 +284,26 @@ const DEFAULT_CHART: Chart = [
   item(5, "ability_slots_2", 6000, ids(jobItems), { kind: "ability_slots", slots: 2 }),
 
   // Stage 6: individual job, ability and technique growth (#486).
-  ...growthChartItems(),
+  ...growthChartItems(true),
 
   // Stage 7: independent goddess branch, reached from the common trunk (#319).
-  ...goddessChartItems(),
+  ...goddessChartItems(true),
 ];
 
+const NORMAL_CHART: Chart = LEGACY_V5_CHART.filter(
+  (row) => row.id !== "ability_slots_2" && !Object.hasOwn(RETIRED_MP_REFUNDS, row.id),
+).map((row) => ({
+  ...row,
+  requires: row.requires.filter((id) => !Object.hasOwn(RETIRED_MP_REFUNDS, id)),
+}));
+
 export function defaultChart(): Chart {
-  return DEFAULT_CHART;
+  return NORMAL_CHART;
+}
+
+/** Historical trial chart, not the current purchase chart. */
+export function legacyChartV5(): Chart {
+  return LEGACY_V5_CHART;
 }
 
 /** Historical schema-2 ownership and prefix order. Not a purchase chart.
@@ -293,7 +311,7 @@ export function defaultChart(): Chart {
  */
 export function legacyChartV2(): Chart {
   return Object.entries(V2_REQUIREMENTS).map(([id, requires]) => {
-    const it = DEFAULT_CHART.find((row) => row.id === id);
+    const it = LEGACY_V5_CHART.find((row) => row.id === id);
     if (it === undefined) throw new Error(`core: historic chart item "${id}" is unavailable`);
     return { ...it, requires };
   });

@@ -1,10 +1,12 @@
-import { defaultChart, type Chart } from "./chart.js";
-import { planRun, type Formation } from "./plan.js";
+import { defaultChart, legacyChartV5, type Chart } from "./chart.js";
+import { planRun, planNormalRun, type Formation } from "./plan.js";
 import { INITIAL_GODDESS_ID } from "../content/goddessCatalog.js";
 import {
   validV2Ownership,
   validV3Ownership,
   validV4Ownership,
+  validV5Ownership,
+  RETIRED_MP_REFUNDS,
   V3_ADDED_ABILITY_RANKS,
 } from "./legacy.js";
 import { MetaReason, checkProfile, refuse, type MetaResult, type Profile } from "./profile.js";
@@ -104,6 +106,25 @@ function upgradeV4ToV5(data: Data): Data {
   return data;
 }
 
+/** Validate old ownership before retiring legal purchases. Prices are nominal,
+ * frozen at the schema boundary, because historical purchase costs were not stored. */
+function upgradeV5ToV6(data: Data): Data {
+  if (!validV5Ownership(data["stars"], data["opened"], data["legacy_abilities"]))
+    throw new RangeError("invalid schema-5 ownership");
+  const opened = data["opened"] as readonly string[];
+  const retired = opened.filter((id) => Object.hasOwn(RETIRED_MP_REFUNDS, id));
+  const stars =
+    (data["stars"] as number) + retired.reduce((sum, id) => sum + RETIRED_MP_REFUNDS[id]!, 0);
+  if (!Number.isSafeInteger(stars)) throw new RangeError("refund overflow");
+  const formation = data["formation"];
+  return {
+    ...data,
+    stars,
+    opened: opened.filter((id) => !Object.hasOwn(RETIRED_MP_REFUNDS, id)),
+    formation: isObject(formation) ? { ...formation, abilities: [] } : formation,
+  };
+}
+
 /**
  * UPGRADES[0] turns version 1 into 2, and so on. Never change or remove one:
  * old saves go through all of them. Add one when a field changes, or when a
@@ -115,6 +136,7 @@ const UPGRADES: readonly ProfileUpgrade[] = [
   upgradeV2ToV3,
   upgradeV3ToV4,
   upgradeV4ToV5,
+  upgradeV5ToV6,
 ];
 
 export const PROFILE_SCHEMA_VERSION = UPGRADES.length + 1;
@@ -173,7 +195,7 @@ export function readProfile(
     opened,
     ...(legacy_abilities !== undefined && legacy_abilities.length > 0 ? { legacy_abilities } : {}),
   };
-  const parsedFormation = readFormation(profile, formation, chart, current >= 4);
+  const parsedFormation = readFormation(profile, formation, chart, current >= 4, current >= 6);
   if (!parsedFormation.ok) return parsedFormation;
   return {
     ok: true,
@@ -195,8 +217,17 @@ function readFormation(
   x: unknown,
   chart: Chart,
   explicitGoddesses: boolean,
+  passive: boolean,
 ): MetaResult<Formation | null> {
   try {
+    if (
+      passive &&
+      isObject(x) &&
+      Array.isArray(x["squad_jobs"]) &&
+      (!Array.isArray(x["abilities"]) || x["abilities"].length !== 0)
+    ) {
+      return refuse(MetaReason.BadProfile, "normal formation abilities must be empty");
+    }
     if (!isFormation(x)) {
       return { ok: true, value: null };
     }
@@ -209,7 +240,7 @@ function readFormation(
       goddess_squads: x.goddess_squads,
       ...(x.goddess_ids !== undefined ? { goddess_ids: x.goddess_ids } : {}),
     };
-    const plan = planRun(profile, formation, chart);
+    const plan = (passive ? planNormalRun : planRun)(profile, formation, chart);
     if (plan.ok) return { ok: true, value: formation };
     // Invalid goddess assignments in an otherwise well-shaped save are
     // refused instead of quietly resetting all the player's equipment.
@@ -230,4 +261,9 @@ function isFormation(x: unknown): x is Formation {
     x["abilities"].every(isObject) &&
     Array.isArray(x["goddess_squads"])
   );
+}
+
+/** Historical replay decoder: do not refund or remove legacy equipment. */
+export function readLegacyProfileV5(text: string): MetaResult<SavedProfile> {
+  return readProfile(text, legacyChartV5(), UPGRADES.slice(0, 4));
 }

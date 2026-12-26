@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   MetaReason,
   defaultChart,
+  legacyChartV5,
   checkChart,
   checkProfile,
   openItem,
   openRange,
   planRun,
+  readLegacyProfileV5,
   readProfile,
   writeProfile,
   type Profile,
@@ -87,7 +89,7 @@ describe("v3 ability acquisition migration (#453)", () => {
   it.each([1, 2])(
     "retains all twelve old purchases, MP, formation and no upper jobs (v%s)",
     (schema_version) => {
-      const migrated = value(readProfile(JSON.stringify({ ...original, schema_version })));
+      const migrated = value(readLegacyProfileV5(JSON.stringify({ ...original, schema_version })));
       expect(migrated).toEqual({
         ...original,
         schema_version: 5,
@@ -102,7 +104,7 @@ describe("v3 ability acquisition migration (#453)", () => {
       const plan = value(planRun(migrated, migrated.formation!));
       expect(plan.setup.ultimate_jobs).toBeUndefined();
       expect(plan.setup.abilities).toHaveLength(4);
-      expect(value(readProfile(writeProfile(migrated)))).toEqual(migrated);
+      expect(value(readLegacyProfileV5(writeProfile(migrated)))).toEqual(migrated);
     },
   );
 
@@ -129,7 +131,7 @@ describe("v3 ability acquisition migration (#453)", () => {
         goddess_squads: [1],
       },
     };
-    const migrated = value(readProfile(JSON.stringify(multi)));
+    const migrated = value(readLegacyProfileV5(JSON.stringify(multi)));
     expect(migrated.formation).toEqual({ ...multi.formation, goddess_ids: ["iolite", "iolite"] });
     expect(migrated.opened).toEqual(multi.opened);
     expect(migrated.stars).toBe(multi.stars);
@@ -148,11 +150,11 @@ describe("v3 ability acquisition migration (#453)", () => {
       "paladin",
     ]);
     expect(setup.ultimate_jobs).toEqual(["knight", "paladin"]);
-    expect(value(readProfile(writeProfile(migrated)))).toEqual(migrated);
+    expect(value(readLegacyProfileV5(writeProfile(migrated)))).toEqual(migrated);
   });
 
   it("removes only an exception whose rank has since been bought", () => {
-    const migrated = value(readProfile(JSON.stringify({ ...original, schema_version: 2 })));
+    const migrated = value(readLegacyProfileV5(JSON.stringify({ ...original, schema_version: 2 })));
     const knight = value(openItem(migrated, "job_knight"));
     expect(knight.legacy_abilities).toEqual(LEGACY.filter((id) => id !== "ability_taunt"));
     expect(knight.stars).toBe(migrated.stars - 2400);
@@ -181,8 +183,8 @@ describe("v3 ability acquisition migration (#453)", () => {
     expect(readProfile(JSON.stringify({ ...raw, schema_version: 2 }), newer).ok).toBe(false);
     expect(readProfile(JSON.stringify({ ...raw, schema_version: 3 }), newer).ok).toBe(false);
     expect(readProfile(JSON.stringify({ ...raw, schema_version: 4 }), newer).ok).toBe(false);
-    expect(readProfile(JSON.stringify({ ...raw, schema_version: 5 }), newer).ok).toBe(true);
-    const formerlyWaiting = defaultChart().map((item) =>
+    expect(readProfile(JSON.stringify({ ...raw, schema_version: 6 }), newer).ok).toBe(true);
+    const formerlyWaiting = legacyChartV5().map((item) =>
       item.id === "ability_slots_2"
         ? { ...item, effect: { kind: "squads", count: 4 } as const }
         : item,

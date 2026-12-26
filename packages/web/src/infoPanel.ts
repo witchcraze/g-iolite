@@ -56,6 +56,7 @@ export function alertsOf(view: View, guildMax: number): string[] {
  */
 export class InfoPanel {
   private readonly lootEl = element("span", "info-value");
+  private readonly lootItem: HTMLElement;
   private readonly depthEl = element("span", "info-value");
   private readonly gaugeEl = element("span", "info-gauge-fill");
   private readonly timeEl = element("span", "info-value");
@@ -76,19 +77,19 @@ export class InfoPanel {
       el.setAttribute("aria-label", label);
       return el;
     };
-    const lootItem = item(
+    this.lootItem = item(
       resourceName("loot"),
       "loot",
       element("span", "info-unit", RESOURCE_LABELS.loot.short),
       this.lootEl,
     );
-    lootItem.setAttribute("aria-description", RESOURCE_LABELS.loot.use);
+    this.lootItem.setAttribute("aria-description", RESOURCE_LABELS.loot.use);
     this.errorEl.hidden = true;
     this.alertsEl.setAttribute("role", "status");
     this.noticeEl.setAttribute("role", "status");
     this.lasting = element("div", "info-lasting", [
       element("div", "info-row", [
-        lootItem,
+        this.lootItem,
         item("夜の深さ", "depth", this.depthEl, element("span", "info-gauge", [this.gaugeEl])),
         item("経過時間", "time", this.timeEl),
         ...(mode === "debug"
@@ -102,7 +103,8 @@ export class InfoPanel {
 
   update(state: RunClientState, log: NoticeLog): void {
     const { view } = state;
-    this.lootEl.textContent = view === null ? "—" : String(view.loot);
+    this.lootItem.hidden = view?.economy_rules === "none";
+    this.lootEl.textContent = this.lootItem.hidden ? "" : view === null ? "—" : String(view.loot);
     this.depthEl.textContent = view === null ? "—" : String(view.depth);
     const filled = view === null ? 0 : view.depth_gauge / Math.max(1, view.depth_need);
     this.gaugeEl.style.width = `${Math.min(100, Math.round(filled * 100))}%`;

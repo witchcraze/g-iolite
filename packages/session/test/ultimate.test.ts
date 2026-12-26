@@ -285,10 +285,12 @@ describe("normal profile techniques (#450)", () => {
     const step = session.stepOnce();
     expect(step.rejections.map((r) => r.reason)).toEqual([
       RejectReason.UltimateCooldown,
-      RejectReason.Undeployed,
+      RejectReason.UltimateCooldown,
+      RejectReason.EconomyDisabled,
+      RejectReason.EconomyDisabled,
       RejectReason.UltimateLocked,
     ]);
-    expect(step.view.commands_used).toBe(2);
+    expect(step.view.commands_used).toBe(0);
   });
 
   describe("ordinary goddess technique replay", () => {

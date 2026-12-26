@@ -1,3 +1,4 @@
+import { sameData } from "./sameData.js";
 import {
   APPRENTICE_GODDESS,
   BotKind,
@@ -50,7 +51,7 @@ import {
   checkGoddessSetting,
   hasGoddessIdentity,
 } from "./goddessProfiles.js";
-import { planNormalRun, planRun, readProfile, validV4Ownership } from "@g-iolite/core/meta";
+import { planNormalRun, planRun, readLegacyProfileV5, validV4Ownership } from "@g-iolite/core/meta";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_DEPLOY_SCOPE,
@@ -240,6 +241,9 @@ function copyNormalOrigin(origin: NormalRunOrigin): NormalRunOrigin {
     ...(origin.growth_schema_version !== undefined
       ? { growth_schema_version: origin.growth_schema_version }
       : {}),
+    ...(origin.economy_schema_version !== undefined
+      ? { economy_schema_version: origin.economy_schema_version }
+      : {}),
     opened: [...origin.opened],
     ...(origin.legacy_abilities !== undefined
       ? { legacy_abilities: [...origin.legacy_abilities] }
@@ -259,30 +263,6 @@ function hasGoddessOrigin(origin: NormalRunOrigin | undefined): boolean {
     origin?.goddess_schema_version !== undefined ||
     origin?.goddess_profile_version !== undefined ||
     origin?.formation?.goddess_ids !== undefined
-  );
-}
-
-/** Compare plain wire data independent of the order of JSON object keys.
- * List order still matters; extra trial fields cannot match a normal plan. */
-function sameData(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      right.every((v, i) => Object.hasOwn(left, i) && sameData(left[i], v))
-    );
-  }
-  if (left === null || right === null || typeof left !== "object" || typeof right !== "object") {
-    return false;
-  }
-  const a = left as Readonly<Record<string, unknown>>;
-  const b = right as Readonly<Record<string, unknown>>;
-  const keys = Object.keys(a).filter((k) => a[k] !== undefined);
-  return (
-    keys.length === Object.keys(b).filter((k) => b[k] !== undefined).length &&
-    keys.every((k) => Object.hasOwn(b, k) && sameData(a[k], b[k]))
   );
 }
 
@@ -431,7 +411,11 @@ export class Session {
     if (rawGrowth.length > 0) {
       if (
         this.playMode !== "debug" &&
-        !(this.playMode === "normal" && cfg.normalOrigin?.growth_schema_version === 1)
+        !(
+          this.playMode === "normal" &&
+          cfg.normalOrigin?.growth_schema_version === 1 &&
+          cfg.normalOrigin.economy_schema_version === 1
+        )
       ) {
         throw new RangeError(
           `session: ${rawGrowth[0]} requires debug play mode or current normal growth origin`,
@@ -461,10 +445,11 @@ export class Session {
         throw new RangeError("session: normal origin requires goddess assignment schema 1");
       }
       if (
-        origin.growth_schema_version !== 1 &&
+        (origin.growth_schema_version !== 1 || origin.economy_schema_version !== 1) &&
         !(
           legacyReplay === LEGACY_NORMAL_REPLAY &&
           origin.growth_schema_version === undefined &&
+          origin.economy_schema_version === undefined &&
           validV4Ownership(0, origin.opened, origin.legacy_abilities)
         )
       ) {
@@ -694,6 +679,9 @@ export class Session {
               : {}),
             ...(this.normalOrigin.growth_schema_version === 1
               ? { normal_growth_schema_version: 1 as const }
+              : {}),
+            ...(this.normalOrigin.economy_schema_version === 1
+              ? { normal_economy_schema_version: 1 as const }
               : {}),
             normal_origin: copyNormalOrigin(this.normalOrigin),
           }
@@ -1419,12 +1407,26 @@ export function replaySession(replay: SessionReplay): {
   } else if (origin?.growth_schema_version !== undefined) {
     throw new RangeError("session: growth origin requires replay schema marker");
   }
+  if (
+    replay.normal_economy_schema_version !== undefined ||
+    origin?.economy_schema_version !== undefined ||
+    replay.normal_growth_schema_version !== undefined
+  ) {
+    if (
+      replay.normal_economy_schema_version !== 1 ||
+      origin?.economy_schema_version !== 1 ||
+      replay.normal_growth_schema_version !== 1 ||
+      !rosterReplay
+    ) {
+      throw new RangeError("session: current normal economy requires its schema marker and origin");
+    }
+  }
   const oldOrigin =
     origin !== undefined && origin.ability_schema_version === undefined ? origin : undefined;
   if (!rosterReplay && origin !== undefined && oldOrigin === undefined) {
     // Previous schema-3 normal records had a single implicit Iolite kind.
     // New chart purchase IDs must not be accepted via that historical path.
-    const restored = readProfile(
+    const restored = readLegacyProfileV5(
       JSON.stringify({
         schema_version: 3,
         stars: 0,
@@ -1445,7 +1447,7 @@ export function replaySession(replay: SessionReplay): {
     if (oldOrigin.legacy_abilities !== undefined) {
       throw new RangeError("session: invalid legacy normal origin");
     }
-    const restored = readProfile(
+    const restored = readLegacyProfileV5(
       JSON.stringify({
         schema_version: 2,
         stars: 0,

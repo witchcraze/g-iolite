@@ -22,6 +22,8 @@
 
 ## 試作仕様のあとに決まったこと
 
+- **通常ランは MP 間接成長のみ（#595/#599/#596）**：2026-12-26 本人決定。ラン中TPの獲得・支出・出撃・強化・即時復活を通常から廃止し、開放済みの人数上限で選択した全部隊が初期出撃。自然復活・位置命令・女神・必殺技は維持。能力は取得済みかつ適格な職とその上位職に常時有効、装備選択・職をまたぐ装備・追加枠の購入は廃止。旧取得例外は合法所有のまま保持し、適格階級に達してから有効。恒久効果と価格は暫定で、数百段の成長/初期テンポと全体バランスは #597 で調整する。通常の完了ランには暫定で最低3MP（第2部隊の現価格）を保証し、撃破スコアは変えない。従来TP/装備の試遊・実験は独立 debug と歴史的な比較として維持し、通常報酬には使えない。これに食い違う下記の旧決定・試作仕様・旧計測は比較史料。
+
 - **言語と構成**：TypeScript（npm workspaces）に統一しました（ブラウザでは同じ中核を Web Worker で直接動かします）。M1 は Go で試作・検証したのち、[#41](https://github.com/witchcraze/g-iolite/issues/41) で TypeScript へ移行・一本化しました。[architecture/0001](architecture/0001-language-and-software.md) にあります。
 - **Docker**：ビルド・テスト・ボット・サーバ・データベースはすべて Docker で動かし、設定は docker compose の形式で書きます。ブラウザだけは手元で動きます。
 - **データベース**：M1 には入れません。M3 で、永続するデータのために MariaDB を、消えてもよい短期のデータのために Valkey（9系）を入れます（[#45](https://github.com/witchcraze/g-iolite/issues/45)）。版と理由は [architecture/0001](architecture/0001-language-and-software.md)、分け方は [architecture/0002 §9.4](architecture/0002-implementation-architecture.md#94-保存するデータの分け方m345) にあります。

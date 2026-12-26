@@ -10,7 +10,8 @@ import {
   MetaReason,
   openItem,
   openRange,
-  planRun,
+  planNormalRun,
+  legacyChartV5,
   readProfile,
   writeProfile,
   PROFILE_SCHEMA_VERSION,
@@ -25,8 +26,10 @@ function value<T>(result: MetaResult<T>): T {
 }
 
 function acquired(...ids: string[]): Profile {
+  return acquiredFrom(defaultChart(), ids);
+}
+function acquiredFrom(chart: ReturnType<typeof defaultChart>, ids: string[]): Profile {
   const required = new Set(ids);
-  const chart = defaultChart();
   for (const id of required) {
     chart.find((it) => it.id === id)!.requires.forEach((req) => required.add(req));
   }
@@ -106,22 +109,24 @@ describe("normal stage-6 MP growth (#486)", () => {
     expect(r.jobLevels).toEqual({ warrior: 2, knight: 1 });
     expect(r.abilityLevels).toEqual({ brace: 2 });
     expect(r.ultimateLevels).toEqual({ knight: 2 });
-    const s = value(planRun(p, formation)).setup;
+    const s = value(planNormalRun(p, formation)).setup;
     expect(s.job_levels).toEqual(r.jobLevels);
     expect(s.ability_levels).toEqual(r.abilityLevels);
-    expect(s.ability_tp_trial).toBe(true);
+    expect(s.ability_tp_trial).toBeUndefined();
     expect(s.ultimate_levels).toBeUndefined();
     expect(validateSetup(s)).toEqual([]);
     const selected = value(
-      planRun(p, {
+      planNormalRun(p, {
         ...formation,
         squad_jobs: ["knight"],
-        abilities: [{ job: "knight", ability: "brace" }],
+        abilities: [],
       }),
     ).setup;
     expect(selected.ultimate_levels).toEqual({ knight: 2 });
     expect(validateSetup(selected)).toEqual([]);
-    const reversed = value(planRun({ ...p, opened: [...p.opened].reverse() }, formation)).setup;
+    const reversed = value(
+      planNormalRun({ ...p, opened: [...p.opened].reverse() }, formation),
+    ).setup;
     expect(reversed).toEqual(s);
 
     const { jobs, abilities } = defaultContent();
@@ -148,21 +153,30 @@ describe("normal stage-6 MP growth (#486)", () => {
   });
 
   it("does not attach growth or TP entitlement to old profiles or MP-zero abilities", () => {
-    const s = value(planRun(acquired("ability_brace"), formation)).setup;
+    const s = value(planNormalRun(acquired("ability_brace"), formation)).setup;
     for (const key of ["job_levels", "ability_levels", "ability_tp_trial", "ultimate_levels"]) {
       expect(s).not.toHaveProperty(key);
     }
     const p = acquired("job_level_warrior_1", "ultimate_level_knight_1", "ability_brace");
-    expect(value(planRun(p, formation)).setup.ability_tp_trial).toBeUndefined();
+    expect(value(planNormalRun(p, formation)).setup.ability_tp_trial).toBeUndefined();
   });
 
   it("migrates legal V4 and rejects every unavailable stage-6 row even with legitimate prerequisites", () => {
-    const old = { schema_version: 4, ...acquired("ability_brace", "goddess_rank_2"), formation };
+    const old = {
+      schema_version: 4,
+      ...acquiredFrom(legacyChartV5(), ["ability_brace", "goddess_rank_2"]),
+      formation,
+    };
     const current = value(readProfile(JSON.stringify(old)));
-    expect(current).toEqual({ ...old, schema_version: PROFILE_SCHEMA_VERSION });
-    expect(current.schema_version).toBe(5);
+    expect(current).toEqual({
+      ...old,
+      schema_version: PROFILE_SCHEMA_VERSION,
+      opened: old.opened.filter((id) => id !== "income_up_1"),
+      stars: old.stars + 800,
+    });
+    expect(current.schema_version).toBe(6);
     for (const row of growthChartItems()) {
-      const p = acquired(row.id);
+      const p = acquiredFrom(legacyChartV5(), [row.id]);
       expect(
         readProfile(JSON.stringify({ schema_version: 4, ...p, formation: null })).ok,
         row.id,
@@ -170,10 +184,10 @@ describe("normal stage-6 MP growth (#486)", () => {
       const result = value(
         readProfile(JSON.stringify({ schema_version: 5, ...p, formation: null })),
       );
-      expect(result.opened).toEqual(p.opened);
+      expect(result.opened).toEqual(p.opened.filter((id) => id !== "income_up_1"));
     }
     const p = acquired("ability_level_brace_1");
-    const edited = { schema_version: 5, ...p, formation: null, ability_levels: { brace: 3 } };
+    const edited = { schema_version: 6, ...p, formation: null, ability_levels: { brace: 3 } };
     const result = value(readProfile(JSON.stringify(edited)));
     expect(result).not.toHaveProperty("ability_levels");
     expect(value(openRange(result)).abilityLevels).toEqual({ brace: 1 });

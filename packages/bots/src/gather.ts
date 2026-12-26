@@ -3,6 +3,7 @@ import {
   buyCheapest,
   canRecruit,
   commandsLeft,
+  hasPurchasingEconomy,
   recruit,
   upgrade,
   type Bot,
@@ -17,6 +18,7 @@ import {
 export function createGather(): Bot {
   return {
     act(v: View): Command[] {
+      if (!hasPurchasingEconomy(v)) return [];
       const c = buyCheapest(v, commandsLeft(v), [recruit(v, 1), upgrade(v, 1)]);
       return c !== undefined ? [c] : [];
     },
@@ -32,6 +34,7 @@ export function createGatherMix(excludedSquads: readonly number[] = []): Bot {
   const excluded = [...excludedSquads];
   return {
     act(v: View): Command[] {
+      if (!hasPurchasingEconomy(v)) return [];
       // The setup has 1..MAX_SQUADS squads (#121); a squad at the per-squad
       // limit is skipped so a free one gets the recruit.
       let bestSquad = 0;

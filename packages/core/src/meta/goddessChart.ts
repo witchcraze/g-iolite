@@ -46,17 +46,29 @@ function item(
   return { id, stage: 7, price, requires, effect };
 }
 
-export function goddessChartItems(): readonly GoddessChartItem[] {
+export function goddessChartItems(legacy = false): readonly GoddessChartItem[] {
   return [
     // Reuse the existing never-purchasable rank-2 ID when #319 enables it.
-    item("goddess_rank_2", 8000, ["squad_limit_up_3", "income_up_1"], {
-      kind: "goddess_rank",
-      rank: 2,
-    }),
-    item("goddess_rank_3", 16_000, ["goddess_rank_2", "squad_limit_up_4", "income_up_2"], {
-      kind: "goddess_rank",
-      rank: 3,
-    }),
+    item(
+      "goddess_rank_2",
+      8000,
+      legacy ? ["squad_limit_up_3", "income_up_1"] : ["squad_limit_up_3"],
+      {
+        kind: "goddess_rank",
+        rank: 2,
+      },
+    ),
+    item(
+      "goddess_rank_3",
+      16_000,
+      legacy
+        ? ["goddess_rank_2", "squad_limit_up_4", "income_up_2"]
+        : ["goddess_rank_2", "squad_limit_up_4"],
+      {
+        kind: "goddess_rank",
+        rank: 3,
+      },
+    ),
     ...goddessIdentities().flatMap(({ id, tier }) => {
       const gate = tierGate[tier];
       const unlockId = `goddess_${id}`;

@@ -108,6 +108,18 @@ test("ordinary first run shows actual intrusion and final damage without changin
   const observed = await page.evaluate(() => window.pressure528.latest!.guild_damage!);
   expect(observed.intrusion_loss).toBeGreaterThan(0);
   expect(observed.apex_loss).toBe(0);
+  // In this seed the lone warrior falls at tick 168 and naturally revives
+  // at tick 248. The new normal mode cannot buy immediate revival.
+  const fallen = await page.evaluate(() => window.pressure528.latest!.adventurers[0]!);
+  expect(fallen.downed).toBe(true);
+  expect(fallen.revive_at).toBe(247);
+  await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
+  await advance(page, 6800, 248);
+  const revived = await page.evaluate(() => window.pressure528.latest!.adventurers[0]!);
+  expect(revived.id).toBe(fallen.id);
+  expect(revived.downed).toBe(false);
+  expect(revived.hp).toBeGreaterThan(0);
+  await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
   await page.evaluate(() => window.pressure528.advance!(1000000));
   const ended = await assertLossBreakdown(page);
   expect(ended.view.guild_damage?.apex_loss).toBe(0);

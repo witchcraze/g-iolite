@@ -149,13 +149,15 @@ export class SharedGoddessPlanner {
       throw new RangeError("bots: invalid earlier command count");
     const ordered = [...seats].sort((a, b) => a.squad - b.squad);
     const reservations = new Map<string, Reservation>();
+    const economy = v.economy_rules !== "none";
     const trial = (seat: SharedGoddessSeat): boolean =>
+      economy &&
       seat.profile.params.abilityTpPurchase === true &&
       v.squads[seat.squad - 1]?.ability_upgrades !== undefined;
     // Reserve from earlier inputs and other trial decisions only when new
     // selection is opted in. This is a provisional snapshot quote; the
     // core still rechecks the ordered commands at their actual current cost.
-    let trialLoot = v.loot;
+    let trialLoot = economy ? v.loot : 0;
     const hasTrial = ordered.some(trial);
     if (hasTrial)
       for (const c of earlierPurchases) trialLoot = Math.max(0, trialLoot - buyCost(v, c, true));
@@ -174,7 +176,7 @@ export class SharedGoddessPlanner {
         reservations.set(seat.profile.id, {
           capacity: cap,
           slots: cap.cap - cap.used,
-          loot: v.loot,
+          loot: economy ? v.loot : 0,
           points: new Map(),
           seats: [],
           nextSeat: 0,
@@ -216,15 +218,20 @@ export class SharedGoddessPlanner {
       // contract here; never silently truncate after bot state was advanced.
       if (
         commands.length > budget.commands ||
-        commands.some((c) => c.squad !== seat.squad || c.tick !== v.tick)
+        commands.some(
+          (c) =>
+            c.squad !== seat.squad || c.tick !== v.tick || (!economy && c.type === CommandType.Buy),
+        )
       )
         throw new Error("bots: profiled goddess exceeded admission or seat scope");
       bySeat.set(seat.squad, commands);
       for (const command of commands) {
         reserve.slots--;
         left--;
-        reserve.loot = Math.max(0, reserve.loot - buyCost(v, command, trial(seat)));
-        if (hasTrial) trialLoot = Math.max(0, trialLoot - buyCost(v, command, true));
+        if (economy) {
+          reserve.loot = Math.max(0, reserve.loot - buyCost(v, command, trial(seat)));
+          if (hasTrial) trialLoot = Math.max(0, trialLoot - buyCost(v, command, true));
+        }
         if (
           (command.type === CommandType.Move || command.type === CommandType.Run) &&
           command.point !== undefined

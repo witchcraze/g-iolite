@@ -122,6 +122,7 @@ export function chooseAbilityTpPurchase(
   reservePct: number,
   owned: readonly number[],
 ): Purchase | undefined {
+  if (v.economy_rules === "none") return undefined;
   const sq = v.squads[squad - 1];
   if (sq?.ability_upgrades === undefined) return undefined;
   const members = v.adventurers.filter((a) => a.squad === squad);

@@ -45,7 +45,7 @@ export function chartItemName(item: ChartItem): string {
     case "squads":
       return `部隊の数：${e.count}つ`;
     case "squad_limit":
-      return `部隊の人数：${e.limit}人まで`;
+      return `部隊の人数：${e.limit}人`;
     case "job":
       return `職：${jobLabel(e.job)}`;
     case "ability":
@@ -108,6 +108,21 @@ export interface ChartGroup {
 }
 
 const cachedChanges = new Map<string, readonly string[]>();
+// Kept in legacy preparations for replay, but irrelevant to an economy-free
+// initial party. Never advertise a change in a disabled purchase or resource.
+const LEGACY_ECONOMY_KEYS = new Set<string>([
+  "start_loot",
+  "loot_per_tick",
+  "kill_loot_percent",
+  "apex_loot",
+  "nest_loot_bonus",
+  "upgrade_step_percent",
+  "upgrade_growth_percent",
+  "upgrade_cost_growth_percent",
+  "upgrade_member_cost_percent",
+  "recruit_base_count",
+  "recruit_stage_percent",
+]);
 
 function changesFor(id: string, isDefault: boolean): readonly string[] {
   if (!isDefault) {
@@ -117,9 +132,9 @@ function changesFor(id: string, isDefault: boolean): readonly string[] {
   if (hit !== undefined) {
     return hit;
   }
-  const lines = tuningChanges(id).map(
-    ({ key, from, to }) => CHANGE_TEXTS[key]?.(from, to) ?? `${key} ${from}→${to}`,
-  );
+  const lines = tuningChanges(id)
+    .filter(({ key }) => !LEGACY_ECONOMY_KEYS.has(key))
+    .map(({ key, from, to }) => CHANGE_TEXTS[key]?.(from, to) ?? `${key} ${from}→${to}`);
   cachedChanges.set(id, lines);
   return lines;
 }
@@ -204,7 +219,9 @@ export function chartGroups(profile: SavedProfile, chart: Chart = defaultChart()
         ...changesFor(item.id, isDefault && !goddessIds.has(item.id) && !growthIds.has(item.id)),
         ...(description === undefined ? [] : [description]),
         ...(item.effect.kind === "ability" && abilityRankJob(item.effect.ability) !== undefined
-          ? [`取得条件：${jobLabel(abilityRankJob(item.effect.ability)!)}・他職装備可`]
+          ? [
+              `取得条件：${jobLabel(abilityRankJob(item.effect.ability)!)}・同系統の上位職にも常時有効`,
+            ]
           : []),
         ...(item.effect.kind === "goddess_rank"
           ? ["対象の女神を個別にMPで開放できるようになる"]
@@ -408,10 +425,7 @@ export function growthVisibleRow(
           "同系統の全階級に共有",
         ]
       : preview.kind === "ability_level"
-        ? [
-            `初期効果：${definedEffectText(preview.before, preview.after)}`,
-            `ラン中TP強化上限 Lv${preview.tpCapBefore}→${preview.tpCapAfter}`,
-          ]
+        ? [`初期効果：${definedEffectText(preview.before, preview.after)}`, "次のランから常時有効"]
         : [
             `必殺技係数 ${preview.before}→${preview.after}%`,
             "範囲・対象上限・クールダウンは変わらない",

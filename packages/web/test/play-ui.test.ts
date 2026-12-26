@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultSetup, runSim } from "@g-iolite/core";
+import { defaultSetup, newSim, runSim, type Setup } from "@g-iolite/core";
 import {
   SESSION_REJECT_ADJUTANT_ACTIVE,
   SESSION_REJECT_ADJUTANT_ULTIMATE_SCOPE,
@@ -32,6 +32,7 @@ import {
   formatCentiLoot,
   formatGameTime,
   goddessLabel,
+  goddessRoleLabel,
   rejectReasonInfo,
   squadPower,
 } from "../src/labels.js";
@@ -1050,6 +1051,14 @@ describe("ResultModalController and ControlPanel player-facing display (#106)", 
         ["闇だまりの破壊", "+5"],
         ["灯喰いの撃破", "+5"],
       ]);
+      modal.show(res, null, { total: 3, kills: 1, nests: 0, apexes: 0, completion_bonus: 2 });
+      expect(resultPairs(root, "MP")).toEqual([
+        ["もらったMP", "+3"],
+        ["敵の撃破", "+1"],
+        ["闇だまりの破壊", "+0"],
+        ["灯喰いの撃破", "+0"],
+        ["ラン完了ボーナス", "+2"],
+      ]);
       modal.show(res);
       expect(resultPairs(root, "MP")).toEqual([]);
     });
@@ -1582,5 +1591,133 @@ it("labels the selected ordinary goddess and disables null assignments, while al
     controls.show(state, { selectedSquad: 3 });
     expect(nameOf(controls.goddess())).toBe("アイオライト: ON");
     expect(controls.goddess().disabled).toBe(false);
+  });
+});
+
+describe("economy-free authoritative runtime display (#596)", () => {
+  it("describes Citrine's non-purchase coordination only for the new economy", () => {
+    expect(goddessRoleLabel("citrine", "none")).toBe("戦線調整（仮）");
+    expect(goddessRoleLabel("citrine")).toBe("購入・経済");
+    expect(goddessRoleLabel("iolite", "none")).toBe(goddessRoleLabel("iolite"));
+  });
+  const setup: Setup = {
+    unlocked: { jobs: ["knight"], abilities: [] },
+    squad_jobs: ["knight"],
+    squad_limit: 1,
+    start: [{ squad: 1, job: "knight" }],
+    abilities: [],
+    ultimate_jobs: ["knight"],
+    territory_rules: "normalized",
+    economy_rules: "none",
+    no_boss: true,
+    tuning: { spawn_per_window: 0, terrain_land_count: 0, start_loot: 10000 },
+  };
+  function stateFor(sim: ReturnType<typeof newSim>): RunClientState {
+    const v = sim.view();
+    return {
+      status: "running",
+      seed: 1,
+      setup,
+      view: v,
+      guildMax: v.guild_durability,
+      tick: v.tick,
+      adjutantSquads: [false],
+      result: null,
+      replay: null,
+      error: null,
+    };
+  }
+  it("hides only TP HUD, buys, help and result detail; retains squad/tech/MP and restores old display", () => {
+    withFakeDom(() => {
+      const sim = newSim({ seed: 1, setup });
+      const state = stateFor(sim);
+      const controls = openControls({ ...NO_CONTROLS, onUltimate: () => {} });
+      controls.show(state);
+      const buySlots = controls.root.findAll(
+        (el) => el.classList.contains("control-slot") && !!el.querySelector(".buy-btn"),
+      );
+      expect(buySlots).toHaveLength(3);
+      expect(buySlots.every((el) => el.hidden)).toBe(true);
+      expect(controls.buys().every((el) => el.disabled)).toBe(true);
+      expect(controls.abilityRow().hidden).toBe(true);
+      expect(controls.goddess().disabled).toBe(false);
+      expect(controls.ultimate()).toBeDefined();
+      expect(controls.squads()[0]?.querySelector(".control-text")?.textContent).toBe("");
+      const help = controls.root.querySelector(".resource-help")!;
+      expect(help.children[0]?.hidden).toBe(true);
+      expect(help.textContent).not.toContain("TP");
+      expect(help.textContent).toContain("MP");
+      const infoRoot = new FakeElement("aside"),
+        info = new InfoPanel(infoRoot as unknown as HTMLElement);
+      info.update(state, new NoticeLog());
+      expect(infoRoot.querySelector(".info-loot")?.hidden).toBe(true);
+      expect(infoRoot.querySelector(".info-depth")?.hidden).toBe(false);
+      const modalRoot = new FakeElement("div");
+      const modal = new ResultModalController(modalRoot as unknown as HTMLElement, {
+        onRestart: () => {},
+        onOpenSave: () => {},
+      });
+      modal.show(sim.result());
+      const lootSection = modalRoot
+        .findAll((el) => el.classList.contains("breakdown-section"))
+        .find((s) => s.querySelector(".breakdown-heading")?.textContent === "TPの内訳")!;
+      expect(lootSection.hidden).toBe(true);
+      expect(lootSection.querySelector(".breakdown-grid")).toBeNull();
+      expect(modalRoot.textContent).not.toContain("残りTP");
+      expect(modalRoot.textContent).toContain("合計スコア");
+      const { economy_rules: _, ...legacy } = setup;
+      void _;
+      const old = newSim({ seed: 1, setup: legacy });
+      controls.show(stateFor(old));
+      expect(buySlots.every((el) => !el.hidden)).toBe(true);
+      expect(help.children[0]?.hidden).toBe(false);
+      expect(help.textContent).toContain("TP");
+      info.update(stateFor(old), new NoticeLog());
+      expect(infoRoot.querySelector(".info-loot")?.hidden).toBe(false);
+      modal.show(old.result());
+      expect(lootSection.hidden).toBe(false);
+      expect(lootSection.querySelector(".breakdown-grid")).not.toBeNull();
+      expect(modalRoot.textContent).toContain("残りTP");
+    });
+  });
+  it("client stops stale buys after authoritative noTP snapshot without blocking movement or ultimate", () => {
+    const { clientPort, workerPort } = createStructuredClonePortPair(),
+      requests: WorkerRequest[] = [];
+    workerPort.addEventListener("message", (ev) => requests.push(ev.data as WorkerRequest));
+    const client = new RunClient(clientPort);
+    client.start({ seed: 1 });
+    const sim = newSim({ seed: 1, setup });
+    workerPort.postMessage({
+      type: "started",
+      tick: 0,
+      setup,
+      view: sim.view(),
+      terrain: sim.terrainView(),
+      events: [],
+      adjutantSquads: [false],
+    });
+    expect(client.getState().view?.economy_rules).toBe("none");
+    expect(client.sendCommand({ type: "buy", squad: 1, node: "upgrade" })).toBe(false);
+    expect(client.sendCommand({ type: "move", squad: 1, point: sim.view().guild })).toBe(true);
+    expect(client.sendCommand({ type: "ultimate", squad: 1 })).toBe(true);
+    expect(requests.filter((r) => r.type === "command").map((r) => r.command.type)).toEqual([
+      "move",
+      "ultimate",
+    ]);
+    const { economy_rules: _, ...legacy } = setup;
+    void _;
+    const old = newSim({ seed: 1, setup: legacy });
+    client.start({ seed: 1 });
+    workerPort.postMessage({
+      type: "started",
+      tick: 0,
+      setup: legacy,
+      view: old.view(),
+      terrain: old.terrainView(),
+      events: [],
+      adjutantSquads: [false],
+    });
+    expect(client.sendCommand({ type: "buy", squad: 1, node: "upgrade" })).toBe(true);
+    client.dispose();
   });
 });

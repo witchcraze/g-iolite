@@ -1,4 +1,4 @@
-import { RUN_TICKS, runSim, abilityUpgradeNode } from "@g-iolite/core";
+import { RUN_TICKS, runSim } from "@g-iolite/core";
 import {
   MS_PER_TICK,
   defaultChart,
@@ -9,7 +9,7 @@ import {
   runFromProfile,
   replaySession,
   resolveSetupPreset,
-  starsForRun,
+  normalRunStars,
 } from "@g-iolite/session";
 import type {
   CommandInput,
@@ -303,46 +303,50 @@ test("squads_4: the real one-member stage deploys in order by person and goddess
   expect(replaySession(finished.replay).result).toEqual(finished.result);
 });
 
-test("normal stage-three chart opens the member and TP branches for the real Worker (#135)", async ({
+test("normal stage-three chart opens member growth and starts all squads at full size (#596)", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    const save = {
-      schema_version: 2,
-      stars: 3000,
-      opened: ["squads_2", "squads_3", "squads_4"],
-      formation: null,
-    };
-    localStorage.setItem("g-iolite.profile", JSON.stringify(save));
+    localStorage.setItem(
+      "g-iolite.profile",
+      JSON.stringify({
+        schema_version: 2,
+        stars: 3000,
+        opened: ["squads_2", "squads_3", "squads_4"],
+        formation: null,
+      }),
+    );
   });
-  await page.addInitScript(traceDeployment, 2);
+  await installFixedWorkerClock(page);
+  await page.addInitScript(traceDeployment, { fixedClock: true, seed: 2 });
   await page.goto("/");
   const formation = page.getByRole("dialog", { name: "編成画面" });
-  const opened = ["squad_limit_up_1", "start_loot_up_1", "squad_limit_up_2", "income_up_1"];
-  for (const id of opened) {
+  for (const id of ["squad_limit_up_1", "squad_limit_up_2"]) {
     const item = formation.locator(`[data-item="${id}"]`);
     await item.getByRole("button", { name: /開ける/ }).click();
     await expect(item).toHaveAttribute("data-status", "open");
   }
+  await expect(formation.locator('[data-item="start_loot_up_1"]')).toHaveCount(0);
+  await expect(formation.locator('[data-item="income_up_1"]')).toHaveCount(0);
   await expect(formation.getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
-    "MP：650",
+    "MP：1950",
   );
-  expect(
-    await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).opened),
-  ).toEqual(["squads_2", "squads_3", "squads_4", ...opened]);
+  await expect(formation.locator("#formation-party-summary")).toHaveText(
+    "開始編成：4部隊 × 3人・合計12人",
+  );
   await formation.getByRole("button", { name: "ランを始める" }).press("Enter");
-  await expect(page.getByRole("button", { name: /^部隊2・.*未出撃/ })).toBeVisible();
-  const view = () => page.evaluate(() => window.e2eDeploy.state!.view);
-  const initial = await view();
-  expect(initial.loot).toBe(600);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
+  const initial = await page.evaluate(() => window.e2eDeploy.state!.view);
+  expect(initial.economy_rules).toBe("none");
+  expect(initial.ability_rules).toBe("lineage_passive");
+  expect(initial.loot).toBe(0);
   expect(initial.squad_limit).toBe(3);
-  expect(initial.squads.map((q) => q.members)).toEqual([1, 0, 0, 0]);
+  expect(initial.squads.map((q) => q.members)).toEqual([3, 3, 3, 3]);
+  await expect(page.getByRole("button", { name: /^部隊2・.*3人/ })).toBeVisible();
   await page.getByRole("button", { name: /^部隊2・/ }).click();
-  await page.locator(".buy-btn").first().click();
-  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(1);
-  const deployed = await view();
-  expect(deployed.squads[1]!.members).toBe(1);
-  expect(deployed.loot).toBe(Math.trunc(600 + deployed.tick / 2 - initial.deploy_cost));
+  await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
+  await expect(page.locator(".ability-tp-btn:visible")).toHaveCount(0);
+  expect(await page.evaluate(() => window.e2eDeploy.commands)).toEqual([]);
 });
 
 test("income_up_1: real stage-three TP income, member limit, upgrade and revival (#135)", async ({
@@ -723,7 +727,7 @@ test("12 and 20 slots render and toggle their actual high-numbered Worker assign
   }
 });
 
-test("opens and saves upper jobs through normal MP, deploys and casts by person and goddess (#173, #450)", async ({
+test("opens and saves upper jobs through normal MP, starts full squads and casts by person and goddess (#173, #450)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
@@ -734,15 +738,7 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
         JSON.stringify({
           schema_version: 2,
           stars: 15000,
-          opened: [
-            "squads_2",
-            "squads_3",
-            "squads_4",
-            "squad_limit_up_1",
-            "squad_limit_up_2",
-            "start_loot_up_1",
-            "income_up_1",
-          ],
+          opened: ["squads_2", "squads_3", "squads_4", "squad_limit_up_1", "squad_limit_up_2"],
           formation: null,
         }),
       );
@@ -792,9 +788,10 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
   await expect(row("job_bowmaster")).toHaveAttribute("data-status", "short");
   await expect(row("job_sorcerer")).toHaveAttribute("data-status", "locked");
   await purchase("ability_brace");
-  const equip = dialog.getByRole("combobox", { name: "狩人のアビリティ", exact: true });
-  await expect(equip).toHaveCount(1);
-  await equip.selectOption("brace"); // the existing single slot can equip another branch's ability
+  const paladinAbility = dialog.locator("#formation-active-ability-paladin");
+  await expect(paladinAbility).toContainText("踏ん張り");
+  await expect(dialog.locator("#formation-active-ability-ranger")).not.toContainText("踏ん張り");
+  await expect(dialog.getByRole("combobox", { name: /アビリティ/ })).toHaveCount(0);
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
   expect(saved).toMatchObject({
@@ -808,7 +805,7 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
     ]),
     formation: {
       squad_jobs: ["paladin", "ranger", "warrior", "warrior"],
-      abilities: [{ job: "ranger", ability: "brace" }],
+      abilities: [],
       goddess_squads: [],
     },
   });
@@ -820,22 +817,26 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
   await page.reload();
   await expect(first).toHaveValue("paladin");
   await expect(second).toHaveValue("ranger");
-  await expect(equip).toHaveValue("brace");
+  await expect(paladinAbility).toContainText("踏ん張り");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!))).toEqual(
     saved,
   );
 
   await dialog.getByRole("button", { name: "ランを始める" }).click();
   const squad = (id: number) => page.getByRole("button", { name: new RegExp(`^部隊${id}・`) });
-  await expect(squad(1)).toHaveAccessibleName(/聖騎士 1人/);
+  await expect(squad(1)).toHaveAccessibleName(/聖騎士 3人/);
   const initial = await page.evaluate(() => window.e2eDeploy.state!);
   expect(initial.type).toBe("started");
   if (initial.type !== "started") throw new Error("normal Worker initial view missing");
   expect(initial.setup).toMatchObject({
     unlocked: { jobs: ["warrior", "archer", "knight", "ranger", "paladin"], abilities: ["brace"] },
     squad_jobs: ["paladin", "ranger", "warrior", "warrior"],
-    start: [{ squad: 1, job: "paladin" }],
-    abilities: [{ job: "ranger", ability: "brace" }],
+    economy_rules: "none",
+    ability_rules: "lineage_passive",
+    start: ["paladin", "ranger", "warrior", "warrior"].flatMap((job, i) =>
+      Array.from({ length: 3 }, () => ({ squad: i + 1, job })),
+    ),
+    abilities: ["warrior", "knight", "paladin"].map((job) => ({ job, ability: "brace" })),
   });
   expect(initial.setup.ultimate_jobs).toEqual(["ranger", "paladin"]);
   expect(initial.setup.ability_slots).toBeUndefined();
@@ -850,19 +851,12 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
   await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
   await page.waitForTimeout(500);
   await squad(2).click();
-  const deploy = page.locator(".buy-btn").first();
-  await expect(deploy).toHaveAccessibleName(/^出撃/);
-  await deploy.click();
-  await expect
-    .poll(() => page.evaluate(() => window.e2eDeploy.acks))
-    .toMatchObject([{ queued: true, scheduledTick: 0 }]);
-  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), MS_PER_TICK);
-  await expect(squad(2)).toHaveAccessibleName(/狩人 1人/);
-  await expect.poll(() => page.evaluate(() => window.e2eDeploy.pauses.length)).toBe(1);
-  expect(
-    await page.evaluate(() => window.e2eDeploy.state!.view.adventurers.map((a) => a.job)),
-  ).toEqual(["paladin", "ranger"]);
-  expect(await page.evaluate(() => window.e2eDeploy.rejections)).toEqual([]);
+  await expect(squad(2)).toHaveAccessibleName(/狩人 3人/);
+  await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
+  expect(initial.view.adventurers.map((a) => a.job)).toEqual(
+    ["paladin", "ranger", "warrior", "warrior"].flatMap((job) => Array(3).fill(job)),
+  );
+  expect(await page.evaluate(() => window.e2eDeploy.commands)).toEqual([]);
   const run = runFromProfile(saved);
   const origin = normalOriginFromProfile(saved);
   const oracle = new Session({
@@ -872,8 +866,6 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
     normalOrigin: origin,
     adjutants: run.adjutants,
   });
-  oracle.enqueue({ type: "buy", squad: 2, node: "deploy" });
-  oracle.stepOnce();
   // Stop the real Worker at the first ready offer found by the deterministic
   // Session, rather than racing a transient window at wall-clock speed.
   while (oracle.tick() < 1200 && !oracle.over() && !oracle.view().squads[0]!.ultimate?.ready) {
@@ -884,7 +876,7 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
   await squad(3).click();
   await expect(page.locator(".ultimate-btn")).toBeHidden();
   await squad(1).click();
-  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), (readyTick - 1) * MS_PER_TICK);
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), readyTick * MS_PER_TICK);
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.tick)).toBe(readyTick);
   expect(await page.evaluate(() => window.e2eDeploy.state!.view.squads[0]!.ultimate)).toEqual(
     oracle.view().squads[0]!.ultimate,
@@ -895,10 +887,7 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
   await skill.click();
   await expect
     .poll(() => page.evaluate(() => window.e2eDeploy.acks))
-    .toMatchObject([
-      { queued: true, scheduledTick: 0 },
-      { queued: true, scheduledTick: readyTick },
-    ]);
+    .toMatchObject([{ queued: true, scheduledTick: readyTick }]);
   oracle.enqueue({ type: "ultimate", squad: 1 });
   oracle.stepOnce();
   await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), MS_PER_TICK);
@@ -942,137 +931,127 @@ test("opens and saves upper jobs through normal MP, deploys and casts by person 
   await expect(first).toHaveValue("paladin");
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).stars),
-  ).toBe(2200 + starsForRun(finished.result).total);
+  ).toBe(2200 + normalRunStars(finished.result, finished.replay)!.total);
 });
 
-test("ordinary MP lineage slots can be purchased, inherited, edited and replayed at 360px (#174)", async ({
+test("old TP and lineage slot purchases refund once, while acquired lineage abilities persist (#596)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.addInitScript(() => {
-    if (localStorage.getItem("g-iolite.profile") === null) {
-      localStorage.setItem(
-        "g-iolite.profile",
-        JSON.stringify({
-          schema_version: 2,
-          stars: 40000,
-          opened: [
-            "squads_2",
-            "squads_3",
-            "squads_4",
-            "squad_limit_up_1",
-            "squad_limit_up_2",
-            "start_loot_up_1",
-            "income_up_1",
-            "job_knight",
-            "job_archer",
-            "ability_brace",
-            "ability_charge",
-            "ability_snipe",
-          ],
-          formation: null,
-        }),
-      );
-    }
-  });
+  const old = {
+    schema_version: 5,
+    stars: 37,
+    opened: [
+      "squads_2",
+      "squads_3",
+      "squads_4",
+      "squad_limit_up_1",
+      "squad_limit_up_2",
+      "start_loot_up_1",
+      "start_loot_up_2",
+      "income_up_1",
+      "income_up_2",
+      "job_knight",
+      "job_paladin",
+      "job_archer",
+      "ability_brace",
+      "ability_charge",
+      "ability_taunt",
+      "ability_snipe",
+      "ability_slots_warrior_2",
+      "ability_slots_warrior_3",
+    ],
+    formation: {
+      squad_jobs: ["paladin", "knight", "archer", "warrior"],
+      abilities: [
+        { job: "paladin", ability: "brace" },
+        { job: "paladin", ability: "charge" },
+        { job: "paladin", ability: "snipe" },
+        { job: "archer", ability: "brace" },
+      ],
+      goddess_ids: ["iolite", "iolite", "iolite", "iolite"],
+      goddess_squads: [1],
+    },
+  };
+  await page.addInitScript((profile) => {
+    if (localStorage.getItem("g-iolite.profile") === null)
+      localStorage.setItem("g-iolite.profile", JSON.stringify(profile));
+  }, old);
   await installFixedWorkerClock(page);
   await page.addInitScript(traceDeployment, { fixedClock: true, seed: 2 });
   await page.goto("/");
   const dialog = page.getByRole("dialog", { name: "編成画面" });
-  const row = (id: string) => dialog.locator(`[data-item="${id}"]`);
-  const purchase = async (id: string) => {
-    await expect(row(id)).toHaveAttribute("data-status", "available");
-    await row(id)
-      .getByRole("button", { name: /開ける/ })
-      .click();
-    await expect(row(id)).toHaveAttribute("data-status", "open");
-    await page.waitForTimeout(500);
-  };
-  const picker = (job: string, slot = 1) =>
-    dialog.locator(`#formation-ability-${job}${slot === 1 ? "" : `-${slot}`}`);
-  await expect(row("ability_slots_2")).toHaveCount(0);
-  await expect(row("ability_slots_warrior_3")).toHaveAttribute("data-status", "locked");
-  await expect(row("ability_slots_archer_2")).toHaveAttribute("data-status", "locked");
-  await expect(row("ability_slots_warrior_2")).toContainText("同系統のシルバー・ゴールドで共有");
-  await picker("knight").selectOption("snipe");
-  await expect(picker("knight", 2)).toHaveCount(0);
-  await purchase("ability_slots_warrior_2");
-  await picker("knight", 2).selectOption("brace");
-  await expect(picker("knight", 2).locator('option[value="snipe"]')).toHaveCount(0);
-  await expect(picker("knight", 3)).toHaveCount(0);
-  await purchase("job_paladin");
-  // The purchased second slot is inherited, without buying something again.
-  await picker("paladin").selectOption("brace");
-  await picker("paladin", 2).selectOption("snipe");
-  await expect(picker("paladin", 3)).toHaveCount(0);
-  await picker("archer").selectOption("brace");
-  await expect(picker("archer", 2)).toHaveCount(0);
-  await purchase("ability_slots_warrior_3");
-  await picker("paladin", 3).selectOption("charge");
-  await expect(picker("knight", 3)).toHaveCount(0);
-  await picker("paladin", 2).selectOption("");
-  await expect(picker("paladin", 2)).toHaveValue("charge");
-  await expect(picker("paladin", 3)).toHaveValue("");
-  await picker("paladin", 3).selectOption("snipe");
-  const first = dialog.getByRole("combobox", { name: "部隊1の職" });
-  await first.selectOption("paladin");
-  await dialog.getByRole("button", { name: "部隊1の女神 アイオライト" }).click();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
-  expect(saved.stars).toBe(20200);
-  expect(saved.formation.abilities.filter((a: { job: string }) => a.job === "paladin")).toEqual([
-    { job: "paladin", ability: "brace" },
-    { job: "paladin", ability: "charge" },
-    { job: "paladin", ability: "snipe" },
-  ]);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
+  await expect(dialog.getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
+    "MP：19137",
+  );
+  const active = (job: string) => dialog.locator(`#formation-active-ability-${job}`);
+  await expect(active("paladin")).toContainText("踏ん張り");
+  await expect(active("knight")).toContainText("踏ん張り");
+  await expect(active("archer")).toContainText("狙い撃ち");
+  await expect(active("archer")).not.toContainText("踏ん張り");
+  await expect(dialog.getByRole("combobox", { name: /アビリティ/ })).toHaveCount(0);
+  await expect(dialog.locator('[data-item^="ability_slots_"]')).toHaveCount(0);
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-  for (const select of await dialog.locator(".formation-picker select").all()) {
+  for (const select of await dialog.getByRole("combobox").all()) {
     const bounds = (await select.boundingBox())!;
     expect(bounds.height).toBeGreaterThanOrEqual(40);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(360);
   }
+  // Cause the migrated profile to persist without changing its ownership.
+  const toggle = dialog.getByRole("button", { name: "部隊1の女神 アイオライト" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const migrated = await saved();
+  expect(migrated).toEqual({
+    schema_version: 6,
+    stars: 19137,
+    opened: old.opened.filter((id) => !/^(start_loot_up|income_up|ability_slots)/.test(id)),
+    formation: { ...old.formation, abilities: [] },
+  });
   await page.reload();
-  await expect(picker("paladin")).toHaveValue("brace");
-  await expect(picker("paladin", 2)).toHaveValue("charge");
-  await expect(picker("paladin", 3)).toHaveValue("snipe");
-  await expect(first).toHaveValue("paladin");
-  await expect(dialog.getByRole("button", { name: "部隊1の女神 アイオライト" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
+  await expect(dialog.getByRole("group", { name: "MP（メガミックポイント）" })).toHaveText(
+    "MP：19137",
   );
-  await dialog.getByRole("button", { name: "ランを始める" }).click();
-  await expect(page.getByRole("button", { name: /^部隊1・聖騎士/ })).toBeVisible();
+  expect(await saved()).toEqual(migrated);
+  await dialog.getByRole("button", { name: "ランを始める" }).press("Enter");
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
   const initial = await page.evaluate(() => window.e2eDeploy.state!);
   if (initial.type !== "started") throw new Error("normal Worker initial view missing");
-  const plan = runFromProfile(saved);
-  expect(initial.setup).toEqual(plan.setup);
-  expect(initial.setup.ability_slots).toEqual({ knight: 2, paladin: 3 });
-  expect(initial.setup.ultimate_jobs).toEqual(["paladin"]);
-  expect(initial.setup.abilities.filter((a) => a.job === "paladin")).toHaveLength(3);
+  expect(initial.setup).toEqual(runFromProfile(migrated).setup);
+  expect(initial.setup.ability_slots).toBeUndefined();
+  expect(initial.setup.abilities).toEqual([
+    { job: "warrior", ability: "brace" },
+    { job: "archer", ability: "snipe" },
+    { job: "knight", ability: "taunt" },
+    { job: "knight", ability: "brace" },
+    { job: "paladin", ability: "taunt" },
+    { job: "paladin", ability: "brace" },
+    { job: "paladin", ability: "charge" },
+  ]);
   await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), RUN_TICKS * MS_PER_TICK);
   const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
   await expect(result).toBeVisible({ timeout: 40_000 });
   const finished = await page.evaluate(() => window.e2eDeploy.finished!);
   expect(finished.replay.play_mode).toBe("normal");
-  expect(finished.replay.normal_origin).toEqual(normalOriginFromProfile(saved));
-  expect(
-    runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
-  ).toEqual(finished.result);
+  expect(finished.replay.normal_origin).toEqual(normalOriginFromProfile(migrated));
   expect(replaySession(finished.replay).result).toEqual(finished.result);
+  expect(await saved()).toEqual({
+    ...migrated,
+    stars: migrated.stars + normalRunStars(finished.result, finished.replay)!.total,
+  });
   await result.getByRole("button", { name: "編成画面へ" }).click();
-  await expect(picker("paladin", 3)).toHaveValue("snipe");
-  expect(
-    await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).stars),
-  ).toBe(saved.stars + starsForRun(finished.result).total);
-  // The new named comparison is independently playable, not a normal save or
-  // a way to import its extra slots into the profile.
-  const savedAfter = await page.evaluate(() => localStorage.getItem("g-iolite.profile"));
+  await expect(active("paladin")).toContainText("踏ん張り");
+  const savedAfter = await saved();
   await page.goto("/?mode=debug&setup=stage5_slots_3&seed=2");
   await expect(page.locator(".debug-mode-badge")).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
   const comparison = await page.evaluate(() => window.e2eDeploy.state!);
   if (comparison.type !== "started") throw new Error("debug Worker initial view missing");
   expect(comparison.setup).toEqual(resolveSetupPreset("stage5_slots_3"));
-  expect(await page.evaluate(() => localStorage.getItem("g-iolite.profile"))).toBe(savedAfter);
+  expect(await saved()).toEqual(savedAfter);
 });
 
 test("rank-conditioned purchase and legacy ability survive normal Worker and reload (#453)", async ({
@@ -1123,24 +1102,23 @@ test("rank-conditioned purchase and legacy ability survive normal Worker and rel
   await expect(row("ability_charge")).toContainText("旧購入済み（取得条件の経過措置）");
   await expect(row("ability_taunt")).toHaveAttribute("data-status", "locked");
   await expect(row("ability_taunt")).toContainText("職：重騎士");
-  const archer = dialog.locator("#formation-ability-archer");
-  await expect(archer).toHaveValue("charge");
-  await expect(archer.locator('option[value="taunt"]')).toHaveCount(0);
+  const archer = dialog.locator("#formation-active-ability-archer");
+  const warrior = dialog.locator("#formation-active-ability-warrior");
+  await expect(archer).not.toContainText("突撃");
+  await expect(warrior).toContainText("踏ん張り");
   await purchase("job_knight");
   await purchase("ability_taunt");
-  const warrior = dialog.locator("#formation-ability-warrior");
-  await warrior.selectOption("taunt");
-  await expect(archer).toHaveValue("charge");
+  await expect(warrior).not.toContainText("挑発");
   await expect(row("job_paladin")).not.toHaveAttribute("data-status", "open");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
   expect(saved).toMatchObject({
-    schema_version: 5,
+    schema_version: 6,
     stars: 5000,
     legacy_abilities: ["ability_charge"],
   });
   await page.reload();
-  await expect(archer).toHaveValue("charge");
-  await expect(warrior).toHaveValue("taunt");
+  await expect(archer).not.toContainText("突撃");
+  await expect(warrior).toContainText("踏ん張り");
   await dialog.getByRole("button", { name: "ランを始める" }).click();
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
   const initial = await page.evaluate(() => window.e2eDeploy.state!);
@@ -1148,8 +1126,9 @@ test("rank-conditioned purchase and legacy ability survive normal Worker and rel
   expect(initial.setup).toEqual(runFromProfile(saved).setup);
   expect(initial.setup.ultimate_jobs).toBeUndefined();
   expect(initial.setup.abilities).toEqual([
-    { job: "warrior", ability: "taunt" },
-    { job: "archer", ability: "charge" },
+    { job: "warrior", ability: "brace" },
+    { job: "knight", ability: "taunt" },
+    { job: "knight", ability: "brace" },
   ]);
   await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), RUN_TICKS * MS_PER_TICK);
   const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
@@ -1164,7 +1143,10 @@ test("rank-conditioned purchase and legacy ability survive normal Worker and rel
     runSim({ seed: finished.replay.seed, setup: finished.replay.setup }, finished.replay.commands),
   ).toEqual(finished.result);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
-  expect(after).toEqual({ ...saved, stars: saved.stars + starsForRun(finished.result).total });
+  expect(after).toEqual({
+    ...saved,
+    stars: saved.stars + normalRunStars(finished.result, finished.replay)!.total,
+  });
   await page.goto("/?mode=debug&setup=stage5_slots_3&seed=2");
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.type)).toBe("started");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!))).toEqual(
@@ -1185,7 +1167,7 @@ function growthFixture(...items: string[]) {
     opened: chart.filter((row) => ids.has(row.id)).map((row) => row.id),
     formation: {
       squad_jobs: ["knight", "warrior", "warrior", "warrior"],
-      abilities: [{ job: "knight", ability: "brace" }],
+      abilities: [],
       goddess_ids: ["iolite", "iolite", "iolite", "iolite"] as const,
       goddess_squads: [],
     },
@@ -1246,19 +1228,13 @@ test("growth picker reveals other available targets before selecting them (#570)
 test("ordinary growth disclosure shows only acquired selected next level and persists purchases (#486)", async ({
   page,
 }) => {
-  const prior = growthFixture(
-    "job_knight",
-    "ability_brace",
-    "squad_limit_up_3",
-    "income_up_1",
-    "start_loot_up_2",
-  );
+  const prior = growthFixture("job_knight", "ability_brace", "squad_limit_up_3");
   await page.addInitScript(
     (profile) => {
       if (localStorage.getItem("g-iolite.profile") === null)
         localStorage.setItem("g-iolite.profile", JSON.stringify(profile));
     },
-    { ...prior, schema_version: 4 },
+    { ...prior, schema_version: 6 },
   );
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/");
@@ -1278,7 +1254,7 @@ test("ordinary growth disclosure shows only acquired selected next level and per
       "ability_level:brace",
       "ability_level_brace_1",
       "ability_level_brace_2",
-      "ラン中TP強化上限 Lv0→2",
+      "次のランから常時有効",
     ],
     [
       "ultimate_level:knight",
@@ -1309,7 +1285,7 @@ test("ordinary growth disclosure shows only acquired selected next level and per
     }
   }
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!));
-  expect(saved.schema_version).toBe(5);
+  expect(saved.schema_version).toBe(6);
   expect(saved.stars).toBe(35500);
   expect(saved.opened).toEqual(
     expect.arrayContaining([
@@ -1322,18 +1298,13 @@ test("ordinary growth disclosure shows only acquired selected next level and per
   await page.reload();
   await dialog.locator("#formation-growth-disclosure").click();
   await picker.selectOption("ability_level:brace");
-  await expect(row("ability_level_brace_2")).toContainText("ラン中TP強化上限 Lv2→3");
+  await expect(row("ability_level_brace_2")).toContainText("次のランから常時有効");
 });
 
-test("normal purchased MP ability enables real Worker TP command, replay and reward (#486)", async ({
+test("normal purchased MP ability improves a passive ability in the real Worker, replay and reward (#486)", async ({
   page,
 }) => {
-  const prior = growthFixture(
-    "job_level_knight_1",
-    "ultimate_level_knight_1",
-    "ability_brace",
-    "start_loot_up_2",
-  );
+  const prior = growthFixture("job_level_knight_1", "ultimate_level_knight_1", "ability_brace");
   await page.addInitScript((profile) => {
     if (localStorage.getItem("g-iolite.profile") === null)
       localStorage.setItem("g-iolite.profile", JSON.stringify(profile));
@@ -1357,36 +1328,47 @@ test("normal purchased MP ability enables real Worker TP command, replay and rew
   expect(initial.setup).toMatchObject({
     job_levels: { knight: 1 },
     ability_levels: { brace: 1 },
-    ability_tp_trial: true,
+    economy_rules: "none",
+    ability_rules: "lineage_passive",
     ultimate_levels: { knight: 1 },
   });
-  const buy = page.locator(".ability-tp-btn").first();
-  await expect(buy).toHaveAccessibleName(/Lv0\/2/);
-  await expect(buy).toBeEnabled();
-  await buy.click();
-  const command = { type: "buy", squad: 1, node: abilityUpgradeNode("brace") } as const;
-  await expect.poll(() => page.evaluate(() => window.e2eDeploy.commands)).toEqual([command]);
-  await expect
-    .poll(() => page.evaluate(() => window.e2eDeploy.acks))
-    .toMatchObject([{ queued: true, scheduledTick: 0 }]);
-  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), MS_PER_TICK);
-  await expect(buy).toHaveAccessibleName(/Lv1\/2/);
+  expect(initial.setup.ability_tp_trial).toBeUndefined();
+  expect(initial.setup.abilities).toEqual([
+    { job: "warrior", ability: "brace" },
+    { job: "knight", ability: "brace" },
+  ]);
+  await expect(page.locator(".ability-tp-btn:visible")).toHaveCount(0);
+  await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
   const oracle = new Session({
     seed: 9,
     playMode: "normal",
     normalOrigin: normalOriginFromProfile(saved),
   });
-  oracle.enqueue(command);
-  oracle.stepOnce();
-  expect(await page.evaluate(() => window.e2eDeploy.state!.view)).toEqual(oracle.view());
+  expect(initial.view).toEqual(oracle.view());
   await page.locator(".goddess-btn").click();
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.adjutants?.[0])).toBe(true);
-  await expect(buy).toBeDisabled();
+  await expect(page.locator(".ability-tp-btn:visible")).toHaveCount(0);
   await page.locator(".goddess-btn").click();
   await expect.poll(() => page.evaluate(() => window.e2eDeploy.adjutants?.[0])).toBe(false);
-  await expect(buy).toBeEnabled();
+  expect(await page.evaluate(() => window.e2eDeploy.commands)).toEqual([]);
   oracle.setAssignedGoddesses(true, 1);
   oracle.setAssignedGoddesses(false, 1);
+  const noGrowth = new Session({
+    seed: 9,
+    playMode: "normal",
+    normalOrigin: normalOriginFromProfile(prior),
+  });
+  // At first contact the trained knight takes one less HP of damage than
+  // the same party with acquired but untrained Brace (seed 9, tick 133).
+  while (oracle.tick() < 133) {
+    oracle.stepOnce();
+    noGrowth.stepOnce();
+  }
+  expect(oracle.view().adventurers[0]!.hp).toBe(485);
+  expect(noGrowth.view().adventurers[0]!.hp).toBe(484);
+  await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), 133 * MS_PER_TICK);
+  await expect.poll(() => page.evaluate(() => window.e2eDeploy.state?.tick)).toBe(133);
+  expect(await page.evaluate(() => window.e2eDeploy.state!.view)).toEqual(oracle.view());
   while (!oracle.over()) oracle.advanceBy(60_000);
   await page.evaluate((ms) => window.e2eAdvanceDeploymentClock!(ms), RUN_TICKS * MS_PER_TICK);
   const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
@@ -1401,7 +1383,7 @@ test("normal purchased MP ability enables real Worker TP command, replay and rew
   });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!))).toEqual({
     ...saved,
-    stars: saved.stars + starsForRun(finished.result).total,
+    stars: saved.stars + normalRunStars(finished.result, finished.replay)!.total,
   });
 });
 
@@ -1416,8 +1398,6 @@ function lowerJobProfile() {
       "squads_4",
       "squad_limit_up_1",
       "squad_limit_up_2",
-      "start_loot_up_1",
-      "income_up_1",
       "job_knight",
       "job_paladin",
       "job_archer",
@@ -1431,12 +1411,7 @@ function lowerJobProfile() {
       squad_jobs: ["warrior", "knight", "ranger", "warrior"],
       goddess_ids: ["iolite", "iolite", "iolite", "iolite"] as const,
       goddess_squads: [],
-      abilities: [
-        { job: "warrior", ability: "brace" },
-        { job: "knight", ability: "snipe" },
-        { job: "paladin", ability: "charge" },
-        { job: "archer", ability: "snipe" },
-      ],
+      abilities: [],
     },
   };
 }
@@ -1505,9 +1480,9 @@ test.describe("lower job picker on keyboard and touch (#507)", () => {
       formation: { ...fixture.formation, squad_jobs: ["warrior", "knight", "archer", "warrior"] },
     };
     expect(await saved()).toEqual(chosen);
-    await expect(dialog.locator("#formation-ability-knight")).toHaveValue("snipe");
-    await expect(dialog.locator("#formation-ability-archer")).toHaveValue("snipe");
-    await expect(dialog.locator("#formation-ability-paladin")).toHaveValue("charge");
+    await expect(dialog.locator("#formation-active-ability-knight")).toContainText("踏ん張り");
+    await expect(dialog.locator("#formation-active-ability-archer")).toContainText("狙い撃ち");
+    await expect(dialog.getByRole("combobox", { name: /アビリティ/ })).toHaveCount(0);
     await toggle.tap();
     await page.reload();
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
@@ -1515,7 +1490,7 @@ test.describe("lower job picker on keyboard and touch (#507)", () => {
     expect(await saved()).toEqual(chosen);
   });
 
-  test("lower job choices start ordinary Worker and retain saved equipment and replay (#507)", async ({
+  test("lower job choices start ordinary Worker and retain acquired lineage capabilities and replay (#507)", async ({
     page,
   }) => {
     const fixture = lowerJobProfile();
@@ -1555,7 +1530,7 @@ test.describe("lower job picker on keyboard and touch (#507)", () => {
     expect(replaySession(finished.replay).result).toEqual(finished.result);
     expect(
       await page.evaluate(() => JSON.parse(localStorage.getItem("g-iolite.profile")!).stars),
-    ).toBe(saved.stars + starsForRun(finished.result).total);
+    ).toBe(saved.stars + normalRunStars(finished.result, finished.replay)!.total);
   });
 });
 

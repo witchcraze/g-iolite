@@ -40,6 +40,47 @@ class FakeStorage implements SaveStorage {
 }
 
 describe("ProfileStore (#207)", () => {
+  it("refunds the retired economy and slot purchases once and keeps a backup of the old text", () => {
+    const old = JSON.stringify({
+      schema_version: 5,
+      stars: 17,
+      opened: [
+        "squads_2",
+        "squads_3",
+        "squads_4",
+        "squad_limit_up_1",
+        "squad_limit_up_2",
+        "start_loot_up_1",
+        "income_up_1",
+        "job_knight",
+        "ability_slots_warrior_2",
+        "ability_brace",
+      ],
+      formation: {
+        squad_jobs: ["knight"],
+        abilities: [{ job: "knight", ability: "brace" }],
+        goddess_squads: [],
+        goddess_ids: ["iolite"],
+      },
+    });
+    const storage = new FakeStorage(old),
+      store = new ProfileStore(storage);
+    expect(store.problem()).toBeNull();
+    expect(store.profile()).toMatchObject({
+      schema_version: 6,
+      stars: 7317,
+      formation: { squad_jobs: ["knight"], abilities: [] },
+    });
+    expect(store.profile().opened).toContain("ability_brace");
+    for (const id of ["start_loot_up_1", "income_up_1", "ability_slots_warrior_2"])
+      expect(store.profile().opened).not.toContain(id);
+    expect(store.update(earn)).toBeNull();
+    expect(storage.backups()).toEqual([old]);
+    expect(new ProfileStore(storage).profile().stars).toBe(7320);
+    expect(new ProfileStore(storage).update(earn)).toBeNull();
+    expect(new ProfileStore(storage).profile().stars).toBe(7323);
+  });
+
   it("goes on from what the last page saved", () => {
     const storage = new FakeStorage(TEXT);
     expect(new ProfileStore(storage).update(earn)).toBeNull();

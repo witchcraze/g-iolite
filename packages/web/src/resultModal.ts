@@ -297,19 +297,24 @@ export class ResultModalController {
     this.addKeyValue(this.summaryGridEl, "破壊した闇だまり", String(res.nests_destroyed));
     this.addKeyValue(this.summaryGridEl, "倒した灯喰い", String(res.apex_kills));
     this.addKeyValue(this.summaryGridEl, "最終冒険者数", String(res.adventurers));
-    this.addKeyValue(this.summaryGridEl, `残り${RESOURCE_LABELS.loot.short}`, String(res.loot));
+    const economy = res.economy_rules !== "none";
+    if (economy)
+      this.addKeyValue(this.summaryGridEl, `残り${RESOURCE_LABELS.loot.short}`, String(res.loot));
 
     // Stars earned, by source
     this.resetSectionContent(this.starsSectionEl);
     this.starsSectionEl.hidden = this.currentStars === null;
     if (this.currentStars !== null) {
-      const { total, kills, nests, apexes } = this.currentStars;
+      const { total, kills, nests, apexes, completion_bonus } = this.currentStars;
       const starsGrid = document.createElement("div");
       starsGrid.className = "breakdown-grid";
       this.addKeyValue(starsGrid, `もらった${RESOURCE_LABELS.stars.short}`, `+${total}`);
       this.addKeyValue(starsGrid, "敵の撃破", `+${kills}`);
       this.addKeyValue(starsGrid, "闇だまりの破壊", `+${nests}`);
       this.addKeyValue(starsGrid, "灯喰いの撃破", `+${apexes}`);
+      if (completion_bonus !== undefined && completion_bonus > 0) {
+        this.addKeyValue(starsGrid, "ラン完了ボーナス", `+${completion_bonus}`);
+      }
       this.starsSectionEl.append(resourceHelp("stars"), starsGrid);
     }
 
@@ -322,25 +327,32 @@ export class ResultModalController {
 
     // Loot breakdown
     this.resetSectionContent(this.lootSectionEl);
-    const lootGrid = document.createElement("div");
-    lootGrid.className = "breakdown-grid";
-    this.addKeyValue(
-      lootGrid,
-      `初期${RESOURCE_LABELS.loot.short}`,
-      formatCentiLoot(res.record.loot_start_centi),
-    );
-    this.addKeyValue(lootGrid, "撃破獲得", formatCentiLoot(res.record.loot_kills_centi));
-    if (res.record.loot_nests_centi !== undefined) {
-      this.addKeyValue(lootGrid, "闇だまり攻略獲得", formatCentiLoot(res.record.loot_nests_centi));
-    }
-    for (const sp of res.record.loot_spent) {
+    this.lootSectionEl.hidden = !economy;
+    if (economy) {
+      const lootGrid = document.createElement("div");
+      lootGrid.className = "breakdown-grid";
       this.addKeyValue(
         lootGrid,
-        `${nodeLabel(sp.node)}（${sp.count}回）`,
-        `${formatCentiLoot(sp.loot_centi)} 消費`,
+        `初期${RESOURCE_LABELS.loot.short}`,
+        formatCentiLoot(res.record.loot_start_centi),
       );
+      this.addKeyValue(lootGrid, "撃破獲得", formatCentiLoot(res.record.loot_kills_centi));
+      if (res.record.loot_nests_centi !== undefined) {
+        this.addKeyValue(
+          lootGrid,
+          "闇だまり攻略獲得",
+          formatCentiLoot(res.record.loot_nests_centi),
+        );
+      }
+      for (const sp of res.record.loot_spent) {
+        this.addKeyValue(
+          lootGrid,
+          `${nodeLabel(sp.node)}（${sp.count}回）`,
+          `${formatCentiLoot(sp.loot_centi)} 消費`,
+        );
+      }
+      this.lootSectionEl.append(resourceHelp("loot"), lootGrid);
     }
-    this.lootSectionEl.append(resourceHelp("loot"), lootGrid);
 
     // Nests destroyed history
     this.resetSectionContent(this.nestsSectionEl);

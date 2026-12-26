@@ -11,7 +11,6 @@ import {
   runFromProfile,
   withGoddess,
   withSquadJob,
-  withJobAbilityAt,
   type SavedProfile,
 } from "@g-iolite/session";
 import {
@@ -31,7 +30,6 @@ import {
 import { button, resourceHelp } from "./dom.js";
 import { preferredJobChoices, visibleJobChoices } from "./formationJobs.js";
 import {
-  abilityChoiceLabel,
   abilityLabel,
   goddessIdentityLabel,
   goddessRoleLabel,
@@ -52,6 +50,7 @@ export class FormationScreen {
   private readonly noteEl = document.createElement("p");
   private readonly chartEl = document.createElement("div");
   private readonly squadsEl = document.createElement("ul");
+  private readonly partySummaryEl = document.createElement("p");
   private readonly lowerJobsBtn: HTMLButtonElement;
   private showLowerJobs = false;
   private readonly abilitiesEl = document.createElement("div");
@@ -104,6 +103,8 @@ export class FormationScreen {
     const assignmentHelp = document.createElement("p");
     assignmentHelp.className = "formation-change";
     assignmentHelp.textContent = "同じ女神を複数部隊に担当させると、手数を共有します。";
+    this.partySummaryEl.id = "formation-party-summary";
+    this.partySummaryEl.className = "formation-change";
     this.squadsEl.className = "formation-list";
     this.squadsEl.id = "formation-squads";
     this.lowerJobsBtn = button("下位職も表示", () => {
@@ -126,7 +127,11 @@ export class FormationScreen {
     const actionsEl = document.createElement("div");
     actionsEl.className = "account-actions";
     actionsEl.append(button("セーブデータ", callbacks.onOpenSave), this.startBtn);
-    const resources = resourceHelp("stars", "loot");
+    const resources = resourceHelp("stars");
+    const deploymentHelp = document.createElement("span");
+    deploymentHelp.textContent =
+      "編成した部隊は最初から出撃し、倒れた冒険者は時間で復活します。ラン中の購入はありません。";
+    resources.append(deploymentHelp);
     const territoryHelp = document.createElement("span");
     territoryHelp.textContent =
       "闇だまりを攻略すると灯火圏で味方が強くなり、灯喰いの攻撃で灯火が狭まり、消える。";
@@ -141,6 +146,7 @@ export class FormationScreen {
       this.chartEl,
       squadsTitleEl,
       assignmentHelp,
+      this.partySummaryEl,
       this.lowerJobsBtn,
       this.squadsEl,
       this.abilitiesEl,
@@ -186,10 +192,11 @@ export class FormationScreen {
       nodes.push(this.goddessChart(goddessGroup, goddesses, profile.stars));
     this.chartEl.replaceChildren(...nodes);
 
-    const { squad_jobs, goddess_squads, goddess_ids, abilities } = formationOf(profile);
-    const {
-      setup: { unlocked, ability_slots },
-    } = runFromProfile(profile);
+    const { squad_jobs, goddess_squads, goddess_ids } = formationOf(profile);
+    const { setup } = runFromProfile(profile);
+    const { unlocked } = setup;
+    const members = setup.squad_limit ?? 1;
+    this.partySummaryEl.textContent = `開始編成：${setup.squad_jobs.length}部隊 × ${members}人・合計${setup.start.length}人`;
     const preferred = preferredJobChoices(unlocked.jobs);
     this.lowerJobsBtn.hidden = preferred.length === unlocked.jobs.length;
     if (this.lowerJobsBtn.hidden) this.showLowerJobs = false;
@@ -209,28 +216,26 @@ export class FormationScreen {
       ),
     );
     this.abilitiesEl.replaceChildren();
-    if (unlocked.abilities.length > 0) {
-      const heading = document.createElement("h3");
-      heading.textContent = "職ごとのアビリティ";
-      this.abilitiesEl.append(heading);
-      for (const job of unlocked.jobs) {
-        const selected = abilities.filter((pick) => pick.job === job).map((pick) => pick.ability);
-        const cap = ability_slots?.[job] ?? 1;
-        for (let slot = 1; slot <= Math.min(cap, selected.length + 1); slot++) {
-          const current = selected[slot - 1] ?? "";
-          this.abilitiesEl.append(
-            this.picker(
-              slot === 1 ? `formation-ability-${job}` : `formation-ability-${job}-${slot}`,
-              `${jobLabel(job)}のアビリティ${cap === 1 ? "" : ` ${slot}/${cap}`}`,
-              current,
-              ["", ...unlocked.abilities.filter((id) => id === current || !selected.includes(id))],
-              (id) => (id === "" ? "なし" : abilityChoiceLabel(id)),
-              (next, value) => withJobAbilityAt(next, job, slot, value === "" ? null : value),
-            ),
-          );
-        }
-      }
+    const heading = document.createElement("h3");
+    heading.textContent = "編成中の常時アビリティ";
+    const help = document.createElement("p");
+    help.className = "formation-change";
+    help.textContent =
+      "取得済みのアビリティは該当職と同系統の上位職で自動的に有効になります。装備操作は不要です。";
+    const list = document.createElement("ul");
+    list.className = "formation-list";
+    // Display the same canonical applied rows used by the run, not an
+    // inferred list from purchases, slot count or edited save selections.
+    for (const job of new Set(squad_jobs)) {
+      const row = document.createElement("li");
+      row.id = `formation-active-ability-${job}`;
+      const active = setup.abilities
+        .filter((pick) => pick.job === job)
+        .map((pick) => abilityLabel(pick.ability));
+      row.textContent = `${jobLabel(job)}：${active.length === 0 ? "未取得" : active.join("・")}`;
+      list.append(row);
     }
+    this.abilitiesEl.append(heading, help, list);
   }
 
   /** Re-read the profile at the time of the change, and keep keyboard focus after the redraw. */
@@ -344,7 +349,7 @@ export class FormationScreen {
     const help = document.createElement("p");
     help.className = "formation-change";
     help.textContent =
-      "共通条件を満たせば取得済みの対象だけを個別に育成できます。職業の効果は同系統で共有します。アビリティはMP育成後にラン中TPで強化できます。効果・価格は仮の値です。";
+      "共通条件を満たせば取得済みの対象だけを個別に育成できます。職業の効果は同系統で共有します。アビリティの育成は次のランから常時有効です。効果・価格は仮の値です。";
     const level = document.createElement("p");
     level.className = "formation-change";
     level.textContent = `Lv${current.level}/${current.cap}${current.level === current.cap ? "（上限）" : ""}`;
@@ -394,7 +399,7 @@ export class FormationScreen {
     for (const entry of roster) {
       select.add(
         new Option(
-          `${goddessIdentityLabel(entry.id)}・${goddessRoleLabel(entry.id)}・${goddessChoiceStatus(group, entry.id, stars)}`,
+          `${goddessIdentityLabel(entry.id)}・${goddessRoleLabel(entry.id, "none")}・${goddessChoiceStatus(group, entry.id, stars)}`,
           entry.id,
         ),
       );

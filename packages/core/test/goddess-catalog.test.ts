@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { defaultChart, isAvailable } from "../src/meta/chart.js";
 import { checkChart } from "../src/meta/check.js";
-import { openRange, planRun, type Formation } from "../src/meta/plan.js";
+import { openRange, planNormalRun as planRun, type Formation } from "../src/meta/plan.js";
 import { openItem, type Profile, type MetaResult } from "../src/meta/profile.js";
-import { readProfile, writeProfile } from "../src/meta/save.js";
+import { readLegacyProfileV5, readProfile, writeProfile } from "../src/meta/save.js";
 import {
   GODDESS_GROWTH_AXES,
   INITIAL_GODDESS_ID,
@@ -108,7 +108,6 @@ describe("goddess identity and acquisition candidate (#319)", () => {
       "squad_limit_up_1",
       "squad_limit_up_2",
       "squad_limit_up_3",
-      "income_up_1",
     ];
     let profile: Profile = { stars: 100_000, opened: trunk };
     expect(value(openRange(profile)).goddesses).toEqual([
@@ -158,8 +157,8 @@ describe("goddess identity and acquisition candidate (#319)", () => {
       errors: expect.arrayContaining([expect.objectContaining({ reason: "locked_goddess" })]),
     });
     expect(planRun(profile, { ...formation, goddess_ids: ["iolite"] }).ok).toBe(false);
-    const saved = { schema_version: 4, ...profile, formation };
-    expect(value(readProfile(writeProfile(saved)))).toEqual({ ...saved, schema_version: 5 });
+    const saved = { schema_version: 6, ...profile, formation };
+    expect(value(readProfile(writeProfile(saved)))).toEqual(saved);
     expect(
       readProfile(
         writeProfile({
@@ -200,7 +199,7 @@ describe("goddess identity and acquisition candidate (#319)", () => {
       ],
       formation: { squad_jobs: ["warrior", "warrior"], abilities: [], goddess_squads: [2] },
     };
-    expect(readProfile(JSON.stringify(old))).toEqual({
+    expect(readLegacyProfileV5(JSON.stringify(old))).toEqual({
       ok: true,
       value: {
         ...old,

@@ -1,6 +1,6 @@
 import {
   applyRunResult,
-  defaultChart,
+  legacyChartV5,
   firstFormation,
   isAvailable,
   newProfile,
@@ -209,7 +209,7 @@ function isTrunkPurchase(item: ChartItem): boolean {
  * or custom Setup/price language. The bot remains the style's independent choice. */
 function explicitStates(until: string, path: readonly PacePathStep[]): ChartState[] {
   checkList(path, "path");
-  const chart = defaultChart();
+  const chart = legacyChartV5();
   let profile = newProfile();
   let selected: PacePathStep["formation"];
   const setupNow = (): Setup => {
@@ -257,7 +257,7 @@ function explicitStates(until: string, path: readonly PacePathStep[]): ChartStat
 /** The first state, then legal trunk purchases, cheapest eligible first, within the target stage; or an explicit path. */
 export function chartStates(until: string, path?: readonly PacePathStep[]): ChartState[] {
   if (path !== undefined) return explicitStates(until, path);
-  const all = defaultChart().filter(isAvailable);
+  const all = legacyChartV5().filter(isAvailable);
   const target = all.find((it) => it.id === until);
   if (target === undefined) {
     fail(`until: "${until}" is not an item that can be opened`);
@@ -276,7 +276,7 @@ export function chartStates(until: string, path?: readonly PacePathStep[]): Char
   const opened: string[] = [];
   const setupNow = (): Setup => {
     const profile: Profile = { stars: 0, opened: [...opened] };
-    const range = openRange(profile);
+    const range = openRange(profile, legacyChartV5());
     const plan = range.ok ? planRun(profile, firstFormation(range.value)) : range;
     if (!plan.ok) {
       return fail(plan.errors.map((e) => e.detail).join("; "));

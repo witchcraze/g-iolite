@@ -1,11 +1,11 @@
 import {
   Session,
-  applyRunResult,
+  applyNormalRunResult,
   openForNextRun,
   normalOriginFromProfile,
   readProfile,
   runFromProfile,
-  starsForRun,
+  normalRunStars,
   type CommandInput,
   type SavedProfile,
   type WorkerRequest,
@@ -59,10 +59,10 @@ for (const viewport of [
   { width: 360, height: 640 },
   { width: 412, height: 780 },
 ]) {
-  test.describe(`TP/MP on a ${viewport.width}px phone (#365)`, () => {
+  test.describe(`MP only on a ${viewport.width}px phone (#365)`, () => {
     test.use({ viewport, isMobile: true, hasTouch: true });
 
-    test("an existing save opens an item with MP, buys with TP and earns MP from the real Worker", async ({
+    test("an existing save opens two squads with MP, starts both and earns MP from the real Worker", async ({
       page,
     }) => {
       const errors: string[] = [];
@@ -78,9 +78,7 @@ for (const viewport of [
       await expect(balance).toHaveAccessibleDescription(
         "ランの結果で獲得し、編成画面で恒久開放に使う。",
       );
-      await expect(formation.locator(".resource-help")).toContainText(
-        "TP（灯火）：ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
-      );
+      await expect(formation.locator(".resource-help")).not.toContainText("TP（灯火）");
       await expect(formation.locator(".resource-help")).toContainText(
         "MP（メガミックポイント）：ランの結果で獲得し、編成画面で恒久開放に使う。",
       );
@@ -89,12 +87,8 @@ for (const viewport of [
       const unlockButton = unlock.getByRole("button", { name: "部隊の数：2つ を開ける" });
       await expect(unlock).toContainText("MP 3 で開けられる");
       await expect(unlockButton).toHaveAccessibleDescription("MP 3 で開けられる");
-      await expect(formation.locator('[data-item="start_loot_up_1"]')).toContainText(
-        "初期TP：1段目",
-      );
-      await expect(formation.locator('[data-item="income_up_1"]')).toContainText(
-        "毎秒のTP収入：1段目",
-      );
+      await expect(formation.locator('[data-item="start_loot_up_1"]')).toHaveCount(0);
+      await expect(formation.locator('[data-item="income_up_1"]')).toHaveCount(0);
       await expect(formation).not.toContainText(OLD_LABELS);
       await unlockButton.tap();
       await expect(balance).toHaveText("MP：0");
@@ -114,38 +108,24 @@ for (const viewport of [
       // start has no pointer location for PressGuard's double-tap protection.
       await formation.getByRole("button", { name: "ランを始める" }).press("Enter");
       const info = page.getByLabel("状況");
-      const tp = info.getByRole("group", { name: "TP（灯火）" });
-      await expect(tp.locator(".info-value")).toHaveText("300");
-      await expect(tp.locator(".info-unit")).toHaveText("TP");
-      await expect(tp).toHaveAccessibleDescription(
-        "ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
-      );
-      await expect(tp).toBeInViewport({ ratio: 1 });
+      await expect(info.getByRole("group", { name: "TP（灯火）" })).toHaveCount(0);
       expect(await info.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
       const menu = page.getByRole("button", { name: "メニュー" });
       await menu.tap();
-      await expect(page.locator(".control-menu .resource-help")).toContainText("TP（灯火）");
+      await expect(page.locator(".control-menu .resource-help")).not.toContainText("TP（灯火）");
       await expect(page.locator(".control-menu .resource-help")).toContainText(
         "MP（メガミックポイント）",
       );
       await expect(page.locator(".control-menu")).toBeInViewport({ ratio: 1 });
       await menu.tap();
 
-      await page.getByRole("button", { name: /^部隊2・/ }).tap();
-      const buy = page.getByRole("button", { name: /^出撃/ });
-      await expect(buy.locator(".buy-unit")).toHaveText("TP");
-      await expect(buy.locator(".control-text")).toHaveText("30");
-      await expect(buy).toHaveAccessibleName(/出撃 30 TP（灯火）/);
-      const buttonBox = (await buy.boundingBox())!;
-      expect(Math.min(buttonBox.width, buttonBox.height)).toBeGreaterThanOrEqual(40);
-      await buy.tap();
-      const command = { type: "buy", squad: 2, node: "deploy" } as const;
-      await expect
-        .poll(() => page.evaluate(() => window.e2eResourceRun.commands))
-        .toEqual([command]);
-      await expect
-        .poll(() => page.evaluate(() => window.e2eResourceRun.acks))
-        .toMatchObject([{ queued: true, scheduledTick: 0 }]);
+      const squad = page.getByRole("button", { name: /^部隊2・/ });
+      await expect(squad).toHaveAccessibleName(/部隊2・.*1人/);
+      await squad.tap();
+      await expect(page.locator(".buy-btn:visible")).toHaveCount(0);
+      await expect(page.locator(".ability-tp-btn:visible")).toHaveCount(0);
+      expect(await page.evaluate(() => window.e2eResourceRun.commands)).toEqual([]);
+      expect(await page.evaluate(() => window.e2eResourceRun.acks)).toEqual([]);
       await page.getByRole("button", { name: /^速さ/ }).tap();
 
       // Replay the exact same seed/setup/input independently of the browser UI.
@@ -157,32 +137,26 @@ for (const viewport of [
         playMode: "normal",
         normalOrigin: normalOriginFromProfile(opened),
       });
-      expect(session.enqueue(command)).toEqual({ queued: true, scheduledTick: 0 });
       while (!session.over()) session.advanceBy(60_000);
       const expected = session.result();
-      const earned = starsForRun(expected);
-      expect(earned.total).toBeGreaterThan(0);
+      const earned = normalRunStars(expected, session.replay())!;
+      expect(earned.total).toBe(3);
+      expect(earned.completion_bonus).toBe(2);
       const result = page.getByRole("dialog", { name: "ラン結果の内訳" });
       await expect(result).toBeVisible({ timeout: 30_000 });
       const [ended] = await page.evaluate(() => window.e2eResourceRun.ended);
       expect(ended!.result).toEqual(expected);
       expect(ended!.replay).toEqual(session.replay());
-      await expect(result.getByText("残りTP", { exact: true }).locator("+ *")).toHaveText(
-        String(expected.loot),
-      );
+      await expect(result.getByText("残りTP", { exact: true })).toHaveCount(0);
       await expect(result.getByText("もらったMP", { exact: true }).locator("+ *")).toHaveText(
         `+${earned.total}`,
       );
-      await expect(result.getByRole("heading", { name: "TPの内訳" })).toBeVisible();
+      await expect(result.getByRole("heading", { name: "TPの内訳" })).toHaveCount(0);
       await expect(result.getByRole("heading", { name: "MP", exact: true })).toBeVisible();
-      await expect(
-        result.getByText(
-          "TP（灯火）：ラン中の出撃・増員・強化・その場の復活に使う。持ち越さない。",
-          {
-            exact: true,
-          },
-        ),
-      ).toBeVisible();
+      await expect(result.getByText("ラン完了ボーナス", { exact: true }).locator("+ *")).toHaveText(
+        `+${earned.completion_bonus}`,
+      );
+      await expect(result).not.toContainText("TP（灯火）");
       await expect(
         result.getByText(
           "MP（メガミックポイント）：ランの結果で獲得し、編成画面で恒久開放に使う。",
@@ -198,7 +172,7 @@ for (const viewport of [
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(40);
       await back.tap();
       await expect(balance).toHaveText(`MP：${earned.total}`);
-      expect(await saved()).toEqual(applyRunResult(opened, expected));
+      expect(await saved()).toEqual(applyNormalRunResult(opened, expected, session.replay()));
       expect(errors).toEqual([]);
     });
   });

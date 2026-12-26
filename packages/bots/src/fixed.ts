@@ -145,7 +145,7 @@ export function createFixed(script: FixedScript): Bot {
         left--;
       }
 
-      if (left > 0 && buys.length > 0) {
+      if (v.economy_rules !== "none" && left > 0 && buys.length > 0) {
         for (let tried = 0; tried < buys.length; tried++) {
           const step = buys[buyIdx]!;
           const res = tryBuy(v, step);

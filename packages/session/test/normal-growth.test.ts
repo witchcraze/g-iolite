@@ -1,3 +1,4 @@
+import { planRun } from "@g-iolite/core/meta";
 import { CommandType, abilityUpgradeNode, runSim, type Setup } from "@g-iolite/core";
 import { describe, expect, it } from "vitest";
 import {
@@ -24,20 +25,15 @@ function acquired(...ids: string[]): SavedProfile {
     opened: chart.filter((row) => needed.has(row.id)).map((row) => row.id),
     formation: {
       squad_jobs: ["knight"],
-      abilities: [{ job: "knight", ability: "brace" }],
+      abilities: [],
       goddess_ids: ["iolite"],
       goddess_squads: [],
     },
   };
 }
 
-const grown = acquired(
-  "job_level_knight_2",
-  "ability_level_brace_2",
-  "ultimate_level_knight_1",
-  "start_loot_up_2",
-);
-const earlier = acquired("job_knight", "ability_brace", "start_loot_up_2");
+const grown = acquired("job_level_knight_2", "ability_level_brace_2", "ultimate_level_knight_1");
+const earlier = acquired("job_knight", "ability_brace");
 const origin = normalOriginFromProfile(grown);
 const setup = runFromProfile(grown).setup;
 const buy = { type: CommandType.Buy, squad: 1, node: abilityUpgradeNode("brace") };
@@ -51,17 +47,20 @@ describe("ordinary growth entitlement boundary (#486)", () => {
       territory_rules: "normalized",
       job_levels: { knight: 2 },
       ability_levels: { brace: 2 },
-      ability_tp_trial: true,
+      economy_rules: "none",
+      ability_rules: "lineage_passive",
       ultimate_levels: { knight: 1 },
     });
     expect(createSession({ ...config, setup }).getSetup()).toEqual(setup);
     expect(() =>
       s.setSquadAdjutant(1, debugGoddessTrialAdjutants("shared_ability_tp", 1)[1]!),
     ).toThrow(/normal profile/);
-    expect(s.view().squads[0]?.ability_upgrades?.[0]).toMatchObject({ level: 0, cap: 3 });
+    expect(s.view().squads[0]?.ability_upgrades).toBeUndefined();
     s.enqueue(buy);
-    expect(s.stepOnce().rejections).toEqual([]);
-    expect(s.view().squads[0]?.ability_upgrades?.[0]?.level).toBe(1);
+    expect(s.stepOnce().rejections).toContainEqual(
+      expect.objectContaining({ reason: "economy_disabled" }),
+    );
+    expect(s.view().squads[0]?.ability_upgrades).toBeUndefined();
     while (!s.over()) s.advanceBy(60_000);
     const replay = s.replay();
     expect(replay.normal_growth_schema_version).toBe(1);
@@ -142,13 +141,13 @@ describe("ordinary growth entitlement boundary (#486)", () => {
     const noGrowth = createSession({ ...config, normalOrigin: previous });
     noGrowth.enqueue(buy);
     expect(noGrowth.stepOnce().rejections).toContainEqual(
-      expect.objectContaining({ reason: "unknown_node" }),
+      expect.objectContaining({ reason: "economy_disabled" }),
     );
   });
 
   it("purchased technique growth affects an actual normal fixed cast before HP saturation", () => {
     const p = {
-      ...acquired("job_archmage", "start_loot_up_1", "income_up_1", "squad_limit_up_3"),
+      ...acquired("job_archmage", "squad_limit_up_3"),
       stars: 5500,
       formation: {
         squad_jobs: ["archmage"],
@@ -168,20 +167,20 @@ describe("ordinary growth entitlement boundary (#486)", () => {
     );
     expect(sessions[0]!.getSetup().ultimate_levels).toBeUndefined();
     expect(sessions[1]!.getSetup().ultimate_levels).toEqual({ archmage: 1 });
-    for (const s of sessions) while (s.tick() < 605 && !s.over()) s.stepOnce();
+    for (const s of sessions) while (s.tick() < 1069 && !s.over()) s.stepOnce();
     const offers = sessions.map((s) => s.view().squads[0]!.ultimate!);
     expect(offers).toEqual([
-      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 8, effective_total: 1740 },
-      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 8, effective_total: 1894 },
+      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 12, effective_total: 5641 },
+      { job: "archmage", ready: true, remaining_ticks: 0, target_count: 12, effective_total: 6002 },
     ]);
     for (const s of sessions) {
       expect(s.enqueue({ type: CommandType.Ultimate, squad: 1 }).queued).toBe(true);
       expect(s.stepOnce().rejections).toEqual([]);
     }
     expect(sessions.map((s) => s.result().record.ultimates?.[0]?.effective_total)).toEqual([
-      1740, 1894,
+      5641, 6002,
     ]);
-    expect(sessions.map((s) => s.result().record.ultimates?.[0]?.target_count)).toEqual([8, 8]);
+    expect(sessions.map((s) => s.result().record.ultimates?.[0]?.target_count)).toEqual([12, 12]);
     expect(sessions.map((s) => s.view().squads[0]!.ultimate?.remaining_ticks)).toEqual([599, 599]);
   });
 
@@ -190,16 +189,31 @@ describe("ordinary growth entitlement boundary (#486)", () => {
     const session = createSession({ ...config, normalOrigin });
     while (!session.over()) session.advanceBy(60_000);
     const current = session.replay();
-    const { normal_growth_schema_version: _, normal_origin: _origin, ...rest } = current;
-    const { growth_schema_version: _growth, ...oldOrigin } = normalOrigin;
+    const {
+      normal_growth_schema_version: _,
+      normal_economy_schema_version: _economy,
+      normal_origin: _origin,
+      ...rest
+    } = current;
+    void _economy;
+    const {
+      growth_schema_version: _growth,
+      economy_schema_version: _oldEconomy,
+      ...oldOrigin
+    } = normalOrigin;
+    void _oldEconomy;
     void _;
     void _origin;
     void _growth;
     const forged: SessionReplay = { ...rest, normal_origin: oldOrigin };
     expect(isCurrentNormalReplay(forged)).toBe(false);
     expect(() => replaySession(forged)).toThrow(/normal plan/);
-    const { territory_rules: _territory, ...legacySetup } = current.setup;
-    void _territory;
+    const legacyPlan = planRun(
+      { stars: 0, opened: oldOrigin.opened },
+      { ...oldOrigin.formation, goddess_squads: [] },
+    );
+    if (!legacyPlan.ok) throw new Error("legacy plan");
+    const legacySetup = legacyPlan.value.setup;
     const historical = createSession({ seed: config.seed, playMode: "debug", setup: legacySetup });
     while (!historical.over()) historical.advanceBy(60_000);
     const old: SessionReplay = {

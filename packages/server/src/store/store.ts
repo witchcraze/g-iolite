@@ -37,7 +37,7 @@ export interface Store {
   /**
    * The user's saved profile, or null when there is none. The store does not
    * know its form (#48), so callers check what they get, for example with
-   * checkProfile() of @g-iolite/core/meta.
+   * readProfile() of @g-iolite/core/meta (or retained historical data).
    */
   loadProfile(userId: number): Promise<unknown>;
 

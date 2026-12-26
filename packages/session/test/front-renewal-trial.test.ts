@@ -29,7 +29,9 @@ describe("front renewal trial Session (#500)", () => {
     expect(s.replay().setup).toEqual(trial);
     // No other debug flag is needed to prove the raw false flag is gated.
     const normal = runFromProfile(firstProfile());
-    const { territory_rules, ...legacy } = normal.setup;
+    const { territory_rules, ..._legacy } = normal.setup;
+    void _legacy;
+    const legacy = resolveSetupPreset("first_state");
     expect(territory_rules).toBe("normalized");
     for (const flag of [true, false]) {
       const setup = { ...legacy, front_renewal_trial: flag };
