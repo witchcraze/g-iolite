@@ -3,6 +3,7 @@ import {
   Session,
   MS_PER_TICK,
   firstProfile,
+  normalOriginFromProfile,
   resolveSetupPreset,
   type CommandInput,
   type SessionStepReport,
@@ -452,14 +453,30 @@ test("real ordinary Worker shows canonical profiles, first ordinary forecast, th
   await page.route("**/api/me", (route) =>
     route.fulfill({ json: { status: "guest", providers: ["google"] } }),
   );
+  // The ordinary seed source is controlled independently of the ignored URL.
+  await page.addInitScript(() => {
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (array) => {
+      const value = random(array);
+      if (value instanceof Uint32Array && value.length === 1) value[0] = 101;
+      return value;
+    };
+  });
   await installFixedWorkerClock(page);
   await page.addInitScript(installRenderProbe, { forecastThenSpawn: EV_SPAWN });
-  await page.goto("/?mode=normal&setup=nest_composition_trial&seed=101");
+  await page.goto("/?mode=normal&setup=nest_composition_trial&seed=1");
   const formation = page.getByRole("dialog", { name: "編成画面" });
   await expect(formation).toContainText("試遊URLの指定を使用しません");
   await formation.getByRole("button", { name: "ランを始める" }).click();
   await waitForRender(page);
   const initial = await page.evaluate(() => window.e2eRender.started!);
+  const reference = new Session({
+    seed: 101,
+    playMode: "normal",
+    normalOrigin: normalOriginFromProfile(PROFILE),
+  });
+  expect(initial.view).toEqual(reference.view());
+  expect(initial.setup).toEqual(reference.getSetup());
   expect(initial.setup.nest_composition).toBeUndefined();
   expect(initial.setup.nest_composition_rules).toBe("profiled");
   expect(initial.view.nests.map((n) => n.composition!.profile).sort()).toEqual([
@@ -474,9 +491,14 @@ test("real ordinary Worker shows canonical profiles, first ordinary forecast, th
       worker.postMessage({ type: "e2e_clock_advance", ms } as unknown as WorkerRequest);
       worker.postMessage({ type: "set_speed", speed: 1 } satisfies WorkerRequest);
     }, ticks * MS_PER_TICK);
-  await advance(1);
+  while (!reference.over() && reference.tick() < 100 && reference.view().markers.length === 0)
+    reference.stepOnce();
+  const expected = reference.view();
+  expect(expected.markers.length).toBeGreaterThan(0);
+  await advance(expected.tick);
   await page.waitForFunction(() => window.e2eRender.firstForecast !== null, null, { polling: 50 });
   const forecast = await page.evaluate(() => window.e2eRender.firstForecast!);
+  expect(forecast.view).toEqual(expected);
   expect(forecast.view.markers.length).toBeGreaterThan(0);
   expect(
     forecast.view.markers.every(
@@ -495,6 +517,13 @@ test("real ordinary Worker shows canonical profiles, first ordinary forecast, th
   await page.waitForFunction(() => window.e2eRender.liveHit !== null, null, { polling: 50 });
   const emitted = await page.evaluate(() => window.e2eRender.liveHit!);
   const events = emitted.events.filter((e) => e.kind === EV_SPAWN);
+  const expectedSpawns = [];
+  while (reference.tick() <= dueTick) {
+    const step = reference.stepOnce();
+    expectedSpawns.push(...step.events.filter((e) => e.kind === EV_SPAWN));
+  }
+  expect(emitted.view).toEqual(reference.view());
+  expect(events).toEqual(expectedSpawns);
   expect(events).toHaveLength(count);
   expect(events.every((e) => e.tick === dueTick && e.v2 >> 8 === 0)).toBe(true);
   expect(emitted.view.enemies.length).toBe(count);

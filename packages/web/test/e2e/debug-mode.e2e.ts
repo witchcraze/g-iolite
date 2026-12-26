@@ -1224,7 +1224,7 @@ test("ordinary territory battle through migrated profile, Worker, replay and MP 
     const random = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (array) => {
       const value = random(array);
-      if (value instanceof Uint32Array && value.length === 1) value[0] = 1;
+      if (value instanceof Uint32Array && value.length === 1) value[0] = 101;
       return value;
     };
   });
@@ -1266,12 +1266,12 @@ test("ordinary territory battle through migrated profile, Worker, replay and MP 
     "闇だまりを攻略すると灯火圏で味方が強くなり",
   );
   await formation(page).getByRole("button", { name: "ランを始める" }).click();
-  await expect.poll(() => starts(page)).toMatchObject([{ seed: 1, playMode: "normal", setup }]);
+  await expect.poll(() => starts(page)).toMatchObject([{ seed: 101, playMode: "normal", setup }]);
   await expect.poll(() => page.evaluate(() => window.e2eMode.started.length)).toBe(1);
   await expect(page.locator(".debug-mode-badge")).toHaveCount(0);
 
   const reference = new Session({
-    seed: 1,
+    seed: 101,
     setup,
     playMode: "normal",
     normalOrigin: normalOriginFromProfile(profile),
@@ -1286,9 +1286,10 @@ test("ordinary territory battle through migrated profile, Worker, replay and MP 
     lampHit ??= step.events.find((e) => e.kind === EV_SITE_STRIKE && e.v2 > 0);
     guildHit ??= step.events.find((e) => e.kind === EV_SITE_STRIKE && e.v2 === 0);
   }
-  expect(lampHit).toBeDefined();
-  expect(guildHit).toBeDefined();
-  expect(guildHit!.v3).toBe(4);
+  // Fixed migrated Bronze seed101: both actual strike targets are exposed
+  // before the first lamp extinguishes, with the documented 4:1 damage ratio.
+  expect(lampHit).toMatchObject({ tick: 690, v3: 16 });
+  expect(guildHit).toMatchObject({ tick: 800, v3: 4 });
   const tick = reference.tick(),
     commands = reference.replay().commands;
   await page.evaluate(
@@ -1302,7 +1303,11 @@ test("ordinary territory battle through migrated profile, Worker, replay and MP 
     .poll(() => page.evaluate(() => window.e2eMode.latestTick), { timeout: 15_000 })
     .toBe(tick);
   expect((await page.evaluate(() => window.e2eMode.latestState))!.view).toEqual(reference.view());
-  expect(reference.view().territory_lamps!.some((l) => l.hp < l.max_hp)).toBe(true);
+  expect(reference.view().territory_lamps!.find((l) => l.id === lampHit!.v2)).toMatchObject({
+    hp: 224,
+    max_hp: 400,
+    radius: 896,
+  });
   await expect(page.locator(".info-alerts")).toContainText("灯喰い拠点攻撃");
   await expect(page.locator(".info-alerts")).not.toContainText("灯喰い圧 0/秒");
 

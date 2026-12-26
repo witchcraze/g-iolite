@@ -306,7 +306,7 @@ test("?debug shows the exact numbers and the log, and a normal page does not (#1
       post.call(this, message);
     };
   });
-  const firstForecast = async (reference: Session): Promise<void> => {
+  const firstForecast = async (reference: Session, legacyTick?: number) => {
     while (
       !reference.over() &&
       reference.tick() < 100 &&
@@ -314,8 +314,12 @@ test("?debug shows the exact numbers and the log, and a normal page does not (#1
     )
       reference.stepOnce();
     const expected = reference.view();
-    expect(expected.tick).toBe(8);
-    expect(expected.markers.some((marker) => !marker.swarm)).toBe(true);
+    // Fixed historical debug fixture stays at tick 8. The current normal
+    // battlefield can reserve a different first wave; use its real oracle.
+    if (legacyTick !== undefined) expect(expected.tick).toBe(legacyTick);
+    expect(expected.tick).toBeGreaterThan(0);
+    const marker = expected.markers.find((marker) => !marker.swarm);
+    expect(marker).toBeDefined();
     await expect.poll(() => page.evaluate(() => window.e2eForecast129.latest?.tick)).toBe(0);
     await page.evaluate((ms) => window.e2eForecast129.advance!(ms), expected.tick * MS_PER_TICK);
     await expect
@@ -324,15 +328,22 @@ test("?debug shows the exact numbers and the log, and a normal page does not (#1
     expect(await page.evaluate(() => window.e2eForecast129.latest!.markers)).toEqual(
       expected.markers,
     );
+    return { marker: marker!, tick: expected.tick };
   };
   const kills = page.getByText("撃破数");
   await page.goto("/?mode=debug&seed=1&setup=squads_4&debug");
   await expect(kills).toBeVisible();
   await expect(page.getByText(/^\d+ fps$/)).toBeVisible();
-  await firstForecast(
+  const debug = await firstForecast(
     new Session({ seed: 1, setup: resolveSetupPreset("squads_4"), playMode: "debug" }),
+    8,
   );
-  await expect(page.getByText(/^敵の出現予告/).first()).toBeVisible();
+  const forecast = page.getByText(/^敵の出現予告/).first();
+  await expect(forecast).toBeVisible();
+  await expect(forecast).toContainText(`${debug.marker.count}体`);
+  await expect(forecast).toContainText(
+    `あと ${(((debug.marker.tick - debug.tick) * MS_PER_TICK) / 1000).toFixed(1)}秒`,
+  );
   // Test parameters cannot activate debug details in normal mode, even with
   // the same actual ordinary forecast present in the normal Worker snapshot.
   await page.goto("/?mode=normal&setup=squads_4&debug");
