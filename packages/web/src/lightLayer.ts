@@ -43,7 +43,10 @@ export class LightLayer {
     const t = this.terrain;
     if (t === null || now - this.last < 100) return;
     this.last = now;
-    const strength = this.pressure.sample(view.apexes.filter((a) => a.present).length, now);
+    const strength =
+      view.territory_lamps === undefined
+        ? this.pressure.sample(view.apexes.filter((a) => a.present).length, now)
+        : 1;
     const discs = lightDiscs(view, sites, t.play);
     if (
       strength === this.strength &&
@@ -75,7 +78,9 @@ export class LightLayer {
     ctx.globalCompositeOperation = "source-over";
     // The light left on the ground is steady, including with reduced motion.
     ctx.fillStyle = "#ffdf89";
-    for (const site of sites) {
+    for (const site of view.territory_lamps === undefined
+      ? sites
+      : view.territory_lamps.filter((lamp) => lamp.radius > 0).map((lamp) => lamp.pos)) {
       ctx.beginPath();
       ctx.arc((site.x - t.origin) * rate, (site.y - t.origin) * rate, 65 * rate, 0, 2 * Math.PI);
       ctx.fill();

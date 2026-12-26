@@ -27,6 +27,22 @@ describe("goddess lighting (§3.7)", () => {
     ]);
     expect(lightDiscs(view, [], play)[0]).toEqual({ ...view.guild, radius: 700 });
   });
+  it("uses real territory lights instead of guessed conquered sites", () => {
+    const site = { x: 900, y: 600 };
+    const trial = {
+      ...view,
+      territory_lamps: [
+        { id: 1, pos: site, radius: 725, hp: 181, max_hp: 400 },
+        { id: 2, pos: { x: 700, y: 400 }, radius: 0, hp: 0, max_hp: 400 },
+      ],
+    };
+    expect(lightDiscs(trial, [{ x: 111, y: 222 }], play).at(-1)).toEqual({ ...site, radius: 725 });
+    expect(lightDiscs(trial, [{ x: 111, y: 222 }], play)).not.toContainEqual({
+      x: 111,
+      y: 222,
+      radius: 800,
+    });
+  });
   it("shrinks each radius for each standing Hikui and restores it in half a second", () => {
     const pressure = new LightPressure();
     expect(pressure.sample(0, 0)).toBe(1);

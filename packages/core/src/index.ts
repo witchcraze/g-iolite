@@ -174,6 +174,7 @@ export {
   type View,
   type ViewBuffer,
   type GuildDamageView,
+  type TerritoryLampView,
 } from "./view.js";
 
 export {

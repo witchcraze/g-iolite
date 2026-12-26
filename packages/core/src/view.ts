@@ -51,6 +51,8 @@ export interface AdventurerView {
   readonly hp: number;
   readonly max_hp: number;
   readonly attack: number;
+  /** Debug territory attack/heal multiplier, and reciprocal incoming multiplier, in halves. */
+  readonly territory_power_halves?: number;
   readonly range: number;
   readonly interval: number;
   readonly downed: boolean;
@@ -125,6 +127,15 @@ type MutableGuildDamageView = {
   -readonly [K in keyof GuildDamageView]: GuildDamageView[K];
 };
 
+/** Present only in the territory trial; absent retains the legacy visual-only lamps. */
+export interface TerritoryLampView {
+  readonly id: number;
+  readonly pos: Vec;
+  readonly hp: number;
+  readonly max_hp: number;
+  readonly radius: number;
+}
+
 export interface View {
   readonly tick: number;
   readonly stage: number;
@@ -133,6 +144,7 @@ export interface View {
   readonly guild_durability: number;
   /** Missing on older views: unknown, not zero. */
   readonly guild_damage?: GuildDamageView;
+  readonly territory_lamps?: TerritoryLampView[];
   readonly nests: NestView[];
   readonly markers: MarkerView[];
   readonly enemies: EnemyView[];
@@ -210,6 +222,7 @@ export interface MutableAdventurerView {
   hp: number;
   max_hp: number;
   attack: number;
+  territory_power_halves?: number;
   range: number;
   interval: number;
   downed: boolean;
@@ -255,6 +268,7 @@ export interface MutableView {
   guild: MutableVec;
   guild_durability: number;
   guild_damage?: MutableGuildDamageView;
+  territory_lamps?: TerritoryLampView[];
   nests: MutableNestView[];
   markers: MutableMarkerView[];
   enemies: MutableEnemyView[];

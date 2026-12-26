@@ -198,6 +198,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.cancelled_wave_payout_trial !== undefined
       ? { cancelled_wave_payout_trial: s.cancelled_wave_payout_trial }
       : {}),
+    ...(s.territory_lamp_trial !== undefined
+      ? { territory_lamp_trial: s.territory_lamp_trial }
+      : {}),
     ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
     ...(s.ranged_standoff_trial !== undefined
       ? { ranged_standoff_trial: s.ranged_standoff_trial }
@@ -496,6 +499,9 @@ export class Session {
       // Old/headless inputs are still reproducible. In particular a normal
       // mode string alone never authorizes a technique-enabled raw Setup.
       this.setup = cloneSetup(configSetup({ seed: cfg.seed, setup: cfg.setup }));
+    }
+    if (this.playMode !== "debug" && this.setup.territory_lamp_trial !== undefined) {
+      throw new RangeError("session: territory_lamp_trial requires debug play mode");
     }
     if (this.playMode !== "debug" && this.setup.ranged_standoff_trial !== undefined) {
       throw new RangeError("session: ranged_standoff_trial requires debug play mode");
