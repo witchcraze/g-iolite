@@ -283,6 +283,10 @@ const SETUP_PRESETS = {
     setup: () => stage4JobSetup(JobTier.Bronze),
     goddess: BotKind.ApprenticeGoddess,
   },
+  territory_lamp_trial: {
+    setup: () => ({ ...stage4JobSetup(JobTier.Bronze), territory_lamp_trial: true }),
+    goddess: BotKind.ApprenticeGoddess,
+  },
   stage4_bronze_cancelled_wave_payout: {
     setup: () => ({ ...stage4JobSetup(JobTier.Bronze), cancelled_wave_payout_trial: true }),
     goddess: BotKind.ApprenticeGoddess,

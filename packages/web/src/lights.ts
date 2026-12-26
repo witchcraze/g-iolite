@@ -25,7 +25,11 @@ export function lightDiscs(view: View, sites: readonly Vec[], play: TerrainView[
   return [
     { x, y, radius: Math.min(farthest, 700 + 170 * (stage - 1)) },
     ...Array.from(squads.values(), (s) => ({ x: s.x / s.count, y: s.y / s.count, radius: 450 })),
-    ...sites.map((p) => ({ ...p, radius: 800 })),
+    ...(view.territory_lamps === undefined
+      ? sites.map((p) => ({ ...p, radius: 800 }))
+      : view.territory_lamps
+          .filter((lamp) => lamp.radius > 0)
+          .map((lamp) => ({ ...lamp.pos, radius: lamp.radius }))),
   ];
 }
 

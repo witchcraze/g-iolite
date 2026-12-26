@@ -128,8 +128,24 @@ export function instrument(sim, batch) {
   const add = (from, next) => {
     sim = once(sim, from, from + "\n" + next);
   };
+  // Preserve historical overlay bytes. Recognize only the complete paired
+  // post-#582 damage/heal shape, and observe the actual scaled requests.
+  const oldHit = "const dmg = hitDamage(a.attack, st, tables.enemies[e.kind].tag);";
+  const newHit =
+    "const dmg = territoryScale(hitDamage(a.attack, st, tables.enemies[e.kind].tag), power, 2);";
+  const oldHeal = "this.healed[t] = this.healed[t] + Math.trunc((a.attack * st.healPct) / 100);";
+  const newHeal =
+    "this.healed[t] =\n                        this.healed[t] + territoryScale(Math.trunc((a.attack * st.healPct) / 100), power, 2);";
+  const count = (anchor) => sim.split(anchor).length - 1;
+  const legacy =
+    [oldHit, oldHeal].every((a) => count(a) === 1) &&
+    [newHit, newHeal].every((a) => count(a) === 0);
+  const territory =
+    [newHit, newHeal].every((a) => count(a) === 1) &&
+    [oldHit, oldHeal].every((a) => count(a) === 0);
+  assert(legacy || territory, "compiled combat probe anchor variant changed or mixed (#582)");
   add(
-    "const dmg = hitDamage(a.attack, st, tables.enemies[e.kind].tag);",
+    territory ? newHit : oldHit,
     "sink?.(this.tickNum,101,a.job,dmg,Math.min(dmg,Math.max(0,e.hp-this.enemyDmg[t]))); let measuredCarry = 0;",
   );
   add(
@@ -152,8 +168,10 @@ export function instrument(sim, batch) {
     "sink?.(this.tickNum,105,a.job,Math.min(dmg,Math.max(0,this.nests[nt].hp-this.nestDmg[nt])),0);\n                this.nestDmg[nt] = this.nestDmg[nt] + dmg;",
   );
   add(
-    "this.healed[t] = this.healed[t] + Math.trunc((a.attack * st.healPct) / 100);",
-    "sink?.(this.tickNum,106,a.job,Math.trunc((a.attack*st.healPct)/100),0);",
+    territory ? newHeal : oldHeal,
+    territory
+      ? "sink?.(this.tickNum,106,a.job,territoryScale(Math.trunc((a.attack*st.healPct)/100),power,2),0);"
+      : "sink?.(this.tickNum,106,a.job,Math.trunc((a.attack*st.healPct)/100),0);",
   );
   sim = once(
     sim,

@@ -1,4 +1,11 @@
 import {
+  TERRITORY_HP,
+  territoryPower,
+  territoryRadius,
+  territoryScale,
+  type TerritoryLamp,
+} from "./territory.js";
+import {
   Condition,
   EffectKind,
   NodeKind,
@@ -372,6 +379,7 @@ export class Sim {
   private readonly routeGuild: Field | null;
 
   private readonly nests: Nest[] = [];
+  private readonly territoryLamps: TerritoryLamp[] = [];
   private readonly advs: Adventurer[] = [];
   private enemies: Enemy[] = [];
   private readonly squads: Order[];
@@ -839,6 +847,17 @@ export class Sim {
     if (this.setup.guildAttackTrial) fnvString(h, "guild_attack_trial");
     if (this.setup.nestRewardTrial) fnvString(h, "nest_reward_trial");
     if (this.setup.cancelledWavePayoutTrial) fnvString(h, "cancelled_wave_payout_trial");
+    if (this.setup.territoryLampTrial) {
+      fnvString(h, "territory_lamp_trial");
+      for (const lamp of this.territoryLamps) {
+        fnvInt(h, lamp.id);
+        fnvInt(h, lamp.pos.x);
+        fnvInt(h, lamp.pos.y);
+        fnvInt(h, lamp.activeAt);
+        fnvInt(h, lamp.hp);
+        fnvInt(h, lamp.maxHP);
+      }
+    }
     if (this.setup.rangedStandoffTrial !== undefined) {
       fnvString(h, "ranged_standoff_trial");
       fnvString(h, this.setup.rangedStandoffTrial);
@@ -1082,6 +1101,9 @@ export class Sim {
         hp: a.hp,
         max_hp: a.maxHP,
         attack: a.attack,
+        ...(this.setup.territoryLampTrial
+          ? { territory_power_halves: this.territoryPowerAt(a.pos) }
+          : {}),
         range: rng,
         interval,
         downed: a.downed,
@@ -1132,6 +1154,7 @@ export class Sim {
       loot: Math.trunc(this.loot / 100),
       guild: { x: this.guild.x, y: this.guild.y },
       guild_durability: this.guildHP,
+      ...(this.setup.territoryLampTrial ? { territory_lamps: this.territoryLampViews() } : {}),
       guild_damage: {
         apex_pressure_per_second: apexDrain(this.apexStanding, this.overflowing(), this.tuning),
         apex_loss: this.guildApexLoss,
@@ -1357,6 +1380,8 @@ export class Sim {
       av.hp = a.hp;
       av.max_hp = a.maxHP;
       av.attack = a.attack;
+      if (this.setup.territoryLampTrial) av.territory_power_halves = this.territoryPowerAt(a.pos);
+      else delete av.territory_power_halves;
       av.range = a.viewRng;
       av.interval = a.viewInterval;
       av.downed = a.downed;
@@ -1420,6 +1445,8 @@ export class Sim {
     out.guild.x = this.guild.x;
     out.guild.y = this.guild.y;
     out.guild_durability = this.guildHP;
+    if (this.setup.territoryLampTrial) out.territory_lamps = this.territoryLampViews();
+    else delete out.territory_lamps;
     const damage = (out.guild_damage ??= {
       apex_pressure_per_second: 0,
       apex_loss: 0,
@@ -1773,6 +1800,22 @@ export class Sim {
     this.event2(EV_COMMAND, index, c.squad);
   }
 
+  private territoryPowerAt(pos: Vec): number {
+    return this.setup.territoryLampTrial
+      ? territoryPower(this.territoryLamps, pos, this.tickNum)
+      : 2;
+  }
+
+  private territoryLampViews() {
+    return this.territoryLamps.map((lamp) => ({
+      id: lamp.id,
+      pos: { ...lamp.pos },
+      hp: lamp.hp,
+      max_hp: lamp.maxHP,
+      radius: this.tickNum >= lamp.activeAt ? territoryRadius(lamp) : 0,
+    }));
+  }
+
   private ultimateDef(squad: number): UltimateDef | undefined {
     const job = this.setup.squadJob[squad - 1]!;
     return this.setup.ultimateDefinitions[job];
@@ -1829,7 +1872,7 @@ export class Sim {
         const d = dist2(caster.pos, target.pos);
         if (d >= limit) continue;
         d2 = Math.min(d2, d);
-        sum += caster.attack;
+        sum += territoryScale(caster.attack, this.territoryPowerAt(caster.pos), 2);
       }
       if (d2 === limit) return;
       // Split the percent product to avoid unsafe intermediate integers at
@@ -3624,10 +3667,12 @@ export class Sim {
         continue;
       }
       const st = this.st[i]!;
+      const power = this.territoryPowerAt(a.pos);
       if (st.healPct > 0 && a.healCD === 0) {
         const t = this.pickInjured(a.pos, st.healR);
         if (t >= 0) {
-          this.healed[t] = this.healed[t]! + Math.trunc((a.attack * st.healPct) / 100);
+          this.healed[t] =
+            this.healed[t]! + territoryScale(Math.trunc((a.attack * st.healPct) / 100), power, 2);
           a.healCD = this.tuning.heal_interval;
         }
       }
@@ -3636,7 +3681,7 @@ export class Sim {
       const t = this.pickEnemy(a.pos, st.rng);
       if (t >= 0) {
         const e = this.enemies[t]!;
-        const dmg = hitDamage(a.attack, st, tables.enemies[e.kind]!.tag);
+        const dmg = territoryScale(hitDamage(a.attack, st, tables.enemies[e.kind]!.tag), power, 2);
         // What the hit does not need for its target goes on to the next nearest.
         let rest = dmg - (e.hp - this.enemyDmg[t]!);
         this.enemyDmg[t] = this.enemyDmg[t]! + dmg;
@@ -3738,7 +3783,7 @@ export class Sim {
       }
       const nt = this.pickNest(a.pos, Math.max(st.rng, this.tuning.nest_attack_range));
       if (nt >= 0) {
-        const dmg = hitDamage(a.attack, st, Tag.Nest);
+        const dmg = territoryScale(hitDamage(a.attack, st, Tag.Nest), power, 2);
         this.nestDmg[nt] = this.nestDmg[nt]! + dmg;
         if (sink !== undefined) {
           sink(this.tickNum, EV_ADV_HIT_NEST, a.id, this.nests[nt]!.id, dmg);
@@ -3759,7 +3804,11 @@ export class Sim {
         continue;
       }
       if (t >= 0) {
-        const dmg = Math.trunc((e.attack * this.takenPM[t]!) / 1000);
+        const dmg = territoryScale(
+          Math.trunc((e.attack * this.takenPM[t]!) / 1000),
+          2,
+          this.territoryPowerAt(this.advs[t]!.pos),
+        );
         this.advDmg[t] = this.advDmg[t]! + dmg;
         if (sink !== undefined) {
           sink(this.tickNum, EV_ENEMY_HIT, e.id, this.advs[t]!.id, dmg);
@@ -3814,7 +3863,11 @@ export class Sim {
         if (this.hitOf[k] === e.id && this.st[k]!.burstPct > 0) {
           this.bursts.push({
             pos: { x: e.pos.x, y: e.pos.y },
-            dmg: Math.trunc((this.advs[k]!.attack * this.st[k]!.burstPct) / 100),
+            dmg: territoryScale(
+              Math.trunc((this.advs[k]!.attack * this.st[k]!.burstPct) / 100),
+              this.territoryPowerAt(this.advs[k]!.pos),
+              2,
+            ),
             radius: this.st[k]!.burstR,
           });
         }
@@ -4061,6 +4114,15 @@ export class Sim {
         }
       }
     }
+    if (this.setup.territoryLampTrial) {
+      this.territoryLamps.push({
+        id: n.id,
+        pos: { ...n.pos },
+        hp: TERRITORY_HP,
+        maxHP: TERRITORY_HP,
+        activeAt: this.tickNum + 1,
+      });
+    }
     this.credit(n.id, cancelledDirect);
     let write = 0;
     for (let i = 0; i < this.pending.length; i++) {
@@ -4226,6 +4288,9 @@ function cloneSetup(s: Setup): Setup {
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
     ...(s.cancelled_wave_payout_trial !== undefined
       ? { cancelled_wave_payout_trial: s.cancelled_wave_payout_trial }
+      : {}),
+    ...(s.territory_lamp_trial !== undefined
+      ? { territory_lamp_trial: s.territory_lamp_trial }
       : {}),
     ...(s.front_renewal_trial !== undefined ? { front_renewal_trial: s.front_renewal_trial } : {}),
     ...(s.ranged_standoff_trial !== undefined
