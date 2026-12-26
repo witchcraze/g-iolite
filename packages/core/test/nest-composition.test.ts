@@ -15,6 +15,7 @@ import {
 } from "../src/index.js";
 import {
   advancePhase,
+  advanceNormalPhase,
   emptyComposition,
   pickKind,
   writeComposition,
@@ -22,6 +23,7 @@ import {
 } from "../src/composition.js";
 import { ENEMY_FAST, ENEMY_NORMAL, ENEMY_RANGED, ENEMY_STRONG } from "../src/params.js";
 import type { Rng } from "../src/num.js";
+import { planNormalRun, firstFormation, openRange, newProfile } from "../src/meta/index.js";
 
 /** Controlled window-boundary fixtures; the full-run test below uses only
  * public inputs. No production defaults are changed to force a gate.
@@ -50,6 +52,7 @@ interface Boundary {
   compositionPhase: CompositionPhase;
   exposedRangedPhase: CompositionPhase;
   nextWindow: number;
+  rec: { spawn_decided: number };
   windowLen: number;
   pending: Planned[];
   nests: NestState[];
@@ -594,5 +597,156 @@ describe("ranged enemy candidate (#416)", () => {
     c.exposedRangedPhase = 5;
     decide(c);
     expect(c.compositionPhase).toBe(5);
+  });
+});
+
+describe("canonical ordinary nest profiles (#603)", () => {
+  function ordinary(): Setup {
+    const profile = newProfile();
+    const range = openRange(profile);
+    if (!range.ok) throw new Error("initial range");
+    const plan = planNormalRun(profile, firstFormation(range.value));
+    if (!plan.ok) throw new Error("initial plan");
+    return plan.value.setup;
+  }
+
+  it("uses explicit canonical rules only and retains ordinary strong credit tuning", () => {
+    const base = ordinary();
+    expect(base.nest_composition_rules).toBe("profiled");
+    expect(base.nest_composition).toBeUndefined();
+    expect(validateSetup(base)).toEqual([]);
+    for (const patch of [
+      { nest_composition_rules: false },
+      { nest_composition_rules: "unknown" },
+      { nest_composition: false },
+      { nest_composition: true },
+      { territory_rules: undefined },
+      { economy_rules: undefined },
+      { ability_rules: undefined },
+      { enemy_kinds: ["normal"] },
+      { enemy_kinds: ["normal", "strong", "fast", "ranged"] },
+    ])
+      expect(validateSetup({ ...base, ...patch } as Setup)).not.toEqual([]);
+  });
+
+  it("keeps the first nonempty wave ordinary, advances only one phase at later time or conquest gates", () => {
+    expect(advanceNormalPhase(0, 9000, 20, 10, true)).toBe(0);
+    expect(advanceNormalPhase(0, 449, 3, 1, false)).toBe(0);
+    expect(advanceNormalPhase(0, 450, 1, 0, false)).toBe(1);
+    expect(advanceNormalPhase(0, 10, 4, 1, false)).toBe(1);
+    expect(advanceNormalPhase(0, 10, 4, 0, false)).toBe(0);
+    expect(advanceNormalPhase(1, 1199, 7, 1, false)).toBe(1);
+    expect(advanceNormalPhase(1, 1200, 1, 0, false)).toBe(2);
+    expect(advanceNormalPhase(2, 2400, 1, 0, false)).toBe(3);
+    expect(advanceNormalPhase(3, 3599, 13, 3, false)).toBe(3);
+    expect(advanceNormalPhase(3, 100, 13, 4, false)).toBe(4);
+    expect(advanceNormalPhase(4, 9000, 20, 10, false)).toBe(4);
+    for (const profile of ["group", "strong", "fast"] as const) {
+      for (let phase = 0; phase <= 4; phase++) {
+        const ordinary = emptyComposition();
+        writeComposition(
+          ordinary,
+          profile,
+          phase as CompositionPhase,
+          true,
+          true,
+          false,
+          false,
+          true,
+        );
+        const historical = emptyComposition();
+        writeComposition(
+          historical,
+          profile,
+          Math.max(0, phase - 1) as CompositionPhase,
+          true,
+          true,
+        );
+        expect(ordinary.kind_percent).toEqual(
+          phase === 0 ? { normal: 100, strong: 0, fast: 0 } : historical.kind_percent,
+        );
+        expect(ordinary.allocation_weight).toBe(historical.allocation_weight);
+        expect(ordinary.swarm_percent).toBe(historical.swarm_percent);
+        for (const rnd of [0, 5, 10, 15, 20, 30, 40, 50, 60, 99]) {
+          const choose = { intn: () => rnd } as unknown as Rng;
+          const kind = pickKind(
+            choose,
+            profile,
+            phase as CompositionPhase,
+            true,
+            true,
+            false,
+            false,
+            true,
+          );
+          expect(kind).toBe(
+            rnd < ordinary.kind_percent.strong
+              ? ENEMY_STRONG
+              : rnd < ordinary.kind_percent.strong + ordinary.kind_percent.fast
+                ? ENEMY_FAST
+                : ENEMY_NORMAL,
+          );
+        }
+      }
+    }
+  });
+
+  it("freezes reserved and spawned kinds across ordinary next-wave changes, including capped and empty windows", () => {
+    const setup = {
+      ...ordinary(),
+      tuning: { ...ordinary().tuning, spawn_per_window: 60000, max_enemies: 1000 },
+    };
+    const s = newSim({ seed: 101, setup });
+    const b = boundary(s);
+    const beforeBooking = s.stateHashHex();
+    b.rec.spawn_decided = 1;
+    expect(s.stateHashHex()).not.toBe(beforeBooking);
+    b.rec.spawn_decided = 0;
+    expect(s.stateHashHex()).toBe(beforeBooking);
+    // Even an unusually deep first nonempty booking is all-normal.
+    b.depth = 20;
+    b.apexKills = 10;
+    decide(b);
+    expect(b.compositionPhase).toBe(0);
+    const first = structuredClone(b.pending);
+    expect(first.flatMap((p) => p.kinds).length).toBeGreaterThan(0);
+    expect(first.flatMap((p) => p.kinds).every((k) => k === ENEMY_NORMAL)).toBe(true);
+    decide(b);
+    expect(b.compositionPhase).toBe(1);
+    expect(b.pending.slice(0, first.length)).toStrictEqual(first);
+    expect(
+      b.pending
+        .slice(first.length)
+        .flatMap((p) => p.kinds)
+        .some((k) => k !== ENEMY_NORMAL),
+    ).toBe(true);
+    const second = structuredClone(b.pending);
+    decide(b);
+    expect(b.compositionPhase).toBe(2);
+    expect(b.pending.slice(0, second.length)).toStrictEqual(second);
+    expect(s.view().nests.every((n) => n.composition?.phase === 2)).toBe(true);
+    const earliest = first[0]!;
+    b.tickNum = earliest.tick;
+    b.spawnDue();
+    expect(b.enemies.map((e) => e.kind)).toEqual(
+      first.filter((p) => p.tick === earliest.tick).flatMap((p) => p.kinds),
+    );
+    const blocked = newSim({
+      seed: 101,
+      setup: { ...setup, tuning: { ...setup.tuning, max_enemies: 12 } },
+    });
+    const cap = boundary(blocked);
+    cap.depth = 20;
+    cap.apexKills = 10;
+    decide(cap);
+    expect(cap.compositionPhase).toBe(0);
+    const frozen = structuredClone(cap.pending);
+    decide(cap);
+    expect(cap.compositionPhase).toBe(0);
+    expect(cap.pending).toStrictEqual(frozen);
+    cap.pending = [];
+    for (const nest of cap.nests) nest.destroyed = true;
+    decide(cap);
+    expect(cap.compositionPhase).toBe(0);
   });
 });

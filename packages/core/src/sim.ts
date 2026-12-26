@@ -44,6 +44,7 @@ import {
 } from "./depth.js";
 import {
   advancePhase,
+  advanceNormalPhase,
   chooseProfile,
   emptyComposition,
   pickKind,
@@ -934,6 +935,11 @@ export class Sim {
     // not yet in the visible forecast horizon. Old setups keep their bytes.
     if (this.setup.nestComposition) {
       fnvString(h, "nest_composition");
+      if (this.setup.nestCompositionRules === "profiled") {
+        fnvString(h, "nest_composition_rules:profiled");
+        // The first nonempty decision is special even if it arrived late.
+        fnvInt(h, this.rec.spawn_decided === 0 ? 1 : 0);
+      }
       fnvInt(h, this.compositionPhase);
       if (this.setup.rangedAllowed) fnvInt(h, this.exposedRangedPhase);
       fnvInt(h, this.pending.length);
@@ -1034,6 +1040,7 @@ export class Sim {
       this.setup.fastAllowed,
       this.setup.rangedAllowed,
       this.earlyRangedActive,
+      this.setup.nestCompositionRules === "profiled",
     );
   }
 
@@ -2663,6 +2670,7 @@ export class Sim {
         total = room;
       }
     }
+    const firstNonempty = this.rec.spawn_decided === 0;
     if (!this.setup.frontRenewalTrial) {
       this.rec.spawn_decided += total;
       this.event2(EV_WINDOW, start, total);
@@ -2671,13 +2679,22 @@ export class Sim {
 
     const counts = new Int32Array(open.length);
     if (this.rngMix !== undefined && total > 0) {
-      this.compositionPhase = advancePhase(
-        this.compositionPhase,
-        this.depth,
-        this.destroyed + this.apexKills,
-        this.setup.rangedAllowed,
-        this.exposedRangedPhase,
-      );
+      this.compositionPhase =
+        this.setup.nestCompositionRules === "profiled"
+          ? advanceNormalPhase(
+              this.compositionPhase,
+              start,
+              this.depth,
+              this.destroyed + this.apexKills,
+              firstNonempty,
+            )
+          : advancePhase(
+              this.compositionPhase,
+              this.depth,
+              this.destroyed + this.apexKills,
+              this.setup.rangedAllowed,
+              this.exposedRangedPhase,
+            );
       const cumulative = new Int32Array(open.length);
       let sum = 0;
       for (let i = 0; i < open.length; i++) {
@@ -2819,6 +2836,7 @@ export class Sim {
           this.setup.fastAllowed,
           this.setup.rangedAllowed,
           this.earlyRangedActive,
+          this.setup.nestCompositionRules === "profiled",
         );
         kinds[i] = kind;
         if (kind === ENEMY_STRONG) kindCounts.strong++;
@@ -4460,6 +4478,9 @@ function cloneSetup(s: Setup): Setup {
     ...(ultimateLevels !== undefined ? { ultimate_levels: ultimateLevels } : {}),
     ...(s.enemy_kinds !== undefined ? { enemy_kinds: [...s.enemy_kinds] } : {}),
     ...(s.nest_composition !== undefined ? { nest_composition: s.nest_composition } : {}),
+    ...(s.nest_composition_rules !== undefined
+      ? { nest_composition_rules: s.nest_composition_rules }
+      : {}),
     ...(s.guild_attack_trial !== undefined ? { guild_attack_trial: s.guild_attack_trial } : {}),
     ...(s.nest_reward_trial !== undefined ? { nest_reward_trial: s.nest_reward_trial } : {}),
     ...(s.cancelled_wave_payout_trial !== undefined

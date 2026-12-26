@@ -1,6 +1,7 @@
 import { EV_SPAWN, type MarkerView, type NestView, type View } from "@g-iolite/core";
 import {
   Session,
+  MS_PER_TICK,
   firstProfile,
   resolveSetupPreset,
   type CommandInput,
@@ -17,6 +18,7 @@ import {
   waitForRender,
   type DrawnFrame,
 } from "./renderProbe.js";
+import { installFixedWorkerClock } from "./fixedWorkerClock.js";
 
 const PROFILE_MARK = 0xffefd1;
 const PROFILE = { ...firstProfile(), stars: 37 };
@@ -440,21 +442,62 @@ test("legacy preparations do not create any composition graphics or HTML", async
       window.e2eRender.started!.view.nests.every((n) => n.composition === undefined),
     ),
   ).toBe(true);
-  // A normal URL cannot opt in, even with the trial preset on the query.
+});
+
+test("real ordinary Worker shows canonical profiles, first ordinary forecast, then the scheduled enemies", async ({
+  page,
+}) => {
+  // The old raw trial query stays ignored. The normal plan alone authorizes
+  // the new canonical composition and never turns on the trial boolean.
   await page.route("**/api/me", (route) =>
     route.fulfill({ json: { status: "guest", providers: ["google"] } }),
   );
+  await installFixedWorkerClock(page);
+  await page.addInitScript(installRenderProbe, { forecastThenSpawn: EV_SPAWN });
   await page.goto("/?mode=normal&setup=nest_composition_trial&seed=101");
   const formation = page.getByRole("dialog", { name: "編成画面" });
   await expect(formation).toContainText("試遊URLの指定を使用しません");
   await formation.getByRole("button", { name: "ランを始める" }).click();
-  await page.waitForFunction(() => window.e2eRender.started !== null, null, { polling: 50 });
-  const normal = await drawAt(page, 1300);
-  await expect(page.locator(".nest-composition-labels")).toHaveCount(0);
-  expect(normal.layers[4]!.paint.some((p) => p.color === PROFILE_MARK)).toBe(false);
+  await waitForRender(page);
+  const initial = await page.evaluate(() => window.e2eRender.started!);
+  expect(initial.setup.nest_composition).toBeUndefined();
+  expect(initial.setup.nest_composition_rules).toBe("profiled");
+  expect(initial.view.nests.map((n) => n.composition!.profile).sort()).toEqual([
+    "fast",
+    "group",
+    "strong",
+  ]);
+  expect(initial.view.nests.every((n) => n.composition!.kind_percent.normal === 100)).toBe(true);
+  const advance = async (ticks: number) =>
+    page.evaluate((ms) => {
+      const worker = window.e2eRender.worker!;
+      worker.postMessage({ type: "e2e_clock_advance", ms } as unknown as WorkerRequest);
+      worker.postMessage({ type: "set_speed", speed: 1 } satisfies WorkerRequest);
+    }, ticks * MS_PER_TICK);
+  await advance(1);
+  await page.waitForFunction(() => window.e2eRender.firstForecast !== null, null, { polling: 50 });
+  const forecast = await page.evaluate(() => window.e2eRender.firstForecast!);
+  expect(forecast.view.markers.length).toBeGreaterThan(0);
   expect(
-    await page.evaluate(() => window.e2eRender.started!.setup.nest_composition),
-  ).toBeUndefined();
+    forecast.view.markers.every(
+      (m) =>
+        m.kind_counts?.normal === m.count &&
+        m.kind_counts?.strong === 0 &&
+        m.kind_counts?.fast === 0,
+    ),
+  ).toBe(true);
+  await assertPresentation(page, await drawAt(page, 1300), forecast.view);
+  const dueTick = Math.min(...forecast.view.markers.map((m) => m.tick));
+  const count = forecast.view.markers
+    .filter((m) => m.tick === dueTick)
+    .reduce((sum, m) => sum + m.count, 0);
+  await advance(dueTick + 1 - forecast.tick);
+  await page.waitForFunction(() => window.e2eRender.liveHit !== null, null, { polling: 50 });
+  const emitted = await page.evaluate(() => window.e2eRender.liveHit!);
+  const events = emitted.events.filter((e) => e.kind === EV_SPAWN);
+  expect(events).toHaveLength(count);
+  expect(events.every((e) => e.tick === dueTick && e.v2 >> 8 === 0)).toBe(true);
+  expect(emitted.view.enemies.length).toBe(count);
   expect(await page.evaluate((key) => localStorage.getItem(key), PROFILE_KEY)).toBe(
     JSON.stringify(PROFILE),
   );

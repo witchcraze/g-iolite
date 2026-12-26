@@ -222,6 +222,7 @@ export function isCurrentNormalReplay(replay: SessionReplay): boolean {
   const current =
     replay.rules_version === RULES_VERSION &&
     replay.setup.territory_rules === "normalized" &&
+    replay.setup.nest_composition_rules === "profiled" &&
     replay.setup.economy_rules === "none" &&
     replay.setup.ability_rules === "lineage_passive" &&
     replay.normal_economy_schema_version === 1 &&
