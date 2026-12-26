@@ -2,7 +2,6 @@ import {
   Session,
   normalOriginFromProfile,
   replaySession,
-  resolveSetupPreset,
   runFromProfile,
   type WorkerRequest,
   type WorkerResponse,
@@ -443,12 +442,13 @@ test("Iolite's named assignment is saved and replays with the ordinary roster id
   await expect(assignment).toHaveText("アイオライト: ON");
   await expect(assignment).toHaveAttribute("aria-pressed", "true");
 
+  const run = runFromProfile(saved);
   const session = new Session({
     playMode: "normal",
     normalOrigin: normalOriginFromProfile(saved),
     seed: 2,
-    setup: resolveSetupPreset("first_state"),
-    adjutants: runFromProfile(saved).adjutants,
+    setup: run.setup,
+    adjutants: run.adjutants,
   });
   while (!session.over()) session.stepOnce();
   const expected = session.result();
