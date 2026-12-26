@@ -36,10 +36,6 @@ const groups = [1, 101].map((n) => Array.from({ length: 5 }, (_, i) => n + i));
 const initialMp = 100000,
   skilledSeed = 742;
 const sha = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
-const median = (a) => {
-  const x = [...a].sort((a, b) => a - b);
-  return x[Math.floor(x.length / 2)];
-};
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 
 function sharedOwnership() {
