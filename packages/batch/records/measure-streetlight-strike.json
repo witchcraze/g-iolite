@@ -1,0 +1,3732 @@
+{
+  "issue": 314,
+  "source": {
+    "commit": "d8f1d1215c62d189696b1b7703f64473cc2c9552",
+    "tree": "bb831782e4709f18bbbad8fc238a12740d2bf1a8",
+    "input_objects": {
+      "packages/core/src": "aad1d82f8f2f036c94eebb46ef91378a08c9df3e",
+      "packages/bots/src": "b3ccfcc59512de394f47272fa15c8d45f0413c9c",
+      "packages/batch/src": "bc5e4f5fca3fd098d767327745692db942c8026c",
+      "packages/batch/configs": "6476dd4841903191c5e37148dd889584fd9ea0a5",
+      "package-lock.json": "bd509b86f712935c875a276381012eb998cb83cd",
+      "package.json": "3e996aa304c0ace8422f9a518197b47433fa29c7",
+      "tsconfig.json": "429369aba8862189cb8fb10836ebb726f3282903",
+      "tsconfig.base.json": "f6c15553aaac1180a94530c755eff69fff553f38",
+      "packages/core/package.json": "d16ca1126d6431269988fce106e4448eea1a2dc3",
+      "packages/core/tsconfig.json": "954c5396ecf7be34e5f82033a7e3cbb6732ca113",
+      "packages/bots/package.json": "7c54bd4540f3991a387dda793883d32cfc66b7fb",
+      "packages/bots/tsconfig.json": "30390427998c57f4a568c4b9bfedf7218d5f3730",
+      "packages/batch/package.json": "9e32f291c8e4bcbfc662f3dfe65aa73b6b12f659",
+      "packages/batch/tsconfig.json": "d41ba79219751b67f3d34f664e550fa344acee3f",
+      "packages/batch/experiments/streetlight-strike.mjs": "55742be0b7e8c0959f1820057f7bf576cf7c071e",
+      "packages/batch/records/measure-streetlight-overlap.json": "50ed767a1dbfaa5c5172e266c7d5425eab9a02be",
+      "packages/batch/experiments/measurement-source.mjs": "504e6d70d4223c6ec7de5b35f6f683a6d45dd8db"
+    },
+    "node": "v24.24.0",
+    "rules": 33,
+    "compiledSHA": "d922da0cc1ea3855abe0bd889df87465f659d85ff6cbbc06728fb94570acd6ea",
+    "overlaySHA": "58a8a80f825c337c4f58b92f9c08a94f6d655452f79dd690e8cd2780f70e74ff"
+  },
+  "reproduction": {
+    "node": "v24.24.0",
+    "commands": [
+      "npm ci --engine-strict=false",
+      "npx --no-install tsc -b packages/batch",
+      "node packages/batch/experiments/streetlight-strike.mjs compare"
+    ],
+    "note": "Exact source and Node version for full raw SHA; use same source with Docker Node26 for numerical/rows comparison. The script writes raw.json and compact.json in .cache/314-strike."
+  },
+  "definitions": {
+    "effect": "Only actual ordinary main enemy/nest strike after tag damage at post-movement attacker position; 2+ previously actively defeated sites (following tick), integer target R=floor(800*85^standing/100^standing), floor 110% one time. Carry/splash use increased main damage through existing logic. No additional multipliers, heal, ultimate, stats, burn, pressure, TP, enemy, RNG or product rules changed.",
+    "exposure": "Primary strike count only, base/applied raw pre-carry/splash, not effective dealt damage. Later kills, down, income and health are actual outcomes; common windows only while alive. Candidate replay uses same isolated wrapper, not ordinary replay.",
+    "limits": "8 paired preparations as #571, no human trial, no other radius/bonus or new seeds, no formal values adopted. Integer target not renderer interpolation, no overlap area calculation."
+  },
+  "fixture": {
+    "radii": [
+      800,
+      680,
+      578,
+      491,
+      417,
+      354,
+      301,
+      256,
+      217,
+      185,
+      157,
+      133,
+      113,
+      96,
+      82,
+      69,
+      59,
+      50,
+      42,
+      36,
+      31,
+      26,
+      22,
+      19,
+      16,
+      13,
+      11,
+      9,
+      8,
+      7,
+      6,
+      5,
+      4,
+      3,
+      3,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0
+    ],
+    "base": {
+      "st": {
+        "enemy": {
+          "strikes": 1,
+          "overlap": 1,
+          "base": 80,
+          "applied": 80,
+          "overlapBase": 80,
+          "overlapApplied": 80
+        },
+        "nest": {
+          "strikes": 0,
+          "overlap": 0,
+          "base": 0,
+          "applied": 0,
+          "overlapBase": 0,
+          "overlapApplied": 0
+        },
+        "raw": 0,
+        "effective": 0
+      },
+      "largeLoss": 147,
+      "nestLoss": 0,
+      "healed": 40,
+      "mageAttack": 80,
+      "cooldown": 11,
+      "priestCooldown": 20,
+      "smallKilled": true
+    },
+    "active": {
+      "st": {
+        "enemy": {
+          "strikes": 1,
+          "overlap": 1,
+          "base": 80,
+          "applied": 88,
+          "overlapBase": 80,
+          "overlapApplied": 88
+        },
+        "nest": {
+          "strikes": 0,
+          "overlap": 0,
+          "base": 0,
+          "applied": 0,
+          "overlapBase": 0,
+          "overlapApplied": 0
+        },
+        "raw": 0,
+        "effective": 0
+      },
+      "largeLoss": 161,
+      "nestLoss": 0,
+      "healed": 40,
+      "mageAttack": 80,
+      "cooldown": 11,
+      "priestCooldown": 20,
+      "smallKilled": true
+    },
+    "baseNest": {
+      "st": {
+        "enemy": {
+          "strikes": 0,
+          "overlap": 0,
+          "base": 0,
+          "applied": 0,
+          "overlapBase": 0,
+          "overlapApplied": 0
+        },
+        "nest": {
+          "strikes": 1,
+          "overlap": 1,
+          "base": 160,
+          "applied": 160,
+          "overlapBase": 160,
+          "overlapApplied": 160
+        },
+        "raw": 0,
+        "effective": 0
+      },
+      "largeLoss": 0,
+      "nestLoss": 160,
+      "healed": 40,
+      "mageAttack": 80,
+      "cooldown": 11,
+      "priestCooldown": 20,
+      "smallKilled": false
+    },
+    "activeNest": {
+      "st": {
+        "enemy": {
+          "strikes": 0,
+          "overlap": 0,
+          "base": 0,
+          "applied": 0,
+          "overlapBase": 0,
+          "overlapApplied": 0
+        },
+        "nest": {
+          "strikes": 1,
+          "overlap": 1,
+          "base": 160,
+          "applied": 176,
+          "overlapBase": 160,
+          "overlapApplied": 176
+        },
+        "raw": 0,
+        "effective": 0
+      },
+      "largeLoss": 0,
+      "nestLoss": 176,
+      "healed": 40,
+      "mageAttack": 80,
+      "cooldown": 11,
+      "priestCooldown": 20,
+      "smallKilled": false
+    },
+    "noSameTick": true,
+    "noNaturalLamp": true,
+    "threeSameAsTwo": true,
+    "singleAndPressureOff": true,
+    "healAndCooldownUnchanged": true,
+    "techniqueUnchanged": {
+      "cast": {
+        "tick": 601,
+        "squad": 1,
+        "job": "paladin",
+        "target_count": 1,
+        "effective_total": 540
+      },
+      "hp": 99460
+    }
+  },
+  "preparations": [
+    {
+      "id": "bronze-stage4",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest"
+          ],
+          "abilities": []
+        },
+        "squad_jobs": [
+          "warrior",
+          "archer",
+          "mage",
+          "priest"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "warrior"
+          }
+        ],
+        "abilities": [],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        }
+      }
+    },
+    {
+      "id": "gold-stage5-one-slot",
+      "setup": {
+        "unlocked": {
+          "jobs": [
+            "warrior",
+            "archer",
+            "mage",
+            "priest",
+            "knight",
+            "ranger",
+            "sorcerer",
+            "bishop",
+            "paladin",
+            "bowmaster",
+            "archmage",
+            "saint"
+          ],
+          "abilities": [
+            "brace",
+            "snipe",
+            "fireball",
+            "blessing"
+          ]
+        },
+        "squad_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ],
+        "squad_limit": 3,
+        "start": [
+          {
+            "squad": 1,
+            "job": "paladin"
+          }
+        ],
+        "abilities": [
+          {
+            "job": "paladin",
+            "ability": "brace"
+          },
+          {
+            "job": "bowmaster",
+            "ability": "snipe"
+          },
+          {
+            "job": "archmage",
+            "ability": "fireball"
+          },
+          {
+            "job": "saint",
+            "ability": "blessing"
+          }
+        ],
+        "apex_kinds": [
+          "fortress",
+          "heavy",
+          "boss"
+        ],
+        "tuning": {
+          "upgrade_step_percent": 0,
+          "upgrade_growth_percent": 50,
+          "upgrade_cost_growth_percent": 17,
+          "upgrade_member_cost_percent": 25,
+          "recruit_stage_percent": 100,
+          "start_loot": 600,
+          "kill_loot_percent": 1000,
+          "carry_max_targets": 8,
+          "spawn_per_window": 12000,
+          "spawn_growth_percent": 50,
+          "stat_step_percent": 40,
+          "depth_need": 600,
+          "depth_need_step_percent": 5,
+          "depth_per_kill": 1,
+          "apex_depth_interval": 3,
+          "apex_drain_per_second": 4,
+          "guild_durability": 4000,
+          "adventurer_hp_percent": 40,
+          "revive_ticks": 80,
+          "adventurer_speed_percent": 200,
+          "small_nest_hp": 3000,
+          "nest_base_hp": 9000,
+          "nest_score": 50,
+          "nest_loot_bonus": 30,
+          "range_percent": 400,
+          "aggro_range": 600,
+          "nest_attack_range": 250,
+          "guild_reach_range": 80,
+          "loot_per_tick": 50
+        },
+        "ultimate_jobs": [
+          "paladin",
+          "bowmaster",
+          "archmage",
+          "saint"
+        ]
+      }
+    }
+  ],
+  "roles": [
+    "road",
+    "early"
+  ],
+  "seeds": [
+    1,
+    101
+  ],
+  "rowsSHA": "8cef1e18b75562d196ab14a66afd87d09fb20454c7768332b3233d0733f2f9d6",
+  "rawSHA": "bed49bfa24b3499634e0aa208701cbcfa8beae2d2e4738ee6d2727260aa15815",
+  "replays": 16,
+  "paired": [
+    {
+      "prep": "bronze-stage4",
+      "role": "road",
+      "seed": 1,
+      "results": [
+        {
+          "hash": "9bb204a438a26849",
+          "won": false,
+          "end_tick": 2520,
+          "depth": 10,
+          "score": 1148,
+          "nests": 5,
+          "kills": 898,
+          "accepted": 93,
+          "rejected": 0,
+          "tpSpent": 7579900,
+          "tpPurchases": 77
+        },
+        {
+          "hash": "9bb204a438a26849",
+          "won": false,
+          "end_tick": 2520,
+          "depth": 10,
+          "score": 1148,
+          "nests": 5,
+          "kills": 898,
+          "accepted": 93,
+          "rejected": 0,
+          "tpSpent": 7579900,
+          "tpPurchases": 77
+        }
+      ],
+      "exposure": [
+        {
+          "enemy": {
+            "strikes": 683,
+            "overlap": 0,
+            "base": 13467879,
+            "applied": 13467879,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 84,
+            "overlap": 0,
+            "base": 72635,
+            "applied": 72635,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 185931,
+          "effective": 185931
+        },
+        {
+          "enemy": {
+            "strikes": 683,
+            "overlap": 0,
+            "base": 13467879,
+            "applied": 13467879,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 84,
+            "overlap": 0,
+            "base": 72635,
+            "applied": 72635,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 185931,
+          "effective": 185931
+        }
+      ],
+      "commonTicks": [
+        600,
+        1800
+      ],
+      "changed": false
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "road",
+      "seed": 101,
+      "results": [
+        {
+          "hash": "ef1671df2ae73625",
+          "won": false,
+          "end_tick": 2600,
+          "depth": 10,
+          "score": 1176,
+          "nests": 4,
+          "kills": 976,
+          "accepted": 89,
+          "rejected": 0,
+          "tpSpent": 7015100,
+          "tpPurchases": 76
+        },
+        {
+          "hash": "4bc98f877d0119cb",
+          "won": false,
+          "end_tick": 2600,
+          "depth": 10,
+          "score": 1176,
+          "nests": 4,
+          "kills": 976,
+          "accepted": 89,
+          "rejected": 0,
+          "tpSpent": 7015100,
+          "tpPurchases": 76
+        }
+      ],
+      "exposure": [
+        {
+          "enemy": {
+            "strikes": 709,
+            "overlap": 104,
+            "base": 14047831,
+            "applied": 14047831,
+            "overlapBase": 1213115,
+            "overlapApplied": 1213115
+          },
+          "nest": {
+            "strikes": 114,
+            "overlap": 0,
+            "base": 62451,
+            "applied": 62451,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 218049,
+          "effective": 218049
+        },
+        {
+          "enemy": {
+            "strikes": 707,
+            "overlap": 102,
+            "base": 14018645,
+            "applied": 14136980,
+            "overlapBase": 1183929,
+            "overlapApplied": 1302264
+          },
+          "nest": {
+            "strikes": 114,
+            "overlap": 0,
+            "base": 62451,
+            "applied": 62451,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 218049,
+          "effective": 218049
+        }
+      ],
+      "commonTicks": [
+        600,
+        1800
+      ],
+      "changed": true
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "early",
+      "seed": 1,
+      "results": [
+        {
+          "hash": "de7d6a3dc2dfa31c",
+          "won": false,
+          "end_tick": 5040,
+          "depth": 25,
+          "score": 14439,
+          "nests": 7,
+          "kills": 5935,
+          "accepted": 173,
+          "rejected": 0,
+          "tpSpent": 140623300,
+          "tpPurchases": 121
+        },
+        {
+          "hash": "83009d2ad487a331",
+          "won": false,
+          "end_tick": 5509,
+          "depth": 28,
+          "score": 29243,
+          "nests": 8,
+          "kills": 7183,
+          "accepted": 174,
+          "rejected": 0,
+          "tpSpent": 269085300,
+          "tpPurchases": 132
+        }
+      ],
+      "exposure": [
+        {
+          "enemy": {
+            "strikes": 1422,
+            "overlap": 20,
+            "base": 1445489559,
+            "applied": 1445489559,
+            "overlapBase": 225581,
+            "overlapApplied": 225581
+          },
+          "nest": {
+            "strikes": 78,
+            "overlap": 2,
+            "base": 1223959,
+            "applied": 1223959,
+            "overlapBase": 35024,
+            "overlapApplied": 35024
+          },
+          "raw": 115899295,
+          "effective": 114684093
+        },
+        {
+          "enemy": {
+            "strikes": 1897,
+            "overlap": 17,
+            "base": 4881727880,
+            "applied": 4881745180,
+            "overlapBase": 173045,
+            "overlapApplied": 190345
+          },
+          "nest": {
+            "strikes": 78,
+            "overlap": 1,
+            "base": 697960,
+            "applied": 699711,
+            "overlapBase": 17512,
+            "overlapApplied": 19263
+          },
+          "raw": 599713887,
+          "effective": 591023849
+        }
+      ],
+      "commonTicks": [
+        600,
+        1800,
+        3000
+      ],
+      "changed": true
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "early",
+      "seed": 101,
+      "results": [
+        {
+          "hash": "1797c28513c5675d",
+          "won": false,
+          "end_tick": 2780,
+          "depth": 13,
+          "score": 1567,
+          "nests": 7,
+          "kills": 1095,
+          "accepted": 124,
+          "rejected": 0,
+          "tpSpent": 10186700,
+          "tpPurchases": 81
+        },
+        {
+          "hash": "1797c28513c5675d",
+          "won": false,
+          "end_tick": 2780,
+          "depth": 13,
+          "score": 1567,
+          "nests": 7,
+          "kills": 1095,
+          "accepted": 124,
+          "rejected": 0,
+          "tpSpent": 10186700,
+          "tpPurchases": 81
+        }
+      ],
+      "exposure": [
+        {
+          "enemy": {
+            "strikes": 412,
+            "overlap": 0,
+            "base": 9168185,
+            "applied": 9168185,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 59,
+            "overlap": 0,
+            "base": 245645,
+            "applied": 245645,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 2797017,
+          "effective": 2780819
+        },
+        {
+          "enemy": {
+            "strikes": 412,
+            "overlap": 0,
+            "base": 9168185,
+            "applied": 9168185,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 59,
+            "overlap": 0,
+            "base": 245645,
+            "applied": 245645,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 2797017,
+          "effective": 2780819
+        }
+      ],
+      "commonTicks": [
+        600,
+        1800
+      ],
+      "changed": false
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "road",
+      "seed": 1,
+      "results": [
+        {
+          "hash": "7f9bf31cce67dd43",
+          "won": false,
+          "end_tick": 2230,
+          "depth": 10,
+          "score": 1395,
+          "nests": 8,
+          "kills": 995,
+          "accepted": 102,
+          "rejected": 0,
+          "tpSpent": 11663900,
+          "tpPurchases": 83
+        },
+        {
+          "hash": "7f9bf31cce67dd43",
+          "won": false,
+          "end_tick": 2230,
+          "depth": 10,
+          "score": 1395,
+          "nests": 8,
+          "kills": 995,
+          "accepted": 102,
+          "rejected": 0,
+          "tpSpent": 11663900,
+          "tpPurchases": 83
+        }
+      ],
+      "exposure": [
+        {
+          "enemy": {
+            "strikes": 530,
+            "overlap": 0,
+            "base": 29314250,
+            "applied": 29314250,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 48,
+            "overlap": 0,
+            "base": 163142,
+            "applied": 163142,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 631,
+          "effective": 631
+        },
+        {
+          "enemy": {
+            "strikes": 530,
+            "overlap": 0,
+            "base": 29314250,
+            "applied": 29314250,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 48,
+            "overlap": 0,
+            "base": 163142,
+            "applied": 163142,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 631,
+          "effective": 631
+        }
+      ],
+      "commonTicks": [
+        600,
+        1800
+      ],
+      "changed": false
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "road",
+      "seed": 101,
+      "results": [
+        {
+          "hash": "b5fc1b36d8cebd0b",
+          "won": false,
+          "end_tick": 2410,
+          "depth": 10,
+          "score": 1316,
+          "nests": 6,
+          "kills": 1016,
+          "accepted": 97,
+          "rejected": 0,
+          "tpSpent": 9448100,
+          "tpPurchases": 80
+        },
+        {
+          "hash": "b5fc1b36d8cebd0b",
+          "won": false,
+          "end_tick": 2410,
+          "depth": 10,
+          "score": 1316,
+          "nests": 6,
+          "kills": 1016,
+          "accepted": 97,
+          "rejected": 0,
+          "tpSpent": 9448100,
+          "tpPurchases": 80
+        }
+      ],
+      "exposure": [
+        {
+          "enemy": {
+            "strikes": 525,
+            "overlap": 0,
+            "base": 23152792,
+            "applied": 23152792,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 26,
+            "overlap": 0,
+            "base": 90482,
+            "applied": 90482,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 168,
+          "effective": 168
+        },
+        {
+          "enemy": {
+            "strikes": 525,
+            "overlap": 0,
+            "base": 23152792,
+            "applied": 23152792,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 26,
+            "overlap": 0,
+            "base": 90482,
+            "applied": 90482,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 168,
+          "effective": 168
+        }
+      ],
+      "commonTicks": [
+        600,
+        1800
+      ],
+      "changed": false
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "early",
+      "seed": 1,
+      "results": [
+        {
+          "hash": "edceaa9ae5866878",
+          "won": false,
+          "end_tick": 5512,
+          "depth": 32,
+          "score": 90614,
+          "nests": 11,
+          "kills": 8045,
+          "accepted": 198,
+          "rejected": 0,
+          "tpSpent": 451776500,
+          "tpPurchases": 141
+        },
+        {
+          "hash": "edceaa9ae5866878",
+          "won": false,
+          "end_tick": 5512,
+          "depth": 32,
+          "score": 90614,
+          "nests": 11,
+          "kills": 8045,
+          "accepted": 198,
+          "rejected": 0,
+          "tpSpent": 451776500,
+          "tpPurchases": 141
+        }
+      ],
+      "exposure": [
+        {
+          "enemy": {
+            "strikes": 1901,
+            "overlap": 0,
+            "base": 11626404250,
+            "applied": 11626404250,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 56,
+            "overlap": 0,
+            "base": 2007717,
+            "applied": 2007717,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 1205579249,
+          "effective": 1194535920
+        },
+        {
+          "enemy": {
+            "strikes": 1901,
+            "overlap": 0,
+            "base": 11626404250,
+            "applied": 11626404250,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 56,
+            "overlap": 0,
+            "base": 2007717,
+            "applied": 2007717,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 1205579249,
+          "effective": 1194535920
+        }
+      ],
+      "commonTicks": [
+        600,
+        1800,
+        3000
+      ],
+      "changed": false
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "early",
+      "seed": 101,
+      "results": [
+        {
+          "hash": "71b5d0382fa411d5",
+          "won": false,
+          "end_tick": 4270,
+          "depth": 24,
+          "score": 23073,
+          "nests": 12,
+          "kills": 5131,
+          "accepted": 201,
+          "rejected": 0,
+          "tpSpent": 168044600,
+          "tpPurchases": 124
+        },
+        {
+          "hash": "71b5d0382fa411d5",
+          "won": false,
+          "end_tick": 4270,
+          "depth": 24,
+          "score": 23073,
+          "nests": 12,
+          "kills": 5131,
+          "accepted": 201,
+          "rejected": 0,
+          "tpSpent": 168044600,
+          "tpPurchases": 124
+        }
+      ],
+      "exposure": [
+        {
+          "enemy": {
+            "strikes": 799,
+            "overlap": 0,
+            "base": 2029836093,
+            "applied": 2029836093,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 42,
+            "overlap": 0,
+            "base": 865911,
+            "applied": 865911,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 528444879,
+          "effective": 527335650
+        },
+        {
+          "enemy": {
+            "strikes": 799,
+            "overlap": 0,
+            "base": 2029836093,
+            "applied": 2029836093,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 42,
+            "overlap": 0,
+            "base": 865911,
+            "applied": 865911,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 528444879,
+          "effective": 527335650
+        }
+      ],
+      "commonTicks": [
+        600,
+        1800,
+        3000
+      ],
+      "changed": false
+    }
+  ],
+  "rows": [
+    {
+      "prep": "bronze-stage4",
+      "role": "road",
+      "seed": 1,
+      "botName": "hold_roads",
+      "botSeed": "5387359062050785550",
+      "candidate": false,
+      "outcome": {
+        "hash": "9bb204a438a26849",
+        "won": false,
+        "end_tick": 2520,
+        "depth": 10,
+        "score": 1148,
+        "nests": 5,
+        "kills": 898,
+        "accepted": 93,
+        "rejected": 0,
+        "tpSpent": 7579900,
+        "tpPurchases": 77
+      },
+      "inputsSHA": "5317b84025177a86a87d48ab8e8d77fd3625e52dd1a708cb66f08a57951191d4",
+      "eventDigest": {
+        "count": 3544,
+        "sha256": "97303f55554b8c3dd8bfb98e906ea8da72bc14b683d664b839e8e6ec70f62d4a"
+      },
+      "lamps": 5,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 20,
+              "overlap": 0,
+              "base": 7553,
+              "applied": 7553,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 55,
+              "overlap": 0,
+              "base": 21620,
+              "applied": 21620,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 434,
+            "effective": 434
+          },
+          "guildHP": 3944,
+          "guildApexLoss": 56,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 65,
+          "enemyHP": 40294,
+          "apexKills": 0,
+          "kills": 19,
+          "nests": 3,
+          "depth": 5,
+          "score": 169,
+          "tpCenti": 29000,
+          "timedTP": 30000,
+          "killTP": 24900,
+          "spentTP": 85900,
+          "purchases": 27
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 383,
+              "overlap": 0,
+              "base": 2145800,
+              "applied": 2145800,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 84,
+              "overlap": 0,
+              "base": 72635,
+              "applied": 72635,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 65893,
+            "effective": 65893
+          },
+          "guildHP": 2596,
+          "guildApexLoss": 1404,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 537,
+          "enemyHP": 511417,
+          "apexKills": 0,
+          "kills": 427,
+          "nests": 5,
+          "depth": 10,
+          "score": 677,
+          "tpCenti": 85300,
+          "timedTP": 90000,
+          "killTP": 2891200,
+          "spentTP": 2955900,
+          "purchases": 65
+        }
+      ],
+      "final": {
+        "tick": 2520,
+        "strikes": {
+          "enemy": {
+            "strikes": 683,
+            "overlap": 0,
+            "base": 13467879,
+            "applied": 13467879,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 84,
+            "overlap": 0,
+            "base": 72635,
+            "applied": 72635,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 185931,
+          "effective": 185931
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 1138,
+        "enemyHP": 1072929,
+        "apexKills": 0,
+        "kills": 898,
+        "nests": 5,
+        "depth": 10,
+        "score": 1148,
+        "tpCenti": 162300,
+        "timedTP": 126000,
+        "killTP": 7556200,
+        "spentTP": 7579900,
+        "purchases": 77
+      }
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "road",
+      "seed": 1,
+      "botName": "hold_roads",
+      "botSeed": "5387359062050785550",
+      "candidate": true,
+      "outcome": {
+        "hash": "9bb204a438a26849",
+        "won": false,
+        "end_tick": 2520,
+        "depth": 10,
+        "score": 1148,
+        "nests": 5,
+        "kills": 898,
+        "accepted": 93,
+        "rejected": 0,
+        "tpSpent": 7579900,
+        "tpPurchases": 77
+      },
+      "inputsSHA": "5317b84025177a86a87d48ab8e8d77fd3625e52dd1a708cb66f08a57951191d4",
+      "eventDigest": {
+        "count": 3544,
+        "sha256": "97303f55554b8c3dd8bfb98e906ea8da72bc14b683d664b839e8e6ec70f62d4a"
+      },
+      "lamps": 5,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 20,
+              "overlap": 0,
+              "base": 7553,
+              "applied": 7553,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 55,
+              "overlap": 0,
+              "base": 21620,
+              "applied": 21620,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 434,
+            "effective": 434
+          },
+          "guildHP": 3944,
+          "guildApexLoss": 56,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 65,
+          "enemyHP": 40294,
+          "apexKills": 0,
+          "kills": 19,
+          "nests": 3,
+          "depth": 5,
+          "score": 169,
+          "tpCenti": 29000,
+          "timedTP": 30000,
+          "killTP": 24900,
+          "spentTP": 85900,
+          "purchases": 27
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 383,
+              "overlap": 0,
+              "base": 2145800,
+              "applied": 2145800,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 84,
+              "overlap": 0,
+              "base": 72635,
+              "applied": 72635,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 65893,
+            "effective": 65893
+          },
+          "guildHP": 2596,
+          "guildApexLoss": 1404,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 537,
+          "enemyHP": 511417,
+          "apexKills": 0,
+          "kills": 427,
+          "nests": 5,
+          "depth": 10,
+          "score": 677,
+          "tpCenti": 85300,
+          "timedTP": 90000,
+          "killTP": 2891200,
+          "spentTP": 2955900,
+          "purchases": 65
+        }
+      ],
+      "final": {
+        "tick": 2520,
+        "strikes": {
+          "enemy": {
+            "strikes": 683,
+            "overlap": 0,
+            "base": 13467879,
+            "applied": 13467879,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 84,
+            "overlap": 0,
+            "base": 72635,
+            "applied": 72635,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 185931,
+          "effective": 185931
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 1138,
+        "enemyHP": 1072929,
+        "apexKills": 0,
+        "kills": 898,
+        "nests": 5,
+        "depth": 10,
+        "score": 1148,
+        "tpCenti": 162300,
+        "timedTP": 126000,
+        "killTP": 7556200,
+        "spentTP": 7579900,
+        "purchases": 77
+      }
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "road",
+      "seed": 101,
+      "botName": "hold_roads",
+      "botSeed": "5387359062050785550",
+      "candidate": false,
+      "outcome": {
+        "hash": "ef1671df2ae73625",
+        "won": false,
+        "end_tick": 2600,
+        "depth": 10,
+        "score": 1176,
+        "nests": 4,
+        "kills": 976,
+        "accepted": 89,
+        "rejected": 0,
+        "tpSpent": 7015100,
+        "tpPurchases": 76
+      },
+      "inputsSHA": "34aa434ef0274ca5a594abe8949f5485dfc1af0bd3be154e9e9bd8b9fbbdbe5e",
+      "eventDigest": {
+        "count": 3661,
+        "sha256": "f4f62cc75020060f4f44af377bac157c2952811a2af6725114de5f33f548b616"
+      },
+      "lamps": 4,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 45,
+              "overlap": 0,
+              "base": 17806,
+              "applied": 17806,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 92,
+              "overlap": 0,
+              "base": 35268,
+              "applied": 35268,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 712,
+            "effective": 712
+          },
+          "guildHP": 3988,
+          "guildApexLoss": 12,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 72,
+          "enemyHP": 29536,
+          "apexKills": 0,
+          "kills": 53,
+          "nests": 2,
+          "depth": 4,
+          "score": 153,
+          "tpCenti": 106600,
+          "timedTP": 30000,
+          "killTP": 94200,
+          "spentTP": 77600,
+          "purchases": 26
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 363,
+              "overlap": 39,
+              "base": 2113514,
+              "applied": 2113514,
+              "overlapBase": 143927,
+              "overlapApplied": 143927
+            },
+            "nest": {
+              "strikes": 114,
+              "overlap": 0,
+              "base": 62451,
+              "applied": 62451,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 54552,
+            "effective": 54552
+          },
+          "guildHP": 2900,
+          "guildApexLoss": 1100,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 489,
+          "enemyHP": 318469,
+          "apexKills": 0,
+          "kills": 438,
+          "nests": 4,
+          "depth": 10,
+          "score": 638,
+          "tpCenti": 222300,
+          "timedTP": 90000,
+          "killTP": 2544200,
+          "spentTP": 2471900,
+          "purchases": 63
+        }
+      ],
+      "final": {
+        "tick": 2600,
+        "strikes": {
+          "enemy": {
+            "strikes": 709,
+            "overlap": 104,
+            "base": 14047831,
+            "applied": 14047831,
+            "overlapBase": 1213115,
+            "overlapApplied": 1213115
+          },
+          "nest": {
+            "strikes": 114,
+            "overlap": 0,
+            "base": 62451,
+            "applied": 62451,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 218049,
+          "effective": 218049
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 1093,
+        "enemyHP": 595432,
+        "apexKills": 0,
+        "kills": 976,
+        "nests": 4,
+        "depth": 10,
+        "score": 1176,
+        "tpCenti": 446900,
+        "timedTP": 130000,
+        "killTP": 7272000,
+        "spentTP": 7015100,
+        "purchases": 76
+      }
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "road",
+      "seed": 101,
+      "botName": "hold_roads",
+      "botSeed": "5387359062050785550",
+      "candidate": true,
+      "outcome": {
+        "hash": "4bc98f877d0119cb",
+        "won": false,
+        "end_tick": 2600,
+        "depth": 10,
+        "score": 1176,
+        "nests": 4,
+        "kills": 976,
+        "accepted": 89,
+        "rejected": 0,
+        "tpSpent": 7015100,
+        "tpPurchases": 76
+      },
+      "inputsSHA": "34aa434ef0274ca5a594abe8949f5485dfc1af0bd3be154e9e9bd8b9fbbdbe5e",
+      "eventDigest": {
+        "count": 3659,
+        "sha256": "0d13e584956c9051f3bf03c51d4af42c4cd16d606565d87b5ce82e2a1a880834"
+      },
+      "lamps": 4,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 45,
+              "overlap": 0,
+              "base": 17806,
+              "applied": 17806,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 92,
+              "overlap": 0,
+              "base": 35268,
+              "applied": 35268,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 712,
+            "effective": 712
+          },
+          "guildHP": 3988,
+          "guildApexLoss": 12,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 72,
+          "enemyHP": 29536,
+          "apexKills": 0,
+          "kills": 53,
+          "nests": 2,
+          "depth": 4,
+          "score": 153,
+          "tpCenti": 106600,
+          "timedTP": 30000,
+          "killTP": 94200,
+          "spentTP": 77600,
+          "purchases": 26
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 363,
+              "overlap": 39,
+              "base": 2113514,
+              "applied": 2127877,
+              "overlapBase": 143927,
+              "overlapApplied": 158290
+            },
+            "nest": {
+              "strikes": 114,
+              "overlap": 0,
+              "base": 62451,
+              "applied": 62451,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 54552,
+            "effective": 54552
+          },
+          "guildHP": 2900,
+          "guildApexLoss": 1100,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 489,
+          "enemyHP": 318469,
+          "apexKills": 0,
+          "kills": 438,
+          "nests": 4,
+          "depth": 10,
+          "score": 638,
+          "tpCenti": 222300,
+          "timedTP": 90000,
+          "killTP": 2544200,
+          "spentTP": 2471900,
+          "purchases": 63
+        }
+      ],
+      "final": {
+        "tick": 2600,
+        "strikes": {
+          "enemy": {
+            "strikes": 707,
+            "overlap": 102,
+            "base": 14018645,
+            "applied": 14136980,
+            "overlapBase": 1183929,
+            "overlapApplied": 1302264
+          },
+          "nest": {
+            "strikes": 114,
+            "overlap": 0,
+            "base": 62451,
+            "applied": 62451,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 218049,
+          "effective": 218049
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 1093,
+        "enemyHP": 595432,
+        "apexKills": 0,
+        "kills": 976,
+        "nests": 4,
+        "depth": 10,
+        "score": 1176,
+        "tpCenti": 446900,
+        "timedTP": 130000,
+        "killTP": 7272000,
+        "spentTP": 7015100,
+        "purchases": 76
+      }
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "early",
+      "seed": 1,
+      "botName": "skilled_human",
+      "botSeed": "11008297452310979733",
+      "candidate": false,
+      "outcome": {
+        "hash": "de7d6a3dc2dfa31c",
+        "won": false,
+        "end_tick": 5040,
+        "depth": 25,
+        "score": 14439,
+        "nests": 7,
+        "kills": 5935,
+        "accepted": 173,
+        "rejected": 0,
+        "tpSpent": 140623300,
+        "tpPurchases": 121
+      },
+      "inputsSHA": "4e7ba304bca004dce4475f481e9cec636c467da2f4937ebb3e378e1f15dfbce6",
+      "eventDigest": {
+        "count": 23118,
+        "sha256": "cdcf29e1655dc3de7e37c93c9ed4a905535828f6d0196def6419039c6e5f63a2"
+      },
+      "lamps": 7,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 60,
+              "overlap": 0,
+              "base": 23190,
+              "applied": 23190,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 54,
+              "overlap": 0,
+              "base": 20466,
+              "applied": 20466,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 3143,
+            "effective": 3098
+          },
+          "guildHP": 3988,
+          "guildApexLoss": 12,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 2,
+          "arrivals": 0,
+          "spawned": 72,
+          "enemyHP": 25236,
+          "apexKills": 0,
+          "kills": 51,
+          "nests": 2,
+          "depth": 4,
+          "score": 151,
+          "tpCenti": 100100,
+          "timedTP": 30000,
+          "killTP": 96000,
+          "spentTP": 85900,
+          "purchases": 27
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 301,
+              "overlap": 20,
+              "base": 1573276,
+              "applied": 1573276,
+              "overlapBase": 225581,
+              "overlapApplied": 225581
+            },
+            "nest": {
+              "strikes": 77,
+              "overlap": 2,
+              "base": 214117,
+              "applied": 214117,
+              "overlapBase": 35024,
+              "overlapApplied": 35024
+            },
+            "raw": 318598,
+            "effective": 313992
+          },
+          "guildHP": 3628,
+          "guildApexLoss": 372,
+          "guildIntrusionLoss": 0,
+          "living": 9,
+          "downs": 10,
+          "arrivals": 0,
+          "spawned": 497,
+          "enemyHP": 1043697,
+          "apexKills": 2,
+          "kills": 371,
+          "nests": 6,
+          "depth": 13,
+          "score": 1095,
+          "tpCenti": 109235,
+          "timedTP": 90000,
+          "killTP": 2431135,
+          "spentTP": 2471900,
+          "purchases": 63
+        },
+        {
+          "tick": 3000,
+          "strikes": {
+            "enemy": {
+              "strikes": 593,
+              "overlap": 20,
+              "base": 23700046,
+              "applied": 23700046,
+              "overlapBase": 225581,
+              "overlapApplied": 225581
+            },
+            "nest": {
+              "strikes": 77,
+              "overlap": 2,
+              "base": 214117,
+              "applied": 214117,
+              "overlapBase": 35024,
+              "overlapApplied": 35024
+            },
+            "raw": 5140360,
+            "effective": 5084232
+          },
+          "guildHP": 1924,
+          "guildApexLoss": 2076,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 39,
+          "arrivals": 0,
+          "spawned": 1825,
+          "enemyHP": 13088799,
+          "apexKills": 3,
+          "kills": 1397,
+          "nests": 6,
+          "depth": 17,
+          "score": 2864,
+          "tpCenti": 369625,
+          "timedTP": 150000,
+          "killTP": 16905925,
+          "spentTP": 16746300,
+          "purchases": 88
+        }
+      ],
+      "final": {
+        "tick": 5040,
+        "strikes": {
+          "enemy": {
+            "strikes": 1422,
+            "overlap": 20,
+            "base": 1445489559,
+            "applied": 1445489559,
+            "overlapBase": 225581,
+            "overlapApplied": 225581
+          },
+          "nest": {
+            "strikes": 78,
+            "overlap": 2,
+            "base": 1223959,
+            "applied": 1223959,
+            "overlapBase": 35024,
+            "overlapApplied": 35024
+          },
+          "raw": 115899295,
+          "effective": 114684093
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 9,
+        "downs": 56,
+        "arrivals": 0,
+        "spawned": 7204,
+        "enemyHP": 1699055905,
+        "apexKills": 5,
+        "kills": 5935,
+        "nests": 7,
+        "depth": 25,
+        "score": 14439,
+        "tpCenti": 3010977,
+        "timedTP": 252000,
+        "killTP": 143322277,
+        "spentTP": 140623300,
+        "purchases": 121
+      }
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "early",
+      "seed": 1,
+      "botName": "skilled_human",
+      "botSeed": "11008297452310979733",
+      "candidate": true,
+      "outcome": {
+        "hash": "83009d2ad487a331",
+        "won": false,
+        "end_tick": 5509,
+        "depth": 28,
+        "score": 29243,
+        "nests": 8,
+        "kills": 7183,
+        "accepted": 174,
+        "rejected": 0,
+        "tpSpent": 269085300,
+        "tpPurchases": 132
+      },
+      "inputsSHA": "0ed7fc41fc28c0f19512ce16d21d107770273ec13916f3ad0de06dd8a85aa230",
+      "eventDigest": {
+        "count": 26914,
+        "sha256": "6c3f08fbd4325209b042284172150043092a80f1c21af2e097bdbe2786ccf296"
+      },
+      "lamps": 8,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 60,
+              "overlap": 0,
+              "base": 23190,
+              "applied": 23190,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 54,
+              "overlap": 0,
+              "base": 20466,
+              "applied": 20466,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 3143,
+            "effective": 3098
+          },
+          "guildHP": 3988,
+          "guildApexLoss": 12,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 2,
+          "arrivals": 0,
+          "spawned": 72,
+          "enemyHP": 25236,
+          "apexKills": 0,
+          "kills": 51,
+          "nests": 2,
+          "depth": 4,
+          "score": 151,
+          "tpCenti": 100100,
+          "timedTP": 30000,
+          "killTP": 96000,
+          "spentTP": 85900,
+          "purchases": 27
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 295,
+              "overlap": 17,
+              "base": 1488672,
+              "applied": 1505972,
+              "overlapBase": 173045,
+              "overlapApplied": 190345
+            },
+            "nest": {
+              "strikes": 76,
+              "overlap": 1,
+              "base": 196605,
+              "applied": 198356,
+              "overlapBase": 17512,
+              "overlapApplied": 19263
+            },
+            "raw": 303720,
+            "effective": 300816
+          },
+          "guildHP": 3628,
+          "guildApexLoss": 372,
+          "guildIntrusionLoss": 0,
+          "living": 10,
+          "downs": 9,
+          "arrivals": 0,
+          "spawned": 495,
+          "enemyHP": 1055237,
+          "apexKills": 2,
+          "kills": 366,
+          "nests": 6,
+          "depth": 13,
+          "score": 1090,
+          "tpCenti": 77335,
+          "timedTP": 90000,
+          "killTP": 2399235,
+          "spentTP": 2471900,
+          "purchases": 63
+        },
+        {
+          "tick": 3000,
+          "strikes": {
+            "enemy": {
+              "strikes": 623,
+              "overlap": 17,
+              "base": 28780784,
+              "applied": 28798084,
+              "overlapBase": 173045,
+              "overlapApplied": 190345
+            },
+            "nest": {
+              "strikes": 77,
+              "overlap": 1,
+              "base": 249141,
+              "applied": 250892,
+              "overlapBase": 17512,
+              "overlapApplied": 19263
+            },
+            "raw": 2845024,
+            "effective": 2819957
+          },
+          "guildHP": 2136,
+          "guildApexLoss": 1864,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 26,
+          "arrivals": 0,
+          "spawned": 1889,
+          "enemyHP": 21887109,
+          "apexKills": 4,
+          "kills": 1381,
+          "nests": 7,
+          "depth": 18,
+          "score": 7400,
+          "tpCenti": 832600,
+          "timedTP": 150000,
+          "killTP": 18610500,
+          "spentTP": 17987900,
+          "purchases": 89
+        }
+      ],
+      "final": {
+        "tick": 5509,
+        "strikes": {
+          "enemy": {
+            "strikes": 1897,
+            "overlap": 17,
+            "base": 4881727880,
+            "applied": 4881745180,
+            "overlapBase": 173045,
+            "overlapApplied": 190345
+          },
+          "nest": {
+            "strikes": 78,
+            "overlap": 1,
+            "base": 697960,
+            "applied": 699711,
+            "overlapBase": 17512,
+            "overlapApplied": 19263
+          },
+          "raw": 599713887,
+          "effective": 591023849
+        },
+        "guildHP": 0,
+        "guildApexLoss": 3964,
+        "guildIntrusionLoss": 36,
+        "living": 0,
+        "downs": 52,
+        "arrivals": 44,
+        "spawned": 8539,
+        "enemyHP": 5463855711,
+        "apexKills": 6,
+        "kills": 7183,
+        "nests": 8,
+        "depth": 28,
+        "score": 29243,
+        "tpCenti": 233681,
+        "timedTP": 275450,
+        "killTP": 268983531,
+        "spentTP": 269085300,
+        "purchases": 132
+      }
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "early",
+      "seed": 101,
+      "botName": "skilled_human",
+      "botSeed": "11008297452310979733",
+      "candidate": false,
+      "outcome": {
+        "hash": "1797c28513c5675d",
+        "won": false,
+        "end_tick": 2780,
+        "depth": 13,
+        "score": 1567,
+        "nests": 7,
+        "kills": 1095,
+        "accepted": 124,
+        "rejected": 0,
+        "tpSpent": 10186700,
+        "tpPurchases": 81
+      },
+      "inputsSHA": "47b8fab5241e0b2656880f63c76fc6eb3fb4d7aa2f75217b325c04d59bfa7115",
+      "eventDigest": {
+        "count": 7635,
+        "sha256": "b292d05058c3960644de0211ac1c2b7b26217fb0ba83f3a183dccf48c6b4fe3a"
+      },
+      "lamps": 7,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 54,
+              "overlap": 0,
+              "base": 21580,
+              "applied": 21580,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 27,
+              "overlap": 0,
+              "base": 12741,
+              "applied": 12741,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 960,
+            "effective": 960
+          },
+          "guildHP": 3988,
+          "guildApexLoss": 12,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 75,
+          "enemyHP": 34860,
+          "apexKills": 0,
+          "kills": 46,
+          "nests": 2,
+          "depth": 4,
+          "score": 146,
+          "tpCenti": 68100,
+          "timedTP": 30000,
+          "killTP": 72400,
+          "spentTP": 94300,
+          "purchases": 28
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 224,
+              "overlap": 0,
+              "base": 778567,
+              "applied": 778567,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 56,
+              "overlap": 0,
+              "base": 68336,
+              "applied": 68336,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 519668,
+            "effective": 512391
+          },
+          "guildHP": 2680,
+          "guildApexLoss": 1320,
+          "guildIntrusionLoss": 0,
+          "living": 10,
+          "downs": 31,
+          "arrivals": 0,
+          "spawned": 523,
+          "enemyHP": 688071,
+          "apexKills": 0,
+          "kills": 369,
+          "nests": 5,
+          "depth": 10,
+          "score": 619,
+          "tpCenti": 460600,
+          "timedTP": 90000,
+          "killTP": 2244600,
+          "spentTP": 1934000,
+          "purchases": 60
+        }
+      ],
+      "final": {
+        "tick": 2780,
+        "strikes": {
+          "enemy": {
+            "strikes": 412,
+            "overlap": 0,
+            "base": 9168185,
+            "applied": 9168185,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 59,
+            "overlap": 0,
+            "base": 245645,
+            "applied": 245645,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 2797017,
+          "effective": 2780819
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 51,
+        "arrivals": 0,
+        "spawned": 1443,
+        "enemyHP": 3795288,
+        "apexKills": 1,
+        "kills": 1095,
+        "nests": 7,
+        "depth": 13,
+        "score": 1567,
+        "tpCenti": 451595,
+        "timedTP": 139000,
+        "killTP": 10439295,
+        "spentTP": 10186700,
+        "purchases": 81
+      }
+    },
+    {
+      "prep": "bronze-stage4",
+      "role": "early",
+      "seed": 101,
+      "botName": "skilled_human",
+      "botSeed": "11008297452310979733",
+      "candidate": true,
+      "outcome": {
+        "hash": "1797c28513c5675d",
+        "won": false,
+        "end_tick": 2780,
+        "depth": 13,
+        "score": 1567,
+        "nests": 7,
+        "kills": 1095,
+        "accepted": 124,
+        "rejected": 0,
+        "tpSpent": 10186700,
+        "tpPurchases": 81
+      },
+      "inputsSHA": "47b8fab5241e0b2656880f63c76fc6eb3fb4d7aa2f75217b325c04d59bfa7115",
+      "eventDigest": {
+        "count": 7635,
+        "sha256": "b292d05058c3960644de0211ac1c2b7b26217fb0ba83f3a183dccf48c6b4fe3a"
+      },
+      "lamps": 7,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 54,
+              "overlap": 0,
+              "base": 21580,
+              "applied": 21580,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 27,
+              "overlap": 0,
+              "base": 12741,
+              "applied": 12741,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 960,
+            "effective": 960
+          },
+          "guildHP": 3988,
+          "guildApexLoss": 12,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 75,
+          "enemyHP": 34860,
+          "apexKills": 0,
+          "kills": 46,
+          "nests": 2,
+          "depth": 4,
+          "score": 146,
+          "tpCenti": 68100,
+          "timedTP": 30000,
+          "killTP": 72400,
+          "spentTP": 94300,
+          "purchases": 28
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 224,
+              "overlap": 0,
+              "base": 778567,
+              "applied": 778567,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 56,
+              "overlap": 0,
+              "base": 68336,
+              "applied": 68336,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 519668,
+            "effective": 512391
+          },
+          "guildHP": 2680,
+          "guildApexLoss": 1320,
+          "guildIntrusionLoss": 0,
+          "living": 10,
+          "downs": 31,
+          "arrivals": 0,
+          "spawned": 523,
+          "enemyHP": 688071,
+          "apexKills": 0,
+          "kills": 369,
+          "nests": 5,
+          "depth": 10,
+          "score": 619,
+          "tpCenti": 460600,
+          "timedTP": 90000,
+          "killTP": 2244600,
+          "spentTP": 1934000,
+          "purchases": 60
+        }
+      ],
+      "final": {
+        "tick": 2780,
+        "strikes": {
+          "enemy": {
+            "strikes": 412,
+            "overlap": 0,
+            "base": 9168185,
+            "applied": 9168185,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 59,
+            "overlap": 0,
+            "base": 245645,
+            "applied": 245645,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 2797017,
+          "effective": 2780819
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 51,
+        "arrivals": 0,
+        "spawned": 1443,
+        "enemyHP": 3795288,
+        "apexKills": 1,
+        "kills": 1095,
+        "nests": 7,
+        "depth": 13,
+        "score": 1567,
+        "tpCenti": 451595,
+        "timedTP": 139000,
+        "killTP": 10439295,
+        "spentTP": 10186700,
+        "purchases": 81
+      }
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "road",
+      "seed": 1,
+      "botName": "hold_roads",
+      "botSeed": "5387359062050785550",
+      "candidate": false,
+      "outcome": {
+        "hash": "7f9bf31cce67dd43",
+        "won": false,
+        "end_tick": 2230,
+        "depth": 10,
+        "score": 1395,
+        "nests": 8,
+        "kills": 995,
+        "accepted": 102,
+        "rejected": 0,
+        "tpSpent": 11663900,
+        "tpPurchases": 83
+      },
+      "inputsSHA": "555337d2951459e4f65dae8d789f6f3992c6e5473d61d6db179da1b97f55d9db",
+      "eventDigest": {
+        "count": 3258,
+        "sha256": "a32428193f2b8a74fa4dc906f3a2a9da53b7a6cb2c6fb6692030bead06a41679"
+      },
+      "lamps": 8,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 16,
+              "overlap": 0,
+              "base": 9656,
+              "applied": 9656,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 34,
+              "overlap": 0,
+              "base": 49340,
+              "applied": 49340,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 0,
+            "effective": 0
+          },
+          "guildHP": 3952,
+          "guildApexLoss": 48,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 72,
+          "enemyHP": 41698,
+          "apexKills": 0,
+          "kills": 32,
+          "nests": 4,
+          "depth": 5,
+          "score": 232,
+          "tpCenti": 109000,
+          "timedTP": 30000,
+          "killTP": 96600,
+          "spentTP": 77600,
+          "purchases": 26
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 337,
+              "overlap": 0,
+              "base": 7667327,
+              "applied": 7667327,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 48,
+              "overlap": 0,
+              "base": 163142,
+              "applied": 163142,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 631,
+            "effective": 631
+          },
+          "guildHP": 1564,
+          "guildApexLoss": 2436,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 756,
+          "enemyHP": 781521,
+          "apexKills": 0,
+          "kills": 589,
+          "nests": 8,
+          "depth": 10,
+          "score": 989,
+          "tpCenti": 1826300,
+          "timedTP": 90000,
+          "killTP": 6410600,
+          "spentTP": 4734300,
+          "purchases": 71
+        }
+      ],
+      "final": {
+        "tick": 2230,
+        "strikes": {
+          "enemy": {
+            "strikes": 530,
+            "overlap": 0,
+            "base": 29314250,
+            "applied": 29314250,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 48,
+            "overlap": 0,
+            "base": 163142,
+            "applied": 163142,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 631,
+          "effective": 631
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 1217,
+        "enemyHP": 1009851,
+        "apexKills": 0,
+        "kills": 995,
+        "nests": 8,
+        "depth": 10,
+        "score": 1395,
+        "tpCenti": 436400,
+        "timedTP": 111500,
+        "killTP": 11928800,
+        "spentTP": 11663900,
+        "purchases": 83
+      }
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "road",
+      "seed": 1,
+      "botName": "hold_roads",
+      "botSeed": "5387359062050785550",
+      "candidate": true,
+      "outcome": {
+        "hash": "7f9bf31cce67dd43",
+        "won": false,
+        "end_tick": 2230,
+        "depth": 10,
+        "score": 1395,
+        "nests": 8,
+        "kills": 995,
+        "accepted": 102,
+        "rejected": 0,
+        "tpSpent": 11663900,
+        "tpPurchases": 83
+      },
+      "inputsSHA": "555337d2951459e4f65dae8d789f6f3992c6e5473d61d6db179da1b97f55d9db",
+      "eventDigest": {
+        "count": 3258,
+        "sha256": "a32428193f2b8a74fa4dc906f3a2a9da53b7a6cb2c6fb6692030bead06a41679"
+      },
+      "lamps": 8,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 16,
+              "overlap": 0,
+              "base": 9656,
+              "applied": 9656,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 34,
+              "overlap": 0,
+              "base": 49340,
+              "applied": 49340,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 0,
+            "effective": 0
+          },
+          "guildHP": 3952,
+          "guildApexLoss": 48,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 72,
+          "enemyHP": 41698,
+          "apexKills": 0,
+          "kills": 32,
+          "nests": 4,
+          "depth": 5,
+          "score": 232,
+          "tpCenti": 109000,
+          "timedTP": 30000,
+          "killTP": 96600,
+          "spentTP": 77600,
+          "purchases": 26
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 337,
+              "overlap": 0,
+              "base": 7667327,
+              "applied": 7667327,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 48,
+              "overlap": 0,
+              "base": 163142,
+              "applied": 163142,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 631,
+            "effective": 631
+          },
+          "guildHP": 1564,
+          "guildApexLoss": 2436,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 756,
+          "enemyHP": 781521,
+          "apexKills": 0,
+          "kills": 589,
+          "nests": 8,
+          "depth": 10,
+          "score": 989,
+          "tpCenti": 1826300,
+          "timedTP": 90000,
+          "killTP": 6410600,
+          "spentTP": 4734300,
+          "purchases": 71
+        }
+      ],
+      "final": {
+        "tick": 2230,
+        "strikes": {
+          "enemy": {
+            "strikes": 530,
+            "overlap": 0,
+            "base": 29314250,
+            "applied": 29314250,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 48,
+            "overlap": 0,
+            "base": 163142,
+            "applied": 163142,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 631,
+          "effective": 631
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 1217,
+        "enemyHP": 1009851,
+        "apexKills": 0,
+        "kills": 995,
+        "nests": 8,
+        "depth": 10,
+        "score": 1395,
+        "tpCenti": 436400,
+        "timedTP": 111500,
+        "killTP": 11928800,
+        "spentTP": 11663900,
+        "purchases": 83
+      }
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "road",
+      "seed": 101,
+      "botName": "hold_roads",
+      "botSeed": "5387359062050785550",
+      "candidate": false,
+      "outcome": {
+        "hash": "b5fc1b36d8cebd0b",
+        "won": false,
+        "end_tick": 2410,
+        "depth": 10,
+        "score": 1316,
+        "nests": 6,
+        "kills": 1016,
+        "accepted": 97,
+        "rejected": 0,
+        "tpSpent": 9448100,
+        "tpPurchases": 80
+      },
+      "inputsSHA": "097820dadb5973fb4a2ee6db9d955b05b661199971445154fddd5698bf7fc5fd",
+      "eventDigest": {
+        "count": 3174,
+        "sha256": "43562f81a9d760b5be86200e3325fa5d1e60aaeb6aa2d1022ff088bc5ea44846"
+      },
+      "lamps": 6,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 48,
+              "overlap": 0,
+              "base": 30032,
+              "applied": 30032,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 16,
+              "overlap": 0,
+              "base": 23872,
+              "applied": 23872,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 168,
+            "effective": 168
+          },
+          "guildHP": 3952,
+          "guildApexLoss": 48,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 78,
+          "enemyHP": 35132,
+          "apexKills": 0,
+          "kills": 52,
+          "nests": 3,
+          "depth": 5,
+          "score": 202,
+          "tpCenti": 163300,
+          "timedTP": 30000,
+          "killTP": 150900,
+          "spentTP": 77600,
+          "purchases": 26
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 327,
+              "overlap": 0,
+              "base": 5467225,
+              "applied": 5467225,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 26,
+              "overlap": 0,
+              "base": 90482,
+              "applied": 90482,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 168,
+            "effective": 168
+          },
+          "guildHP": 2228,
+          "guildApexLoss": 1772,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 607,
+          "enemyHP": 378059,
+          "apexKills": 0,
+          "kills": 541,
+          "nests": 6,
+          "depth": 10,
+          "score": 841,
+          "tpCenti": 22800,
+          "timedTP": 90000,
+          "killTP": 4607100,
+          "spentTP": 4734300,
+          "purchases": 71
+        }
+      ],
+      "final": {
+        "tick": 2410,
+        "strikes": {
+          "enemy": {
+            "strikes": 525,
+            "overlap": 0,
+            "base": 23152792,
+            "applied": 23152792,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 26,
+            "overlap": 0,
+            "base": 90482,
+            "applied": 90482,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 168,
+          "effective": 168
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 1135,
+        "enemyHP": 603692,
+        "apexKills": 0,
+        "kills": 1016,
+        "nests": 6,
+        "depth": 10,
+        "score": 1316,
+        "tpCenti": 645500,
+        "timedTP": 120500,
+        "killTP": 9913100,
+        "spentTP": 9448100,
+        "purchases": 80
+      }
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "road",
+      "seed": 101,
+      "botName": "hold_roads",
+      "botSeed": "5387359062050785550",
+      "candidate": true,
+      "outcome": {
+        "hash": "b5fc1b36d8cebd0b",
+        "won": false,
+        "end_tick": 2410,
+        "depth": 10,
+        "score": 1316,
+        "nests": 6,
+        "kills": 1016,
+        "accepted": 97,
+        "rejected": 0,
+        "tpSpent": 9448100,
+        "tpPurchases": 80
+      },
+      "inputsSHA": "097820dadb5973fb4a2ee6db9d955b05b661199971445154fddd5698bf7fc5fd",
+      "eventDigest": {
+        "count": 3174,
+        "sha256": "43562f81a9d760b5be86200e3325fa5d1e60aaeb6aa2d1022ff088bc5ea44846"
+      },
+      "lamps": 6,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 48,
+              "overlap": 0,
+              "base": 30032,
+              "applied": 30032,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 16,
+              "overlap": 0,
+              "base": 23872,
+              "applied": 23872,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 168,
+            "effective": 168
+          },
+          "guildHP": 3952,
+          "guildApexLoss": 48,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 78,
+          "enemyHP": 35132,
+          "apexKills": 0,
+          "kills": 52,
+          "nests": 3,
+          "depth": 5,
+          "score": 202,
+          "tpCenti": 163300,
+          "timedTP": 30000,
+          "killTP": 150900,
+          "spentTP": 77600,
+          "purchases": 26
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 327,
+              "overlap": 0,
+              "base": 5467225,
+              "applied": 5467225,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 26,
+              "overlap": 0,
+              "base": 90482,
+              "applied": 90482,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 168,
+            "effective": 168
+          },
+          "guildHP": 2228,
+          "guildApexLoss": 1772,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 607,
+          "enemyHP": 378059,
+          "apexKills": 0,
+          "kills": 541,
+          "nests": 6,
+          "depth": 10,
+          "score": 841,
+          "tpCenti": 22800,
+          "timedTP": 90000,
+          "killTP": 4607100,
+          "spentTP": 4734300,
+          "purchases": 71
+        }
+      ],
+      "final": {
+        "tick": 2410,
+        "strikes": {
+          "enemy": {
+            "strikes": 525,
+            "overlap": 0,
+            "base": 23152792,
+            "applied": 23152792,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 26,
+            "overlap": 0,
+            "base": 90482,
+            "applied": 90482,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 168,
+          "effective": 168
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 12,
+        "downs": 0,
+        "arrivals": 0,
+        "spawned": 1135,
+        "enemyHP": 603692,
+        "apexKills": 0,
+        "kills": 1016,
+        "nests": 6,
+        "depth": 10,
+        "score": 1316,
+        "tpCenti": 645500,
+        "timedTP": 120500,
+        "killTP": 9913100,
+        "spentTP": 9448100,
+        "purchases": 80
+      }
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "early",
+      "seed": 1,
+      "botName": "ultimate_skilled_human",
+      "botSeed": "11008297452310979733",
+      "candidate": false,
+      "outcome": {
+        "hash": "edceaa9ae5866878",
+        "won": false,
+        "end_tick": 5512,
+        "depth": 32,
+        "score": 90614,
+        "nests": 11,
+        "kills": 8045,
+        "accepted": 198,
+        "rejected": 0,
+        "tpSpent": 451776500,
+        "tpPurchases": 141
+      },
+      "inputsSHA": "d0dde2fb3ddf6512d8dd46798687074d07a1313bcb8810da9d6e7073d462286c",
+      "eventDigest": {
+        "count": 28242,
+        "sha256": "c10d29aa277c3655ecfca025726edfcbe37a590f2faf3de77310c340f31efb06"
+      },
+      "lamps": 11,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 36,
+              "overlap": 0,
+              "base": 23466,
+              "applied": 23466,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 22,
+              "overlap": 0,
+              "base": 22706,
+              "applied": 22706,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 2084,
+            "effective": 2084
+          },
+          "guildHP": 3956,
+          "guildApexLoss": 44,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 75,
+          "enemyHP": 32630,
+          "apexKills": 0,
+          "kills": 47,
+          "nests": 3,
+          "depth": 5,
+          "score": 197,
+          "tpCenti": 131300,
+          "timedTP": 30000,
+          "killTP": 118900,
+          "spentTP": 77600,
+          "purchases": 26
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 252,
+              "overlap": 0,
+              "base": 2827753,
+              "applied": 2827753,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 46,
+              "overlap": 0,
+              "base": 279862,
+              "applied": 279862,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 203878,
+            "effective": 203599
+          },
+          "guildHP": 3016,
+          "guildApexLoss": 984,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 1,
+          "arrivals": 0,
+          "spawned": 598,
+          "enemyHP": 2423076,
+          "apexKills": 1,
+          "kills": 382,
+          "nests": 9,
+          "depth": 13,
+          "score": 954,
+          "tpCenti": 7195,
+          "timedTP": 90000,
+          "killTP": 3297095,
+          "spentTP": 3439900,
+          "purchases": 67
+        },
+        {
+          "tick": 3000,
+          "strikes": {
+            "enemy": {
+              "strikes": 631,
+              "overlap": 0,
+              "base": 127338714,
+              "applied": 127338714,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 56,
+              "overlap": 0,
+              "base": 2007717,
+              "applied": 2007717,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 3204633,
+            "effective": 3204354
+          },
+          "guildHP": 2200,
+          "guildApexLoss": 1800,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 1,
+          "arrivals": 0,
+          "spawned": 2489,
+          "enemyHP": 82411288,
+          "apexKills": 5,
+          "kills": 1811,
+          "nests": 11,
+          "depth": 21,
+          "score": 9860,
+          "tpCenti": 1526415,
+          "timedTP": 150000,
+          "killTP": 36368715,
+          "spentTP": 35052300,
+          "purchases": 99
+        }
+      ],
+      "final": {
+        "tick": 5512,
+        "strikes": {
+          "enemy": {
+            "strikes": 1901,
+            "overlap": 0,
+            "base": 11626404250,
+            "applied": 11626404250,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 56,
+            "overlap": 0,
+            "base": 2007717,
+            "applied": 2007717,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 1205579249,
+          "effective": 1194535920
+        },
+        "guildHP": 0,
+        "guildApexLoss": 2852,
+        "guildIntrusionLoss": 1148,
+        "living": 0,
+        "downs": 17,
+        "arrivals": 30,
+        "spawned": 9366,
+        "enemyHP": 17626436797,
+        "apexKills": 8,
+        "kills": 8045,
+        "nests": 11,
+        "depth": 32,
+        "score": 90614,
+        "tpCenti": 13040166,
+        "timedTP": 275600,
+        "killTP": 464481066,
+        "spentTP": 451776500,
+        "purchases": 141
+      }
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "early",
+      "seed": 1,
+      "botName": "ultimate_skilled_human",
+      "botSeed": "11008297452310979733",
+      "candidate": true,
+      "outcome": {
+        "hash": "edceaa9ae5866878",
+        "won": false,
+        "end_tick": 5512,
+        "depth": 32,
+        "score": 90614,
+        "nests": 11,
+        "kills": 8045,
+        "accepted": 198,
+        "rejected": 0,
+        "tpSpent": 451776500,
+        "tpPurchases": 141
+      },
+      "inputsSHA": "d0dde2fb3ddf6512d8dd46798687074d07a1313bcb8810da9d6e7073d462286c",
+      "eventDigest": {
+        "count": 28242,
+        "sha256": "c10d29aa277c3655ecfca025726edfcbe37a590f2faf3de77310c340f31efb06"
+      },
+      "lamps": 11,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 36,
+              "overlap": 0,
+              "base": 23466,
+              "applied": 23466,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 22,
+              "overlap": 0,
+              "base": 22706,
+              "applied": 22706,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 2084,
+            "effective": 2084
+          },
+          "guildHP": 3956,
+          "guildApexLoss": 44,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 0,
+          "arrivals": 0,
+          "spawned": 75,
+          "enemyHP": 32630,
+          "apexKills": 0,
+          "kills": 47,
+          "nests": 3,
+          "depth": 5,
+          "score": 197,
+          "tpCenti": 131300,
+          "timedTP": 30000,
+          "killTP": 118900,
+          "spentTP": 77600,
+          "purchases": 26
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 252,
+              "overlap": 0,
+              "base": 2827753,
+              "applied": 2827753,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 46,
+              "overlap": 0,
+              "base": 279862,
+              "applied": 279862,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 203878,
+            "effective": 203599
+          },
+          "guildHP": 3016,
+          "guildApexLoss": 984,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 1,
+          "arrivals": 0,
+          "spawned": 598,
+          "enemyHP": 2423076,
+          "apexKills": 1,
+          "kills": 382,
+          "nests": 9,
+          "depth": 13,
+          "score": 954,
+          "tpCenti": 7195,
+          "timedTP": 90000,
+          "killTP": 3297095,
+          "spentTP": 3439900,
+          "purchases": 67
+        },
+        {
+          "tick": 3000,
+          "strikes": {
+            "enemy": {
+              "strikes": 631,
+              "overlap": 0,
+              "base": 127338714,
+              "applied": 127338714,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 56,
+              "overlap": 0,
+              "base": 2007717,
+              "applied": 2007717,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 3204633,
+            "effective": 3204354
+          },
+          "guildHP": 2200,
+          "guildApexLoss": 1800,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 1,
+          "arrivals": 0,
+          "spawned": 2489,
+          "enemyHP": 82411288,
+          "apexKills": 5,
+          "kills": 1811,
+          "nests": 11,
+          "depth": 21,
+          "score": 9860,
+          "tpCenti": 1526415,
+          "timedTP": 150000,
+          "killTP": 36368715,
+          "spentTP": 35052300,
+          "purchases": 99
+        }
+      ],
+      "final": {
+        "tick": 5512,
+        "strikes": {
+          "enemy": {
+            "strikes": 1901,
+            "overlap": 0,
+            "base": 11626404250,
+            "applied": 11626404250,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 56,
+            "overlap": 0,
+            "base": 2007717,
+            "applied": 2007717,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 1205579249,
+          "effective": 1194535920
+        },
+        "guildHP": 0,
+        "guildApexLoss": 2852,
+        "guildIntrusionLoss": 1148,
+        "living": 0,
+        "downs": 17,
+        "arrivals": 30,
+        "spawned": 9366,
+        "enemyHP": 17626436797,
+        "apexKills": 8,
+        "kills": 8045,
+        "nests": 11,
+        "depth": 32,
+        "score": 90614,
+        "tpCenti": 13040166,
+        "timedTP": 275600,
+        "killTP": 464481066,
+        "spentTP": 451776500,
+        "purchases": 141
+      }
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "early",
+      "seed": 101,
+      "botName": "ultimate_skilled_human",
+      "botSeed": "11008297452310979733",
+      "candidate": false,
+      "outcome": {
+        "hash": "71b5d0382fa411d5",
+        "won": false,
+        "end_tick": 4270,
+        "depth": 24,
+        "score": 23073,
+        "nests": 12,
+        "kills": 5131,
+        "accepted": 201,
+        "rejected": 0,
+        "tpSpent": 168044600,
+        "tpPurchases": 124
+      },
+      "inputsSHA": "9e992a79f553f8b7999cccbf6749a357c915e9b90b60f4bd7b8d406b93269e2f",
+      "eventDigest": {
+        "count": 27757,
+        "sha256": "e9fa153ce24a5074aac1f02e794688c62619b2df5c980c269e3302a6409374c7"
+      },
+      "lamps": 12,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 33,
+              "overlap": 0,
+              "base": 20476,
+              "applied": 20476,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 24,
+              "overlap": 0,
+              "base": 37016,
+              "applied": 37016,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 5859,
+            "effective": 5698
+          },
+          "guildHP": 3948,
+          "guildApexLoss": 52,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 3,
+          "arrivals": 0,
+          "spawned": 66,
+          "enemyHP": 33052,
+          "apexKills": 0,
+          "kills": 45,
+          "nests": 4,
+          "depth": 5,
+          "score": 245,
+          "tpCenti": 142200,
+          "timedTP": 30000,
+          "killTP": 138100,
+          "spentTP": 85900,
+          "purchases": 27
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 164,
+              "overlap": 0,
+              "base": 3125559,
+              "applied": 3125559,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 42,
+              "overlap": 0,
+              "base": 865911,
+              "applied": 865911,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 263828,
+            "effective": 262740
+          },
+          "guildHP": 3488,
+          "guildApexLoss": 512,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 4,
+          "arrivals": 0,
+          "spawned": 689,
+          "enemyHP": 3188968,
+          "apexKills": 3,
+          "kills": 529,
+          "nests": 11,
+          "depth": 16,
+          "score": 2246,
+          "tpCenti": 2152225,
+          "timedTP": 90000,
+          "killTP": 6736525,
+          "spentTP": 4734300,
+          "purchases": 71
+        },
+        {
+          "tick": 3000,
+          "strikes": {
+            "enemy": {
+              "strikes": 404,
+              "overlap": 0,
+              "base": 121127670,
+              "applied": 121127670,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 42,
+              "overlap": 0,
+              "base": 865911,
+              "applied": 865911,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 31410254,
+            "effective": 31286828
+          },
+          "guildHP": 1332,
+          "guildApexLoss": 2668,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 29,
+          "arrivals": 0,
+          "spawned": 2777,
+          "enemyHP": 70455030,
+          "apexKills": 3,
+          "kills": 1947,
+          "nests": 12,
+          "depth": 19,
+          "score": 3714,
+          "tpCenti": 2898825,
+          "timedTP": 150000,
+          "killTP": 45581025,
+          "spentTP": 42892200,
+          "purchases": 102
+        }
+      ],
+      "final": {
+        "tick": 4270,
+        "strikes": {
+          "enemy": {
+            "strikes": 799,
+            "overlap": 0,
+            "base": 2029836093,
+            "applied": 2029836093,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 42,
+            "overlap": 0,
+            "base": 865911,
+            "applied": 865911,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 528444879,
+          "effective": 527335650
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 10,
+        "downs": 53,
+        "arrivals": 0,
+        "spawned": 6238,
+        "enemyHP": 748718474,
+        "apexKills": 5,
+        "kills": 5131,
+        "nests": 12,
+        "depth": 24,
+        "score": 23073,
+        "tpCenti": 8214798,
+        "timedTP": 213500,
+        "killTP": 175985898,
+        "spentTP": 168044600,
+        "purchases": 124
+      }
+    },
+    {
+      "prep": "gold-stage5-one-slot",
+      "role": "early",
+      "seed": 101,
+      "botName": "ultimate_skilled_human",
+      "botSeed": "11008297452310979733",
+      "candidate": true,
+      "outcome": {
+        "hash": "71b5d0382fa411d5",
+        "won": false,
+        "end_tick": 4270,
+        "depth": 24,
+        "score": 23073,
+        "nests": 12,
+        "kills": 5131,
+        "accepted": 201,
+        "rejected": 0,
+        "tpSpent": 168044600,
+        "tpPurchases": 124
+      },
+      "inputsSHA": "9e992a79f553f8b7999cccbf6749a357c915e9b90b60f4bd7b8d406b93269e2f",
+      "eventDigest": {
+        "count": 27757,
+        "sha256": "e9fa153ce24a5074aac1f02e794688c62619b2df5c980c269e3302a6409374c7"
+      },
+      "lamps": 12,
+      "windows": [
+        {
+          "tick": 600,
+          "strikes": {
+            "enemy": {
+              "strikes": 33,
+              "overlap": 0,
+              "base": 20476,
+              "applied": 20476,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 24,
+              "overlap": 0,
+              "base": 37016,
+              "applied": 37016,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 5859,
+            "effective": 5698
+          },
+          "guildHP": 3948,
+          "guildApexLoss": 52,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 3,
+          "arrivals": 0,
+          "spawned": 66,
+          "enemyHP": 33052,
+          "apexKills": 0,
+          "kills": 45,
+          "nests": 4,
+          "depth": 5,
+          "score": 245,
+          "tpCenti": 142200,
+          "timedTP": 30000,
+          "killTP": 138100,
+          "spentTP": 85900,
+          "purchases": 27
+        },
+        {
+          "tick": 1800,
+          "strikes": {
+            "enemy": {
+              "strikes": 164,
+              "overlap": 0,
+              "base": 3125559,
+              "applied": 3125559,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 42,
+              "overlap": 0,
+              "base": 865911,
+              "applied": 865911,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 263828,
+            "effective": 262740
+          },
+          "guildHP": 3488,
+          "guildApexLoss": 512,
+          "guildIntrusionLoss": 0,
+          "living": 11,
+          "downs": 4,
+          "arrivals": 0,
+          "spawned": 689,
+          "enemyHP": 3188968,
+          "apexKills": 3,
+          "kills": 529,
+          "nests": 11,
+          "depth": 16,
+          "score": 2246,
+          "tpCenti": 2152225,
+          "timedTP": 90000,
+          "killTP": 6736525,
+          "spentTP": 4734300,
+          "purchases": 71
+        },
+        {
+          "tick": 3000,
+          "strikes": {
+            "enemy": {
+              "strikes": 404,
+              "overlap": 0,
+              "base": 121127670,
+              "applied": 121127670,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "nest": {
+              "strikes": 42,
+              "overlap": 0,
+              "base": 865911,
+              "applied": 865911,
+              "overlapBase": 0,
+              "overlapApplied": 0
+            },
+            "raw": 31410254,
+            "effective": 31286828
+          },
+          "guildHP": 1332,
+          "guildApexLoss": 2668,
+          "guildIntrusionLoss": 0,
+          "living": 12,
+          "downs": 29,
+          "arrivals": 0,
+          "spawned": 2777,
+          "enemyHP": 70455030,
+          "apexKills": 3,
+          "kills": 1947,
+          "nests": 12,
+          "depth": 19,
+          "score": 3714,
+          "tpCenti": 2898825,
+          "timedTP": 150000,
+          "killTP": 45581025,
+          "spentTP": 42892200,
+          "purchases": 102
+        }
+      ],
+      "final": {
+        "tick": 4270,
+        "strikes": {
+          "enemy": {
+            "strikes": 799,
+            "overlap": 0,
+            "base": 2029836093,
+            "applied": 2029836093,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "nest": {
+            "strikes": 42,
+            "overlap": 0,
+            "base": 865911,
+            "applied": 865911,
+            "overlapBase": 0,
+            "overlapApplied": 0
+          },
+          "raw": 528444879,
+          "effective": 527335650
+        },
+        "guildHP": 0,
+        "guildApexLoss": 4000,
+        "guildIntrusionLoss": 0,
+        "living": 10,
+        "downs": 53,
+        "arrivals": 0,
+        "spawned": 6238,
+        "enemyHP": 748718474,
+        "apexKills": 5,
+        "kills": 5131,
+        "nests": 12,
+        "depth": 24,
+        "score": 23073,
+        "tpCenti": 8214798,
+        "timedTP": 213500,
+        "killTP": 175985898,
+        "spentTP": 168044600,
+        "purchases": 124
+      }
+    }
+  ],
+  "generatedCompactSHA": "0275addce2b1e513ece5a1bd110cc30d8c07b0a50bbb8b6242bd22f4f3413624",
+  "conclusions": {
+    "adopted": false,
+    "exposure": "Only two of eight pairs had any primary strikes inside at least two pressure-adjusted light discs. Both bronze; all four gold cases and six of eight pairs had zero strikes affected, with identical outcomes in those six. All 16 runs fell.",
+    "road": "Bronze road seed 101: candidate 102/821 primary strikes (enemy only, control 104), +118335 raw main damage within eligible strikes, but all eleven gameplay outcome fields except hash, actual received damage, guild loss, arrivals, spawns, kill/time TP and spending remained unchanged at endpoint. No demonstrated road-holding advantage.",
+    "early": "Bronze early seed 1: candidate 18/1975 primary strikes (17 enemy, one nest; control 22), +19051 raw main damage within eligible strikes. 180s common window score -5, kill income -319 TP; 300s score +4536, guild HP +212, downs -13, one additional Hikui defeated and nest destroyed, same arrival count. Endpoint score 14439→29243, nests 7→8, depth 25→28, time 504→550.9s; endpoints have different durations. No other score changes.",
+    "interpretation": "A rare early-offense snowball occurred, not evidence of consistent benefit, effective HP damage equaling extra primary raw damage, or strategic advantage for holding roads. Gold had no effect exposure. Scope is only fixed test and eight paired deterministic trials, no human play or general balance claim. Keep #314 open; no formal value, buff mechanics, permanent gameplay or pressure rule adopted. No further parameter/seed search in this diagnosis."
+  }
+}
