@@ -51,13 +51,20 @@ describe("named guild normalization trial (#590)", () => {
     for (let squad = 1; squad <= 4; squad++)
       expect(deriveAdjutantSeed(setup, squad)).toBe(deriveAdjutantSeed(control, squad));
     for (const flag of [true, false]) {
-      const wrong = {
-        ...resolveSetupPreset("stage4_bronze"),
-        territory_site_strike_guild_normalized: flag,
-      };
-      expect(() => new Session({ seed: 1, setup: wrong })).toThrow();
-      expect(() => new Session({ seed: 1, setup: wrong, playMode: "normal" })).toThrow();
+      const wrong = { ...control, territory_site_strike_guild_normalized: flag };
+      expect(() => new Session({ seed: 1, setup: wrong })).toThrow(/debug play mode/);
+      expect(() => new Session({ seed: 1, setup: wrong, playMode: "normal" })).toThrow(
+        /debug play mode/,
+      );
     }
+    const falseOnly = {
+      ...resolveSetupPreset("stage4_bronze"),
+      territory_site_strike_guild_normalized: false,
+    };
+    expect(() => new Session({ seed: 1, setup: falseOnly })).toThrow(/debug play mode/);
+    expect(() => new Session({ seed: 1, setup: falseOnly, playMode: "normal" })).toThrow(
+      /debug play mode/,
+    );
     const s = new Session({ seed: 1, setup, playMode: "debug" });
     expect(s.getSetup()).toEqual(setup);
     s.setAllSquadAdjutants({ kind: "apprentice_goddess" });
