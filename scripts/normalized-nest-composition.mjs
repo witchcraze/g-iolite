@@ -49,7 +49,7 @@ const kindNames = ["normal", "strong", "fast"];
 const { enemies: fields, jobs } = defaultContent();
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 const zeroKinds = () => Object.fromEntries(kindNames.map((k) => [k, 0]));
-const validationError = "territory_lamp_trial is a separate playtest";
+const validationError = "core: setup: territory_lamp_trial is a separate playtest";
 const combinations = [
   { ...candidate, territory_site_strike_guild_normalized: undefined },
   {
